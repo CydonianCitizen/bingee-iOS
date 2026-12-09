@@ -1,0 +1,54 @@
+# macOS
+.DS_Store
+
+# Xcode - Dati utente e stato locale
+xcuserdata/
+*.xcuserstate
+*.xcuserdatad
+*.moved-aside
+*.xccheckout
+*.xcscmblueprint
+
+# Xcode - File di build e archivi
+build/
+DerivedData/
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Xcode - Vecchi formati di progetto
+*.pbxuser
+!default.pbxuser
+*.mode1v3
+!default.mode1v3
+*.mode2v3
+!default.mode2v3
+*.perspectivev3
+!default.perspectivev3
+
+# Swift Package Manager (SPM)
+.build/
+.swiftpm/xcode/package.xcworkspace/contents.xcworkspacedata
+.swiftpm/configuration/
+
+# CocoaPods (decommenta la riga sotto se usi CocoaPods e non vuoi tracciare le dipendenze)
+# Pods/
+
+# Carthage
+Carthage/Build/
+Carthage/Checkouts
+
+# Fastlane
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/**/*.png
+fastlane/test_output
+
+# Playgrounds
+timeline.xctimeline
+playground.xcworkspace
+
+# File di configurazione locale / chiavi API
+.env
+*.local.xcconfig
