@@ -1,0 +1,595 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		B10000012D00000100000001 /* BingeeWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B20000022D00000100000001 /* BingeeWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		B30000012D00000100000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B00000012D00000100000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B50000022D00000100000001;
+			remoteInfo = BingeeWidgets;
+		};
+		B30000022D00000100000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B00000012D00000100000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B50000012D00000100000001;
+			remoteInfo = Bingee;
+		};
+		B30000032D00000100000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B00000012D00000100000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B50000012D00000100000001;
+			remoteInfo = Bingee;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		B40000012D00000100000001 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				B10000012D00000100000001 /* BingeeWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		B20000012D00000100000001 /* Bingee.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Bingee.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B20000022D00000100000001 /* BingeeWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BingeeWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		B20000032D00000100000001 /* BingeeTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BingeeTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		B20000042D00000100000001 /* BingeeUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BingeeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		B20000102D00000100000001 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
+		B20000112D00000100000001 /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
+		B20000122D00000100000001 /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
+		B20000132D00000100000001 /* Signing.local.xcconfig.example */ = {isa = PBXFileReference; lastKnownFileType = text; path = Signing.local.xcconfig.example; sourceTree = "<group>"; };
+		B20000142D00000100000001 /* Bingee.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Bingee.entitlements; sourceTree = "<group>"; };
+		B20000152D00000100000001 /* BingeeWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = BingeeWidgets.entitlements; sourceTree = "<group>"; };
+		B20000162D00000100000001 /* BingeeWidgets-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "BingeeWidgets-Info.plist"; sourceTree = "<group>"; };
+		B20000202D00000100000001 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		B20000212D00000100000001 /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; path = LICENSE; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		B60000012D00000100000001 /* Bingee */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Bingee;
+			sourceTree = "<group>";
+		};
+		B60000022D00000100000001 /* BingeeWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = BingeeWidgets;
+			sourceTree = "<group>";
+		};
+		B60000032D00000100000001 /* BingeeTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = BingeeTests;
+			sourceTree = "<group>";
+		};
+		B60000042D00000100000001 /* BingeeUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = BingeeUITests;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		B70000012D00000100000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B70000022D00000100000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B70000032D00000100000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B70000042D00000100000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		B80000012D00000100000001 = {
+			isa = PBXGroup;
+			children = (
+				B60000012D00000100000001 /* Bingee */,
+				B60000022D00000100000001 /* BingeeWidgets */,
+				B60000032D00000100000001 /* BingeeTests */,
+				B60000042D00000100000001 /* BingeeUITests */,
+				B80000032D00000100000001 /* Config */,
+				B20000202D00000100000001 /* README.md */,
+				B20000212D00000100000001 /* LICENSE */,
+				B80000022D00000100000001 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		B80000022D00000100000001 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				B20000012D00000100000001 /* Bingee.app */,
+				B20000022D00000100000001 /* BingeeWidgets.appex */,
+				B20000032D00000100000001 /* BingeeTests.xctest */,
+				B20000042D00000100000001 /* BingeeUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		B80000032D00000100000001 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				B20000102D00000100000001 /* Base.xcconfig */,
+				B20000112D00000100000001 /* Debug.xcconfig */,
+				B20000122D00000100000001 /* Release.xcconfig */,
+				B20000132D00000100000001 /* Signing.local.xcconfig.example */,
+				B20000142D00000100000001 /* Bingee.entitlements */,
+				B20000152D00000100000001 /* BingeeWidgets.entitlements */,
+				B20000162D00000100000001 /* BingeeWidgets-Info.plist */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		B50000012D00000100000001 /* Bingee */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BC0000022D00000100000001 /* Build configuration list for PBXNativeTarget "Bingee" */;
+			buildPhases = (
+				B90000012D00000100000001 /* Sources */,
+				B70000012D00000100000001 /* Frameworks */,
+				BA0000012D00000100000001 /* Resources */,
+				B40000012D00000100000001 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				BB0000012D00000100000001 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				B60000012D00000100000001 /* Bingee */,
+			);
+			name = Bingee;
+			productName = Bingee;
+			productReference = B20000012D00000100000001 /* Bingee.app */;
+			productType = "com.apple.product-type.application";
+		};
+		B50000022D00000100000001 /* BingeeWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BC0000032D00000100000001 /* Build configuration list for PBXNativeTarget "BingeeWidgets" */;
+			buildPhases = (
+				B90000022D00000100000001 /* Sources */,
+				B70000022D00000100000001 /* Frameworks */,
+				BA0000022D00000100000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				B60000022D00000100000001 /* BingeeWidgets */,
+			);
+			name = BingeeWidgets;
+			productName = BingeeWidgets;
+			productReference = B20000022D00000100000001 /* BingeeWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		B50000032D00000100000001 /* BingeeTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BC0000042D00000100000001 /* Build configuration list for PBXNativeTarget "BingeeTests" */;
+			buildPhases = (
+				B90000032D00000100000001 /* Sources */,
+				B70000032D00000100000001 /* Frameworks */,
+				BA0000032D00000100000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				BB0000022D00000100000001 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				B60000032D00000100000001 /* BingeeTests */,
+			);
+			name = BingeeTests;
+			productName = BingeeTests;
+			productReference = B20000032D00000100000001 /* BingeeTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		B50000042D00000100000001 /* BingeeUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BC0000052D00000100000001 /* Build configuration list for PBXNativeTarget "BingeeUITests" */;
+			buildPhases = (
+				B90000042D00000100000001 /* Sources */,
+				B70000042D00000100000001 /* Frameworks */,
+				BA0000042D00000100000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				BB0000032D00000100000001 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				B60000042D00000100000001 /* BingeeUITests */,
+			);
+			name = BingeeUITests;
+			productName = BingeeUITests;
+			productReference = B20000042D00000100000001 /* BingeeUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		B00000012D00000100000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					B50000012D00000100000001 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					B50000022D00000100000001 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					B50000032D00000100000001 = {
+						CreatedOnToolsVersion = 26.0;
+						TestTargetID = B50000012D00000100000001;
+					};
+					B50000042D00000100000001 = {
+						CreatedOnToolsVersion = 26.0;
+						TestTargetID = B50000012D00000100000001;
+					};
+				};
+			};
+			buildConfigurationList = BC0000012D00000100000001 /* Build configuration list for PBXProject "Bingee" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				it,
+				Base,
+			);
+			mainGroup = B80000012D00000100000001;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = B80000022D00000100000001 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				B50000012D00000100000001 /* Bingee */,
+				B50000022D00000100000001 /* BingeeWidgets */,
+				B50000032D00000100000001 /* BingeeTests */,
+				B50000042D00000100000001 /* BingeeUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		BA0000012D00000100000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BA0000022D00000100000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BA0000032D00000100000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BA0000042D00000100000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		B90000012D00000100000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B90000022D00000100000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B90000032D00000100000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B90000042D00000100000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		BB0000012D00000100000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B50000022D00000100000001 /* BingeeWidgets */;
+			targetProxy = B30000012D00000100000001 /* PBXContainerItemProxy */;
+		};
+		BB0000022D00000100000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B50000012D00000100000001 /* Bingee */;
+			targetProxy = B30000022D00000100000001 /* PBXContainerItemProxy */;
+		};
+		BB0000032D00000100000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B50000012D00000100000001 /* Bingee */;
+			targetProxy = B30000032D00000100000001 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		BD0000012D00000100000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = B20000112D00000100000001 /* Debug.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		BD0000022D00000100000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = B20000122D00000100000001 /* Release.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		BD0000032D00000100000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/Bingee.entitlements;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = bingee;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BINGEE_BUNDLE_ID_BASE)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		BD0000042D00000100000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/Bingee.entitlements;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = bingee;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BINGEE_BUNDLE_ID_BASE)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		BD0000052D00000100000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/BingeeWidgets.entitlements;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/BingeeWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "bingee Widgets";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BINGEE_BUNDLE_ID_BASE).widgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		BD0000062D00000100000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/BingeeWidgets.entitlements;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/BingeeWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "bingee Widgets";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BINGEE_BUNDLE_ID_BASE).widgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		BD0000072D00000100000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BINGEE_BUNDLE_ID_BASE).tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Bingee.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Bingee";
+			};
+			name = Debug;
+		};
+		BD0000082D00000100000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BINGEE_BUNDLE_ID_BASE).tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Bingee.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Bingee";
+			};
+			name = Release;
+		};
+		BD0000092D00000100000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BINGEE_BUNDLE_ID_BASE).uitests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = Bingee;
+			};
+			name = Debug;
+		};
+		BD0000102D00000100000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BINGEE_BUNDLE_ID_BASE).uitests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = Bingee;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		BC0000012D00000100000001 /* Build configuration list for PBXProject "Bingee" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BD0000012D00000100000001 /* Debug */,
+				BD0000022D00000100000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BC0000022D00000100000001 /* Build configuration list for PBXNativeTarget "Bingee" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BD0000032D00000100000001 /* Debug */,
+				BD0000042D00000100000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BC0000032D00000100000001 /* Build configuration list for PBXNativeTarget "BingeeWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BD0000052D00000100000001 /* Debug */,
+				BD0000062D00000100000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BC0000042D00000100000001 /* Build configuration list for PBXNativeTarget "BingeeTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BD0000072D00000100000001 /* Debug */,
+				BD0000082D00000100000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BC0000052D00000100000001 /* Build configuration list for PBXNativeTarget "BingeeUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BD0000092D00000100000001 /* Debug */,
+				BD0000102D00000100000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = B00000012D00000100000001 /* Project object */;
+}

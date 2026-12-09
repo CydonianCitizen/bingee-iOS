@@ -1,0 +1,88 @@
+import Foundation
+import Security
+
+/// Stores the TMDB API Read Access Token in the device-only iOS Keychain,
+/// excluded from iCloud backups and device-to-device transfers.
+struct KeychainTokenStore: Sendable {
+    private let service: String
+    private let account: String
+
+    init(
+        service: String = "io.github.cydoniancitizen.bingee.tmdb",
+        account: String = "read-access-token"
+    ) {
+        self.service = service
+        self.account = account
+    }
+
+    static func sanitizeAndValidateFormat(_ rawToken: String) throws -> String {
+        let trimmed = rawToken.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            throw BingeeError.invalidTokenFormat
+        }
+        // TMDB API Read Access Tokens are JWT Bearer tokens (three dot-separated base64url segments).
+        let segments = trimmed.split(separator: ".", omittingEmptySubsequences: false)
+        guard segments.count == 3, segments.allSatisfy({ !$0.isEmpty }), !trimmed.contains(where: \.isWhitespace) else {
+            throw BingeeError.invalidTokenFormat
+        }
+        return trimmed
+    }
+
+    func readToken() throws -> String? {
+        let query: [CFString: Any] = [
+            kSecClass: kSecClassGenericPassword,
+            kSecAttrService: service,
+            kSecAttrAccount: account,
+            kSecReturnData: true,
+            kSecMatchLimit: kSecMatchLimitOne
+        ]
+
+        var result: AnyObject?
+        let status = SecItemCopyMatching(query as CFDictionary, &result)
+        switch status {
+        case errSecSuccess:
+            guard let data = result as? Data,
+                  let token = String(data: data, encoding: .utf8) else {
+                return nil
+            }
+            return token
+        case errSecItemNotFound:
+            return nil
+        default:
+            throw BingeeError.keychainFailure(status)
+        }
+    }
+
+    func saveToken(_ token: String) throws {
+        let data = Data(token.utf8)
+        let baseQuery: [CFString: Any] = [
+            kSecClass: kSecClassGenericPassword,
+            kSecAttrService: service,
+            kSecAttrAccount: account
+        ]
+
+        // Remove any prior entry so accessibility attributes are always consistent.
+        SecItemDelete(baseQuery as CFDictionary)
+
+        var addQuery = baseQuery
+        addQuery[kSecValueData] = data
+        addQuery[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+
+        let status = SecItemAdd(addQuery as CFDictionary, nil)
+        guard status == errSecSuccess else {
+            throw BingeeError.keychainFailure(status)
+        }
+    }
+
+    func deleteToken() throws {
+        let query: [CFString: Any] = [
+            kSecClass: kSecClassGenericPassword,
+            kSecAttrService: service,
+            kSecAttrAccount: account
+        ]
+        let status = SecItemDelete(query as CFDictionary)
+        guard status == errSecSuccess || status == errSecItemNotFound else {
+            throw BingeeError.keychainFailure(status)
+        }
+    }
+}

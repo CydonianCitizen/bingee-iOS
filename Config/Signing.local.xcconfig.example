@@ -1,0 +1,7 @@
+// Copy this file to Config/Signing.local.xcconfig to configure local code signing.
+// Files matching *.local.xcconfig are ignored by Git and must never be committed.
+
+DEVELOPMENT_TEAM = YOUR_TEAM_ID
+// Optional: override bundle ID base if deploying to a personal device with a free Apple ID:
+// BINGEE_BUNDLE_ID_BASE = io.github.yourhandle.bingee
+// BINGEE_APP_GROUP_ID = group.io.github.yourhandle.bingee
