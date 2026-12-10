@@ -8,7 +8,7 @@ struct KeychainTokenStore: Sendable {
     private let account: String
 
     init(
-        service: String = "io.github.cydoniancitizen.bingee.tmdb",
+        service: String = "com.cydoniancitizen.bingee.tmdb",
         account: String = "read-access-token"
     ) {
         self.service = service

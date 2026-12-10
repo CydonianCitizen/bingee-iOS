@@ -1,7 +1,7 @@
 import SwiftUI
 import WidgetKit
 
-struct ContinueWatchingEntry: TimelineEntry {
+struct ContinueWatchingEntry: TimelineEntry, Sendable {
     let date: Date
     let title: String
     let subtitle: String
