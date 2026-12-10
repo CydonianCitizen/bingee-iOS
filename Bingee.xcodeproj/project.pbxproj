@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		B10000012D00000100000001 /* BingeeWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B20000022D00000100000001 /* BingeeWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		B10000022D00000100000001 /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = BF0000012D00000100000001 /* GRDB */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -92,6 +93,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B10000022D00000100000001 /* GRDB in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -179,6 +181,9 @@
 				B60000012D00000100000001 /* Bingee */,
 			);
 			name = Bingee;
+			packageProductDependencies = (
+				BF0000012D00000100000001 /* GRDB */,
+			);
 			productName = Bingee;
 			productReference = B20000012D00000100000001 /* Bingee.app */;
 			productType = "com.apple.product-type.application";
@@ -281,6 +286,9 @@
 			);
 			mainGroup = B80000012D00000100000001;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				BE0000012D00000100000001 /* XCRemoteSwiftPackageReference "GRDB.swift" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = B80000022D00000100000001 /* Products */;
 			projectDirPath = "";
@@ -590,6 +598,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		BE0000012D00000100000001 /* XCRemoteSwiftPackageReference "GRDB.swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/groue/GRDB.swift.git";
+			requirement = {
+				kind = exactVersion;
+				version = 7.12.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		BF0000012D00000100000001 /* GRDB */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = BE0000012D00000100000001 /* XCRemoteSwiftPackageReference "GRDB.swift" */;
+			productName = GRDB;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = B00000012D00000100000001 /* Project object */;
 }

@@ -1,0 +1,756 @@
+{
+  "formatVersion": 2,
+  "package": "ios-bootstrap-v2",
+  "androidBaseline": {
+    "gitRevision": "f204d8ec23f43b10d6500093676f83369b8bcaf2",
+    "versionName": "1.3.1",
+    "versionCode": 12,
+    "roomVersion": 9,
+    "backupWriter": 3,
+    "backupReaders": [
+      1,
+      2,
+      3
+    ]
+  },
+  "historicalRevision": "9fa684bae9ec01ee91e8d58607e1f5b99f43f041",
+  "files": [
+    {
+      "path": "ARCHITECTURE.md",
+      "sizeBytes": 3608,
+      "sha256": "c34612bf3e03dafaeb2eed30c2cd4896f6a9cbf5ebdcd87589913c973754372d",
+      "source": {
+        "origin": "bootstrap-v2-derived",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "audit/BASELINE.md",
+      "sizeBytes": 3533,
+      "sha256": "f42a43512467856d9b86bcbb1f8887b074c64e22685df4209c6058e138b9679e",
+      "source": {
+        "origin": "bootstrap-v2-derived",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "audit/calendar-query.sql",
+      "sizeBytes": 1864,
+      "sha256": "e2fcc202720bc4dfa81ee720c4a99ffc4b981abe5e97bdcf915c761935d6de61",
+      "source": {
+        "origin": "android-git-query-excerpt",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2",
+        "path": "app/src/main/java/com/cydoniancitizen/bingee/data/library/local/ReleaseEventDao.kt"
+      }
+    },
+    {
+      "path": "audit/CONFORMANCE.md",
+      "sizeBytes": 2719,
+      "sha256": "3a2e85b0dd6efbfb8b0d2960f468f6d0daed34b378068d63a672cb4d8fd491c2",
+      "source": {
+        "origin": "bootstrap-v2-derived",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "audit/RISKS.md",
+      "sizeBytes": 12657,
+      "sha256": "6ba170715e07c42f14f8da35b22cb49df88e1c920a194b5aa4b54ed57e6da628",
+      "source": {
+        "origin": "bootstrap-v2-derived",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "audit/room-9.json",
+      "sizeBytes": 45156,
+      "sha256": "e9a05c95fce4c9224575061312bcad5e091c053463df3d28925418c9aef8f6d1",
+      "source": {
+        "origin": "android-git-byte-copy",
+        "path": "app/schemas/com.cydoniancitizen.bingee.data.library.local.BingeeDatabase/9.json",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "backup/CONTRACT.md",
+      "sizeBytes": 12544,
+      "sha256": "ec19514afea320108fd1a68922e12dcd90122e902bc1893a1548a5c45f5040e0",
+      "source": {
+        "origin": "bootstrap-v2-derived",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "backup/expected/compare.py",
+      "sizeBytes": 5584,
+      "sha256": "04793c65ad2e4aa946db9c4b3ca81ebadb768fe802a35cd1568309b0bd4bc845",
+      "source": {
+        "origin": "bootstrap-v2-derived",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "backup/expected/fixture-outcomes.json",
+      "sizeBytes": 21487,
+      "sha256": "bb36575e0a3b328505dbbe7e9376e4c0b068025ce8358882dff1aa3f65cb5679",
+      "source": {
+        "origin": "bootstrap-v2-derived",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "backup/expected/parity-projection.json",
+      "sizeBytes": 1701,
+      "sha256": "5b5b6c2516ac3b7b86f70dab37503ac132e4e6648c8d8e815e31189cf67b7b59",
+      "source": {
+        "origin": "historical-derived-and-rechecked",
+        "path": "backup/expected/parity-projection.json",
+        "revision": "9fa684bae9ec01ee91e8d58607e1f5b99f43f041"
+      }
+    },
+    {
+      "path": "backup/expected/README.md",
+      "sizeBytes": 1232,
+      "sha256": "6bf497087add69fa785812334b6138312f34bfd3c5a546359845943464f4988d",
+      "source": {
+        "origin": "bootstrap-v2-derived",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "backup/fixtures/android-test-resources/valid-full.json",
+      "sizeBytes": 1757,
+      "sha256": "f11d6b40ad3a61bdc4055a2a2f02f78d9ec6b61bd01512e7a3da4154f249f497",
+      "source": {
+        "origin": "android-git-byte-copy",
+        "path": "app/src/test/resources/backup/valid-full.json",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "backup/fixtures/generate.py",
+      "sizeBytes": 5047,
+      "sha256": "2bec8e54a660173fe7a5e66cca9df29a308200d44f043bbec53ab8a3ab48b1cd",
+      "source": {
+        "origin": "bootstrap-v2-derived",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "backup/fixtures/invalid-duplicate-media.json",
+      "sizeBytes": 702,
+      "sha256": "c657db10eac6c96b69ba0890a7c4dae434deb6018971853630dd120bdebf9086",
+      "source": {
+        "origin": "android-git-byte-copy",
+        "path": "docs/backup/fixtures/invalid-duplicate-media.json",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "backup/fixtures/invalid-malformed.json",
+      "sizeBytes": 54,
+      "sha256": "a2eba55e87104e55a2756e7e586d980f579ff980ecd1ffaf573ce20eaf9d65a7",
+      "source": {
+        "origin": "android-git-byte-copy",
+        "path": "docs/backup/fixtures/invalid-malformed.json",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "backup/fixtures/invalid-missing-reference.json",
+      "sizeBytes": 414,
+      "sha256": "21e4a304c9fe62e15ef01502625e6105ec80cebbb21aa303677d0a7180eb1fdf",
+      "source": {
+        "origin": "android-git-byte-copy",
+        "path": "docs/backup/fixtures/invalid-missing-reference.json",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "backup/fixtures/invalid-missing-season.json",
+      "sizeBytes": 731,
+      "sha256": "d271f77dacbf1cce9b5fd9480977fd28e84c3a0711c2d9ad93f5f6750d6fe4cb",
+      "source": {
+        "origin": "android-git-byte-copy",
+        "path": "docs/backup/fixtures/invalid-missing-season.json",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "backup/fixtures/invalid-rating.json",
+      "sizeBytes": 675,
+      "sha256": "78667da8bb089815af9e422fbace284711ad45ef059bc63a0e7618058b4898d3",
+      "source": {
+        "origin": "android-git-byte-copy",
+        "path": "docs/backup/fixtures/invalid-rating.json",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "backup/fixtures/invalid-timestamp.json",
+      "sizeBytes": 615,
+      "sha256": "835e9460fbfe05966514465b2ef1d7e9d56b2c0934d66328737811b0043fbfc5",
+      "source": {
+        "origin": "android-git-byte-copy",
+        "path": "docs/backup/fixtures/invalid-timestamp.json",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "backup/fixtures/invalid-unsupported-version.json",
+      "sizeBytes": 364,
+      "sha256": "7eeeb53450d04874b66a4135738be97282b0e33c112b8ecf258b56c42a591c98",
+      "source": {
+        "origin": "android-git-byte-copy",
+        "path": "docs/backup/fixtures/invalid-unsupported-version.json",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "backup/fixtures/invalid-v3-ambiguous-rating.json",
+      "sizeBytes": 9516,
+      "sha256": "75e8150ee4686a7aa9a7d50190ff997246a1e2faea14379211d26e4a0449e9ec",
+      "source": {
+        "origin": "historical-bootstrap-byte-copy",
+        "path": "backup/fixtures/invalid-v3-ambiguous-rating.json",
+        "revision": "9fa684bae9ec01ee91e8d58607e1f5b99f43f041"
+      }
+    },
+    {
+      "path": "backup/fixtures/invalid-v4-unsupported-version.json",
+      "sizeBytes": 820,
+      "sha256": "fb075fcdfb55614f783c55c4f35039346d9352916b2b92b1eeb7e72262e2f3f8",
+      "source": {
+        "origin": "historical-bootstrap-byte-copy",
+        "path": "backup/fixtures/invalid-v4-unsupported-version.json",
+        "revision": "9fa684bae9ec01ee91e8d58607e1f5b99f43f041"
+      }
+    },
+    {
+      "path": "backup/fixtures/invalid-wrong-format.json",
+      "sizeBytes": 89,
+      "sha256": "775521cf2aaecd5381c56afbef718dd0a53b653e178a7e587e4bf42cddc9bc19",
+      "source": {
+        "origin": "android-git-byte-copy",
+        "path": "docs/backup/fixtures/invalid-wrong-format.json",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "backup/fixtures/README.md",
+      "sizeBytes": 1538,
+      "sha256": "3aaf5f78ff0e587fad994a3d485c1f8ed8d4d6c3e27be328d3dd45141fd6ea1f",
+      "source": {
+        "origin": "bootstrap-v2-derived",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "backup/fixtures/valid-full.json",
+      "sizeBytes": 1757,
+      "sha256": "f11d6b40ad3a61bdc4055a2a2f02f78d9ec6b61bd01512e7a3da4154f249f497",
+      "source": {
+        "origin": "android-git-byte-copy",
+        "path": "docs/backup/fixtures/valid-full.json",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "backup/fixtures/valid-minimal.json",
+      "sizeBytes": 372,
+      "sha256": "64eca0e477593e63fd5ba5d4b3bbb75d67a8b09a3897b5f3587dafa5b4294c7e",
+      "source": {
+        "origin": "android-git-byte-copy",
+        "path": "docs/backup/fixtures/valid-minimal.json",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "backup/fixtures/valid-v2-parity.json",
+      "sizeBytes": 9179,
+      "sha256": "c1e2a3fcb7dca675aeb91777458a1203b8c23e9c01a1851f71030f22019af6c7",
+      "source": {
+        "origin": "historical-bootstrap-byte-copy",
+        "path": "backup/fixtures/valid-v2-parity.json",
+        "revision": "9fa684bae9ec01ee91e8d58607e1f5b99f43f041"
+      }
+    },
+    {
+      "path": "backup/fixtures/valid-v3-empty.json",
+      "sizeBytes": 820,
+      "sha256": "2718477bb605cbab02d6a914dd3e5f116d858abd06aca02c1102857fa9d88945",
+      "source": {
+        "origin": "historical-bootstrap-byte-copy",
+        "path": "backup/fixtures/valid-v3-empty.json",
+        "revision": "9fa684bae9ec01ee91e8d58607e1f5b99f43f041"
+      }
+    },
+    {
+      "path": "backup/fixtures/valid-v3-parity.json",
+      "sizeBytes": 9519,
+      "sha256": "dcf3c94fd9442f1be6b1bd2724190bc54d9e3a96626be4b167c87a133a4720a5",
+      "source": {
+        "origin": "historical-bootstrap-byte-copy",
+        "path": "backup/fixtures/valid-v3-parity.json",
+        "revision": "9fa684bae9ec01ee91e8d58607e1f5b99f43f041"
+      }
+    },
+    {
+      "path": "backup/formats/V1.md",
+      "sizeBytes": 4755,
+      "sha256": "4123cd3f110a3e8de217155765bc5bb3f68f1e0b32688b5f1eef9377121639aa",
+      "source": {
+        "origin": "android-git-adapted-links",
+        "path": "docs/backup-format-v1.md",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "backup/formats/V2.md",
+      "sizeBytes": 3617,
+      "sha256": "efd42e3d28fcd49337be0f5ba93e400db1778beb9158414b9e5b62aef3fdb7bf",
+      "source": {
+        "origin": "android-git-adapted-links",
+        "path": "docs/backup-format-v2.md",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "backup/formats/V3.md",
+      "sizeBytes": 5929,
+      "sha256": "8d1491f0c02531695fbfd931513e14fc602caca0e5ffe818cfcdc79d5a52fac5",
+      "source": {
+        "origin": "android-git-adapted-links",
+        "path": "docs/backup-format-v3.md",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "backup/reference/android-reference-full-v3.json",
+      "sizeBytes": 5506,
+      "sha256": "212d5f4b469650637e2483ed615a0b3190443defc14b090929799379ad16e2c2",
+      "source": {
+        "origin": "native-android-production-export",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2",
+        "path": "backup/reference/PROVENANCE.md"
+      }
+    },
+    {
+      "path": "backup/reference/android-reference-minimal-v3.json",
+      "sizeBytes": 603,
+      "sha256": "7cbe42d74fba7ba97ff3cfc74146b7c729edb65a1d7f9be242c8b176c5cb88c4",
+      "source": {
+        "origin": "native-android-production-export",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2",
+        "path": "backup/reference/PROVENANCE.md"
+      }
+    },
+    {
+      "path": "backup/reference/harness/BootstrapReferenceTest.kt",
+      "sizeBytes": 6483,
+      "sha256": "32f04525a0228e5dd4d467e809a9b98aa305361e6b56e538667752f9aa411bde",
+      "source": {
+        "origin": "bootstrap-v2-derived",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "backup/reference/harness/CorpusProbe.java",
+      "sizeBytes": 1915,
+      "sha256": "53b3449b1082aa2a1bb890caa0dc6c541efea56bec58ccf9270628e2f2d17038",
+      "source": {
+        "origin": "bootstrap-v2-derived",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "backup/reference/harness/full.json",
+      "sizeBytes": 9519,
+      "sha256": "dcf3c94fd9442f1be6b1bd2724190bc54d9e3a96626be4b167c87a133a4720a5",
+      "source": {
+        "origin": "historical-bootstrap-byte-copy",
+        "path": "backup/fixtures/valid-v3-parity.json",
+        "revision": "9fa684bae9ec01ee91e8d58607e1f5b99f43f041"
+      }
+    },
+    {
+      "path": "backup/reference/harness/minimal.json",
+      "sizeBytes": 820,
+      "sha256": "2718477bb605cbab02d6a914dd3e5f116d858abd06aca02c1102857fa9d88945",
+      "source": {
+        "origin": "historical-bootstrap-byte-copy",
+        "path": "backup/fixtures/valid-v3-empty.json",
+        "revision": "9fa684bae9ec01ee91e8d58607e1f5b99f43f041"
+      }
+    },
+    {
+      "path": "backup/reference/harness/README.md",
+      "sizeBytes": 3144,
+      "sha256": "12f115d9e376183a9af022354226b5a149b0deadbdb5cbc80f1d821239f5f67e",
+      "source": {
+        "origin": "bootstrap-v2-derived",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "backup/reference/PROVENANCE.md",
+      "sizeBytes": 3134,
+      "sha256": "124406c73b9a59b98aebbf11a19eec8a0bb6d1450fa2cd6bf68154e9f59dc06a",
+      "source": {
+        "origin": "bootstrap-v2-derived",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "backup/reference/SHA256SUMS",
+      "sizeBytes": 731,
+      "sha256": "118eea569323d75be8b48a0545a4c76718e62fa014aeb3c297397fed0391fc6e",
+      "source": {
+        "origin": "bootstrap-v2-derived",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "backup/schemas/bingee-backup-v1.schema.json",
+      "sizeBytes": 6561,
+      "sha256": "4934501ccd6ce56256358549e4d7c3f3b909eac85dbb34c1538150e5821c485f",
+      "source": {
+        "origin": "android-git-byte-copy",
+        "path": "docs/backup/bingee-backup-v1.schema.json",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "backup/schemas/bingee-backup-v2.schema.json",
+      "sizeBytes": 11360,
+      "sha256": "986bc3420284627399b4ba08aa33ad528b9abeeeaad0bee253addfdbf13fdbd3",
+      "source": {
+        "origin": "android-git-byte-copy",
+        "path": "docs/backup/bingee-backup-v2.schema.json",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "backup/schemas/bingee-backup-v3.schema.json",
+      "sizeBytes": 12854,
+      "sha256": "d359c0eb117b87de40ead83ba4e0e951ecee0d9ed547cae13649e2bafd2f0ee5",
+      "source": {
+        "origin": "android-git-byte-copy",
+        "path": "docs/backup/bingee-backup-v3.schema.json",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "branding/bingee-icon.svg",
+      "sizeBytes": 1745,
+      "sha256": "8c621579bb609a742738a22b67f63248551650cba763c1b067e2e54009d6e934",
+      "source": {
+        "origin": "android-git-byte-copy",
+        "path": "assets/branding/bingee-icon.svg",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "branding/bingee_logo_approved_source.png",
+      "sizeBytes": 2566598,
+      "sha256": "53551b8c45778bb38bc9794242f228cea37a3bcabd04d88cc196d832f2a41037",
+      "source": {
+        "origin": "android-git-byte-copy",
+        "path": "bingee_logo_approved_source.png",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "branding/bingee_logo_mark.png",
+      "sizeBytes": 230441,
+      "sha256": "73a79317277f7d35bc0177d8fdbf5416466106e3549c11118f0b2af7615cf91a",
+      "source": {
+        "origin": "android-git-byte-copy",
+        "path": "branding/bingee_logo_mark.png",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "branding/fonts/inter.ttf",
+      "sizeBytes": 876576,
+      "sha256": "29160a80ff49ddcab2c97711247e08b1fab27a484a329ce8b813d820dc559031",
+      "source": {
+        "origin": "android-git-byte-copy",
+        "path": "app/src/main/res/font/inter.ttf",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "branding/fonts/oswald.ttf",
+      "sizeBytes": 172088,
+      "sha256": "5b38c246e255a12f5712d640d56bcced0472466fc68983d2d0410ec0457c2817",
+      "source": {
+        "origin": "android-git-byte-copy",
+        "path": "app/src/main/res/font/oswald.ttf",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "branding/README.md",
+      "sizeBytes": 622,
+      "sha256": "e345e2c14f10e2dc5148c490b8d8e9ab292b850f8c35b419bb83a0a0eb4e7e1c",
+      "source": {
+        "origin": "bootstrap-v2-derived",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "docs/adr/OWNER_DECISIONS.md",
+      "sizeBytes": 3320,
+      "sha256": "1d79c3c077aac3535ad771989133ea2128f95e6be6dacfa13c62665359b4981f",
+      "source": {
+        "origin": "bootstrap-v2-derived",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "docs/INTEGRATION.md",
+      "sizeBytes": 2148,
+      "sha256": "127133679ef17b043323a8d1e28996326b35d19e1d7cb1d376e717054988adb2",
+      "source": {
+        "origin": "bootstrap-v2-derived",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "docs/run-reports/ANDROID.md",
+      "sizeBytes": 3057,
+      "sha256": "caccd2e6e4de0a2fe373ee6ff68e35340ef6e7b8749be9f5bdeb0673ff492dee",
+      "source": {
+        "origin": "bootstrap-v2-derived",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "docs/run-reports/ANDROID_CORPUS.tsv",
+      "sizeBytes": 1906,
+      "sha256": "b76694d0844130c5ed10d413c91043b2595fb852e03b46c61141914a17262abb",
+      "source": {
+        "origin": "bootstrap-v2-derived",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "docs/run-reports/ANDROID_INSTRUMENTATION.tsv",
+      "sizeBytes": 60889,
+      "sha256": "e9dde617df7b29be75d199e62816fa2488c6a16223853933f4fbd27db9e466ff",
+      "source": {
+        "origin": "bootstrap-v2-derived",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "docs/run-reports/ANDROID_REFERENCE.txt",
+      "sizeBytes": 1440,
+      "sha256": "84c0e4a4118476ab3487642b86fa7a4b104c1a03cd5e5a3e02c79e4fe92ca91e",
+      "source": {
+        "origin": "bootstrap-v2-derived",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "docs/run-reports/ANDROID_SAVE_SHARE_RETRY.txt",
+      "sizeBytes": 858,
+      "sha256": "1e27ef716d605ff02b66e4b216bff69ef78e0927371c8d611caed2533f741e4a",
+      "source": {
+        "origin": "bootstrap-v2-derived",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "docs/run-reports/HOST_SQL.md",
+      "sizeBytes": 469,
+      "sha256": "2f121158d76eddaf7d962632ca2af028c2046db53d138f41721195735c8f31c7",
+      "source": {
+        "origin": "bootstrap-v2-derived",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "docs/run-reports/PACKAGING.md",
+      "sizeBytes": 1328,
+      "sha256": "471d741837f230c041f17f1312cc52c050ef0e061d4cf27207051bd5bef37b51",
+      "source": {
+        "origin": "bootstrap-v2-derived",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "docs/run-reports/verify-package.py",
+      "sizeBytes": 1121,
+      "sha256": "dece6768904484f20f3098b5b6fd1e6efaa6b997e95ef6878b36cf25388a750e",
+      "source": {
+        "origin": "bootstrap-v2-derived",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "licenses/Android-Apache-2.0.txt",
+      "sizeBytes": 11358,
+      "sha256": "ab3a68f16bf4613b13bb66ea8a50af01d59e4fb9e25cdf98171e3e38d10e48d7",
+      "source": {
+        "origin": "android-git-byte-copy",
+        "path": "LICENSE",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "licenses/Inter-OFL.txt",
+      "sizeBytes": 4377,
+      "sha256": "5b9321a4298cfeb6b34354164a1c3afc3db114569984c502b9b35d988fd58c57",
+      "source": {
+        "origin": "android-git-byte-copy",
+        "path": "app/src/main/assets/licenses/Inter-OFL.txt",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "licenses/Oswald-OFL.txt",
+      "sizeBytes": 4390,
+      "sha256": "0687c51a3126ae6963389181135a2eaea02f2e88f31230d27409952f28e84da5",
+      "source": {
+        "origin": "android-git-byte-copy",
+        "path": "app/src/main/assets/licenses/Oswald-OFL.txt",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "licenses/README.md",
+      "sizeBytes": 1048,
+      "sha256": "ee0035406e1ce906af84e86ff1a77e316686c2326ec0d9f32e50c2925d77c17f",
+      "source": {
+        "origin": "bootstrap-v2-derived",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "M0_REPORT.md",
+      "sizeBytes": 4422,
+      "sha256": "9391360826c87edd6973b0df7b76aab4ff927ba5ac8d3b715c6490fc8937305c",
+      "source": {
+        "origin": "bootstrap-v2-derived",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "README.md",
+      "sizeBytes": 1903,
+      "sha256": "d55e6579ad00fbec940542eebc6cfd79da1ad28231d550eec70df60fe28cca50",
+      "source": {
+        "origin": "bootstrap-v2-derived",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "specs/DOMAIN.md",
+      "sizeBytes": 11685,
+      "sha256": "c4019ae73267d58d2aef47313e8e9af933b9e5cb36f41ee6ec68f379e5ee3ab7",
+      "source": {
+        "origin": "bootstrap-v2-derived",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "specs/FEATURE_MATRIX.md",
+      "sizeBytes": 41023,
+      "sha256": "0181e9c37d101dd6164e9f082fb30046cbc9fc4a73af839c47782f53c587df72",
+      "source": {
+        "origin": "bootstrap-v2-derived",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "specs/TMDB.md",
+      "sizeBytes": 5330,
+      "sha256": "67f10c039650becb0bffb8a18750e4019c4d05c00851a848fb126e8c9d0e9db6",
+      "source": {
+        "origin": "bootstrap-v2-derived",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "tv-time/ADR-0018.md",
+      "sizeBytes": 2340,
+      "sha256": "88c1afe579acf23396fb07e6d43d0b4ecf53c2ee61ef3650119aad421afa530c",
+      "source": {
+        "origin": "android-git-adapted-links",
+        "path": "docs/adr/0018-tv-time-import-evidence-and-boundaries.md",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "tv-time/ADR-0019.md",
+      "sizeBytes": 5638,
+      "sha256": "c9a8e3fa185c0b93f80254dc8c37fbefbd3840616d8e245835bdfe798ed31461",
+      "source": {
+        "origin": "android-git-adapted-links",
+        "path": "docs/adr/0019-tv-time-import-implementation.md",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "tv-time/fixtures/expected.json",
+      "sizeBytes": 644,
+      "sha256": "02a5f4aef14a3f9508d251ef12aa27b436b7403e005d6582adaad432fd699d74",
+      "source": {
+        "origin": "historical-bootstrap-adapted-with-pinned-test-evidence",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2",
+        "path": "app/src/test/java/com/cydoniancitizen/bingee/data/imports/tvtime/TvTimeSourceParserTest.kt"
+      }
+    },
+    {
+      "path": "tv-time/fixtures/list.json",
+      "sizeBytes": 249,
+      "sha256": "5ef48065bc24f70fd04eea91b8c70a4bb59227fee0480a7e9a24684987238c7e",
+      "source": {
+        "origin": "historical-bootstrap-byte-copy",
+        "path": "tv-time/fixtures/list.json",
+        "revision": "9fa684bae9ec01ee91e8d58607e1f5b99f43f041"
+      }
+    },
+    {
+      "path": "tv-time/fixtures/movies.json",
+      "sizeBytes": 279,
+      "sha256": "0a4d61411863e31c4f5fa9eef32e618ee799ad392c2efc81b4f95b00633053db",
+      "source": {
+        "origin": "historical-bootstrap-byte-copy",
+        "path": "tv-time/fixtures/movies.json",
+        "revision": "9fa684bae9ec01ee91e8d58607e1f5b99f43f041"
+      }
+    },
+    {
+      "path": "tv-time/fixtures/series.json",
+      "sizeBytes": 423,
+      "sha256": "1a4733d4a1be3a447e6d68196e3dc0aa70962c692ce1c166053d5f6962d004a9",
+      "source": {
+        "origin": "historical-bootstrap-byte-copy",
+        "path": "tv-time/fixtures/series.json",
+        "revision": "9fa684bae9ec01ee91e8d58607e1f5b99f43f041"
+      }
+    },
+    {
+      "path": "tv-time/README.md",
+      "sizeBytes": 1593,
+      "sha256": "ee8e067040b125e1c4fb7f527b33e3eb3268dd7c8e027197aaf79dc0b256e24a",
+      "source": {
+        "origin": "bootstrap-v2-derived",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    },
+    {
+      "path": "tv-time/SOURCE_PROFILE_V1.md",
+      "sizeBytes": 10081,
+      "sha256": "471120092e9831cefb1c5ca92ec4e1b0bf31c265ae280274fe367e4aab810bd9",
+      "source": {
+        "origin": "android-git-adapted-links",
+        "path": "docs/imports/tv-time-source-format-v1.md",
+        "revision": "f204d8ec23f43b10d6500093676f83369b8bcaf2"
+      }
+    }
+  ]
+}

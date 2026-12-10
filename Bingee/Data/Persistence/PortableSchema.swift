@@ -1,0 +1,257 @@
+import GRDB
+
+enum PortableSchema {
+    static let migration = "v1_portable_persistence"
+
+    // STRICT guarantees exact storage classes after lossless coercion. INT keys reject NULL
+    // instead of allocating a rowid, while keeping rowids so SQLite/GRDB can observe changes.
+    static let sql = """
+        CREATE TABLE media (
+            id INTEGER PRIMARY KEY AUTOINCREMENT CHECK (id > 0),
+            kind TEXT NOT NULL CHECK (kind IN ('MOVIE', 'SERIES')),
+            title BLOB NOT NULL CHECK (length(title) > 0),
+            original_title BLOB,
+            overview BLOB,
+            poster_url BLOB,
+            release_day INTEGER CHECK (release_day BETWEEN -365243219162 AND 365241780471),
+            runtime_minutes INTEGER CHECK (runtime_minutes BETWEEN 1 AND 2147483647),
+            UNIQUE (id, kind)
+        ) STRICT;
+
+        CREATE TRIGGER media_keep_kind BEFORE UPDATE OF kind ON media
+        WHEN OLD.kind <> NEW.kind BEGIN
+            SELECT RAISE(ABORT, 'media kind is immutable');
+        END;
+
+        CREATE TABLE media_aliases (
+            source TEXT NOT NULL CHECK (source = 'TMDB'),
+            kind TEXT NOT NULL CHECK (kind IN ('MOVIE', 'SERIES')),
+            external_id INTEGER NOT NULL CHECK (external_id > 0),
+            media_id INTEGER NOT NULL,
+            PRIMARY KEY (source, kind, external_id),
+            FOREIGN KEY (media_id, kind) REFERENCES media (id, kind) ON DELETE CASCADE
+        ) STRICT;
+        CREATE INDEX media_aliases_owner ON media_aliases (media_id);
+
+        CREATE TABLE media_genres (
+            media_id INTEGER NOT NULL REFERENCES media ON DELETE CASCADE,
+            position INTEGER NOT NULL CHECK (position BETWEEN 0 AND 99),
+            name BLOB NOT NULL CHECK (length(name) > 0),
+            source TEXT,
+            genre_id INTEGER,
+            PRIMARY KEY (media_id, position),
+            CHECK ((source IS NULL AND genre_id IS NULL) OR
+                   (source IS NOT NULL AND source = 'TMDB' AND genre_id IS NOT NULL AND genre_id > 0))
+        ) STRICT;
+
+        CREATE TABLE library_membership (
+            media_id INT NOT NULL PRIMARY KEY REFERENCES media ON DELETE CASCADE,
+            added_s INTEGER NOT NULL CHECK (added_s BETWEEN -31557014167219200 AND 31556889864403199),
+            added_ns INTEGER NOT NULL CHECK (added_ns BETWEEN 0 AND 999999999)
+        ) STRICT;
+
+        CREATE TABLE abandoned_series (
+            media_id INT NOT NULL PRIMARY KEY REFERENCES library_membership ON DELETE CASCADE,
+            kind TEXT GENERATED ALWAYS AS ('SERIES') VIRTUAL,
+            FOREIGN KEY (media_id, kind) REFERENCES media (id, kind) ON DELETE CASCADE
+        ) STRICT;
+
+        CREATE TABLE favorites (
+            media_id INT NOT NULL PRIMARY KEY REFERENCES media ON DELETE CASCADE,
+            added_s INTEGER CHECK (added_s BETWEEN -31557014167219200 AND 31556889864403199),
+            added_ns INTEGER CHECK (added_ns BETWEEN 0 AND 999999999),
+            CHECK ((added_s IS NULL) = (added_ns IS NULL))
+        ) STRICT;
+
+        CREATE TABLE ratings (
+            media_id INT NOT NULL PRIMARY KEY REFERENCES media ON DELETE CASCADE,
+            value INTEGER NOT NULL CHECK (value BETWEEN 1 AND 10),
+            rated_s INTEGER NOT NULL CHECK (rated_s BETWEEN -31557014167219200 AND 31556889864403199),
+            rated_ns INTEGER NOT NULL CHECK (rated_ns BETWEEN 0 AND 999999999),
+            updated_s INTEGER NOT NULL CHECK (updated_s BETWEEN -31557014167219200 AND 31556889864403199),
+            updated_ns INTEGER NOT NULL CHECK (updated_ns BETWEEN 0 AND 999999999),
+            CHECK ((updated_s, updated_ns) >= (rated_s, rated_ns))
+        ) STRICT;
+
+        CREATE TABLE movie_viewing (
+            media_id INT NOT NULL PRIMARY KEY,
+            kind TEXT GENERATED ALWAYS AS ('MOVIE') VIRTUAL,
+            watched_s INTEGER NOT NULL CHECK (watched_s BETWEEN -31557014167219200 AND 31556889864403199),
+            watched_ns INTEGER NOT NULL CHECK (watched_ns BETWEEN 0 AND 999999999),
+            watched_day INTEGER CHECK (watched_day BETWEEN -365243219162 AND 365241780471),
+            FOREIGN KEY (media_id, kind) REFERENCES media (id, kind) ON DELETE CASCADE
+        ) STRICT;
+
+        CREATE TABLE series_completion (
+            media_id INT NOT NULL PRIMARY KEY,
+            kind TEXT GENERATED ALWAYS AS ('SERIES') VIRTUAL,
+            completed_s INTEGER NOT NULL CHECK (completed_s BETWEEN -31557014167219200 AND 31556889864403199),
+            completed_ns INTEGER NOT NULL CHECK (completed_ns BETWEEN 0 AND 999999999),
+            watched_day INTEGER CHECK (watched_day BETWEEN -365243219162 AND 365241780471),
+            FOREIGN KEY (media_id, kind) REFERENCES media (id, kind) ON DELETE CASCADE
+        ) STRICT;
+
+        CREATE TABLE seasons (
+            id INTEGER PRIMARY KEY AUTOINCREMENT CHECK (id > 0),
+            media_id INTEGER NOT NULL,
+            kind TEXT GENERATED ALWAYS AS ('SERIES') VIRTUAL,
+            source TEXT NOT NULL DEFAULT 'TMDB' CHECK (source = 'TMDB'),
+            external_id INTEGER NOT NULL CHECK (external_id > 0),
+            position INTEGER NOT NULL CHECK (position BETWEEN 0 AND 2147483647),
+            name BLOB,
+            overview BLOB,
+            poster_url BLOB,
+            air_day INTEGER CHECK (air_day BETWEEN -365243219162 AND 365241780471),
+            declared_count INTEGER CHECK (declared_count BETWEEN 0 AND 2147483647),
+            is_known_empty INTEGER NOT NULL DEFAULT 0 CHECK (is_known_empty IN (0, 1)),
+            CHECK (is_known_empty = 0 OR (declared_count IS NOT NULL AND declared_count = 0)),
+            UNIQUE (source, external_id),
+            UNIQUE (media_id, position),
+            UNIQUE (id, is_known_empty),
+            FOREIGN KEY (media_id, kind) REFERENCES media (id, kind) ON DELETE CASCADE
+        ) STRICT;
+
+        CREATE TABLE episodes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT CHECK (id > 0),
+            season_id INTEGER NOT NULL,
+            requires_nonempty INTEGER GENERATED ALWAYS AS (0) VIRTUAL,
+            source TEXT NOT NULL DEFAULT 'TMDB' CHECK (source = 'TMDB'),
+            external_id INTEGER NOT NULL CHECK (external_id > 0),
+            position INTEGER NOT NULL CHECK (position BETWEEN 1 AND 2147483647),
+            title BLOB NOT NULL,
+            overview BLOB,
+            air_day INTEGER CHECK (air_day BETWEEN -365243219162 AND 365241780471),
+            runtime_minutes INTEGER CHECK (runtime_minutes BETWEEN 1 AND 2147483647),
+            still_url BLOB,
+            UNIQUE (source, external_id),
+            UNIQUE (season_id, position),
+            FOREIGN KEY (season_id, requires_nonempty) REFERENCES seasons (id, is_known_empty)
+                ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED
+        ) STRICT;
+
+        CREATE TRIGGER seasons_keep_parent BEFORE UPDATE OF media_id ON seasons
+        WHEN OLD.media_id <> NEW.media_id BEGIN
+            SELECT RAISE(ABORT, 'season parent is immutable');
+        END;
+
+        CREATE TRIGGER episodes_keep_parent BEFORE UPDATE OF season_id ON episodes
+        WHEN OLD.season_id <> NEW.season_id BEGIN
+            SELECT RAISE(ABORT, 'episode parent is immutable');
+        END;
+
+        CREATE TABLE episode_viewing (
+            episode_id INT NOT NULL PRIMARY KEY REFERENCES episodes ON DELETE CASCADE,
+            watched_s INTEGER NOT NULL CHECK (watched_s BETWEEN -31557014167219200 AND 31556889864403199),
+            watched_ns INTEGER NOT NULL CHECK (watched_ns BETWEEN 0 AND 999999999)
+        ) STRICT;
+        CREATE INDEX episode_viewing_chronology ON episode_viewing (watched_s, watched_ns, episode_id);
+
+        CREATE TABLE portable_preferences (
+            singleton INT NOT NULL PRIMARY KEY CHECK (singleton = 1),
+            theme TEXT NOT NULL DEFAULT 'SYSTEM_DEFAULT' CHECK (theme IN ('SYSTEM_DEFAULT', 'LIGHT', 'DARK')),
+            language TEXT NOT NULL DEFAULT 'ENGLISH' CHECK (language IN ('ENGLISH', 'ITALIAN')),
+            hide_spoilers INTEGER NOT NULL DEFAULT 0 CHECK (hide_spoilers IN (0, 1)),
+            watched_movies TEXT NOT NULL DEFAULT 'LIST' CHECK (watched_movies IN ('LIST', 'GRID')),
+            watched_series TEXT NOT NULL DEFAULT 'LIST' CHECK (watched_series IN ('LIST', 'GRID')),
+            watch_later_movies TEXT NOT NULL DEFAULT 'LIST' CHECK (watch_later_movies IN ('LIST', 'GRID')),
+            watch_later_series TEXT NOT NULL DEFAULT 'LIST' CHECK (watch_later_series IN ('LIST', 'GRID')),
+            favorite_movies TEXT NOT NULL DEFAULT 'LIST' CHECK (favorite_movies IN ('LIST', 'GRID')),
+            favorite_series TEXT NOT NULL DEFAULT 'LIST' CHECK (favorite_series IN ('LIST', 'GRID')),
+            lead_days INTEGER NOT NULL DEFAULT 1 CHECK (lead_days IN (0, 1, 3, 7)),
+            notify_movies INTEGER NOT NULL DEFAULT 1 CHECK (notify_movies IN (0, 1)),
+            notify_seasons INTEGER NOT NULL DEFAULT 1 CHECK (notify_seasons IN (0, 1)),
+            notify_episodes INTEGER NOT NULL DEFAULT 1 CHECK (notify_episodes IN (0, 1))
+        ) STRICT;
+        INSERT INTO portable_preferences (singleton) VALUES (1);
+
+        CREATE TABLE retained_media (
+            media_id INTEGER NOT NULL REFERENCES media ON DELETE CASCADE,
+            source_version INTEGER NOT NULL CHECK (source_version IN (1, 2, 3)),
+            reason TEXT NOT NULL CHECK (reason IN ('METADATA_ONLY', 'POSITIVE_SERIES_RUNTIME')),
+            PRIMARY KEY (media_id, reason)
+        ) STRICT;
+
+        CREATE TRIGGER retained_media_check_insert BEFORE INSERT ON retained_media
+        WHEN NEW.reason = 'POSITIVE_SERIES_RUNTIME'
+         AND NOT EXISTS (
+             SELECT 1 FROM media WHERE id = NEW.media_id AND kind = 'SERIES' AND runtime_minutes IS NOT NULL
+         )
+        BEGIN
+            SELECT RAISE(ABORT, 'positive series runtime retention requires a series with runtime');
+        END;
+
+        CREATE TRIGGER retained_media_check_update BEFORE UPDATE ON retained_media
+        WHEN NEW.reason = 'POSITIVE_SERIES_RUNTIME'
+         AND NOT EXISTS (
+             SELECT 1 FROM media WHERE id = NEW.media_id AND kind = 'SERIES' AND runtime_minutes IS NOT NULL
+         )
+        BEGIN
+            SELECT RAISE(ABORT, 'positive series runtime retention requires a series with runtime');
+        END;
+
+        CREATE TABLE release_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT CHECK (id > 0),
+            media_id INTEGER NOT NULL,
+            season_id INTEGER REFERENCES seasons ON DELETE CASCADE,
+            episode_id INTEGER REFERENCES episodes ON DELETE CASCADE,
+            event_type TEXT NOT NULL CHECK (event_type IN ('MOVIE_RELEASE', 'SEASON_PREMIERE', 'EPISODE_AIRING')),
+            event_day INTEGER NOT NULL CHECK (event_day BETWEEN -365243219162 AND 365241780471),
+            required_media_kind TEXT GENERATED ALWAYS AS (
+                CASE event_type WHEN 'MOVIE_RELEASE' THEN 'MOVIE' ELSE 'SERIES' END
+            ) VIRTUAL,
+            CHECK (
+                (event_type = 'MOVIE_RELEASE' AND season_id IS NULL AND episode_id IS NULL) OR
+                (event_type = 'SEASON_PREMIERE' AND season_id IS NOT NULL AND episode_id IS NULL) OR
+                (event_type = 'EPISODE_AIRING' AND season_id IS NOT NULL AND episode_id IS NOT NULL)
+            ),
+            FOREIGN KEY (media_id, required_media_kind) REFERENCES media (id, kind) ON DELETE CASCADE
+        ) STRICT;
+        CREATE UNIQUE INDEX release_events_unique_movie ON release_events (media_id) WHERE event_type = 'MOVIE_RELEASE';
+        CREATE UNIQUE INDEX release_events_unique_season ON release_events (season_id) WHERE event_type = 'SEASON_PREMIERE';
+        CREATE UNIQUE INDEX release_events_unique_episode ON release_events (episode_id) WHERE event_type = 'EPISODE_AIRING';
+
+        CREATE TRIGGER release_events_parent_insert BEFORE INSERT ON release_events
+        WHEN (NEW.season_id IS NOT NULL AND EXISTS (
+                  SELECT 1 FROM seasons WHERE id = NEW.season_id AND media_id <> NEW.media_id
+              ))
+          OR (NEW.episode_id IS NOT NULL AND EXISTS (
+                  SELECT 1 FROM episodes WHERE id = NEW.episode_id AND season_id <> NEW.season_id
+              ))
+        BEGIN
+            SELECT RAISE(ABORT, 'release event parent mismatch');
+        END;
+
+        CREATE TRIGGER release_events_parent_update BEFORE UPDATE ON release_events
+        WHEN (NEW.season_id IS NOT NULL AND EXISTS (
+                  SELECT 1 FROM seasons WHERE id = NEW.season_id AND media_id <> NEW.media_id
+              ))
+          OR (NEW.episode_id IS NOT NULL AND EXISTS (
+                  SELECT 1 FROM episodes WHERE id = NEW.episode_id AND season_id <> NEW.season_id
+              ))
+        BEGIN
+            SELECT RAISE(ABORT, 'release event parent mismatch');
+        END;
+
+        CREATE TABLE season_cache_state (
+            season_id INT NOT NULL PRIMARY KEY REFERENCES seasons ON DELETE CASCADE,
+            language TEXT NOT NULL CHECK (language IN ('ENGLISH', 'ITALIAN')),
+            fetched_s INTEGER NOT NULL CHECK (fetched_s BETWEEN -31557014167219200 AND 31556889864403199),
+            fetched_ns INTEGER NOT NULL CHECK (fetched_ns BETWEEN 0 AND 999999999)
+        ) STRICT;
+
+        CREATE TABLE restore_state (
+            singleton INT NOT NULL PRIMARY KEY CHECK (singleton = 1),
+            generation INTEGER NOT NULL DEFAULT 0 CHECK (generation >= 0),
+            revision INTEGER NOT NULL DEFAULT 0 CHECK (revision >= 0)
+        ) STRICT;
+        INSERT INTO restore_state (singleton) VALUES (1);
+
+        CREATE TRIGGER keep_portable_preferences BEFORE DELETE ON portable_preferences BEGIN
+            SELECT RAISE(ABORT, 'portable preferences are replaced in place');
+        END;
+
+        CREATE TRIGGER keep_restore_state BEFORE DELETE ON restore_state BEGIN
+            SELECT RAISE(ABORT, 'restore state survives replacement');
+        END;
+        """
+}

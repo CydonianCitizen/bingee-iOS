@@ -1,0 +1,23 @@
+{
+  "caseId": "V-13-synthetic-parser",
+  "inputs": [
+    "list.json",
+    "movies.json",
+    "series.json"
+  ],
+  "stage": "parser",
+  "status": "JVM regression verified on semantically identical embedded fixtures; Swift pending",
+  "accepted": true,
+  "movieRecords": 1,
+  "seriesRecords": 1,
+  "episodeRecords": 1,
+  "watchedMovies": 1,
+  "watchedEpisodes": 1,
+  "normalizedMovieTitle": "example movie",
+  "movieCreatedAtFractionalDigits": 4,
+  "warningsInclude": [
+    "UNKNOWN_FIELD"
+  ],
+  "unsupportedFavoriteRecords": 2,
+  "androidTest": "TvTimeSourceParserTest.parsesSyntheticProfileAndKeepsUnsupportedSummary"
+}

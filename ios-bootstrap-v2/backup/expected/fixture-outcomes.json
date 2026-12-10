@@ -1,0 +1,479 @@
+{
+  "formatVersion": 2,
+  "restoreTime": "2026-06-02T12:00:00Z",
+  "restoreLocalDate": "2026-06-02",
+  "cases": [
+    {
+      "fixture": "backup/fixtures/android-test-resources/valid-full.json",
+      "expected": "ACCEPTED",
+      "observed": "ACCEPTED",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 1757,
+      "sha256": "f11d6b40ad3a61bdc4055a2a2f02f78d9ec6b61bd01512e7a3da4154f249f497",
+      "facts": "byte-identical-legacy-v1-test-resource",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "backup/fixtures/invalid-duplicate-media.json",
+      "expected": "CONFLICTING_REFERENCE",
+      "observed": "CONFLICTING_REFERENCE",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 702,
+      "sha256": "c657db10eac6c96b69ba0890a7c4dae434deb6018971853630dd120bdebf9086",
+      "facts": "duplicate-media-identity",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "backup/fixtures/invalid-malformed.json",
+      "expected": "MALFORMED_JSON",
+      "observed": "MALFORMED_JSON",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 54,
+      "sha256": "a2eba55e87104e55a2756e7e586d980f579ff980ecd1ffaf573ce20eaf9d65a7",
+      "facts": "malformed-json",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "backup/fixtures/invalid-missing-reference.json",
+      "expected": "MISSING_REFERENCE",
+      "observed": "MISSING_REFERENCE",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 414,
+      "sha256": "21e4a304c9fe62e15ef01502625e6105ec80cebbb21aa303677d0a7180eb1fdf",
+      "facts": "missing-title-reference",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "backup/fixtures/invalid-missing-season.json",
+      "expected": "VALIDATION",
+      "observed": "VALIDATION",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 731,
+      "sha256": "d271f77dacbf1cce9b5fd9480977fd28e84c3a0711c2d9ad93f5f6750d6fe4cb",
+      "facts": "missing-parent-season",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "backup/fixtures/invalid-rating.json",
+      "expected": "VALIDATION",
+      "observed": "VALIDATION",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 675,
+      "sha256": "78667da8bb089815af9e422fbace284711ad45ef059bc63a0e7618058b4898d3",
+      "facts": "rating-outside-1-to-10",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "backup/fixtures/invalid-timestamp.json",
+      "expected": "INVALID_STRUCTURE",
+      "observed": "INVALID_STRUCTURE",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 615,
+      "sha256": "835e9460fbfe05966514465b2ef1d7e9d56b2c0934d66328737811b0043fbfc5",
+      "facts": "invalid-instant",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "backup/fixtures/invalid-unsupported-version.json",
+      "expected": "ACCEPTED",
+      "observed": "ACCEPTED",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 364,
+      "sha256": "7eeeb53450d04874b66a4135738be97282b0e33c112b8ecf258b56c42a591c98",
+      "facts": "legacy-file-with-stale-name",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "backup/fixtures/invalid-v3-ambiguous-rating.json",
+      "expected": "CONFLICTING_REFERENCE",
+      "observed": "CONFLICTING_REFERENCE",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 9516,
+      "sha256": "75e8150ee4686a7aa9a7d50190ff997246a1e2faea14379211d26e4a0449e9ec",
+      "facts": "ambiguous-untyped-rating",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "backup/fixtures/invalid-v4-unsupported-version.json",
+      "expected": "UNSUPPORTED_VERSION",
+      "observed": "UNSUPPORTED_VERSION",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 820,
+      "sha256": "fb075fcdfb55614f783c55c4f35039346d9352916b2b92b1eeb7e72262e2f3f8",
+      "facts": "version-outside-supported-range",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "backup/fixtures/invalid-wrong-format.json",
+      "expected": "WRONG_FORMAT",
+      "observed": "WRONG_FORMAT",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 89,
+      "sha256": "775521cf2aaecd5381c56afbef718dd0a53b653e178a7e587e4bf42cddc9bc19",
+      "facts": "unrecognized-format-id",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "backup/fixtures/valid-full.json",
+      "expected": "ACCEPTED",
+      "observed": "ACCEPTED",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 1757,
+      "sha256": "f11d6b40ad3a61bdc4055a2a2f02f78d9ec6b61bd01512e7a3da4154f249f497",
+      "facts": "legacy-v1-full",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "backup/fixtures/valid-minimal.json",
+      "expected": "ACCEPTED",
+      "observed": "ACCEPTED",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 372,
+      "sha256": "64eca0e477593e63fd5ba5d4b3bbb75d67a8b09a3897b5f3587dafa5b4294c7e",
+      "facts": "legacy-v1-empty",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "backup/fixtures/valid-v2-parity.json",
+      "expected": "ACCEPTED",
+      "observed": "ACCEPTED",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 9179,
+      "sha256": "c1e2a3fcb7dca675aeb91777458a1203b8c23e9c01a1851f71030f22019af6c7",
+      "facts": "legacy-v2-parity",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "backup/fixtures/valid-v3-empty.json",
+      "expected": "ACCEPTED",
+      "observed": "ACCEPTED",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 820,
+      "sha256": "2718477bb605cbab02d6a914dd3e5f116d858abd06aca02c1102857fa9d88945",
+      "facts": "v3-empty-with-portable-preferences",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "backup/fixtures/valid-v3-parity.json",
+      "expected": "ACCEPTED",
+      "observed": "ACCEPTED",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 9519,
+      "sha256": "dcf3c94fd9442f1be6b1bd2724190bc54d9e3a96626be4b167c87a133a4720a5",
+      "facts": "v3-parity",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "generated/alias-resolved-rating-collision.json",
+      "expected": "ACCEPTED",
+      "observed": "ACCEPTED",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 5710,
+      "sha256": "a74910e6fd916eec0daa6675f013f67031edf8ec2c7d6d724b9257611cf7710a",
+      "facts": "Accepted by validator; resolved duplicate rating expected to abort Room replace.",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "generated/bytes-at-limit.json",
+      "expected": "ACCEPTED",
+      "observed": "ACCEPTED",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 52428800,
+      "sha256": "c77de1ced6f01466ade9e99379bf984f70764d938cfdc2cae46249e0c5c0fd58",
+      "facts": "Exact 52428800 bytes with trailing whitespace accepted.",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "generated/bytes-over-limit.json",
+      "expected": "TOO_LARGE",
+      "observed": "TOO_LARGE",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 52428801,
+      "sha256": "2ed85bf040884fa9dd91317f0768b96891bdb978e66406c340a0f773defc7a7a",
+      "facts": "Baseline empty/default profile or selected rejected mutation.",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "generated/duplicate-member.json",
+      "expected": "ACCEPTED",
+      "observed": "ACCEPTED",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 621,
+      "sha256": "25df624c6307cb26ae180409aada83b4b9734506e77de4ba73cdd4195fd2f946",
+      "facts": "Last schemaVersion wins in pinned Gson. Pending D-02 strict reader decision.",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "generated/episodes-at-limit.json",
+      "expected": "ACCEPTED",
+      "observed": "ACCEPTED",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 14481677,
+      "sha256": "d2e9a7e1f09604958d8cc62b3575aeb79ee9fbe7ba0b2229b8b2d18689d56472",
+      "facts": "100000 episode rows accepted with partial coverage preserved.",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "generated/episodes-over-limit.json",
+      "expected": "TOO_LARGE",
+      "observed": "TOO_LARGE",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 14481824,
+      "sha256": "46ad12e2e9eaaacd6ad11873a4d45aefee4ca209480d3a4b6e942843ee2110c4",
+      "facts": "Baseline empty/default profile or selected rejected mutation.",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "generated/future-date-at-cutoff.json",
+      "expected": "ACCEPTED",
+      "observed": "ACCEPTED",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 5506,
+      "sha256": "7bb9f2882b6ffd6155243b734c7f6f7cb10f2df7bc3a8490c2fd993d65327927",
+      "facts": "Civil 2026-06-03 retained at UTC+14 midnight cutoff.",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "generated/future-date-before-cutoff.json",
+      "expected": "VALIDATION",
+      "observed": "VALIDATION",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 5516,
+      "sha256": "6744fe69fe046859eacb99ada70ba4a92f51a2c5de92e0da7a9d7e5550982f46",
+      "facts": "Baseline empty/default profile or selected rejected mutation.",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "generated/genre-id-max.json",
+      "expected": "ACCEPTED",
+      "observed": "ACCEPTED",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 5523,
+      "sha256": "37150121af58b8a300250a44009df7d8435cf6eab79e4b5cbe1147bdd08dc0ab",
+      "facts": "Positive signed Int64 upper bound accepted by codec.",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "generated/genre-id-schema-overflow.json",
+      "expected": "INVALID_STRUCTURE",
+      "observed": "INVALID_STRUCTURE",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 5523,
+      "sha256": "b0397a78cff2e15031bea1144979769c440a9e2b13ed5b32a2dd4824ebebcfde",
+      "facts": "Pinned v3 schema maximum exceeds Int64 and production codec rejects it.",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "generated/genre-omitted-null-pair.json",
+      "expected": "ACCEPTED",
+      "observed": "ACCEPTED",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 5477,
+      "sha256": "e2a4bea7a5bb661df842b70171c8eef490ef32262bca9e47d5cb3930d0ff0496",
+      "facts": "Android reads both omitted genre identity fields as null; v2/v3 schemas require both keys.",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "generated/int32-max.json",
+      "expected": "ACCEPTED",
+      "observed": "ACCEPTED",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 5514,
+      "sha256": "01ad6689a887cd7637a9e59c40b85d39ab14708b55933b12c2946e30ab4c9810",
+      "facts": "Positive Int32 upper runtime boundary.",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "generated/int32-overflow.json",
+      "expected": "INVALID_STRUCTURE",
+      "observed": "INVALID_STRUCTURE",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 5514,
+      "sha256": "354b5200897648fa2d89e5172f2cd1e6fffe608a33a6eb3b47caac7bf6eb633f",
+      "facts": "Baseline empty/default profile or selected rejected mutation.",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "generated/invalid-utf8.json",
+      "expected": "INVALID_UTF8",
+      "observed": "INVALID_UTF8",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 604,
+      "sha256": "b26140d8fd17ccf5621588e9b69d5a5a502fe606f90c81d83d14ec6a1670593c",
+      "facts": "Baseline empty/default profile or selected rejected mutation.",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "generated/leading-zero-collision.json",
+      "expected": "DUPLICATE_IDENTITY",
+      "observed": "DUPLICATE_IDENTITY",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 5546,
+      "sha256": "c1b6ca4aba01427b00d7d5d782bcf672c2097abdcc36d6ef9e4ba52e32d632ae",
+      "facts": "Baseline empty/default profile or selected rejected mutation.",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "generated/leading-zero.json",
+      "expected": "ACCEPTED",
+      "observed": "ACCEPTED",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 5508,
+      "sha256": "bca8528e691e5f3d2148be9fa159dddbe3d10cb76b9f497be0000103a207ed62",
+      "facts": "001399 canonicalizes to 1399 and resolves to typed movie progress.",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "generated/legacy-over-v3.json",
+      "expected": "ACCEPTED",
+      "observed": "ACCEPTED",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 14481824,
+      "sha256": "77cc96d3bea0f5800464edda14f5943a79023f7d608b2c150b9b2cd8e0d34d31",
+      "facts": "100001 episodes valid in v2; exceeds v3 writer record cap.",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "generated/numeric-exact.json",
+      "expected": "ACCEPTED",
+      "observed": "ACCEPTED",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 5508,
+      "sha256": "ada81fce204878fe7b7bfa50f3b27bd89c1837324805666b2bcf30a01ccc0465",
+      "facts": "Exponent representation of the exact integer rating 9.",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "generated/numeric-fraction.json",
+      "expected": "INVALID_STRUCTURE",
+      "observed": "INVALID_STRUCTURE",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 5508,
+      "sha256": "d310a898f6cd5649f9a028f9c798eb71cd4c37e3e53b3460be6376e595810fbf",
+      "facts": "Baseline empty/default profile or selected rejected mutation.",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "generated/numeric-id-max.json",
+      "expected": "ACCEPTED",
+      "observed": "ACCEPTED",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 5671,
+      "sha256": "b2cf41b5cc2f8b3d05839782fad501cc3abf0016f37f2c4bf64a8fc7af7a8d41",
+      "facts": "Largest positive signed 64-bit ID; retained exactly.",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "generated/numeric-id-overflow.json",
+      "expected": "VALIDATION",
+      "observed": "VALIDATION",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 5671,
+      "sha256": "eee9446212b20d8ab20b9744a05473832b5648b8dfc341b376ff7ca0ba936df8",
+      "facts": "Baseline empty/default profile or selected rejected mutation.",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "generated/progress-at-limit.json",
+      "expected": "ACCEPTED",
+      "observed": "ACCEPTED",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 23370571,
+      "sha256": "ae0ccee024c9b8a9617a0de392fa7bb69233a7d4da6692e99305cb1569bc8e39",
+      "facts": "100000 progress rows accepted, one for each declared episode.",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "generated/progress-over-limit.json",
+      "expected": "TOO_LARGE",
+      "observed": "TOO_LARGE",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 23370661,
+      "sha256": "454d5231ce62e3ad222379066ce8a8d96e7a2ce292416dcd1588a8fff56f1035",
+      "facts": "Baseline empty/default profile or selected rejected mutation.",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "generated/series-runtime.json",
+      "expected": "ACCEPTED",
+      "observed": "ACCEPTED",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 5504,
+      "sha256": "8b4069f8840f0cd72d944c5d86da2f545ec7ee03d9856117743cd9008ae9b274",
+      "facts": "Positive series runtime is read and stored; production export omits it.",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "generated/unicode-precision.json",
+      "expected": "ACCEPTED",
+      "observed": "ACCEPTED",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 5508,
+      "sha256": "a58dec368269b5752d01db2a20251cf79538e46ea4ce8ee329e50952c1e5709a",
+      "facts": "Distinct decomposed/composed accents and pre-epoch -1ns watch instant.",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "generated/unsupported-artwork.json",
+      "expected": "ACCEPTED",
+      "observed": "ACCEPTED",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 5538,
+      "sha256": "e9038b4b085a6e8de42ee5a60b8595f1486fa74fdc41592019e1b2c0055873d3",
+      "facts": "In-limit non-TMDB URL accepted by validation, stripped during Room restore.",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "backup/reference/android-reference-full-v3.json",
+      "expected": "ACCEPTED",
+      "observed": "ACCEPTED",
+      "verificationLevel": "native Android export/restore/re-export and JVM validation",
+      "byteCount": 5506,
+      "sha256": "212d5f4b469650637e2483ed615a0b3190443defc14b090929799379ad16e2c2",
+      "facts": "See data fields and CONF-H expected projection for the full profile.",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "backup/reference/android-reference-minimal-v3.json",
+      "expected": "ACCEPTED",
+      "observed": "ACCEPTED",
+      "verificationLevel": "native Android export/restore/re-export and JVM validation",
+      "byteCount": 603,
+      "sha256": "7cbe42d74fba7ba97ff3cfc74146b7c729edb65a1d7f9be242c8b176c5cb88c4",
+      "facts": "Baseline empty/default profile or selected rejected mutation.",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "backup/reference/harness/full.json",
+      "expected": "ACCEPTED",
+      "observed": "ACCEPTED",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 9519,
+      "sha256": "dcf3c94fd9442f1be6b1bd2724190bc54d9e3a96626be4b167c87a133a4720a5",
+      "facts": "See data fields and CONF-H expected projection for the full profile.",
+      "mutationExpected": "none before confirmed restore"
+    },
+    {
+      "fixture": "backup/reference/harness/minimal.json",
+      "expected": "ACCEPTED",
+      "observed": "ACCEPTED",
+      "verificationLevel": "pinned production codec and validator on JVM",
+      "byteCount": 820,
+      "sha256": "2718477bb605cbab02d6a914dd3e5f116d858abd06aca02c1102857fa9d88945",
+      "facts": "Baseline empty/default profile or selected rejected mutation.",
+      "mutationExpected": "none before confirmed restore"
+    }
+  ],
+  "transactionCases": [
+    {
+      "id": "CONF-F-stage-failure",
+      "outcome": "rollback all rows",
+      "source": "BackupDataStoreTest.restoreRollsBackAtEveryInsertionStage"
+    },
+    {
+      "id": "CONF-F-alias-conflict",
+      "outcome": "abort later Room conflict atomically",
+      "verificationLevel": "static Room constraint; Swift early validation proposed"
+    }
+  ]
+}

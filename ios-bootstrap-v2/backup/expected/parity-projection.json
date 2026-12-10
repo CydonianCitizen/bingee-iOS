@@ -1,0 +1,76 @@
+{
+  "fixture": "backup/fixtures/valid-v3-parity.json",
+  "suite": "CONF-H",
+  "status": "expected; historical derivation, Swift pending",
+  "context": {
+    "clock": "2026-06-02T12:00:00Z",
+    "zone": "Europe/Rome",
+    "language": "ITALIAN",
+    "providerRefresh": false
+  },
+  "continueWatching": {
+    "series": {
+      "source": "TMDB",
+      "mediaType": "SERIES",
+      "externalId": "1399"
+    },
+    "latestEpisodeExternalId": "112",
+    "nextEpisodeExternalId": "113",
+    "androidKnownR01LatestEpisodeExternalId": "111"
+  },
+  "viewingStatistics": {
+    "watchedMovies": 1,
+    "completedSeries": 1,
+    "watchedRegularEpisodes": 3,
+    "movieMinutes": 97,
+    "seriesMinutes": 69,
+    "totalMinutes": 166,
+    "seriesMinutesIncomplete": true,
+    "minutesByMonth": {
+      "2026-05": 97,
+      "2026-06": 69
+    },
+    "watchedRatingCounts": {
+      "7": 1,
+      "9": 1
+    },
+    "watchedRatingAverage": 8.0,
+    "localizedAverageValue": "8,0",
+    "tasteAll": [
+      {
+        "source": "TMDB",
+        "genreId": 18,
+        "titleCount": 2
+      }
+    ]
+  },
+  "history": {
+    "movie": {
+      "externalId": "1399",
+      "civilDate": "2026-05-31"
+    },
+    "episodeDay": "2026-06-01",
+    "episodeExternalIds": [
+      "100",
+      "111",
+      "112",
+      "211"
+    ],
+    "specialEpisodeExternalIds": [
+      "100"
+    ]
+  },
+  "calendar": {
+    "homeIncludes": {
+      "episodeExternalId": "311",
+      "civilDate": "2026-06-03"
+    },
+    "centerEventCount": 0,
+    "centerExcludedAbandonedSeriesExternalId": "1401"
+  },
+  "historicalAndroidDivergence": {
+    "id": "R-01",
+    "latestEpisodeExternalIdOnHostQuery": "111",
+    "nextEpisodeExternalIdOnHostQuery": "113"
+  }
+}

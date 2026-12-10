@@ -1,23 +1,22 @@
 import Foundation
-import SwiftData
 
 @MainActor
 final class AppContainer {
-    let modelContainer: ModelContainer
+    let database: AppDatabase
     let libraryRepository: any LibraryRepository
     let credentialRepository: any CredentialRepository
     let settingsStore: AppSettingsStore
 
     init(inMemory: Bool = false) {
-        let container: ModelContainer
+        let database: AppDatabase
         do {
-            container = try ModelContainerFactory.makeContainer(inMemory: inMemory)
+            database = try AppDatabase.makeDatabase(inMemory: inMemory)
         } catch {
-            fatalError("Failed to initialize Bingee SwiftData ModelContainer: \(error)")
+            fatalError("Failed to initialize Bingee GRDB database: \(error)")
         }
 
-        self.modelContainer = container
-        self.libraryRepository = SwiftDataLibraryRepository(modelContainer: container)
+        self.database = database
+        self.libraryRepository = GRDBLibraryRepository(database: database)
         self.credentialRepository = DefaultCredentialRepository()
         self.settingsStore = AppSettingsStore()
     }

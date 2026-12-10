@@ -1,0 +1,7 @@
+# Conformance fixtures
+
+Historical input ZIP fixtures and pinned repo equivalents are retained byte-for-byte with manifest provenance. The file historically named `invalid-unsupported-version.json` actually carries supported v2. `invalid-v4-unsupported-version.json` is the unsupported-version negative. Inputs are synthetic and do not constitute production-generated exports. [Native references](../reference/PROVENANCE.md)
+
+Generate extra vectors with `python generate.py OUTPUT --boundary`. Without `--boundary`, only small vectors are produced. The generator is deterministic and large inputs are generated on demand. See the outcome inventory for expected/observed categories and evidence. The 500,000-row legacy cap is independent of the 50 MiB limit, which can bind before it. The generated legacy-over-v3 vector explicitly crosses the v3 episode cap while remaining within the legacy reader's limits.
+
+For the alias-resolved rating collision, codec and validator accept distinct literal aliases of one movie. A Room primary key must reject two ratings for one local media ID when inserted with ABORT. Use a populated destination containing sentinels. Verify all rows, ledger/refresh state and portable preferences remain equal after failure. The related injected rollback should fail in the final post-write phase before commit, then check every prior projection. Refer to the pinned BackupDataStoreTest rollback tests and CONF-F. [Fixture outcomes](../expected/fixture-outcomes.json) · [Conformance](../../audit/CONFORMANCE.md)
