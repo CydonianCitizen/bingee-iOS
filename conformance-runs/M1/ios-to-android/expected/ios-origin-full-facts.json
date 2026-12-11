@@ -1,0 +1,532 @@
+{
+  "profile": "full",
+  "portableFacts": {
+    "media": [
+      {
+        "primaryRef": {
+          "source": "TMDB",
+          "externalId": "1005501"
+        },
+        "externalRefs": [
+          {
+            "source": "TMDB",
+            "externalId": "1005501"
+          },
+          {
+            "source": "TMDB",
+            "externalId": "5501"
+          },
+          {
+            "source": "TMDB",
+            "externalId": "905501"
+          }
+        ],
+        "mediaType": "MOVIE",
+        "title": "Café vs Café 東京 🎬",
+        "originalTitle": "Café Original é",
+        "overview": "iOS-origin synthetic movie exercising NFC/NFD, multi-aliases, out-of-library facts, rating edits, and Int64.max genre.",
+        "posterUrl": "https://image.tmdb.org/t/p/w500/ios_poster_5501.jpg",
+        "releaseDate": "2026-06-04",
+        "runtimeMinutes": 142,
+        "genres": [
+          {
+            "name": "Zeta Max é",
+            "source": "TMDB",
+            "genreId": 9223372036854775807
+          },
+          {
+            "name": "Legacy NFD é",
+            "source": null,
+            "genreId": null
+          },
+          {
+            "name": "Drama",
+            "source": "TMDB",
+            "genreId": 18
+          }
+        ],
+        "isFavorite": true,
+        "favoriteAddedAt": "2026-06-01T12:00:00.125001009Z"
+      },
+      {
+        "primaryRef": {
+          "source": "TMDB",
+          "externalId": "9223372036854775807"
+        },
+        "externalRefs": [
+          {
+            "source": "TMDB",
+            "externalId": "9223372036854775807"
+          }
+        ],
+        "mediaType": "MOVIE",
+        "title": "Boundary Film Max",
+        "originalTitle": null,
+        "overview": null,
+        "posterUrl": null,
+        "releaseDate": "-0001-12-31",
+        "runtimeMinutes": 2147483647,
+        "genres": [],
+        "isFavorite": true,
+        "favoriteAddedAt": null
+      },
+      {
+        "primaryRef": {
+          "source": "TMDB",
+          "externalId": "5501"
+        },
+        "externalRefs": [
+          {
+            "source": "TMDB",
+            "externalId": "5501"
+          },
+          {
+            "source": "TMDB",
+            "externalId": "95501"
+          }
+        ],
+        "mediaType": "SERIES",
+        "title": "Overlap Series 5501",
+        "originalTitle": "Serie Sovrapposta",
+        "overview": "Shares TMDB ID 5501 with Movie 1; exercises specials, complete/known-empty/unknown coverage, and exact nanos.",
+        "posterUrl": "https://image.tmdb.org/t/p/w780/Series-5501.WEBP",
+        "releaseDate": "2020-02-29",
+        "runtimeMinutes": null,
+        "genres": [
+          {
+            "name": "Sci-Fi & Fantasy",
+            "source": "TMDB",
+            "genreId": 10765
+          }
+        ],
+        "isFavorite": false,
+        "favoriteAddedAt": null
+      },
+      {
+        "primaryRef": {
+          "source": "TMDB",
+          "externalId": "5502"
+        },
+        "externalRefs": [
+          {
+            "source": "TMDB",
+            "externalId": "5502"
+          }
+        ],
+        "mediaType": "SERIES",
+        "title": "Completed Outside Library",
+        "originalTitle": null,
+        "overview": null,
+        "posterUrl": null,
+        "releaseDate": null,
+        "runtimeMinutes": null,
+        "genres": [],
+        "isFavorite": false,
+        "favoriteAddedAt": null
+      },
+      {
+        "primaryRef": {
+          "source": "TMDB",
+          "externalId": "5503"
+        },
+        "externalRefs": [
+          {
+            "source": "TMDB",
+            "externalId": "5503"
+          }
+        ],
+        "mediaType": "SERIES",
+        "title": "Abandoned Partial Series",
+        "originalTitle": null,
+        "overview": null,
+        "posterUrl": null,
+        "releaseDate": null,
+        "runtimeMinutes": null,
+        "genres": [],
+        "isFavorite": false,
+        "favoriteAddedAt": null
+      },
+      {
+        "primaryRef": {
+          "source": "TMDB",
+          "externalId": "5504"
+        },
+        "externalRefs": [
+          {
+            "source": "TMDB",
+            "externalId": "5504"
+          }
+        ],
+        "mediaType": "MOVIE",
+        "title": "In-Library Undated Watch",
+        "originalTitle": null,
+        "overview": null,
+        "posterUrl": null,
+        "releaseDate": "2026-06-04",
+        "runtimeMinutes": 95,
+        "genres": [],
+        "isFavorite": false,
+        "favoriteAddedAt": null
+      }
+    ],
+    "seasons": [
+      {
+        "mediaRef": {
+          "source": "TMDB",
+          "externalId": "5501"
+        },
+        "externalRef": {
+          "source": "TMDB",
+          "externalId": "5501"
+        },
+        "seasonNumber": 0,
+        "episodeCount": 1,
+        "isKnownEmpty": false,
+        "name": "Specials é",
+        "overview": "Special episodes",
+        "posterUrl": "https://image.tmdb.org/t/p/w342/s0_special.png",
+        "airDate": "2020-02-29"
+      },
+      {
+        "mediaRef": {
+          "source": "TMDB",
+          "externalId": "5501"
+        },
+        "externalRef": {
+          "source": "TMDB",
+          "externalId": "5511"
+        },
+        "seasonNumber": 1,
+        "episodeCount": 3,
+        "isKnownEmpty": false,
+        "name": null,
+        "overview": null,
+        "posterUrl": null,
+        "airDate": null
+      },
+      {
+        "mediaRef": {
+          "source": "TMDB",
+          "externalId": "5501"
+        },
+        "externalRef": {
+          "source": "TMDB",
+          "externalId": "5512"
+        },
+        "seasonNumber": 2,
+        "episodeCount": 0,
+        "isKnownEmpty": true,
+        "name": null,
+        "overview": null,
+        "posterUrl": null,
+        "airDate": null
+      },
+      {
+        "mediaRef": {
+          "source": "TMDB",
+          "externalId": "5501"
+        },
+        "externalRef": {
+          "source": "TMDB",
+          "externalId": "5513"
+        },
+        "seasonNumber": 3,
+        "episodeCount": 0,
+        "isKnownEmpty": false,
+        "name": null,
+        "overview": null,
+        "posterUrl": null,
+        "airDate": null
+      },
+      {
+        "mediaRef": {
+          "source": "TMDB",
+          "externalId": "5502"
+        },
+        "externalRef": {
+          "source": "TMDB",
+          "externalId": "5521"
+        },
+        "seasonNumber": 1,
+        "episodeCount": 2,
+        "isKnownEmpty": false,
+        "name": null,
+        "overview": null,
+        "posterUrl": null,
+        "airDate": null
+      },
+      {
+        "mediaRef": {
+          "source": "TMDB",
+          "externalId": "5503"
+        },
+        "externalRef": {
+          "source": "TMDB",
+          "externalId": "5531"
+        },
+        "seasonNumber": 1,
+        "episodeCount": 2,
+        "isKnownEmpty": false,
+        "name": null,
+        "overview": null,
+        "posterUrl": null,
+        "airDate": "2026-06-04"
+      }
+    ],
+    "episodes": [
+      {
+        "seasonRef": {
+          "source": "TMDB",
+          "externalId": "5501"
+        },
+        "externalRef": {
+          "source": "TMDB",
+          "externalId": "5501"
+        },
+        "episodeNumber": 1,
+        "title": "Special Pilot",
+        "runtimeMinutes": 12,
+        "overview": "First special",
+        "airDate": "2020-02-29",
+        "stillUrl": "https://image.tmdb.org/t/p/w300/still_5501.jpeg"
+      },
+      {
+        "seasonRef": {
+          "source": "TMDB",
+          "externalId": "5511"
+        },
+        "externalRef": {
+          "source": "TMDB",
+          "externalId": "55111"
+        },
+        "episodeNumber": 1,
+        "title": "",
+        "runtimeMinutes": 45,
+        "overview": null,
+        "airDate": null,
+        "stillUrl": null
+      },
+      {
+        "seasonRef": {
+          "source": "TMDB",
+          "externalId": "5511"
+        },
+        "externalRef": {
+          "source": "TMDB",
+          "externalId": "55112"
+        },
+        "episodeNumber": 2,
+        "title": "Mid Fraction",
+        "runtimeMinutes": null,
+        "overview": null,
+        "airDate": null,
+        "stillUrl": null
+      },
+      {
+        "seasonRef": {
+          "source": "TMDB",
+          "externalId": "5511"
+        },
+        "externalRef": {
+          "source": "TMDB",
+          "externalId": "55113"
+        },
+        "episodeNumber": 3,
+        "title": "Unwatched Max Runtime",
+        "runtimeMinutes": 2147483647,
+        "overview": null,
+        "airDate": null,
+        "stillUrl": null
+      },
+      {
+        "seasonRef": {
+          "source": "TMDB",
+          "externalId": "5521"
+        },
+        "externalRef": {
+          "source": "TMDB",
+          "externalId": "55211"
+        },
+        "episodeNumber": 1,
+        "title": "Finale",
+        "runtimeMinutes": 55,
+        "overview": null,
+        "airDate": null,
+        "stillUrl": null
+      },
+      {
+        "seasonRef": {
+          "source": "TMDB",
+          "externalId": "5531"
+        },
+        "externalRef": {
+          "source": "TMDB",
+          "externalId": "55311"
+        },
+        "episodeNumber": 1,
+        "title": "Upcoming Episode",
+        "runtimeMinutes": 42,
+        "overview": null,
+        "airDate": "2026-06-05",
+        "stillUrl": null
+      }
+    ],
+    "library": [
+      {
+        "mediaType": "MOVIE",
+        "mediaRef": {
+          "source": "TMDB",
+          "externalId": "9223372036854775807"
+        },
+        "addedAt": "1969-12-31T23:59:59.999999999Z"
+      },
+      {
+        "mediaType": "SERIES",
+        "mediaRef": {
+          "source": "TMDB",
+          "externalId": "5501"
+        },
+        "addedAt": "2026-06-01T10:00:00Z"
+      },
+      {
+        "mediaType": "SERIES",
+        "mediaRef": {
+          "source": "TMDB",
+          "externalId": "5503"
+        },
+        "addedAt": "2026-06-01T11:00:00Z"
+      },
+      {
+        "mediaType": "MOVIE",
+        "mediaRef": {
+          "source": "TMDB",
+          "externalId": "5504"
+        },
+        "addedAt": "2026-06-01T11:30:00Z"
+      }
+    ],
+    "ratings": [
+      {
+        "mediaType": "MOVIE",
+        "mediaRef": {
+          "source": "TMDB",
+          "externalId": "1005501"
+        },
+        "rating": 10,
+        "ratedAt": "2026-06-01T08:00:00Z",
+        "updatedAt": "2026-06-01T12:00:00.125001009Z"
+      },
+      {
+        "mediaType": "MOVIE",
+        "mediaRef": {
+          "source": "TMDB",
+          "externalId": "9223372036854775807"
+        },
+        "rating": 1,
+        "ratedAt": "2026-06-01T09:00:00.000001Z",
+        "updatedAt": "2026-06-01T09:00:00.000001Z"
+      },
+      {
+        "mediaType": "SERIES",
+        "mediaRef": {
+          "source": "TMDB",
+          "externalId": "5501"
+        },
+        "rating": 7,
+        "ratedAt": "2026-06-01T12:00:00.125Z",
+        "updatedAt": "2026-06-01T12:00:00.125001Z"
+      }
+    ],
+    "movieProgress": [
+      {
+        "mediaRef": {
+          "source": "TMDB",
+          "externalId": "1005501"
+        },
+        "watchedAt": "2026-06-01T12:00:00.125001009Z",
+        "watchedDate": "2026-05-31"
+      },
+      {
+        "mediaRef": {
+          "source": "TMDB",
+          "externalId": "9223372036854775807"
+        },
+        "watchedAt": "1969-12-31T23:59:59.999999999Z",
+        "watchedDate": "1968-02-29"
+      },
+      {
+        "mediaRef": {
+          "source": "TMDB",
+          "externalId": "5504"
+        },
+        "watchedAt": "2026-06-01T11:30:00.500Z",
+        "watchedDate": null
+      }
+    ],
+    "seriesProgress": [
+      {
+        "mediaRef": {
+          "source": "TMDB",
+          "externalId": "5502"
+        },
+        "completedAt": "2026-06-01T12:00:00.125001Z",
+        "watchedDate": "2026-06-01"
+      }
+    ],
+    "episodeProgress": [
+      {
+        "episodeRef": {
+          "source": "TMDB",
+          "externalId": "5501"
+        },
+        "watchedAt": "1969-12-31T23:59:59.999999999Z"
+      },
+      {
+        "episodeRef": {
+          "source": "TMDB",
+          "externalId": "55111"
+        },
+        "watchedAt": "2026-06-01T12:00:00Z"
+      },
+      {
+        "episodeRef": {
+          "source": "TMDB",
+          "externalId": "55112"
+        },
+        "watchedAt": "2026-06-01T12:00:00.125Z"
+      },
+      {
+        "episodeRef": {
+          "source": "TMDB",
+          "externalId": "55211"
+        },
+        "watchedAt": "2026-06-01T12:00:00.125001Z"
+      }
+    ],
+    "abandonedSeries": [
+      {
+        "mediaRef": {
+          "source": "TMDB",
+          "externalId": "5503"
+        }
+      }
+    ],
+    "preferences": {
+      "theme": "DARK",
+      "language": "ITALIAN",
+      "hideEpisodeSpoilers": true,
+      "notificationLeadDays": 3,
+      "notifyMovieReleases": true,
+      "notifySeasonPremieres": false,
+      "notifyEpisodeAirings": true,
+      "profileDisplayModes": {
+        "watchedMovies": "GRID",
+        "watchedTvSeries": "LIST",
+        "watchLaterMovies": "GRID",
+        "watchLaterTvSeries": "LIST",
+        "favoritesMovies": "LIST",
+        "favoritesTvSeries": "GRID"
+      }
+    }
+  }
+}

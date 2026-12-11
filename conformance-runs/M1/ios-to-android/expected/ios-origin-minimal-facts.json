@@ -1,0 +1,31 @@
+{
+  "profile": "minimal",
+  "portableFacts": {
+    "media": [],
+    "seasons": [],
+    "episodes": [],
+    "library": [],
+    "ratings": [],
+    "movieProgress": [],
+    "seriesProgress": [],
+    "episodeProgress": [],
+    "abandonedSeries": [],
+    "preferences": {
+      "theme": "LIGHT",
+      "language": "ENGLISH",
+      "hideEpisodeSpoilers": true,
+      "notificationLeadDays": 7,
+      "notifyMovieReleases": false,
+      "notifySeasonPremieres": true,
+      "notifyEpisodeAirings": false,
+      "profileDisplayModes": {
+        "watchedMovies": "GRID",
+        "watchedTvSeries": "GRID",
+        "watchLaterMovies": "LIST",
+        "watchLaterTvSeries": "GRID",
+        "favoritesMovies": "LIST",
+        "favoritesTvSeries": "GRID"
+      }
+    }
+  }
+}

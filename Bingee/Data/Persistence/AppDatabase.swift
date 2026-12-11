@@ -1,21 +1,82 @@
+import Darwin
 import Foundation
 import GRDB
+import os
+
+/// Outcome of checking persisted restore coordination state when opening or recovering a database.
+enum RestoreRecoveryOutcome: Equatable, Sendable {
+    case clean
+    case recoveredAbandonedGeneration(to: Int64)
+    case activeRestoreOwnerDetected
+}
+
+/// Committed result metadata returned by `AppDatabase.replaceDetailed`.
+struct ReplaceExecutionSummary<Value: Sendable>: Sendable {
+    let value: Value
+    let generation: Int64
+    let revision: Int64
+    let wasCancelledAfterCommit: Bool
+}
+
+/// Explicit failure boundary reported by `AppDatabase.replaceDetailed`.
+enum ReplaceExecutionFailure: Error, Sendable {
+    case cancelledBeforeAdmission
+    case cancelledAfterAdmissionRolledBack(invalidatedGeneration: Int64)
+    case failedBeforeAdmission(any Error)
+    case rolledBackAfterAdmission(error: any Error, invalidatedGeneration: Int64)
+    case rolledBackExitCleanupFailed(originalError: any Error, cleanupError: any Error)
+}
+
+/// Internal deterministic fault-injection hooks for interruption and commit-boundary verification.
+struct ReplaceFaultHooks: Sendable {
+    let afterAdmission: (@Sendable () throws -> Void)?
+    let beforeCommit: (@Sendable () throws -> Void)?
+    let onExitCleanup: (@Sendable () throws -> Void)?
+
+    init(
+        afterAdmission: (@Sendable () throws -> Void)? = nil,
+        beforeCommit: (@Sendable () throws -> Void)? = nil,
+        onExitCleanup: (@Sendable () throws -> Void)? = nil
+    ) {
+        self.afterAdmission = afterAdmission
+        self.beforeCommit = beforeCommit
+        self.onExitCleanup = onExitCleanup
+    }
+}
 
 /// Single app-private SQLite persistence root backed by GRDB.
 struct AppDatabase: Sendable {
+    let instanceID: UUID
+    let lockFileURL: URL?
+    let initialRecoveryOutcome: RestoreRecoveryOutcome
+
     private let writer: any DatabaseWriter
     private let restores = RestoreAdmission()
 
-    private init(writer: any DatabaseWriter) throws {
+    private static let requiredMigrationIDs: Set<String> = [
+        "v0_foundation_bootstrap",
+        PortableSchema.migration
+    ]
+
+    private init(writer: any DatabaseWriter, lockFileURL: URL?) throws {
+        self.instanceID = UUID()
         self.writer = writer
-        try Self.migrator.migrate(writer)
-        // An odd generation can survive a process exit after restore admission.
-        try writer.write { db in
-            try db.execute(sql: """
-                UPDATE restore_state SET generation = generation + 1
-                WHERE singleton = 1 AND generation % 2 = 1
-                """)
+        self.lockFileURL = lockFileURL
+
+        let needsMigration = try writer.read { db -> Bool in
+            guard try db.tableExists("grdb_migrations") else { return true }
+            let applied = try Set(String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations"))
+            return !applied.isSuperset(of: Self.requiredMigrationIDs)
         }
+        if needsMigration {
+            try Self.migrator.migrate(writer)
+        }
+
+        // Only advance a persisted odd generation when no legitimate active restore owner holds the OS lock.
+        self.initialRecoveryOutcome = try Self.recoverAbandonedRestoreState(
+            writer: writer,
+            lockFileURL: lockFileURL
+        )
     }
 
     static func defaultDatabaseURL(fileManager: FileManager = .default) throws -> URL {
@@ -30,6 +91,10 @@ struct AppDatabase: Sendable {
             .appendingPathComponent("bingee.sqlite", isDirectory: false)
     }
 
+    static func restoreLockURL(for databaseURL: URL) -> URL {
+        URL(fileURLWithPath: databaseURL.path + ".restore.lock")
+    }
+
     static func makeDatabase(
         at databaseURL: URL,
         fileManager: FileManager = .default
@@ -39,7 +104,7 @@ struct AppDatabase: Sendable {
             withIntermediateDirectories: true
         )
         let pool = try DatabasePool(path: databaseURL.path, configuration: makeConfiguration())
-        return try AppDatabase(writer: pool)
+        return try AppDatabase(writer: pool, lockFileURL: restoreLockURL(for: databaseURL))
     }
 
     static func makeDatabase(
@@ -48,7 +113,7 @@ struct AppDatabase: Sendable {
     ) throws -> AppDatabase {
         if inMemory {
             let queue = try DatabaseQueue(configuration: makeConfiguration())
-            return try AppDatabase(writer: queue)
+            return try AppDatabase(writer: queue, lockFileURL: nil)
         }
 
         let databaseURL = try defaultDatabaseURL(fileManager: fileManager)
@@ -79,8 +144,24 @@ struct AppDatabase: Sendable {
         }
     }
 
+    func coordinationState() async throws -> (generation: Int64, revision: Int64, language: PortablePreferences.Language) {
+        try await read { db in
+            let state = try WriteState.fetch(db)
+            return (state.generation, state.revision, state.language)
+        }
+    }
+
     func isRestoreActive() async -> Bool {
         await restores.isActive
+    }
+
+    /// Safely checks for and recovers an abandoned odd restore generation without touching portable data.
+    /// Leaves the odd generation untouched if another legitimate restore owner holds the ownership lock.
+    func recoverAbandonedRestoreIfNeeded() async throws -> RestoreRecoveryOutcome {
+        if await restores.isActive {
+            return .activeRestoreOwnerDetected
+        }
+        return try Self.recoverAbandonedRestoreState(writer: writer, lockFileURL: lockFileURL)
     }
 
     func write<Value: Sendable>(
@@ -104,55 +185,212 @@ struct AppDatabase: Sendable {
         expecting fence: WriteFence? = nil,
         _ updates: @escaping @Sendable (Database) throws -> Value
     ) async throws -> Value {
-        try Task.checkCancellation()
-        try await restores.begin()
-        let result: Result<Value, Error> = await withCheckedContinuation { continuation in
-            // After submission the transaction and its generation cleanup run to completion.
-            writer.asyncWriteWithoutTransaction { db in
-                continuation.resume(returning: Result {
-                    try Self.performReplacement(db, expecting: fence, updates)
-                })
-            }
+        let outcome = await replaceDetailed(expecting: fence) { db, _ in
+            try updates(db)
         }
-        await restores.end()
-        return try result.get()
+        switch outcome {
+        case .success(let summary):
+            return summary.value
+        case .failure(.cancelledBeforeAdmission), .failure(.cancelledAfterAdmissionRolledBack):
+            throw CancellationError()
+        case .failure(.failedBeforeAdmission(let error)):
+            throw error
+        case .failure(.rolledBackAfterAdmission(let error, _)):
+            throw error
+        case .failure(.rolledBackExitCleanupFailed(let originalError, _)):
+            throw originalError
+        }
     }
 
-    private static func performReplacement<Value>(
-        _ db: Database,
-        expecting fence: WriteFence?,
-        _ updates: (Database) throws -> Value
-    ) throws -> Value {
-        var previous: WriteState?
-        try db.inTransaction(.immediate) {
-            let state = try WriteState.fetch(db)
-            guard state.generation.isMultiple(of: 2) else { throw PersistenceError.restoreActive }
-            guard state.generation <= Int64.max - 2, state.revision < Int64.max else {
-                throw PersistenceError.generationExhausted
-            }
-            previous = state
-            try db.execute(sql: "UPDATE restore_state SET generation = generation + 1 WHERE singleton = 1")
-            return .commit
+    /// Runs an atomic replacement with explicit admission, cancellation, ownership-lock, and commit-boundary tracking.
+    func replaceDetailed<Value: Sendable>(
+        expecting fence: WriteFence? = nil,
+        faultHooks: ReplaceFaultHooks? = nil,
+        _ updates: @escaping @Sendable (Database, @escaping @Sendable () -> Bool) throws -> Value
+    ) async -> Result<ReplaceExecutionSummary<Value>, ReplaceExecutionFailure> {
+        if Task.isCancelled {
+            return .failure(.cancelledBeforeAdmission)
         }
-        guard let previous else { throw PersistenceError.invalidRecord }
+        do {
+            try await restores.begin()
+        } catch {
+            return .failure(.failedBeforeAdmission(error))
+        }
+        if Task.isCancelled {
+            await restores.end()
+            return .failure(.cancelledBeforeAdmission)
+        }
+
+        let cancelState = OSAllocatedUnfairLock(initialState: false)
+        let isCancelled: @Sendable () -> Bool = {
+            cancelState.withLock { $0 }
+        }
+        let lockURL = lockFileURL
+
+        let result: Result<ReplaceExecutionSummary<Value>, ReplaceExecutionFailure> =
+            await withTaskCancellationHandler {
+                await withCheckedContinuation { continuation in
+                    // After submission the transaction and its generation cleanup run to completion.
+                    writer.asyncWriteWithoutTransaction { db in
+                        let execution = Self.performReplacementDetailed(
+                            db,
+                            lockFileURL: lockURL,
+                            expecting: fence,
+                            faultHooks: faultHooks,
+                            isCancelled: isCancelled,
+                            updates
+                        )
+                        continuation.resume(returning: execution)
+                    }
+                }
+            } onCancel: {
+                cancelState.withLock { $0 = true }
+            }
+
+        await restores.end()
+        return result
+    }
+
+    private static func recoverAbandonedRestoreState(
+        writer: any DatabaseWriter,
+        lockFileURL: URL?
+    ) throws -> RestoreRecoveryOutcome {
+        let currentGeneration = try writer.read { db in
+            try Int64.fetchOne(db, sql: "SELECT generation FROM restore_state WHERE singleton = 1")
+        }
+        guard let currentGeneration else { throw PersistenceError.invalidRecord }
+        guard !currentGeneration.isMultiple(of: 2) else {
+            return .clean
+        }
+
+        let lock: RestoreOwnershipLock?
+        if let lockFileURL {
+            guard let acquired = try RestoreOwnershipLock.tryAcquire(at: lockFileURL) else {
+                // Another live instance or process owns this odd generation; do not disturb it.
+                return .activeRestoreOwnerDetected
+            }
+            lock = acquired
+        } else {
+            lock = nil
+        }
+        defer { lock?.release() }
+
+        return try writer.write { db in
+            let latest = try Int64.fetchOne(db, sql: "SELECT generation FROM restore_state WHERE singleton = 1")
+            guard let latest else { throw PersistenceError.invalidRecord }
+            guard !latest.isMultiple(of: 2) else { return .clean }
+            guard latest < Int64.max else { throw PersistenceError.generationExhausted }
+            try db.execute(sql: """
+                UPDATE restore_state SET generation = generation + 1
+                WHERE singleton = 1 AND generation % 2 = 1
+                """)
+            return .recoveredAbandonedGeneration(to: latest + 1)
+        }
+    }
+
+    private static func performReplacementDetailed<Value: Sendable>(
+        _ db: Database,
+        lockFileURL: URL?,
+        expecting fence: WriteFence?,
+        faultHooks: ReplaceFaultHooks?,
+        isCancelled: @escaping @Sendable () -> Bool,
+        _ updates: (Database, @escaping @Sendable () -> Bool) throws -> Value
+    ) -> Result<ReplaceExecutionSummary<Value>, ReplaceExecutionFailure> {
+        if isCancelled() {
+            return .failure(.cancelledBeforeAdmission)
+        }
+
+        let lock: RestoreOwnershipLock?
+        if let lockFileURL {
+            do {
+                guard let acquired = try RestoreOwnershipLock.tryAcquire(at: lockFileURL) else {
+                    return .failure(.failedBeforeAdmission(PersistenceError.restoreActive))
+                }
+                lock = acquired
+            } catch {
+                return .failure(.failedBeforeAdmission(error))
+            }
+        } else {
+            lock = nil
+        }
+        defer { lock?.release() }
+
+        if isCancelled() {
+            return .failure(.cancelledBeforeAdmission)
+        }
+
+        var previous: WriteState?
+        do {
+            try db.inTransaction(.immediate) {
+                let state = try WriteState.fetch(db)
+                guard state.generation.isMultiple(of: 2) else { throw PersistenceError.restoreActive }
+                guard state.generation <= Int64.max - 2, state.revision < Int64.max else {
+                    throw PersistenceError.generationExhausted
+                }
+                previous = state
+                try db.execute(sql: "UPDATE restore_state SET generation = generation + 1 WHERE singleton = 1")
+                return .commit
+            }
+        } catch {
+            return .failure(.failedBeforeAdmission(error))
+        }
+        guard let previous else {
+            return .failure(.failedBeforeAdmission(PersistenceError.invalidRecord))
+        }
 
         do {
+            if isCancelled() {
+                throw CancellationError()
+            }
+            if let afterAdmission = faultHooks?.afterAdmission {
+                try afterAdmission()
+            }
+
             var value: Value?
+            let nextGeneration = previous.generation + 2
+            let nextRevision = previous.revision + 1
             try db.inTransaction(.immediate) {
+                if isCancelled() {
+                    throw CancellationError()
+                }
                 try previous.check(fence)
-                value = .some(try updates(db))
+                value = .some(try updates(db, isCancelled))
+                if isCancelled() {
+                    throw CancellationError()
+                }
+                if let beforeCommit = faultHooks?.beforeCommit {
+                    try beforeCommit()
+                }
                 try db.execute(sql: """
                     UPDATE restore_state SET generation = generation + 1, revision = revision + 1
                     WHERE singleton = 1
                     """)
                 return .commit
             }
-            guard case .some(let committed) = value else { throw PersistenceError.invalidRecord }
-            return committed
+            guard case .some(let committed) = value else {
+                throw PersistenceError.invalidRecord
+            }
+            return .success(ReplaceExecutionSummary(
+                value: committed,
+                generation: nextGeneration,
+                revision: nextRevision,
+                wasCancelledAfterCommit: isCancelled()
+            ))
         } catch {
             // The replacement and its exit update rolled back together. No portable or cache row changes here.
-            try db.execute(sql: "UPDATE restore_state SET generation = generation + 1 WHERE singleton = 1")
-            throw error
+            let invalidatedGeneration = previous.generation + 2
+            do {
+                if let onExitCleanup = faultHooks?.onExitCleanup {
+                    try onExitCleanup()
+                }
+                try db.execute(sql: "UPDATE restore_state SET generation = generation + 1 WHERE singleton = 1")
+            } catch let cleanupError {
+                return .failure(.rolledBackExitCleanupFailed(originalError: error, cleanupError: cleanupError))
+            }
+            if error is CancellationError {
+                return .failure(.cancelledAfterAdmissionRolledBack(invalidatedGeneration: invalidatedGeneration))
+            }
+            return .failure(.rolledBackAfterAdmission(error: error, invalidatedGeneration: invalidatedGeneration))
         }
     }
 
@@ -240,7 +478,7 @@ struct AppDatabase: Sendable {
     }
 }
 
-struct WriteFence: Sendable {
+struct WriteFence: Equatable, Sendable {
     let generation: Int64
     let language: PortablePreferences.Language?
     let revision: Int64?
@@ -294,5 +532,47 @@ private actor RestoreAdmission {
 
     func end() {
         isActive = false
+    }
+}
+
+/// Kernel-managed per-open-file-description advisory lock (`O_EXLOCK | O_NONBLOCK`, backed by BSD `flock`)
+/// coordinating restore ownership across multiple `AppDatabase` handles and process lifetimes.
+/// Automatically released by Darwin when the owning process terminates abnormally (including `SIGKILL`).
+private final class RestoreOwnershipLock {
+    private var fd: Int32
+
+    private init(fd: Int32) {
+        self.fd = fd
+    }
+
+    deinit {
+        release()
+    }
+
+    static func tryAcquire(at url: URL) throws -> RestoreOwnershipLock? {
+        while true {
+            let fd = Darwin.open(
+                url.path,
+                O_CREAT | O_RDWR | O_CLOEXEC | O_EXLOCK | O_NONBLOCK,
+                S_IRUSR | S_IWUSR
+            )
+            if fd >= 0 {
+                return RestoreOwnershipLock(fd: fd)
+            }
+            let code = errno
+            if code == EINTR {
+                continue
+            }
+            if code == EWOULDBLOCK || code == EAGAIN {
+                return nil
+            }
+            throw NSError(domain: NSPOSIXErrorDomain, code: Int(code))
+        }
+    }
+
+    func release() {
+        guard fd >= 0 else { return }
+        _ = Darwin.close(fd)
+        fd = -1
     }
 }

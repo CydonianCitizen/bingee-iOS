@@ -444,6 +444,9 @@ enum PortableStore {
 
     /// Clears all portable, derived, retention, and disposable technical rows inside a replace transaction.
     /// `portable_preferences` is updated in place and `restore_state` survives replacement.
+    /// Deferred cleanup obligations for future migrations: when M4 adds `media_details`, M6 adds
+    /// `calendar_refresh_state`, `background_refresh_attempts`, and `notification_deliveries`, or M7 adds
+    /// `import_provenance_refs` / TV Time staging tables, each new table must be added here and to sentinel tests.
     static func clearPortableAndTechnicalTables(_ db: Database) throws {
         try db.execute(sql: """
             DELETE FROM release_events;
@@ -460,13 +463,13 @@ enum PortableStore {
         return RetainedMedia(id: MediaLocalID(row["media_id"]), version: version, reason: reason)
     }
 
-    private static func tmdbID(_ identifier: ExternalIdentifier) throws -> Int64 {
+    static func tmdbID(_ identifier: ExternalIdentifier) throws -> Int64 {
         guard identifier.provider == .tmdb else { throw PersistenceError.unsupportedProvider }
         guard let id = Int64(identifier.canonical.string), id > 0 else { throw PersistenceError.invalidRecord }
         return id
     }
 
-    private static func tmdbIdentifier(_ id: Int64) throws -> ExternalIdentifier {
+    static func tmdbIdentifier(_ id: Int64) throws -> ExternalIdentifier {
         guard let identifier = ExternalIdentifier(provider: .tmdb, literal: String(id))
         else { throw PersistenceError.invalidRecord }
         return identifier
@@ -479,19 +482,34 @@ enum PortableStore {
     }
 }
 
+extension ExactText {
+    var utf8Bytes: Data { Data(string.utf8) }
+}
+
 private extension ExactText {
-    var bytes: Data { Data(string.utf8) }
+    var bytes: Data { utf8Bytes }
 }
 
 extension Row {
-    fileprivate func exactText(_ column: String) throws -> ExactText? {
+    func exactText(_ column: String) throws -> ExactText? {
         guard let data: Data = self[column] else { return nil }
         guard let string = String(data: data, encoding: .utf8) else { throw PersistenceError.invalidRecord }
         return ExactText(string)
     }
 
-    fileprivate func requiredText(_ column: String) throws -> ExactText {
+    func requiredText(_ column: String) throws -> ExactText {
         guard let text = try exactText(column) else { throw PersistenceError.invalidRecord }
+        return text
+    }
+
+    func exactText(atIndex index: Int) throws -> ExactText? {
+        guard let data: Data = self[index] else { return nil }
+        guard let string = String(data: data, encoding: .utf8) else { throw PersistenceError.invalidRecord }
+        return ExactText(string)
+    }
+
+    func requiredText(atIndex index: Int) throws -> ExactText {
+        guard let text = try exactText(atIndex: index) else { throw PersistenceError.invalidRecord }
         return text
     }
 
@@ -499,8 +517,16 @@ extension Row {
         (self[column] as Int64?).flatMap(CivilDate.init(epochDay:))
     }
 
-    fileprivate func runtime() -> RuntimeMinutes? {
+    func civilDate(atIndex index: Int) -> CivilDate? {
+        (self[index] as Int64?).flatMap(CivilDate.init(epochDay:))
+    }
+
+    func runtime() -> RuntimeMinutes? {
         (self["runtime_minutes"] as Int32?).flatMap(RuntimeMinutes.init)
+    }
+
+    func runtime(atIndex index: Int) -> RuntimeMinutes? {
+        (self[index] as Int32?).flatMap(RuntimeMinutes.init)
     }
 
     func instant(seconds: String, nanos: String) throws -> PortableInstant {
