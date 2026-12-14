@@ -13,7 +13,8 @@ enum BackupExportEligibilityEvaluator {
         exportedAt: PortableInstant,
         extraBlockers: [BackupExportBlockingReason] = [],
         enforceWatchedDateCutoff: Bool = true,
-        maxEncodedBytes: Int = BackupLimits.maxEncodedBytes
+        maxEncodedBytes: Int = BackupLimits.maxEncodedBytes,
+        measureByteLimit: Bool = true
     ) throws -> BackupExportEligibility {
         let effectiveMaxEncodedBytes = min(maxEncodedBytes, BackupLimits.maxEncodedBytes)
         var blockers = extraBlockers
@@ -52,23 +53,25 @@ enum BackupExportEligibilityEvaluator {
         }
 
         var measuredBytes: Int?
-        switch try CanonicalBackupV3Encoder.measureEncodedBytes(
-            media: media,
-            seasons: seasons,
-            episodes: episodes,
-            preferences: preferences,
-            exportedAt: max(exportedAt, earliestSafeExportAt),
-            maxEncodedBytes: effectiveMaxEncodedBytes
-        ) {
-        case .withinLimit(let byteCount):
-            if !enforceWatchedDateCutoff || exportedAt >= earliestSafeExportAt {
-                measuredBytes = byteCount
+        if measureByteLimit {
+            switch try CanonicalBackupV3Encoder.measureEncodedBytes(
+                media: media,
+                seasons: seasons,
+                episodes: episodes,
+                preferences: preferences,
+                exportedAt: max(exportedAt, earliestSafeExportAt),
+                maxEncodedBytes: effectiveMaxEncodedBytes
+            ) {
+            case .withinLimit(let byteCount):
+                if !enforceWatchedDateCutoff || exportedAt >= earliestSafeExportAt {
+                    measuredBytes = byteCount
+                }
+            case .exceededLimit(let minimumObserved):
+                blockers.append(.encodedBytesExceedLimit(
+                    limit: effectiveMaxEncodedBytes,
+                    minimumObservedBytes: minimumObserved
+                ))
             }
-        case .exceededLimit(let minimumObserved):
-            blockers.append(.encodedBytesExceedLimit(
-                limit: effectiveMaxEncodedBytes,
-                minimumObservedBytes: minimumObserved
-            ))
         }
 
         return BackupExportEligibility(
@@ -140,7 +143,8 @@ enum CanonicalBackupV3Encoder {
     ) throws -> Data {
         let effectiveMaxEncodedBytes = min(maxEncodedBytes, BackupLimits.maxEncodedBytes)
 
-        // Recompute eligibility for the timestamp and byte ceiling that will govern this output.
+        // Check non-byte blockers first so the exportable path serializes only once into DataByteSink.
+        let extraBlockers = persistentGraphBlockers(from: snapshot.exportEligibility)
         let preflight = try BackupExportEligibilityEvaluator.evaluate(
             media: snapshot.media,
             seasons: snapshot.seasons,
@@ -148,18 +152,30 @@ enum CanonicalBackupV3Encoder {
             preferences: snapshot.preferences,
             counts: snapshot.counts,
             exportedAt: exportedAt,
-            extraBlockers: persistentGraphBlockers(from: snapshot.exportEligibility),
-            maxEncodedBytes: effectiveMaxEncodedBytes
+            extraBlockers: extraBlockers,
+            maxEncodedBytes: effectiveMaxEncodedBytes,
+            measureByteLimit: false
         )
         guard preflight.isExportable else {
-            throw BackupExportError.blocked(preflight)
+            let fullEligibility = try BackupExportEligibilityEvaluator.evaluate(
+                media: snapshot.media,
+                seasons: snapshot.seasons,
+                episodes: snapshot.episodes,
+                preferences: snapshot.preferences,
+                counts: snapshot.counts,
+                exportedAt: exportedAt,
+                extraBlockers: extraBlockers,
+                maxEncodedBytes: effectiveMaxEncodedBytes,
+                measureByteLimit: true
+            )
+            throw BackupExportError.blocked(fullEligibility)
         }
 
         return try writeVerified(
             snapshot,
             exportedAt: exportedAt,
             maxEncodedBytes: effectiveMaxEncodedBytes,
-            estimatedBytes: preflight.estimatedEncodedBytes,
+            estimatedBytes: snapshot.exportEligibility.estimatedEncodedBytes,
             onEncoding: onEncoding
         )
     }
@@ -177,19 +193,31 @@ enum CanonicalBackupV3Encoder {
             snapshot = try BackupGraphValidator.validateForExport(
                 graph,
                 exportedAt: exportedAt,
-                maxEncodedBytes: effectiveMaxEncodedBytes
+                maxEncodedBytes: effectiveMaxEncodedBytes,
+                measureByteLimit: false
             )
         } catch let failure as BackupFailure {
             throw BackupExportError.invalidGraph(failure)
         }
         guard snapshot.exportEligibility.isExportable else {
-            throw BackupExportError.blocked(snapshot.exportEligibility)
+            let fullEligibility = try BackupExportEligibilityEvaluator.evaluate(
+                media: snapshot.media,
+                seasons: snapshot.seasons,
+                episodes: snapshot.episodes,
+                preferences: snapshot.preferences,
+                counts: snapshot.counts,
+                exportedAt: exportedAt,
+                extraBlockers: persistentGraphBlockers(from: snapshot.exportEligibility),
+                maxEncodedBytes: effectiveMaxEncodedBytes,
+                measureByteLimit: true
+            )
+            throw BackupExportError.blocked(fullEligibility)
         }
         let data = try writeVerified(
             snapshot,
             exportedAt: exportedAt,
             maxEncodedBytes: effectiveMaxEncodedBytes,
-            estimatedBytes: snapshot.exportEligibility.estimatedEncodedBytes,
+            estimatedBytes: nil,
             onEncoding: onEncoding
         )
         return (data, snapshot)
@@ -215,9 +243,14 @@ enum CanonicalBackupV3Encoder {
         estimatedBytes: Int?,
         onEncoding: (@Sendable () -> Void)?
     ) throws -> Data {
+        let counts = snapshot.counts
+        let heuristicCapacity = max(
+            4_096,
+            counts.media * 256 + counts.seasons * 192 + counts.episodes * 192 + counts.episodeProgress * 96
+        )
         let estimatedCapacity = min(
             maxEncodedBytes,
-            estimatedBytes ?? 4_096
+            estimatedBytes ?? heuristicCapacity
         )
         var sink = DataByteSink(limit: maxEncodedBytes, initialCapacity: estimatedCapacity)
         do {
@@ -296,7 +329,7 @@ enum CanonicalBackupV3Encoder {
 
         // 1. media
         for (idx, entry) in media.enumerated() {
-            try Task.checkCancellation()
+            if (idx & 0xFF) == 0 { try Task.checkCancellation() }
             if idx > 0 { try sink.writeByte(0x2C) }
             let meta = entry.metadata
             let primary = meta.aliases.primary
@@ -350,7 +383,7 @@ enum CanonicalBackupV3Encoder {
         // 2. seasons
         try sink.writeASCII("],\"seasons\":[")
         for (idx, season) in seasons.enumerated() {
-            try Task.checkCancellation()
+            if (idx & 0xFF) == 0 { try Task.checkCancellation() }
             if idx > 0 { try sink.writeByte(0x2C) }
             try sink.writeASCII("{\"mediaRef\":")
             try writeExternalRef(season.identity.series.identifier, to: &sink)
@@ -376,7 +409,7 @@ enum CanonicalBackupV3Encoder {
         // 3. episodes
         try sink.writeASCII("],\"episodes\":[")
         for (idx, episode) in episodes.enumerated() {
-            try Task.checkCancellation()
+            if (idx & 0xFF) == 0 { try Task.checkCancellation() }
             if idx > 0 { try sink.writeByte(0x2C) }
             try sink.writeASCII("{\"seasonRef\":")
             try writeExternalRef(episode.identity.season.identifier, to: &sink)
@@ -404,8 +437,8 @@ enum CanonicalBackupV3Encoder {
         // 4. library (sorted by qualified media primaryRef)
         try sink.writeASCII("],\"library\":[")
         var wroteAny = false
-        for entry in media {
-            try Task.checkCancellation()
+        for (idx, entry) in media.enumerated() {
+            if (idx & 0xFF) == 0 { try Task.checkCancellation() }
             guard let membership = entry.facts.membership else { continue }
             if wroteAny { try sink.writeByte(0x2C) }
             wroteAny = true
@@ -422,8 +455,8 @@ enum CanonicalBackupV3Encoder {
         // 5. movieProgress (sorted by qualified media primaryRef)
         try sink.writeASCII("],\"movieProgress\":[")
         wroteAny = false
-        for entry in media {
-            try Task.checkCancellation()
+        for (idx, entry) in media.enumerated() {
+            if (idx & 0xFF) == 0 { try Task.checkCancellation() }
             guard let viewing = entry.facts.movieViewing else { continue }
             if wroteAny { try sink.writeByte(0x2C) }
             wroteAny = true
@@ -440,8 +473,8 @@ enum CanonicalBackupV3Encoder {
         // 6. seriesProgress (sorted by qualified media primaryRef)
         try sink.writeASCII("],\"seriesProgress\":[")
         wroteAny = false
-        for entry in media {
-            try Task.checkCancellation()
+        for (idx, entry) in media.enumerated() {
+            if (idx & 0xFF) == 0 { try Task.checkCancellation() }
             guard let completion = entry.facts.seriesCompletion else { continue }
             if wroteAny { try sink.writeByte(0x2C) }
             wroteAny = true
@@ -458,8 +491,8 @@ enum CanonicalBackupV3Encoder {
         // 7. abandonedSeries (sorted by qualified media primaryRef)
         try sink.writeASCII("],\"abandonedSeries\":[")
         wroteAny = false
-        for entry in media where entry.facts.isAbandoned {
-            try Task.checkCancellation()
+        for (idx, entry) in media.enumerated() where entry.facts.isAbandoned {
+            if (idx & 0xFF) == 0 { try Task.checkCancellation() }
             if wroteAny { try sink.writeByte(0x2C) }
             wroteAny = true
             let primary = entry.metadata.aliases.primary
@@ -471,15 +504,15 @@ enum CanonicalBackupV3Encoder {
         // 8. episodeProgress (sorted lexicographically by episode externalRef)
         try sink.writeASCII("],\"episodeProgress\":[")
         var watchedEpisodes: [(ref: EpisodeReference, viewing: EpisodeViewing)] = []
-        for episode in episodes {
-            try Task.checkCancellation()
+        for (idx, episode) in episodes.enumerated() {
+            if (idx & 0xFF) == 0 { try Task.checkCancellation() }
             if let viewing = episode.viewing {
                 watchedEpisodes.append((episode.identity.reference, viewing))
             }
         }
         watchedEpisodes.sort { $0.ref < $1.ref }
         for (idx, item) in watchedEpisodes.enumerated() {
-            try Task.checkCancellation()
+            if (idx & 0xFF) == 0 { try Task.checkCancellation() }
             if idx > 0 { try sink.writeByte(0x2C) }
             try sink.writeASCII("{\"episodeRef\":")
             try writeExternalRef(item.ref.identifier, to: &sink)
@@ -491,8 +524,8 @@ enum CanonicalBackupV3Encoder {
         // 9. ratings (sorted by qualified media primaryRef)
         try sink.writeASCII("],\"ratings\":[")
         wroteAny = false
-        for entry in media {
-            try Task.checkCancellation()
+        for (idx, entry) in media.enumerated() {
+            if (idx & 0xFF) == 0 { try Task.checkCancellation() }
             guard let rating = entry.facts.rating else { continue }
             if wroteAny { try sink.writeByte(0x2C) }
             wroteAny = true
