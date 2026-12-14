@@ -292,6 +292,18 @@ struct StrictJSONAndNumericTests {
         // Huge numeric token (> 1,024 bytes) rejected fast.
         let hugeNumber = Data(("{\"n\":" + String(repeating: "9", count: 2048) + "}").utf8)
         try expectParseFailure(hugeNumber, code: .numericTokenTooLong)
+
+        // Oversized object key with trailing escape rejected via readObject without copying over-limit prefix.
+        let oversizedEscapedKey = BackupTestJSON.minimalV3(
+            extraRootJSON: ",\"" + String(repeating: "a", count: BackupLimits.maxObjectKeyUTF16Units + 1) + "\\n\":1"
+        )
+        do {
+            _ = try BackupCodec.importBackup(data: oversizedEscapedKey, context: BackupTestJSON.defaultRestoreContext())
+            Issue.record("Expected objectKeyTooLong for oversized escaped key")
+        } catch let failure as BackupFailure {
+            #expect(failure.category == .malformedJSON)
+            #expect(failure.code == .objectKeyTooLong)
+        }
     }
 
     // MARK: - Exact Numeric Decoding (Section 5)

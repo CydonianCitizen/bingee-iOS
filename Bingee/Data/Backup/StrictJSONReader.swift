@@ -911,7 +911,7 @@ struct StrictJSONReader {
                 swap(&buffer, &scratchKeyBytes)
                 defer { swap(&buffer, &scratchKeyBytes) }
                 buffer.removeAll(keepingCapacity: true)
-                if offset > start {
+                if !exceededLimit && offset > start {
                     buffer.append(contentsOf: UnsafeBufferPointer(start: base + start, count: offset - start))
                 }
                 try decodeEscapedStringRemainder(
