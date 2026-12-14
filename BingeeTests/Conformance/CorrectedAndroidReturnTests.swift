@@ -1,6 +1,7 @@
 import Foundation
 import GRDB
 import os
+import Security
 import Testing
 @testable import Bingee
 
@@ -31,8 +32,8 @@ struct CorrectedAndroidReturnTests {
             do {
                 try keychain.saveToken(token)
                 keychainStatus = "verified"
-            } catch {
-                keychainStatus = String(describing: error)
+            } catch BingeeError.keychainFailure(errSecMissingEntitlement) {
+                keychainStatus = "missingEntitlement"
             }
             defer { if keychainStatus == "verified" { try? keychain.deleteToken() } }
 

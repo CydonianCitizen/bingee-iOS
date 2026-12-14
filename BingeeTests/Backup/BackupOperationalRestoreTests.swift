@@ -1,5 +1,6 @@
 import Foundation
 import GRDB
+import Security
 import Testing
 @testable import Bingee
 
@@ -256,8 +257,8 @@ struct BackupOperationalRestoreTests {
             do {
                 try testKeychain.saveToken(syntheticToken)
                 keychainWritable = true
-            } catch {
-                // Simulator host without keychain entitlement still verifies read/write separation without failing.
+            } catch BingeeError.keychainFailure(errSecMissingEntitlement) {
+                // Host sandbox without Keychain entitlement cannot write live SecItem entries.
                 keychainWritable = false
             }
             defer { if keychainWritable { try? testKeychain.deleteToken() } }

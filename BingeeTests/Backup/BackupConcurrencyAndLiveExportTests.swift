@@ -182,12 +182,14 @@ struct BackupConcurrencyAndLiveExportTests {
             let initialDump = try await database.read(BackupOperationalRestoreTests.fullDatabaseDump)
 
             // Start a post-commit observer before any replacement runs.
-            var observer = database.observe { db -> (media: Int, lang: PortablePreferences.Language) in
-                let count = try Int.fetchOne(db, sql: "SELECT count(*) FROM media") ?? 0
-                let lang = try PortableStore.preferences(db).language
-                return (count, lang)
-            }.makeAsyncIterator()
-            let initialObserved = try await observer.next()
+            var observer = Optional(
+                database.observe { db -> (media: Int, lang: PortablePreferences.Language) in
+                    let count = try Int.fetchOne(db, sql: "SELECT count(*) FROM media") ?? 0
+                    let lang = try PortableStore.preferences(db).language
+                    return (count, lang)
+                }.makeAsyncIterator()
+            )
+            let initialObserved = try await observer?.next()
             #expect(initialObserved?.media == 2)
             #expect(initialObserved?.lang == .english)
 
@@ -233,11 +235,16 @@ struct BackupConcurrencyAndLiveExportTests {
             }
 
             // Scenario 4 (Queued writer using stale generation during failing restore): rejected inside transaction!
+            let rollbackWriterStarted = AsyncStream<Void>.makeStream()
             let queuedStaleGenWriter = Task {
+                rollbackWriterStarted.continuation.yield(())
                 try await database.write(expecting: initialFence) { _ in
                     throw TestExportFailure.unexpectedWriteExecuted
                 }
             }
+            var rollbackStartIt = rollbackWriterStarted.stream.makeAsyncIterator()
+            _ = await rollbackStartIt.next()
+            await Task.yield()
 
             rollbackGate.release()
             await #expect(throws: BackupRestoreFailure.self) {
@@ -280,11 +287,16 @@ struct BackupConcurrencyAndLiveExportTests {
             #expect(midExportEligibility.isImportOnly) // sentinel DB had retained metadata-only + positive series runtime!
 
             // Queued writer using pre-commit fence must fail staleGeneration after commit.
+            let commitWriterStarted = AsyncStream<Void>.makeStream()
             let queuedAfterCommitFence = Task {
+                commitWriterStarted.continuation.yield(())
                 try await database.write(expecting: preCommitFence) { _ in
                     throw TestExportFailure.unexpectedWriteExecuted
                 }
             }
+            var commitStartIt = commitWriterStarted.stream.makeAsyncIterator()
+            _ = await commitStartIt.next()
+            await Task.yield()
 
             commitGate.release()
             let commitOutcome = try await commitTask.value
@@ -294,7 +306,8 @@ struct BackupConcurrencyAndLiveExportTests {
             }
 
             // Scenarios 9 & 10 (Observer after rollback & after commit): never received rolled-back state, receives committed (1, .italian).
-            let observedAfterCommit = try await observer.next()
+            let observedAfterCommit = try await observer?.next()
+            observer = nil
             #expect(observedAfterCommit?.media == 1)
             #expect(observedAfterCommit?.lang == .italian)
 
