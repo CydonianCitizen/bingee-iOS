@@ -23,6 +23,10 @@ struct TMDBClient: Sendable {
         let (_, response): (Data, URLResponse)
         do {
             (_, response) = try await session.data(for: request)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch let urlError as URLError where urlError.code == .cancelled {
+            throw CancellationError()
         } catch {
             throw BingeeError.networkUnavailable
         }

@@ -19,6 +19,13 @@ struct BingeeBootstrapTests {
         #expect(throws: BingeeError.invalidTokenFormat) {
             _ = try KeychainTokenStore.sanitizeAndValidateFormat("a.b.c with space")
         }
+        for invalid in ["a\0.b.c", "é.ö.ü", "a.b.c\r\nX-Test:1", "a..c", "a.b.c.d"] {
+            #expect(throws: BingeeError.invalidTokenFormat) {
+                _ = try KeychainTokenStore.sanitizeAndValidateFormat(invalid)
+            }
+        }
+        let validWithBase64URL = try KeychainTokenStore.sanitizeAndValidateFormat("eyJ_0-9.pay-load_1.sig_2=")
+        #expect(validWithBase64URL == "eyJ_0-9.pay-load_1.sig_2=")
     }
 
     @Test("KeychainTokenStore saves, updates in place, and deletes isolated credentials")
