@@ -1,10 +1,5 @@
 import Foundation
 
-/// Sealed witness token ensuring `ValidatedBackupSnapshot` can only be produced by `BackupGraphValidator`.
-struct BackupValidationSeal: Sendable {
-    fileprivate init() {}
-}
-
 /// Semantic graph validator implementing BACKUP-002, D-02 (Option A), and D-03 early-rejection rules.
 /// Uses O(1) indexed lookups and flat index-keyed fact arrays to prevent quadratic validation on large inputs.
 enum BackupGraphValidator {
@@ -771,19 +766,8 @@ enum BackupGraphValidator {
         // Canonical deterministic ordering for immutable snapshot representation.
         sortCanonicalEntries(media: &validatedMedia, seasons: &seasons, episodes: &validatedEpisodes)
 
-        let eligibility = try BackupExportEligibilityEvaluator.evaluate(
-            media: validatedMedia,
-            seasons: seasons,
-            episodes: validatedEpisodes,
-            preferences: preferences,
-            counts: counts,
-            exportedAt: context.restoreInstant,
-            enforceWatchedDateCutoff: false,
-            maxEncodedBytes: min(maxEncodedBytes, BackupLimits.maxEncodedBytes)
-        )
-
-        return ValidatedBackupSnapshot(
-            seal: BackupValidationSeal(),
+        let prepared = PreparedExportGraph(
+            assessmentInstant: context.restoreInstant,
             sourceVersion: version,
             exportedAt: exportedAt,
             media: validatedMedia,
@@ -793,22 +777,72 @@ enum BackupGraphValidator {
             counts: counts,
             favoriteCount: favoriteCount,
             normalizations: normalizations,
-            exportEligibility: eligibility
+            nonTMDBBlockers: []
         )
+        return try prepared.measuredSnapshot(maxEncodedBytes: maxEncodedBytes)
     }
 
     // MARK: - Export Graph Validation (Programmatic / Persistence Graph -> Validated Snapshot)
 
-    /// Validates a domain graph for canonical v3 export.
+    /// Validated and canonically sorted export graph prior to eligibility byte measurement or encoding.
+    /// Deliberately carries no `BackupExportEligibility` so unmeasured graphs cannot be mistaken for exportable.
+    struct PreparedExportGraph: Equatable, Sendable {
+        let assessmentInstant: PortableInstant
+        let sourceVersion: PortableStore.ImportVersion
+        let exportedAt: PortableInstant
+        let media: [ValidatedMediaEntry]
+        let seasons: [ValidatedSeasonEntry]
+        let episodes: [ValidatedEpisodeEntry]
+        let preferences: PortablePreferences
+        let counts: PortableStore.PortableRecordCounts
+        let favoriteCount: Int
+        let normalizations: BackupNormalizationSummary
+        let nonTMDBBlockers: [BackupExportBlockingReason]
+
+        fileprivate init(
+            assessmentInstant: PortableInstant,
+            sourceVersion: PortableStore.ImportVersion,
+            exportedAt: PortableInstant,
+            media: [ValidatedMediaEntry],
+            seasons: [ValidatedSeasonEntry],
+            episodes: [ValidatedEpisodeEntry],
+            preferences: PortablePreferences,
+            counts: PortableStore.PortableRecordCounts,
+            favoriteCount: Int,
+            normalizations: BackupNormalizationSummary,
+            nonTMDBBlockers: [BackupExportBlockingReason]
+        ) {
+            self.assessmentInstant = assessmentInstant
+            self.sourceVersion = sourceVersion
+            self.exportedAt = exportedAt
+            self.media = media
+            self.seasons = seasons
+            self.episodes = episodes
+            self.preferences = preferences
+            self.counts = counts
+            self.favoriteCount = favoriteCount
+            self.normalizations = normalizations
+            self.nonTMDBBlockers = nonTMDBBlockers
+        }
+    }
+
+    /// Validates a domain graph for canonical v3 export with mandatory canonical byte measurement.
     /// - Computes export eligibility using the envelope clock per D-02.3, independently of the restore-device date policy.
     /// - Excludes ordinary disposable cache media (`!hasPersonalFacts && retention == nil`) along with
     ///   their seasons/episodes while keeping protected imported metadata-only media as D-02 blockers.
     static func validateForExport(
         _ graph: consuming PortableBackupGraph,
         exportedAt: PortableInstant,
-        maxEncodedBytes: Int = BackupLimits.maxEncodedBytes,
-        measureByteLimit: Bool = true
+        maxEncodedBytes: Int = BackupLimits.maxEncodedBytes
     ) throws -> ValidatedBackupSnapshot {
+        let prepared = try prepareExportGraph(graph, exportedAt: exportedAt)
+        return try prepared.measuredSnapshot(maxEncodedBytes: maxEncodedBytes)
+    }
+
+    static func prepareExportGraph(
+        _ graph: consuming PortableBackupGraph,
+        exportedAt: PortableInstant
+    ) throws -> PreparedExportGraph {
         let preferences = graph.preferences
         var mediaByQualifiedRef: [MediaReference: Int] = [:]
         mediaByQualifiedRef.reserveCapacity(graph.media.count)
@@ -1151,20 +1185,8 @@ enum BackupGraphValidator {
             ratings: ratingsCount
         )
 
-        let eligibility = try BackupExportEligibilityEvaluator.evaluate(
-            media: includedMedia,
-            seasons: includedSeasons,
-            episodes: includedEpisodes,
-            preferences: preferences,
-            counts: counts,
-            exportedAt: exportedAt,
-            extraBlockers: nonTMDBBlockers,
-            maxEncodedBytes: min(maxEncodedBytes, BackupLimits.maxEncodedBytes),
-            measureByteLimit: measureByteLimit
-        )
-
-        return ValidatedBackupSnapshot(
-            seal: BackupValidationSeal(),
+        return PreparedExportGraph(
+            assessmentInstant: exportedAt,
             sourceVersion: .v3,
             exportedAt: exportedAt,
             media: includedMedia,
@@ -1174,7 +1196,7 @@ enum BackupGraphValidator {
             counts: counts,
             favoriteCount: favoriteCount,
             normalizations: normalizations,
-            exportEligibility: eligibility
+            nonTMDBBlockers: nonTMDBBlockers
         )
     }
 

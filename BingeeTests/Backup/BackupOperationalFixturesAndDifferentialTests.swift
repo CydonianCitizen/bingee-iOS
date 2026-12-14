@@ -24,6 +24,7 @@ struct BackupOperationalFixturesAndDifferentialTests {
         // 1. Minimal Android reference export
         try await withDatabaseLocation { dbURL in
             let db = try AppDatabase.makeDatabase(at: dbURL)
+            defer { try? db.close() }
             try await db.write(BackupOperationalRestoreTests.seedAllSentinelTables)
 
             let minimalURL = refDir.appendingPathComponent("android-reference-minimal-v3.json")
@@ -80,6 +81,7 @@ struct BackupOperationalFixturesAndDifferentialTests {
         // 2. Full Android reference export (including repeated replacement idempotency)
         try await withDatabaseLocation { dbURL in
             let db = try AppDatabase.makeDatabase(at: dbURL)
+            defer { try? db.close() }
             try await db.write(BackupOperationalRestoreTests.seedAllSentinelTables)
 
             let fullURL = refDir.appendingPathComponent("android-reference-full-v3.json")
@@ -230,6 +232,20 @@ struct BackupOperationalFixturesAndDifferentialTests {
             #expect(exported.preferences.theme == .systemDefault)
             #expect(exported.preferences.language == .english)
             #expect(!exported.preferences.hideEpisodeSpoilers)
+            let expectedCanonical = try BackupCodec.exportCanonicalV3(plan.snapshot, exportedAt: Self.referenceClock)
+            #expect(exported.data == expectedCanonical)
+            let reimported = try BackupCodec.importBackup(
+                data: exported.data,
+                context: RestoreValidationContext(
+                    restoreInstant: Self.fixtureRestoreInstant,
+                    restoreLocalDate: Self.fixtureRestoreLocalDate
+                )
+            )
+            #expect(reimported.media == plan.snapshot.media)
+            #expect(reimported.seasons == plan.snapshot.seasons)
+            #expect(reimported.episodes == plan.snapshot.episodes)
+            #expect(reimported.preferences == plan.snapshot.preferences)
+            #expect(!reimported.normalizations.hasAnyNormalization)
             if let auditDir {
                 try exported.data.write(to: auditDir.appendingPathComponent("operational-\(fixtureName)"))
             }
@@ -433,6 +449,7 @@ struct BackupOperationalFixturesAndDifferentialTests {
         ) async throws {
             try await withDatabaseLocation { dbURL in
                 let db = try AppDatabase.makeDatabase(at: dbURL)
+                defer { try? db.close() }
                 if seedPopulatedDBBeforeRestore {
                     try await db.write(BackupOperationalRestoreTests.seedAllSentinelTables)
                 }
@@ -454,7 +471,7 @@ struct BackupOperationalFixturesAndDifferentialTests {
                     do {
                         let acquired = try BackupInputReader.acquire(fileURL: inputFile)
                         tAcquire = ContinuousClock.now
-                        wire = try BackupWireDecoder.decode(acquired, alreadyValidatedUTF8: true)
+                        wire = try BackupWireDecoder.decode(acquired)
                     }
                     let tDecode = ContinuousClock.now
                     let validated = try BackupGraphValidator.validateImport(wire, context: context)
@@ -551,6 +568,7 @@ struct BackupOperationalFixturesAndDifferentialTests {
         // 2. 100,000 episodes + 100,000 episodeProgress (v3 ceiling) over populated DB, followed by replacement over that 100k DB.
         try await withDatabaseLocation { sharedDBURL in
             let db = try AppDatabase.makeDatabase(at: sharedDBURL)
+            defer { try? db.close() }
             try await db.write(BackupOperationalRestoreTests.seedAllSentinelTables)
             let v3_100k = Self.buildSyntheticBackup(version: 3, episodeCount: 100_000, progressCount: 100_000)
             let inputFile = sharedDBURL.deletingLastPathComponent().appendingPathComponent("v3-100k.json")

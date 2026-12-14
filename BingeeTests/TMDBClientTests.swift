@@ -8,13 +8,15 @@ import Testing
 struct TMDBClientTests {
     private final class StubTMDBURLProtocol: URLProtocol {
         typealias Handler = @Sendable (URLRequest) throws -> (HTTPURLResponse, Data)
-        static let handler = OSAllocatedUnfairLock<Handler?>(initialState: nil)
+        static let routeHeader = "X-Bingee-Test-Session"
+        static let handlers = OSAllocatedUnfairLock<[String: Handler]>(initialState: [:])
 
         override class func canInit(with request: URLRequest) -> Bool { true }
         override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
         override func startLoading() {
-            guard let handler = Self.handler.withLock({ $0 }) else {
+            guard let id = request.value(forHTTPHeaderField: Self.routeHeader),
+                  let handler = Self.handlers.withLock({ $0[id] }) else {
                 client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
                 return
             }
@@ -31,13 +33,26 @@ struct TMDBClientTests {
         override func stopLoading() {}
     }
 
-    private func makeStubbedSession(
-        _ handler: @escaping StubTMDBURLProtocol.Handler
-    ) -> URLSession {
-        StubTMDBURLProtocol.handler.withLock { $0 = handler }
-        let config = URLSessionConfiguration.ephemeral
-        config.protocolClasses = [StubTMDBURLProtocol.self]
-        return URLSession(configuration: config)
+    // A cancelled task can enter startLoading after its awaiting test has finished.
+    // Bind routing to the originating configuration for the entire request lifetime.
+    private struct StubSession {
+        private let id: String
+        let session: URLSession
+
+        init(_ handler: @escaping StubTMDBURLProtocol.Handler) {
+            let route = UUID().uuidString
+            id = route
+            let config = URLSessionConfiguration.ephemeral
+            config.protocolClasses = [StubTMDBURLProtocol.self]
+            config.httpAdditionalHeaders = [StubTMDBURLProtocol.routeHeader: route]
+            StubTMDBURLProtocol.handlers.withLock { $0[route] = handler }
+            session = URLSession(configuration: config)
+        }
+
+        func close() {
+            StubTMDBURLProtocol.handlers.withLock { $0[id] = nil }
+            session.invalidateAndCancel()
+        }
     }
 
     @Test func validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() async throws {
@@ -45,7 +60,11 @@ struct TMDBClientTests {
         let observedPath = OSAllocatedUnfairLock<String?>(initialState: nil)
         let statusCode = OSAllocatedUnfairLock<Int>(initialState: 200)
 
-        let session = makeStubbedSession { request in
+        let stub = StubSession { request in
+            #expect(request.httpMethod == "GET")
+            #expect(request.url?.absoluteString == "https://api.themoviedb.org/3/authentication")
+            #expect(request.timeoutInterval == 15)
+            #expect(request.httpBody == nil)
             observedAuth.withLock { $0 = request.value(forHTTPHeaderField: "Authorization") }
             observedPath.withLock { $0 = request.url?.path }
             let code = statusCode.withLock { $0 }
@@ -57,12 +76,9 @@ struct TMDBClientTests {
             )!
             return (response, Data("{\"success\":true}".utf8))
         }
-        defer {
-            StubTMDBURLProtocol.handler.withLock { $0 = nil }
-            session.invalidateAndCancel()
-        }
+        defer { stub.close() }
 
-        let client = TMDBClient(session: session)
+        let client = TMDBClient(session: stub.session)
         try await client.validateReadAccessToken("header.payload.signature")
         #expect(observedAuth.withLock { $0 } == "Bearer header.payload.signature")
         #expect(observedPath.withLock { $0 } == "/3/authentication")
@@ -75,44 +91,50 @@ struct TMDBClientTests {
         }
 
         statusCode.withLock { $0 = 500 }
-        await #expect(throws: BingeeError.networkUnavailable) {
+        await #expect(throws: BingeeError.remoteServiceFailure) {
             try await client.validateReadAccessToken("header.payload.signature")
         }
     }
 
     @Test func validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() async throws {
-        let transportErrorSession = makeStubbedSession { _ in
+        let transportErrorSession = StubSession { _ in
             throw URLError(.notConnectedToInternet)
         }
-        defer {
-            StubTMDBURLProtocol.handler.withLock { $0 = nil }
-            transportErrorSession.invalidateAndCancel()
-        }
+        defer { transportErrorSession.close() }
 
-        let client = TMDBClient(session: transportErrorSession)
+        let client = TMDBClient(session: transportErrorSession.session)
         await #expect(throws: BingeeError.networkUnavailable) {
             try await client.validateReadAccessToken("header.payload.signature")
         }
 
-        StubTMDBURLProtocol.handler.withLock {
-            $0 = { _ in throw URLError(.cancelled) }
-        }
+        let cancelled = StubSession { _ in throw URLError(.cancelled) }
+        defer { cancelled.close() }
+        let cancelledClient = TMDBClient(session: cancelled.session)
         await #expect(throws: CancellationError.self) {
-            try await client.validateReadAccessToken("header.payload.signature")
+            try await cancelledClient.validateReadAccessToken("header.payload.signature")
         }
 
         let preCancelled = Task {
             withUnsafeCurrentTask { $0?.cancel() }
-            try await client.validateReadAccessToken("header.payload.signature")
+            try await cancelledClient.validateReadAccessToken("header.payload.signature")
         }
         await #expect(throws: CancellationError.self) {
             try await preCancelled.value
         }
     }
 
+    private func cleanUp(_ store: KeychainTokenStore) {
+        do {
+            try store.deleteToken()
+            #expect(try store.readToken() == nil)
+        } catch {
+            Issue.record("Synthetic Keychain cleanup failed: \(error)")
+        }
+    }
+
     @Test func defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() async throws {
         let hitCount = OSAllocatedUnfairLock<Int>(initialState: 0)
-        let session = makeStubbedSession { request in
+        let stub = StubSession { request in
             hitCount.withLock { $0 += 1 }
             let response = HTTPURLResponse(
                 url: request.url!,
@@ -122,17 +144,15 @@ struct TMDBClientTests {
             )!
             return (response, Data())
         }
-        defer {
-            StubTMDBURLProtocol.handler.withLock { $0 = nil }
-            session.invalidateAndCancel()
-        }
+        defer { stub.close() }
 
         let store = KeychainTokenStore(
             service: "com.cydoniancitizen.bingee.test.\(UUID().uuidString)",
             account: "tmdb-client-test"
         )
-        defer { try? store.deleteToken() }
-        let repo = DefaultCredentialRepository(tokenStore: store, tmdbClient: TMDBClient(session: session))
+        defer { cleanUp(store) }
+        #expect(try store.readToken() == nil)
+        let repo = DefaultCredentialRepository(tokenStore: store, tmdbClient: TMDBClient(session: stub.session))
 
         await #expect(throws: BingeeError.invalidTokenFormat) {
             try await repo.saveValidatedToken("not-a-jwt")
@@ -144,10 +164,139 @@ struct TMDBClientTests {
         }
         #expect(hitCount.withLock { $0 } == 1)
 
-        do {
-            #expect(try repo.readToken() == nil)
-        } catch BingeeError.keychainFailure(errSecMissingEntitlement) {
-            // Host sandbox without Keychain entitlement cannot read live SecItem entries.
+        #expect(try repo.readToken() == nil)
+        #expect(!repo.hasStoredToken())
+
+        // Validated 200 response saves sanitized token into isolated namespace and clearToken removes only it.
+        let siblingStore = KeychainTokenStore(
+            service: "com.cydoniancitizen.bingee.test.\(UUID().uuidString)",
+            account: "tmdb-client-sibling"
+        )
+        defer { cleanUp(siblingStore) }
+        #expect(try siblingStore.readToken() == nil)
+        try siblingStore.saveToken("sibling.token.sig")
+
+        let successSession = StubSession { request in
+            let response = HTTPURLResponse(
+                url: request.url!,
+                statusCode: 200,
+                httpVersion: "HTTP/1.1",
+                headerFields: nil
+            )!
+            return (response, Data("{\"success\":true}".utf8))
+        }
+        defer { successSession.close() }
+        let validRepo = DefaultCredentialRepository(tokenStore: store, tmdbClient: TMDBClient(session: successSession.session))
+        try await validRepo.saveValidatedToken("  header.payload.signature \n")
+        #expect(validRepo.hasStoredToken())
+        #expect(try validRepo.readToken() == "header.payload.signature")
+
+        try validRepo.clearToken()
+        #expect(!validRepo.hasStoredToken())
+        #expect(try validRepo.readToken() == nil)
+        #expect(try siblingStore.readToken() == "sibling.token.sig")
+    }
+
+    @Test func rejectsUntrustedOriginsBeforeTransport() async throws {
+        let stub = StubSession { _ in
+            Issue.record("Unexpected transport call")
+            throw URLError(.badURL)
+        }
+        defer { stub.close() }
+        for origin in ["http://api.themoviedb.org/3", "https://api.themoviedb.org.example.org/3",
+                       "https://api.themoviedb.org:8080/3", "https://user@api.themoviedb.org/3"] {
+            let client = TMDBClient(session: stub.session, baseURL: try #require(URL(string: origin)))
+            await #expect(throws: BingeeError.invalidRemoteResponse) {
+                try await client.validateReadAccessToken("test.synthetic.token")
+            }
+        }
+    }
+
+    @Test func offlineReplacementPreservesStoredCredential() async throws {
+        let store = KeychainTokenStore(service: "m31.\(UUID())")
+        defer { cleanUp(store) }
+        try store.saveToken("old.synthetic.token")
+        let stub = StubSession { _ in throw URLError(.notConnectedToInternet) }
+        defer { stub.close() }
+        let repo = DefaultCredentialRepository(tokenStore: store, tmdbClient: TMDBClient(session: stub.session))
+        await #expect(throws: BingeeError.networkUnavailable) {
+            try await repo.saveValidatedToken("new.synthetic.token")
+        }
+        #expect(try store.readToken() == "old.synthetic.token")
+    }
+
+    @Test func overlappingSessionsRouteOnlyToTheirOwnHandlers() async throws {
+        let first = StubSession { _ in throw URLError(.cancelled) }
+        defer { first.close() }
+        let second = StubSession { request in
+            (HTTPURLResponse(url: request.url!, statusCode: 401, httpVersion: nil, headerFields: nil)!, Data())
+        }
+        defer { second.close() }
+
+        await #expect(throws: CancellationError.self) {
+            try await TMDBClient(session: first.session).validateReadAccessToken("header.payload.signature")
+        }
+        await #expect(throws: BingeeError.unauthorizedToken) {
+            try await TMDBClient(session: second.session).validateReadAccessToken("header.payload.signature")
+        }
+    }
+
+    @Test func failedReplacementAndRevalidationNeverOverwriteKeychain() async throws {
+        let store = KeychainTokenStore(service: "m31.\(UUID())")
+        defer { cleanUp(store) }
+        try store.saveToken("old.synthetic.token")
+        let failures: [(Int, String, BingeeError)] = [
+            (200, "", .invalidRemoteResponse), (200, "{}", .invalidRemoteResponse),
+            (200, #"{"success":1}"#, .invalidRemoteResponse),
+            (200, #"{"success":false}"#, .unauthorizedToken),
+            (401, "", .unauthorizedToken), (429, "", .rateLimited),
+            (400, "", .invalidRemoteResponse), (422, "", .invalidRemoteResponse),
+            (404, "", .missingData), (503, "", .remoteServiceFailure), (418, "", .unknown),
+            (0, "", .networkUnavailable)
+        ]
+        for (code, body, expected) in failures {
+            let stub = StubSession { request in
+                #expect(request.url?.absoluteString == "https://api.themoviedb.org/3/authentication")
+                #expect(request.httpMethod == "GET" && request.timeoutInterval == 15)
+                if code == 0 { throw URLError(.timedOut) }
+                return (HTTPURLResponse(url: request.url!, statusCode: code, httpVersion: nil, headerFields: nil)!,
+                        Data(body.utf8))
+            }
+            defer { stub.close() }
+            let repo = DefaultCredentialRepository(tokenStore: store, tmdbClient: TMDBClient(session: stub.session))
+            await #expect(throws: expected) { try await repo.saveValidatedToken("new.synthetic.token") }
+            await #expect(throws: expected) { try await repo.revalidate() }
+            #expect(try store.readToken() == "old.synthetic.token")
+        }
+    }
+
+    @Test func inFlightValidationCannotReviveDeletedOrSupersededCredentials() async throws {
+        for action in ["delete", "supersede", "cancel"] {
+            let store = KeychainTokenStore(service: "m31.\(UUID())")
+            defer { cleanUp(store) }
+            try store.saveToken("old.synthetic.token")
+            let started = AsyncStream<Void>.makeStream()
+            let release = DispatchSemaphore(value: 0)
+            let stub = StubSession { request in
+                started.continuation.yield()
+                started.continuation.finish()
+                guard release.wait(timeout: .now() + 10) == .success else { throw URLError(.timedOut) }
+                return (HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!,
+                        Data(#"{"success":true}"#.utf8))
+            }
+            defer { stub.close() }
+            let repo = DefaultCredentialRepository(tokenStore: store, tmdbClient: TMDBClient(session: stub.session))
+            let task = Task { try await repo.saveValidatedToken("late.synthetic.token") }
+            for await _ in started.stream { break }
+            switch action {
+            case "delete": try repo.clearToken()
+            case "cancel": task.cancel()
+            default:
+                await #expect(throws: BingeeError.invalidTokenFormat) { try await repo.saveValidatedToken("a.=.b") }
+            }
+            release.signal()
+            await #expect(throws: CancellationError.self) { try await task.value }
+            #expect(try store.readToken() == (action == "delete" ? nil : "old.synthetic.token"))
         }
     }
 }

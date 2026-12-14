@@ -1,17 +1,9 @@
 import SwiftUI
 
 struct SearchView: View {
-    @State private var query = ""
-
     var body: some View {
-        NavigationStack {
-            EmptyStateCardView(
-                systemImage: "magnifyingglass",
-                title: L10n.searchTitle,
-                message: L10n.searchOfflineNotice
-            )
+        EmptyStateCardView(systemImage: "magnifyingglass", title: L10n.searchTitle, message: L10n.searchOfflineNotice)
+            .background(BingeeStyle.canvas)
             .navigationTitle(L10n.searchTitle)
-            .searchable(text: $query)
-        }
     }
 }

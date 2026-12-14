@@ -207,9 +207,9 @@ struct ExportEligibilityAndCodecR3Tests {
 
         // Explicitly requesting historical timestamp or cutoff - 1 ns blocks with exact cutoff boundary.
         for early in [historicalExportedAt, beforeCutoff] {
-            #expect(throws: BackupExportError.blocked(.init(blockingReasons: [
+            #expect(throws: BackupExportError.blocked(.init(blockedBy:
                 .watchedDateCutoff(exportedAt: early, earliestSafeExportAt: cutoff)
-            ]))) {
+            ))) {
                 _ = try BackupCodec.exportCanonicalV3(snapshot, exportedAt: early)
             }
         }
@@ -220,11 +220,17 @@ struct ExportEligibilityAndCodecR3Tests {
             preferences: snapshot.preferences
         )
         let tightLimit = atCutoffBytes.count - 1
+        let validatedExact = try BackupCodec.validateForExport(graph, exportedAt: cutoff, maxEncodedBytes: atCutoffBytes.count)
+        let encodedWithSnap = try CanonicalBackupV3Encoder.encodeWithSnapshot(graph, exportedAt: cutoff, maxEncodedBytes: atCutoffBytes.count)
+        #expect(encodedWithSnap.data == atCutoffBytes)
+        #expect(encodedWithSnap.snapshot.exportEligibility == validatedExact.exportEligibility)
+        #expect(encodedWithSnap.snapshot.exportEligibility.estimatedEncodedBytes == atCutoffBytes.count)
+
         let validatedTight = try BackupCodec.validateForExport(graph, exportedAt: beforeCutoff, maxEncodedBytes: tightLimit)
-        let expectedCombined = BackupExportEligibility(blockingReasons: [
+        let expectedCombined = BackupExportEligibility(blockedBy:
             .watchedDateCutoff(exportedAt: beforeCutoff, earliestSafeExportAt: cutoff),
             .encodedBytesExceedLimit(limit: tightLimit, minimumObservedBytes: atCutoffBytes.count)
-        ])
+        )
         #expect(validatedTight.exportEligibility == expectedCombined)
         #expect(throws: BackupExportError.blocked(expectedCombined)) {
             _ = try BackupCodec.exportCanonicalV3(snapshot, exportedAt: beforeCutoff, maxEncodedBytes: tightLimit)
@@ -404,9 +410,9 @@ struct ExportEligibilityAndCodecR3Tests {
             favoriteCount: 0,
             preferences: minimalSnap.preferences,
             normalizations: BackupNormalizationSummary(),
-            exportEligibility: BackupExportEligibility(blockingReasons: [
+            exportEligibility: BackupExportEligibility(blockedBy:
                 .watchedDateCutoff(exportedAt: earlier, earliestSafeExportAt: cutoff)
-            ])
+            )
         )
         #expect(!tempPreview.requiresImportOnlyConfirmation)
         #expect(tempPreview.exportEligibility.isTemporarilyBlocked)

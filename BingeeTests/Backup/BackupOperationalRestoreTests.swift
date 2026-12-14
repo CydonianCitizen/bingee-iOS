@@ -30,6 +30,7 @@ struct BackupOperationalRestoreTests {
     @Test func preparesOnceIgnoresSubsequentExternalFileMutationAndCancelLeavesDatabaseUntouched() async throws {
         try await withDatabaseLocation { dbURL in
             let database = try AppDatabase.makeDatabase(at: dbURL)
+            defer { try? database.close() }
             try await database.write(Self.seedAllSentinelTables)
             let beforeSnapshot = try await database.read(Self.fullDatabaseDump)
             let beforeState = try await database.coordinationState()
@@ -93,7 +94,9 @@ struct BackupOperationalRestoreTests {
         try await withDatabaseLocation { dbURLA in
             let dbURLB = dbURLA.deletingLastPathComponent().appendingPathComponent("other.sqlite")
             let dbA = try AppDatabase.makeDatabase(at: dbURLA)
+            defer { try? dbA.close() }
             let dbB = try AppDatabase.makeDatabase(at: dbURLB)
+            defer { try? dbB.close() }
 
             let serviceA = Self.makeService(database: dbA)
             let serviceA2 = Self.makeService(database: dbA)
@@ -236,6 +239,7 @@ struct BackupOperationalRestoreTests {
     @Test func replacementClearsAllPortableAndTechnicalSentinelsWhilePreservingDeviceLocalStateAndCredentials() async throws {
         try await withDatabaseLocation { dbURL in
             let database = try AppDatabase.makeDatabase(at: dbURL)
+            defer { try? database.close() }
             try await database.write(Self.seedAllSentinelTables)
 
             // Isolated device-local preferences and isolated test-only Keychain namespace (never touches real credentials).
@@ -253,15 +257,9 @@ struct BackupOperationalRestoreTests {
                 account: "synthetic-test-token"
             )
             let syntheticToken = "syntheticHeader.syntheticPayload.syntheticSignature"
-            let keychainWritable: Bool
-            do {
-                try testKeychain.saveToken(syntheticToken)
-                keychainWritable = true
-            } catch BingeeError.keychainFailure(errSecMissingEntitlement) {
-                // Host sandbox without Keychain entitlement cannot write live SecItem entries.
-                keychainWritable = false
-            }
-            defer { if keychainWritable { try? testKeychain.deleteToken() } }
+            try testKeychain.saveToken(syntheticToken)
+            defer { try? testKeychain.deleteToken() }
+            #expect(try testKeychain.readToken() == syntheticToken)
 
             let service = Self.makeService(database: database)
             let emptyV3 = """
@@ -334,9 +332,7 @@ struct BackupOperationalRestoreTests {
             #expect(onboarding)
             #expect(fontScale == 1.25)
             #expect(localNotif)
-            if keychainWritable {
-                #expect(try testKeychain.readToken() == syntheticToken)
-            }
+            #expect(try testKeychain.readToken() == syntheticToken)
         }
     }
 
@@ -490,6 +486,7 @@ struct BackupOperationalRestoreTests {
     @Test func importOnlyFactsSurviveReopenMigrationCacheCleanupMutationsAndFailedRestore() async throws {
         try await withDatabaseLocation { dbURL in
             let db1 = try AppDatabase.makeDatabase(at: dbURL)
+            defer { try? db1.close() }
             let restoreService = Self.makeService(database: db1)
 
             let plan = try await restoreService.prepareImport(data: Data(Self.sampleImportOnlyBackupJSON().utf8))
@@ -514,8 +511,10 @@ struct BackupOperationalRestoreTests {
             #expect(pruned == 1)
 
             // Execute an additive future migration and reopen database.
+            try db1.close()
             do {
                 let pool = try DatabasePool(path: dbURL.path)
+                defer { try? pool.close() }
                 var migrator = AppDatabase.migrator
                 migrator.registerMigration("v99_test_additive_m14") { db in
                     try db.execute(sql: "CREATE TABLE test_additive_m14 (id INT NOT NULL PRIMARY KEY) STRICT")
@@ -524,6 +523,7 @@ struct BackupOperationalRestoreTests {
             }
 
             let reopened = try AppDatabase.makeDatabase(at: dbURL)
+            defer { try? reopened.close() }
             let reopenedExport = BackupExportService(database: reopened, clock: { Self.fixedClockInstant })
 
             // Trigger a failed replacement attempt and verify import-only retention still survives completely.

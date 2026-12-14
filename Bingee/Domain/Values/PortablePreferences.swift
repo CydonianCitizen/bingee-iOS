@@ -15,6 +15,15 @@ public struct PortablePreferences: Hashable, Sendable {
         case grid = "GRID"
     }
 
+    public enum CollectionDisplayPreference: String, CaseIterable, Hashable, Sendable {
+        case watchedMovies
+        case watchedTvSeries
+        case watchLaterMovies
+        case watchLaterTvSeries
+        case favoritesMovies
+        case favoritesTvSeries
+    }
+
     public enum NotificationLeadDays: Int32, CaseIterable, Sendable {
         case sameDay = 0
         case one = 1
@@ -45,6 +54,41 @@ public struct PortablePreferences: Hashable, Sendable {
             self.favoritesMovies = favoritesMovies
             self.favoritesTvSeries = favoritesTvSeries
         }
+
+        public subscript(_ preference: CollectionDisplayPreference) -> DisplayMode {
+            switch preference {
+            case .watchedMovies: watchedMovies
+            case .watchedTvSeries: watchedTvSeries
+            case .watchLaterMovies: watchLaterMovies
+            case .watchLaterTvSeries: watchLaterTvSeries
+            case .favoritesMovies: favoritesMovies
+            case .favoritesTvSeries: favoritesTvSeries
+            }
+        }
+
+        public func updating(_ preference: CollectionDisplayPreference, to mode: DisplayMode) -> DisplayModes {
+            DisplayModes(
+                watchedMovies: preference == .watchedMovies ? mode : watchedMovies,
+                watchedTvSeries: preference == .watchedTvSeries ? mode : watchedTvSeries,
+                watchLaterMovies: preference == .watchLaterMovies ? mode : watchLaterMovies,
+                watchLaterTvSeries: preference == .watchLaterTvSeries ? mode : watchLaterTvSeries,
+                favoritesMovies: preference == .favoritesMovies ? mode : favoritesMovies,
+                favoritesTvSeries: preference == .favoritesTvSeries ? mode : favoritesTvSeries
+            )
+        }
+    }
+
+    public func updating(displayModes: DisplayModes) -> PortablePreferences {
+        PortablePreferences(
+            theme: theme,
+            language: language,
+            hideEpisodeSpoilers: hideEpisodeSpoilers,
+            displayModes: displayModes,
+            notificationLeadDays: notificationLeadDays,
+            notifyMovieReleases: notifyMovieReleases,
+            notifySeasonPremieres: notifySeasonPremieres,
+            notifyEpisodeAirings: notifyEpisodeAirings
+        )
     }
 
     public let theme: Theme

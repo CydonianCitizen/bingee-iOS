@@ -368,17 +368,21 @@ struct PortableRecordTests {
             )
 
             // Ordinary disposable cache cleanup removes disposable cache media but preserves retained media.
-            let database = try AppDatabase.makeDatabase(at: url)
-            let pruned = try await database.write { db -> Int in
-                try db.execute(sql: "DELETE FROM season_cache_state")
-                try PortableStore.setPreferences(db, testPreferences)
-                return try PortableStore.pruneDisposableCacheMedia(db)
+            do {
+                let database = try AppDatabase.makeDatabase(at: url)
+                defer { try? database.close() }
+                let pruned = try await database.write { db -> Int in
+                    try db.execute(sql: "DELETE FROM season_cache_state")
+                    try PortableStore.setPreferences(db, testPreferences)
+                    return try PortableStore.pruneDisposableCacheMedia(db)
+                }
+                #expect(pruned == 1)
             }
-            #expect(pruned == 1)
 
             // Reopen and also verify survival across an additive future migration.
             do {
                 let pool = try DatabasePool(path: url.path)
+                defer { try? pool.close() }
                 var extended = AppDatabase.migrator
                 extended.registerMigration("v99_test_additive_noop") { db in
                     try db.execute(sql: "CREATE TABLE test_future_marker (id INT NOT NULL PRIMARY KEY) STRICT")
@@ -387,6 +391,7 @@ struct PortableRecordTests {
             }
 
             let reopened = try AppDatabase.makeDatabase(at: url)
+            defer { try? reopened.close() }
             try await reopened.read { db in
                 let disposed = try PortableStore.media(db, id: disposableID)
                 let kept = try PortableStore.media(db, id: retainedID)
@@ -433,6 +438,7 @@ struct PortableRecordTests {
         disposableMetadata: MediaItem.PortableMetadata
     ) async throws -> (MediaLocalID, MediaLocalID) {
         let database = try AppDatabase.makeDatabase(at: url)
+        defer { try? database.close() }
         return try await database.write { db in
             let retained = try PortableStore.insertMedia(db, metadata: retainedMetadata, retention: retention)
             let disposable = try PortableStore.insertMedia(db, metadata: disposableMetadata)

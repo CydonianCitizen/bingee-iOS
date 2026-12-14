@@ -298,9 +298,60 @@ struct StrictJSONAndNumericTests {
             #expect(failure.code == .nestingDepthExceeded)
         }
 
-        // Huge numeric token (> 1,024 bytes) rejected fast.
+        // Huge numeric token (> 1,024 bytes) rejected fast; exact 1,024-byte token accepted.
+        let exactNumeric1024 = Data(("{\"n\":9." + String(repeating: "0", count: 1_022) + "}").utf8)
+        try StrictJSONReader.withReader(data: exactNumeric1024) { reader in
+            try reader.skipValue(path: "$", trackAsUnknown: false)
+        }
+        let overNumeric1025 = Data(("{\"n\":9." + String(repeating: "0", count: 1_023) + "}").utf8)
+        try expectParseFailure(overNumeric1025, code: .numericTokenTooLong)
         let hugeNumber = Data(("{\"n\":" + String(repeating: "9", count: 2048) + "}").utf8)
         try expectParseFailure(hugeNumber, code: .numericTokenTooLong)
+
+        // Exact maxTotalJSONValues boundary: N values accepted, N + 1 values rejected with tokenComplexityExceeded.
+        #expect(BackupLimits.maxTotalJSONValues == 12_000_000)
+        let exactTenValues = Data("[1,2,3,4,5,6,7,8,9]".utf8) // 1 array + 9 elements = 10 values
+        try StrictJSONReader.withReader(data: exactTenValues, maxTotalValues: 10) { reader in
+            try reader.skipValue(path: "$", trackAsUnknown: false)
+            #expect(reader.totalValues == 10)
+        }
+        let elevenValues = Data("[1,2,3,4,5,6,7,8,9,10]".utf8) // 1 array + 10 elements = 11 values
+        do {
+            try StrictJSONReader.withReader(data: elevenValues, maxTotalValues: 10) { reader in
+                try reader.skipValue(path: "$", trackAsUnknown: false)
+            }
+            Issue.record("Expected tokenComplexityExceeded at maxTotalValues + 1")
+        } catch let failure as BackupFailure {
+            #expect(failure.category == .malformedJSON)
+            #expect(failure.stage == .parse)
+            #expect(failure.code == .tokenComplexityExceeded)
+            #expect(failure.code.isDefensiveParserLimit)
+        }
+
+        // Exact maxSkippedUnknownValues boundary: N unknown values accepted, N + 1 rejected with tokenComplexityExceeded.
+        #expect(BackupLimits.maxSkippedUnknownValues == 1_000_000)
+        try StrictJSONReader.withReader(data: exactTenValues, maxSkippedUnknownValues: 10) { reader in
+            try reader.skipValue(path: "$.unknown", trackAsUnknown: true)
+            #expect(reader.totalValues == 10)
+        }
+        do {
+            try StrictJSONReader.withReader(data: elevenValues, maxSkippedUnknownValues: 10) { reader in
+                try reader.skipValue(path: "$.unknown", trackAsUnknown: true)
+            }
+            Issue.record("Expected tokenComplexityExceeded at maxSkippedUnknownValues + 1")
+        } catch let failure as BackupFailure {
+            #expect(failure.category == .malformedJSON)
+            #expect(failure.stage == .parse)
+            #expect(failure.code == .tokenComplexityExceeded)
+        }
+
+        // Exact maxObjectKeyUTF16Units boundary: 8,192 accepted, 8,193 rejected.
+        let exactKey8192 = Data(("{\"" + String(repeating: "a", count: BackupLimits.maxObjectKeyUTF16Units) + "\":1}").utf8)
+        try StrictJSONReader.withReader(data: exactKey8192) { reader in
+            try reader.skipValue(path: "$", trackAsUnknown: false)
+        }
+        let overKey8193 = Data(("{\"" + String(repeating: "a", count: BackupLimits.maxObjectKeyUTF16Units + 1) + "\":1}").utf8)
+        try expectParseFailure(overKey8193, code: .objectKeyTooLong)
 
         // Oversized object key with trailing escape rejected via readObject without copying over-limit prefix.
         let oversizedEscapedKey = BackupTestJSON.minimalV3(

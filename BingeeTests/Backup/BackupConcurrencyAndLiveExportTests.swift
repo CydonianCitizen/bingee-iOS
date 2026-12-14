@@ -11,15 +11,23 @@ struct BackupConcurrencyAndLiveExportTests {
     @Test func liveExportIncludesAllEligibleFactsExcludesDisposableCacheAndPublishesAtomically() async throws {
         try await withDatabaseLocation { dbURL in
             let database = try AppDatabase.makeDatabase(at: dbURL)
+            defer { try? database.close() }
             let watchedAt = try #require(PortableInstant(iso8601: "2026-06-01T12:00:00.000000123Z"))
             let ratedAt = try #require(PortableInstant(iso8601: "2026-06-01T10:00:00Z"))
             let addedAt = try #require(PortableInstant(iso8601: "2026-06-01T09:00:00Z"))
+            let personalRating = try #require(PersonalRating(value: 9, ratedAt: ratedAt, updatedAt: watchedAt))
+            let movieWatchedDate = try #require(CivilDate(iso8601: "2026-05-31"))
+            let seasonOne = try #require(SeasonNumber(1))
+            let epOne = try #require(EpisodeNumber(1))
+            let epTwo = try #require(EpisodeNumber(2))
+            let twoEpisodeCoverage = try #require(SeasonCoverage(declaredEpisodeCount: 2))
+            let oneEpisodeCoverage = try #require(SeasonCoverage(declaredEpisodeCount: 1))
 
             try await database.write { db in
                 // 1. Out-of-library movie with rating only -> MUST be exported.
                 let ratedOnlyID = try PortableStore.insertMedia(db, metadata: try testMetadata([try testMediaRef(.movie, 10)], title: ExactText("Rated Outside Library")))
                 try PortableStore.insertMediaFacts(db, id: ratedOnlyID, facts: .init(
-                    rating: try #require(PersonalRating(value: 9, ratedAt: ratedAt, updatedAt: watchedAt))
+                    rating: personalRating
                 ))
 
                 // 2. Out-of-library movie with favorite only -> MUST be exported.
@@ -28,7 +36,7 @@ struct BackupConcurrencyAndLiveExportTests {
 
                 // 3. Out-of-library movie with movieProgress only -> MUST be exported.
                 let movieProgID = try PortableStore.insertMedia(db, metadata: try testMetadata([try testMediaRef(.movie, 30)], title: ExactText("Watched Outside Library")))
-                try PortableStore.insertMediaFacts(db, id: movieProgID, facts: .init(movieViewing: MovieViewing(watchedAt: watchedAt, watchedDate: try #require(CivilDate(iso8601: "2026-05-31")))))
+                try PortableStore.insertMediaFacts(db, id: movieProgID, facts: .init(movieViewing: MovieViewing(watchedAt: watchedAt, watchedDate: movieWatchedDate)))
 
                 // 4. Out-of-library series with historical seriesCompletion only -> MUST be exported.
                 let seriesCompID = try PortableStore.insertMedia(db, metadata: try testMetadata([try testMediaRef(.tvSeries, 40)], title: ExactText("Completed Outside Library")))
@@ -38,14 +46,11 @@ struct BackupConcurrencyAndLiveExportTests {
                 let epSeriesRef = try testMediaRef(.tvSeries, 50)
                 _ = try PortableStore.insertMedia(db, metadata: try testMetadata([epSeriesRef], title: ExactText("Episode Watched Outside Library")))
                 let seasonRef = SeasonReference(identifier: try testIdentifier("501"))
-                let seasonOne = try #require(SeasonNumber(1))
-                let epOne = try #require(EpisodeNumber(1))
-                let epTwo = try #require(EpisodeNumber(2))
                 let seasonID = try PortableStore.insertSeason(
                     db,
                     identity: try #require(SeasonIdentity(reference: seasonRef, series: epSeriesRef, number: seasonOne)),
                     metadata: .init(),
-                    coverage: try #require(SeasonCoverage(declaredEpisodeCount: 2))
+                    coverage: twoEpisodeCoverage
                 )
                 let ep1ID = try PortableStore.insertEpisode(
                     db,
@@ -73,7 +78,7 @@ struct BackupConcurrencyAndLiveExportTests {
                     db,
                     identity: try #require(SeasonIdentity(reference: cacheSeasonRef, series: cacheSeriesRef, number: seasonOne)),
                     metadata: .init(),
-                    coverage: try #require(SeasonCoverage(declaredEpisodeCount: 1))
+                    coverage: oneEpisodeCoverage
                 )
                 _ = try PortableStore.insertEpisode(
                     db,
@@ -177,6 +182,7 @@ struct BackupConcurrencyAndLiveExportTests {
     @Test(.timeLimit(.minutes(1))) func concurrentReadersObserversExportsQueuedWritersAndOverlappingRestoresRemainConsistent() async throws {
         try await withDatabaseLocation { dbURL in
             let database = try AppDatabase.makeDatabase(at: dbURL)
+            defer { try? database.close() }
             try await database.write(BackupOperationalRestoreTests.seedAllSentinelTables)
             let initialFence = try await database.captureFence(checkLanguage: true, checkRevision: true)
             let initialDump = try await database.read(BackupOperationalRestoreTests.fullDatabaseDump)
@@ -189,6 +195,7 @@ struct BackupConcurrencyAndLiveExportTests {
                     return (count, lang)
                 }.makeAsyncIterator()
             )
+            defer { observer = nil }
             let initialObserved = try await observer?.next()
             #expect(initialObserved?.media == 2)
             #expect(initialObserved?.lang == .english)
@@ -234,17 +241,21 @@ struct BackupConcurrencyAndLiveExportTests {
                 )
             }
 
-            // Scenario 4 (Queued writer using stale generation during failing restore): rejected inside transaction!
-            let rollbackWriterStarted = AsyncStream<Void>.makeStream()
+            // Scenario 4 (Queued writer using stale generation during failing restore): deterministically proven enqueued on GRDB's writer queue before releasing barrier!
+            let rollbackWriterEnqueued = AsyncStream<Void>.makeStream()
             let queuedStaleGenWriter = Task {
-                rollbackWriterStarted.continuation.yield(())
-                try await database.write(expecting: initialFence) { _ in
+                try await database.write(
+                    expecting: initialFence,
+                    onEnqueued: {
+                        rollbackWriterEnqueued.continuation.yield(())
+                        rollbackWriterEnqueued.continuation.finish()
+                    }
+                ) { _ in
                     throw TestExportFailure.unexpectedWriteExecuted
                 }
             }
-            var rollbackStartIt = rollbackWriterStarted.stream.makeAsyncIterator()
-            _ = await rollbackStartIt.next()
-            await Task.yield()
+            var rollbackEnqueueIt = rollbackWriterEnqueued.stream.makeAsyncIterator()
+            _ = await rollbackEnqueueIt.next()
 
             rollbackGate.release()
             await #expect(throws: BackupRestoreFailure.self) {
@@ -286,17 +297,21 @@ struct BackupConcurrencyAndLiveExportTests {
             let midExportEligibility = try await exportService.evaluateExportEligibility()
             #expect(midExportEligibility.isImportOnly) // sentinel DB had retained metadata-only + positive series runtime!
 
-            // Queued writer using pre-commit fence must fail staleGeneration after commit.
-            let commitWriterStarted = AsyncStream<Void>.makeStream()
+            // Queued writer using pre-commit fence is proven enqueued on GRDB's writer queue before releasing commit barrier.
+            let commitWriterEnqueued = AsyncStream<Void>.makeStream()
             let queuedAfterCommitFence = Task {
-                commitWriterStarted.continuation.yield(())
-                try await database.write(expecting: preCommitFence) { _ in
+                try await database.write(
+                    expecting: preCommitFence,
+                    onEnqueued: {
+                        commitWriterEnqueued.continuation.yield(())
+                        commitWriterEnqueued.continuation.finish()
+                    }
+                ) { _ in
                     throw TestExportFailure.unexpectedWriteExecuted
                 }
             }
-            var commitStartIt = commitWriterStarted.stream.makeAsyncIterator()
-            _ = await commitStartIt.next()
-            await Task.yield()
+            var commitEnqueueIt = commitWriterEnqueued.stream.makeAsyncIterator()
+            _ = await commitEnqueueIt.next()
 
             commitGate.release()
             let commitOutcome = try await commitTask.value

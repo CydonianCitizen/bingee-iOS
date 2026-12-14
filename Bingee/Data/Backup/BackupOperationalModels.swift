@@ -244,28 +244,6 @@ enum BackupRestoreFailure: Error, Equatable, Sendable {
 
 // MARK: - Operational Export Results & Failures
 
-/// Result of a consistent live GRDB snapshot export encoded to canonical compact UTF-8 v3 JSON.
-struct BackupExportResult: Equatable, Sendable {
-    let data: Data
-    let exportedAt: PortableInstant
-    let counts: PortableStore.PortableRecordCounts
-    let favoriteCount: Int
-    let preferences: PortablePreferences
-    let snapshotGeneration: Int64
-    let snapshotRevision: Int64
-}
-
-/// Result of atomically publishing a canonical v3 backup to a destination file URL.
-struct BackupFileExportResult: Equatable, Sendable {
-    let destinationURL: URL
-    let byteCount: Int
-    let exportedAt: PortableInstant
-    let counts: PortableStore.PortableRecordCounts
-    let favoriteCount: Int
-    let snapshotGeneration: Int64
-    let snapshotRevision: Int64
-}
-
 /// Typed operational live-export error separating D-02 blocking, graph integrity, cancellation,
 /// database read errors, and file publication errors.
 enum BackupOperationalExportError: Error, Equatable, Sendable {

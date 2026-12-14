@@ -418,7 +418,7 @@ enum PortableStore {
         return identifier
     }
 
-    private static func validateText(_ first: ExactText?, _ second: ExactText?, artwork: ExactText?) throws {
+    static func validateText(_ first: ExactText?, _ second: ExactText?, artwork: ExactText?) throws {
         guard (first?.utf16Count ?? 0) <= 8192, (second?.utf16Count ?? 0) <= 8192,
               (artwork?.utf16Count ?? 0) <= 2048
         else { throw PersistenceError.invalidRecord }

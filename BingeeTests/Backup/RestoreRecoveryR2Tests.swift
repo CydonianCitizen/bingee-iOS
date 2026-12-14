@@ -78,10 +78,13 @@ struct RestoreRecoveryR2Tests {
     @Test func survivingHandlesRecoverOnlyOnce() async throws {
         try await withDatabaseLocation { url in
             let a = try AppDatabase.makeDatabase(at: url)
+            defer { try? a.close() }
             let b = try AppDatabase.makeDatabase(at: url)
+            defer { try? b.close() }
             try await a.write(BackupOperationalRestoreTests.seedAllSentinelTables)
             let before = try await a.read(BackupOperationalRestoreTests.fullDatabaseDump)
             let peer = try DatabaseQueue(path: url.path)
+            defer { try? peer.close() }
             try await peer.write { try $0.execute(sql: "UPDATE restore_state SET generation=1") }
             async let first = a.recoverAbandonedRestoreIfNeeded()
             async let second = b.recoverAbandonedRestoreIfNeeded()
@@ -105,7 +108,9 @@ struct RestoreRecoveryR2Tests {
     func cancellationThroughCommitHandoff(_ point: RestoreFaultStage) async throws {
         try await withDatabaseLocation { url in
             let db = try AppDatabase.makeDatabase(at: url)
+            defer { try? db.close() }
             let reader = try DatabaseQueue(path: url.path)
+            defer { try? reader.close() }
             let before = try await reader.read(BackupOperationalRestoreTests.fullDatabaseDump)
             let gate = SyncBarrier()
             let svc = BackupRestoreService(database: db, faultInjector: RestoreFaultInjector { stage, _ in
