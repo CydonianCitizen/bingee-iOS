@@ -380,4 +380,58 @@ struct BackupExportAndEligibilityTests {
             })
         }
     }
+
+    @Test func excludedDisposableCacheDoesNotBlockOrFailExport() throws {
+        let exportedAt = try #require(PortableInstant(iso8601: "2026-06-02T00:00:00Z"))
+        let trackedRef = MediaReference(kind: .movie, identifier: ExternalIdentifier(provider: .tmdb, literal: "10")!)
+        let trackedMeta = try #require(MediaItem.PortableMetadata(
+            aliases: try #require(MediaAliases([trackedRef])),
+            title: ExactText("Tracked")
+        ))
+        let disposableSeriesRef = MediaReference(kind: .tvSeries, identifier: ExternalIdentifier(provider: .imdb, literal: "tt0944947")!)
+        let disposableSeriesMeta = try #require(MediaItem.PortableMetadata(
+            aliases: try #require(MediaAliases([disposableSeriesRef])),
+            title: ExactText("Disposable Non-TMDB"),
+            posterURL: ExactText("https://example.com/non-tmdb.jpg")
+        ))
+        let disposableSeasonRef = SeasonReference(identifier: ExternalIdentifier(provider: .imdb, literal: "s1")!)
+        let disposableSeason = PortableBackupGraph.SeasonInput(
+            identity: try #require(SeasonIdentity(
+                reference: disposableSeasonRef,
+                series: disposableSeriesRef,
+                number: try #require(SeasonNumber(1))
+            )),
+            coverage: try #require(SeasonCoverage(declaredEpisodeCount: 1))
+        )
+        let disposableEpisode = PortableBackupGraph.EpisodeInput(
+            identity: EpisodeIdentity(
+                reference: EpisodeReference(identifier: ExternalIdentifier(provider: .imdb, literal: "e1")!),
+                season: disposableSeasonRef,
+                number: try #require(EpisodeNumber(1))
+            ),
+            metadata: PortableStore.EpisodeMetadata(
+                title: ExactText("Cached"),
+                stillURL: ExactText("https://example.com/" + String(repeating: "x", count: 3_000))
+            )
+        )
+        let graph = PortableBackupGraph(
+            media: [
+                .init(metadata: trackedMeta, facts: .init(favorite: Favorite(addedAt: exportedAt))),
+                .init(metadata: disposableSeriesMeta)
+            ],
+            seasons: [disposableSeason],
+            episodes: [disposableEpisode],
+            preferences: PortablePreferences(
+                notificationLeadDays: .one, notifyMovieReleases: true,
+                notifySeasonPremieres: true, notifyEpisodeAirings: true
+            )
+        )
+
+        let validated = try BackupCodec.validateForExport(graph, exportedAt: exportedAt)
+        #expect(validated.exportEligibility.isExportable)
+        #expect(validated.counts.media == 1 && validated.counts.seasons == 0 && validated.counts.episodes == 0)
+        #expect(!validated.normalizations.hasAnyNormalization)
+        let encoded = try BackupCodec.exportCanonicalV3(graph, exportedAt: exportedAt)
+        #expect(!String(decoding: encoded, as: UTF8.self).contains("Disposable Non-TMDB"))
+    }
 }
