@@ -456,23 +456,11 @@ extension PortableStore {
             if (step & 0xFF) == 0 && isCancelled() { throw CancellationError() }
             step += 1
             let mediaID: Int64 = row[0]
-            let name = try row.requiredText(atIndex: 1)
-            let sourceRaw: String? = row[2]
-            let genreID: Int64? = row[3]
-            let identity: GenreIdentity?
-            if sourceRaw == nil && genreID == nil {
-                identity = nil
-            } else if let sourceRaw, let genreID,
-                      let provider = ExternalProvider(rawValue: sourceRaw),
-                      let parsed = GenreIdentity(provider: provider, id: genreID)
-            {
-                identity = parsed
-            } else {
-                throw PersistenceError.invalidRecord
-            }
-            guard let genre = GenreLabel(name: name, identity: identity) else {
-                throw PersistenceError.invalidRecord
-            }
+            let genre = try decodeGenre(
+                name: row.requiredText(atIndex: 1),
+                sourceRaw: row[2],
+                genreID: row[3]
+            )
             genresByMediaID[mediaID, default: []].append(genre)
         }
 

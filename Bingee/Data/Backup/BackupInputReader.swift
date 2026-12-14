@@ -45,50 +45,14 @@ enum BackupInputReader {
         chunkSize: Int = BackupLimits.defaultReadChunkBytes,
         isCancelled: () -> Bool = { false }
     ) throws -> Data {
-        let effectiveMaxBytes = min(maxBytes, BackupLimits.maxEncodedBytes)
-        var buffer = Data()
-        var totalRead = 0
-
-        while true {
-            if isCancelled() {
-                throw CancellationError()
-            }
-            let requestSize = try requestSize(remaining: effectiveMaxBytes - totalRead, chunkSize: chunkSize)
-            let chunk: Data
-            do {
-                chunk = try source.readChunk(maxBytes: requestSize)
-            } catch is CancellationError {
-                throw CancellationError()
-            } catch let failure as BackupFailure {
-                throw failure
-            } catch {
-                throw BackupFailure(
-                    category: .unreadable,
-                    stage: .acquisition,
-                    code: .fileUnreadable,
-                    detail: "Failed to read backup input stream."
-                )
-            }
-
-            if chunk.isEmpty {
-                break
-            }
-
-            let (nextTotal, overflow) = totalRead.addingReportingOverflow(chunk.count)
-            if overflow || nextTotal > effectiveMaxBytes {
-                throw BackupFailure(
-                    category: .tooLarge,
-                    stage: .acquisition,
-                    code: .byteLimitExceeded,
-                    detail: "Input exceeds maximum allowed size of \(effectiveMaxBytes) bytes."
-                )
-            }
-            buffer.append(chunk)
-            totalRead = nextTotal
+        try acquireChunks(
+            maxBytes: maxBytes,
+            chunkSize: chunkSize,
+            isCancelled: isCancelled,
+            readErrorDetail: "Failed to read backup input stream."
+        ) { requestSize in
+            try source.readChunk(maxBytes: requestSize)
         }
-
-        try validateUTF8(buffer)
-        return buffer
     }
 
     /// Acquires bounded raw bytes from a local file URL, enforcing `maxBytes` on actual bytes read
@@ -133,12 +97,30 @@ enum BackupInputReader {
         }
         defer { try? handle.close() }
 
+        let fileSize = (try? fileURL.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        return try acquireChunks(
+            maxBytes: maxBytes,
+            chunkSize: chunkSize,
+            initialCapacity: fileSize,
+            isCancelled: isCancelled,
+            readErrorDetail: "I/O error while reading backup file."
+        ) { requestSize in
+            try handle.read(upToCount: requestSize) ?? Data()
+        }
+    }
+
+    private static func acquireChunks(
+        maxBytes: Int,
+        chunkSize: Int,
+        initialCapacity: Int = 0,
+        isCancelled: () -> Bool,
+        readErrorDetail: String,
+        readNextChunk: (Int) throws -> Data
+    ) throws -> Data {
         let effectiveMaxBytes = min(maxBytes, BackupLimits.maxEncodedBytes)
         var buffer = Data()
-        if let fileSize = (try? fileURL.resourceValues(forKeys: [.fileSizeKey]).fileSize),
-           fileSize > 0, fileSize <= effectiveMaxBytes
-        {
-            buffer.reserveCapacity(fileSize)
+        if initialCapacity > 0, initialCapacity <= effectiveMaxBytes {
+            buffer.reserveCapacity(initialCapacity)
         }
         var totalRead = 0
 
@@ -146,19 +128,24 @@ enum BackupInputReader {
             if isCancelled() {
                 throw CancellationError()
             }
-            let requestSize = try requestSize(remaining: effectiveMaxBytes - totalRead, chunkSize: chunkSize)
-            let chunk: Data?
+            let size = try requestSize(remaining: effectiveMaxBytes - totalRead, chunkSize: chunkSize)
+            let chunk: Data
             do {
-                chunk = try handle.read(upToCount: requestSize)
+                chunk = try readNextChunk(size)
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch let failure as BackupFailure {
+                throw failure
             } catch {
                 throw BackupFailure(
                     category: .unreadable,
                     stage: .acquisition,
                     code: .fileUnreadable,
-                    detail: "I/O error while reading backup file."
+                    detail: readErrorDetail
                 )
             }
-            guard let chunk, !chunk.isEmpty else {
+
+            if chunk.isEmpty {
                 break
             }
 

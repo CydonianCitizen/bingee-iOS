@@ -168,22 +168,7 @@ enum PortableStore {
         let genres = try Row.fetchAll(db, sql: """
             SELECT name, source, genre_id FROM media_genres WHERE media_id = ? ORDER BY position
             """, arguments: [id.value]).map { row -> GenreLabel in
-            let sourceRaw: String? = row["source"]
-            let genreID: Int64? = row["genre_id"]
-            let identity: GenreIdentity?
-            if sourceRaw == nil && genreID == nil {
-                identity = nil
-            } else if let sourceRaw, let genreID,
-                      let provider = ExternalProvider(rawValue: sourceRaw),
-                      let parsed = GenreIdentity(provider: provider, id: genreID)
-            {
-                identity = parsed
-            } else {
-                throw PersistenceError.invalidRecord
-            }
-            guard let genre = try GenreLabel(name: row.requiredText("name"), identity: identity)
-            else { throw PersistenceError.invalidRecord }
-            return genre
+            try decodeGenre(name: row.requiredText("name"), sourceRaw: row["source"], genreID: row["genre_id"])
         }
         guard let group = MediaAliases(aliases),
               let metadata = try MediaItem.PortableMetadata(
@@ -401,6 +386,24 @@ enum PortableStore {
               let reason = RetentionReason(rawValue: row["reason"])
         else { throw PersistenceError.invalidRecord }
         return RetainedMedia(id: MediaLocalID(row["media_id"]), version: version, reason: reason)
+    }
+
+    static func decodeGenre(name: ExactText, sourceRaw: String?, genreID: Int64?) throws -> GenreLabel {
+        let identity: GenreIdentity?
+        if sourceRaw == nil && genreID == nil {
+            identity = nil
+        } else if let sourceRaw, let genreID,
+                  let provider = ExternalProvider(rawValue: sourceRaw),
+                  let parsed = GenreIdentity(provider: provider, id: genreID)
+        {
+            identity = parsed
+        } else {
+            throw PersistenceError.invalidRecord
+        }
+        guard let genre = GenreLabel(name: name, identity: identity) else {
+            throw PersistenceError.invalidRecord
+        }
+        return genre
     }
 
     static func tmdbID(_ identifier: ExternalIdentifier) throws -> Int64 {
