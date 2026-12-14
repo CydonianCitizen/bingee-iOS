@@ -1,21 +1,5 @@
 import Foundation
 
-/// Materialized strict JSON value used by standalone parser tests and diagnostic tools.
-/// Preserves raw numeric tokens verbatim and exact Unicode scalar sequences in strings and keys.
-enum StrictJSONValue: Equatable, Sendable {
-    case null
-    case bool(Bool)
-    case number(ExactText)
-    case string(ExactText)
-    case array([StrictJSONValue])
-    case object([Member])
-
-    struct Member: Equatable, Sendable {
-        let key: ExactText
-        let value: StrictJSONValue
-    }
-}
-
 /// Decoded member key bytes valid for the duration of an `onMember` callback.
 struct DecodedJSONKey {
     private let bytes: UnsafeBufferPointer<UInt8>
@@ -162,26 +146,6 @@ struct StrictJSONReader {
         }
     }
 
-    /// Parses an entire JSON document into a `StrictJSONValue` tree iteratively (zero recursion).
-    static func parseDocument(
-        _ data: Data,
-        alreadyValidatedUTF8: Bool = false,
-        maxNestingDepth: Int = BackupLimits.maxNestingDepth,
-        maxTotalValues: Int = BackupLimits.maxTotalJSONValues,
-        maxNumericTokenBytes: Int = BackupLimits.maxNumericTokenBytes
-    ) throws -> StrictJSONValue {
-        try withReader(
-            data: data,
-            alreadyValidatedUTF8: alreadyValidatedUTF8,
-            maxNestingDepth: maxNestingDepth,
-            maxTotalValues: maxTotalValues,
-            maxSkippedUnknownValues: maxTotalValues,
-            maxNumericTokenBytes: maxNumericTokenBytes
-        ) { reader in
-            try reader.readValueIteratively(path: "$")
-        }
-    }
-
     // MARK: - Cursor & Whitespace
 
     mutating func seek(to savedOffset: Int, restoreTotalValues: Int? = nil) {
@@ -302,6 +266,11 @@ struct StrictJSONReader {
     mutating func readOptionalInt64(path: String) throws -> ExactJSONInteger.Result<Int64>? {
         if try consumeNullIfPresent(path: path) { return nil }
         return try readInt64(path: path)
+    }
+
+    mutating func readRawNumber(path: String) throws -> ExactText {
+        let range = try consumeRequiredNumberRange(path: path)
+        return ExactText(String(decoding: sliceBuffer(range), as: UTF8.self))
     }
 
     // MARK: - Streaming Container Readers
@@ -581,142 +550,6 @@ struct StrictJSONReader {
                 }
                 offset += 1
                 try parseOneValueOrPush()
-            }
-        }
-    }
-
-    // MARK: - Iterative StrictJSONValue Materializer (Standalone Strict Parser API)
-
-    private enum ValueBuildFrame {
-        case array([StrictJSONValue])
-        case object(members: [StrictJSONValue.Member], seenKeys: Set<ExactText>, pendingKey: ExactText?)
-    }
-
-    private mutating func readValueIteratively(path: String) throws -> StrictJSONValue {
-        var stack: [ValueBuildFrame] = []
-        guard let base = bytes.baseAddress else { throw truncatedError(path: path) }
-
-        func readLeafOrPush() throws -> StrictJSONValue? {
-            let kind = try peekTokenKind(path: path)
-            try countValue(path: path)
-            switch kind {
-            case .null:
-                try consumeLiteralNull(path: path)
-                return .null
-            case .bool:
-                return .bool(try consumeLiteralBool(path: path))
-            case .number:
-                let range = try scanStrictNumberRange(path: path)
-                let slice = sliceBuffer(range)
-                return .number(ExactText(String(decoding: slice, as: UTF8.self)))
-            case .string:
-                return .string(try consumeString(maxUTF16Units: nil, path: path))
-            case .array:
-                guard stack.count + 1 <= maxNestingDepth else { throw nestingDepthError(path: path) }
-                offset += 1
-                skipWhitespace()
-                guard offset < bytes.count else { throw truncatedError(path: path) }
-                if base[offset] == 0x5D {
-                    offset += 1
-                    return .array([])
-                }
-                stack.append(.array([]))
-                return nil
-            case .object:
-                guard stack.count + 1 <= maxNestingDepth else { throw nestingDepthError(path: path) }
-                offset += 1
-                skipWhitespace()
-                guard offset < bytes.count else { throw truncatedError(path: path) }
-                if base[offset] == 0x7D {
-                    offset += 1
-                    return .object([])
-                }
-                stack.append(.object(members: [], seenKeys: [], pendingKey: nil))
-                return nil
-            }
-        }
-
-        var completedValue: StrictJSONValue? = try readLeafOrPush()
-
-        while true {
-            if let value = completedValue {
-                if stack.isEmpty {
-                    return value
-                }
-                let lastIdx = stack.count - 1
-                switch stack[lastIdx] {
-                case .array(var items):
-                    items.append(value)
-                    skipWhitespace()
-                    guard offset < bytes.count else { throw truncatedError(path: path) }
-                    let b = base[offset]
-                    if b == 0x2C {
-                        offset += 1
-                        stack[lastIdx] = .array(items)
-                        completedValue = try readLeafOrPush()
-                    } else if b == 0x5D {
-                        offset += 1
-                        stack.removeLast()
-                        completedValue = .array(items)
-                    } else {
-                        throw syntaxError(path: path, detail: "Expected ',' or ']' at offset \(offset).")
-                    }
-
-                case .object(var members, let seenKeys, let pendingKey):
-                    guard let key = pendingKey else {
-                        throw syntaxError(path: path, detail: "Internal object parser state error.")
-                    }
-                    members.append(.init(key: key, value: value))
-                    skipWhitespace()
-                    guard offset < bytes.count else { throw truncatedError(path: path) }
-                    let b = base[offset]
-                    if b == 0x2C {
-                        offset += 1
-                        stack[lastIdx] = .object(members: members, seenKeys: seenKeys, pendingKey: nil)
-                        completedValue = nil
-                    } else if b == 0x7D {
-                        offset += 1
-                        stack.removeLast()
-                        completedValue = .object(members)
-                    } else {
-                        throw syntaxError(path: path, detail: "Expected ',' or '}' at offset \(offset).")
-                    }
-                }
-            } else {
-                // Need to read the next element (for array) or next key:value (for object).
-                let lastIdx = stack.count - 1
-                switch stack[lastIdx] {
-                case .array:
-                    completedValue = try readLeafOrPush()
-                case .object(let members, var seenKeys, _):
-                    skipWhitespace()
-                    guard offset < bytes.count else { throw truncatedError(path: path) }
-                    guard base[offset] == 0x22 else {
-                        throw syntaxError(path: path, detail: "Expected member name at offset \(offset).")
-                    }
-                    let key = try consumeString(
-                        maxUTF16Units: BackupLimits.maxObjectKeyUTF16Units,
-                        path: path,
-                        isKey: true
-                    )
-                    if !seenKeys.insert(key).inserted {
-                        throw BackupFailure(
-                            category: .malformedJSON,
-                            stage: .parse,
-                            code: .duplicateObjectMember,
-                            path: path,
-                            detail: "Duplicate JSON object member detected."
-                        )
-                    }
-                    skipWhitespace()
-                    guard offset < bytes.count else { throw truncatedError(path: path) }
-                    guard base[offset] == 0x3A else {
-                        throw syntaxError(path: path, detail: "Expected ':' after member name at offset \(offset).")
-                    }
-                    offset += 1
-                    stack[lastIdx] = .object(members: members, seenKeys: seenKeys, pendingKey: key)
-                    completedValue = try readLeafOrPush()
-                }
             }
         }
     }
