@@ -53,22 +53,13 @@ struct AppDatabase: Sendable {
     private let writer: any DatabaseWriter
     private let restores = RestoreAdmission()
 
-    private static let requiredMigrationIDs: Set<String> = [
-        "v0_foundation_bootstrap",
-        PortableSchema.migration,
-        PortableSchema.integrityMigration,
-        PortableSchema.releaseEventIndexMigration
-    ]
-
     private init(writer: any DatabaseWriter, lockFileURL: URL?) throws {
         self.instanceID = UUID()
         self.writer = writer
         self.lockFileURL = lockFileURL
 
-        let needsMigration = try writer.read { db -> Bool in
-            guard try db.tableExists("grdb_migrations") else { return true }
-            let applied = try Set(String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations"))
-            return !applied.isSuperset(of: Self.requiredMigrationIDs)
+        let needsMigration = try writer.read { db in
+            try !Self.migrator.hasCompletedMigrations(db)
         }
         if needsMigration {
             try Self.migrator.migrate(writer)

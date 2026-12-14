@@ -3,34 +3,53 @@ import SwiftUI
 
 @main
 struct BingeeApp: App {
-    @State private var container: AppContainer
+    private enum StartupState {
+        case ready(AppContainer)
+        case failed(String)
+    }
+
+    @State private var startupState: StartupState
 
     init() {
         let processInfo = ProcessInfo.processInfo
         let isRunningUnitTests = processInfo.environment["XCTestConfigurationFilePath"] != nil
         let shouldResetState = processInfo.arguments.contains("-bingee-reset-state")
 
-        if isRunningUnitTests {
-            let suiteName = "com.cydoniancitizen.bingee.test-host.\(UUID().uuidString)"
-            let defaults = UserDefaults(suiteName: suiteName) ?? .standard
-            _container = State(initialValue: AppContainer(inMemory: true, defaults: defaults))
-        } else {
-            let container = AppContainer(inMemory: false)
-            if shouldResetState {
-                container.settingsStore.hasCompletedOnboarding = false
+        do {
+            let container: AppContainer
+            if isRunningUnitTests {
+                let suiteName = "com.cydoniancitizen.bingee.test-host.\(UUID().uuidString)"
+                let defaults = UserDefaults(suiteName: suiteName) ?? .standard
+                container = try AppContainer(inMemory: true, defaults: defaults)
+            } else {
+                container = try AppContainer(inMemory: false)
+                if shouldResetState {
+                    container.settingsStore.hasCompletedOnboarding = false
+                }
             }
-            _container = State(initialValue: container)
+            _startupState = State(initialValue: .ready(container))
+        } catch {
+            _startupState = State(initialValue: .failed(String(describing: error)))
         }
     }
 
     var body: some Scene {
         WindowGroup {
-            if container.settingsStore.hasCompletedOnboarding {
-                RootTabView(container: container)
-            } else {
-                OnboardingView {
-                    container.settingsStore.hasCompletedOnboarding = true
+            switch startupState {
+            case .ready(let container):
+                if container.settingsStore.hasCompletedOnboarding {
+                    RootTabView(container: container)
+                } else {
+                    OnboardingView {
+                        container.settingsStore.hasCompletedOnboarding = true
+                    }
                 }
+            case .failed(let message):
+                ContentUnavailableView(
+                    "Database Unavailable",
+                    systemImage: "exclamationmark.triangle",
+                    description: Text(message)
+                )
             }
         }
     }
