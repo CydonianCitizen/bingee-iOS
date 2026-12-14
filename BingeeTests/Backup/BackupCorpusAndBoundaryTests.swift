@@ -433,57 +433,74 @@ struct DeterministicBoundaryVectorBuilder {
         throw NSError(domain: "BoundaryGenerator", code: 2, userInfo: [NSLocalizedDescriptionKey: "Unknown generated case: \(name)"])
     }
 
+    private final class CompactJSONBuffer {
+        var data = Data()
+    }
+
     /// Re-emits a parsed JSON document in Python `json.dumps(..., ensure_ascii=False, separators=(",", ":"))` style,
     /// preserving exact member order and raw UTF-8 characters.
     private func compactifyJSON(_ data: Data) throws -> Data {
-        let value = try StrictJSONReader.parseDocument(data)
-        var out = Data()
-        out.reserveCapacity(data.count)
-        appendCompact(value, to: &out)
-        return out
+        let out = CompactJSONBuffer()
+        out.data.reserveCapacity(data.count)
+        try StrictJSONReader.withReader(data: data) { reader in
+            try appendCompactValue(&reader, to: out)
+        }
+        return out.data
     }
 
-    private func appendCompact(_ value: StrictJSONValue, to out: inout Data) {
-        switch value {
+    private func appendCompactValue(_ reader: inout StrictJSONReader, to out: CompactJSONBuffer) throws {
+        switch try reader.peekTokenKind(path: "$") {
         case .null:
-            out.append(contentsOf: "null".utf8)
-        case .bool(let b):
-            out.append(contentsOf: (b ? "true" : "false").utf8)
-        case .number(let raw):
-            out.append(contentsOf: raw.string.utf8)
-        case .string(let s):
-            out.append(0x22)
-            for byte in s.string.utf8 {
-                switch byte {
-                case 0x22: out.append(contentsOf: "\\\"".utf8)
-                case 0x5C: out.append(contentsOf: "\\\\".utf8)
-                case 0x08: out.append(contentsOf: "\\b".utf8)
-                case 0x0C: out.append(contentsOf: "\\f".utf8)
-                case 0x0A: out.append(contentsOf: "\\n".utf8)
-                case 0x0D: out.append(contentsOf: "\\r".utf8)
-                case 0x09: out.append(contentsOf: "\\t".utf8)
-                case 0x00...0x1F: out.append(contentsOf: String(format: "\\u%04x", byte).utf8)
-                default: out.append(byte)
-                }
+            _ = try reader.consumeNullIfPresent(path: "$")
+            out.data.append(contentsOf: "null".utf8)
+        case .bool:
+            let b = try reader.readBool(path: "$")
+            out.data.append(contentsOf: (b ? "true" : "false").utf8)
+        case .number:
+            let raw = try reader.readRawNumber(path: "$")
+            out.data.append(contentsOf: raw.string.utf8)
+        case .string:
+            let s = try reader.readString(maxUTF16Units: nil, path: "$")
+            appendCompactString(s, to: out)
+        case .array:
+            out.data.append(0x5B)
+            try reader.readArray(maxItems: nil, path: "$") { reader, i in
+                if i > 0 { out.data.append(0x2C) }
+                try appendCompactValue(&reader, to: out)
             }
-            out.append(0x22)
-        case .array(let items):
-            out.append(0x5B)
-            for (i, item) in items.enumerated() {
-                if i > 0 { out.append(0x2C) }
-                appendCompact(item, to: &out)
+            out.data.append(0x5D)
+        case .object:
+            out.data.append(0x7B)
+            var first = true
+            try reader.readObject(path: "$") { reader, key, tracker in
+                let text = key.makeExactText()
+                try tracker.markUnknown(key: text, objectPath: "$")
+                if !first { out.data.append(0x2C) }
+                first = false
+                appendCompactString(text, to: out)
+                out.data.append(0x3A)
+                try appendCompactValue(&reader, to: out)
             }
-            out.append(0x5D)
-        case .object(let members):
-            out.append(0x7B)
-            for (i, member) in members.enumerated() {
-                if i > 0 { out.append(0x2C) }
-                appendCompact(.string(member.key), to: &out)
-                out.append(0x3A)
-                appendCompact(member.value, to: &out)
-            }
-            out.append(0x7D)
+            out.data.append(0x7D)
         }
+    }
+
+    private func appendCompactString(_ s: ExactText, to out: CompactJSONBuffer) {
+        out.data.append(0x22)
+        for byte in s.string.utf8 {
+            switch byte {
+            case 0x22: out.data.append(contentsOf: "\\\"".utf8)
+            case 0x5C: out.data.append(contentsOf: "\\\\".utf8)
+            case 0x08: out.data.append(contentsOf: "\\b".utf8)
+            case 0x0C: out.data.append(contentsOf: "\\f".utf8)
+            case 0x0A: out.data.append(contentsOf: "\\n".utf8)
+            case 0x0D: out.data.append(contentsOf: "\\r".utf8)
+            case 0x09: out.data.append(contentsOf: "\\t".utf8)
+            case 0x00...0x1F: out.data.append(contentsOf: String(format: "\\u%04x", byte).utf8)
+            default: out.data.append(byte)
+            }
+        }
+        out.data.append(0x22)
     }
 
     private func replaceFirst(in data: Data, target: String, replacement: String) -> Data {

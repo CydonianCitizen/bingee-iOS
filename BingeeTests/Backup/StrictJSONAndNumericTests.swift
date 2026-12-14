@@ -183,15 +183,19 @@ struct StrictJSONAndNumericTests {
 
         // Canonically equivalent but scalar-distinct Unicode keys MUST remain distinct (NFC vs NFD).
         let distinctJSON = Data("{\"é\":1,\"e\\u0301\":2}".utf8)
-        let parsed = try StrictJSONReader.parseDocument(distinctJSON)
-        guard case .object(let members) = parsed else {
-            Issue.record("Expected JSON object")
-            return
+        var keys: [ExactText] = []
+        try StrictJSONReader.withReader(data: distinctJSON) { reader in
+            try reader.readObject(path: "$") { reader, key, tracker in
+                let text = key.makeExactText()
+                try tracker.markUnknown(key: text, objectPath: "$")
+                _ = try reader.readInt32(path: "$")
+                keys.append(text)
+            }
         }
-        #expect(members.count == 2)
-        #expect(members[0].key == ExactText("\u{00E9}"))
-        #expect(members[1].key == ExactText("e\u{0301}"))
-        #expect(members[0].key != members[1].key)
+        #expect(keys.count == 2)
+        #expect(keys[0] == ExactText("\u{00E9}"))
+        #expect(keys[1] == ExactText("e\u{0301}"))
+        #expect(keys[0] != keys[1])
 
         // Duplicate key inside an IGNORED unknown nested object in a real backup MUST still be rejected!
         let backupWithUnknownDup = BackupTestJSON.minimalV3(
@@ -219,12 +223,15 @@ struct StrictJSONAndNumericTests {
     @Test func strictJSONSurrogatesEscapesTrailingDataAndHostileComplexity() throws {
         // Valid surrogate pair decodes to U+1F3AC (🎬); escaped control chars including \u0000 decode faithfully.
         let validEscapes = Data("{\"s\":\"\\uD83C\\uDFAC\\u0000\\u001f\\b\\f\\n\\r\\t\\/\\\\\\\"\"}".utf8)
-        let parsed = try StrictJSONReader.parseDocument(validEscapes)
-        guard case .object(let members) = parsed, case .string(let value) = members[0].value else {
-            Issue.record("Expected string")
-            return
+        var decodedEscapeValue: ExactText?
+        try StrictJSONReader.withReader(data: validEscapes) { reader in
+            try reader.readObject(path: "$") { reader, key, tracker in
+                try tracker.markKnown(bit: 0, keyName: "s", objectPath: "$")
+                #expect(key.equalsASCII("s"))
+                decodedEscapeValue = try reader.readString(maxUTF16Units: nil, path: "$.s")
+            }
         }
-        #expect(value == ExactText("🎬\u{0000}\u{001F}\u{0008}\u{000C}\n\r\t/\\\""))
+        #expect(decodedEscapeValue == ExactText("🎬\u{0000}\u{001F}\u{0008}\u{000C}\n\r\t/\\\""))
 
         // Unpaired / invalid surrogates rejected.
         try expectParseFailure("{\"s\":\"\\uD800\"}", code: .unpairedSurrogate)
@@ -269,7 +276,9 @@ struct StrictJSONAndNumericTests {
 
         // Hostile nesting depth: depth 64 succeeds, depth 65 fails, depth 10,000 fails fast iteratively without crashing.
         let depth64 = Data((String(repeating: "[", count: 64) + String(repeating: "]", count: 64)).utf8)
-        _ = try StrictJSONReader.parseDocument(depth64)
+        try StrictJSONReader.withReader(data: depth64) { reader in
+            try reader.skipValue(path: "$", trackAsUnknown: false)
+        }
 
         let depth65 = Data((String(repeating: "[", count: 65) + String(repeating: "]", count: 65)).utf8)
         try expectParseFailure(depth65, code: .nestingDepthExceeded)
@@ -509,7 +518,9 @@ struct StrictJSONAndNumericTests {
 
     private func expectParseFailure(_ data: Data, code: BackupDiagnosticCode) throws {
         do {
-            _ = try StrictJSONReader.parseDocument(data)
+            try StrictJSONReader.withReader(data: data) { reader in
+                try reader.skipValue(path: "$", trackAsUnknown: false)
+            }
             Issue.record("Expected parse failure \(code.rawValue)")
         } catch let failure as BackupFailure {
             #expect(failure.category == .malformedJSON)
