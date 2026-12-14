@@ -33,12 +33,6 @@ enum PortableStore {
         let reason: RetentionReason
     }
 
-    struct RetainedSeriesRuntime: Equatable, Sendable {
-        let id: MediaLocalID
-        let runtime: RuntimeMinutes
-        let sourceVersion: ImportVersion?
-    }
-
     struct PortableRecordCounts: Equatable, Sendable {
         let media: Int
         let seasons: Int
@@ -49,12 +43,6 @@ enum PortableStore {
         let abandonedSeries: Int
         let episodeProgress: Int
         let ratings: Int
-    }
-
-    struct ExportEligibilityInputs: Equatable, Sendable {
-        let metadataOnlyMedia: [RetainedMedia]
-        let positiveSeriesRuntimes: [RetainedSeriesRuntime]
-        let recordCounts: PortableRecordCounts
     }
 
     struct MediaFacts: Equatable, Sendable {
@@ -129,8 +117,9 @@ enum PortableStore {
         guard metadata.genres.allSatisfy({ $0.identity == nil || $0.identity?.provider == .tmdb }) else {
             throw PersistenceError.unsupportedProvider
         }
-        if let retention, retention.reasons.contains(.positiveSeriesRuntime) {
-            guard kind == .tvSeries, metadata.runtime != nil else { throw PersistenceError.invalidRecord }
+        let hasSeriesRuntime = kind == .tvSeries && metadata.runtime != nil
+        guard hasSeriesRuntime == (retention?.reasons.contains(.positiveSeriesRuntime) == true) else {
+            throw PersistenceError.invalidRecord
         }
         try db.execute(sql: """
             INSERT INTO media (kind, title, original_title, overview, poster_url, release_day, runtime_minutes)
@@ -343,55 +332,6 @@ enum PortableStore {
             db,
             sql: "SELECT media_id, source_version, reason FROM retained_media ORDER BY media_id, reason"
         ).map(Self.mapRetainedMedia)
-    }
-
-    /// Evaluates live committed persistence state for downstream D-02 Option A export eligibility.
-    static func exportEligibilityInputs(_ db: Database) throws -> ExportEligibilityInputs {
-        let metadataOnly = try Row.fetchAll(db, sql: """
-            SELECT r.media_id, r.source_version, r.reason
-            FROM retained_media r
-            WHERE r.reason = 'METADATA_ONLY'
-              AND NOT EXISTS (SELECT 1 FROM library_membership l WHERE l.media_id = r.media_id)
-              AND NOT EXISTS (SELECT 1 FROM favorites f WHERE f.media_id = r.media_id)
-              AND NOT EXISTS (SELECT 1 FROM ratings rt WHERE rt.media_id = r.media_id)
-              AND NOT EXISTS (SELECT 1 FROM movie_viewing mv WHERE mv.media_id = r.media_id)
-              AND NOT EXISTS (SELECT 1 FROM series_completion sc WHERE sc.media_id = r.media_id)
-              AND NOT EXISTS (SELECT 1 FROM abandoned_series ab WHERE ab.media_id = r.media_id)
-              AND NOT EXISTS (
-                  SELECT 1 FROM seasons s
-                  JOIN episodes e ON e.season_id = s.id
-                  JOIN episode_viewing ev ON ev.episode_id = e.id
-                  WHERE s.media_id = r.media_id
-              )
-            ORDER BY r.media_id
-            """).map(Self.mapRetainedMedia)
-
-        let seriesRuntimes = try Row.fetchAll(db, sql: """
-            SELECT m.id, m.runtime_minutes, r.source_version
-            FROM media m
-            LEFT JOIN retained_media r
-              ON r.media_id = m.id AND r.reason = 'POSITIVE_SERIES_RUNTIME'
-            WHERE m.kind = 'SERIES' AND m.runtime_minutes IS NOT NULL
-            ORDER BY m.id
-            """).map { row -> RetainedSeriesRuntime in
-            guard let runtime = row.runtime() else { throw PersistenceError.invalidRecord }
-            let rawVersion: Int? = row["source_version"]
-            let version: ImportVersion?
-            if let rawVersion {
-                guard let parsed = ImportVersion(rawValue: rawVersion) else { throw PersistenceError.invalidRecord }
-                version = parsed
-            } else {
-                version = nil
-            }
-            return RetainedSeriesRuntime(id: MediaLocalID(row["id"]), runtime: runtime, sourceVersion: version)
-        }
-
-        let counts = try recordCounts(db)
-        return ExportEligibilityInputs(
-            metadataOnlyMedia: metadataOnly,
-            positiveSeriesRuntimes: seriesRuntimes,
-            recordCounts: counts
-        )
     }
 
     static func recordCounts(_ db: Database) throws -> PortableRecordCounts {

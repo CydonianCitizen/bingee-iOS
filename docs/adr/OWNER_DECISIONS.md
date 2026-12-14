@@ -10,6 +10,9 @@ Active decision ledger derived from [ios-bootstrap-v2/docs/adr/OWNER_DECISIONS.m
 | **D-02** | Backup compatibility profile & non-reexportable policy | **Approved** (2026-12-09; Option A — import-only UI) | M1 entry gate cleared |
 | **D-03** | Corrective divergence policy (`R-01/02/07/08/11/13/14`) | **Approved** (2026-12-09; documented exceptions / iOS-only hardening) | M1 entry gate cleared; `CONF-G`/`H` oracle set |
 | **D-04** | Reference runner, evidence policy & M1 authorization | **Approved** (2026-12-09; cross-machine handoff, M1 authorized) | M1 authorized to start |
+| **D-02.1–D-02.3** | Defensive parser, exact numerics and civil-date export | **Approved** (2026-12-12) | Retain parser behavior and require the export-clock cutoff |
+| **D-03.3** | Stale restore confirmation | **Approved** (2026-12-12) | Swift protection required for scoped `CONF-F` |
+| **D-04.3–D-04.4** | Scoped legacy evidence and Room 10 release prerequisites | **Approved** (2026-12-12) | Scoped M1 acceptance with independent public-release requirements |
 | **D-05** | iOS license, branding, release channel, App Group, ZIP library | **Deferred to M7/M8** (existing `LICENSE` and entitlements noted) | Blocks affected milestones (M7/M8) |
 
 ---
@@ -44,6 +47,27 @@ Approved compatibility profile ([Backup contract](../../ios-bootstrap-v2/backup/
 - [x] Approved the canonical, legacy, noncanonical, and strict invalid/ambiguous profiles above (including `R-15` `Int64.max` enforcement and early duplicate-key/alias-collision rejection).
 - [x] Chosen handling for **accepted, non-reexportable inputs**: **Option A** — Explicit import-only UI (warn before commit, preserve imported facts locally, block lossy v3 export until resolved).
 
+### D-02.1 · Defensive parser (Approved 2026-12-12)
+
+Retain the existing Swift bounds and typed parse diagnostics. Android accepted four measured noncanonical inputs that Swift rejects.
+
+| Retained bound | Measured noncanonical input rejected by Swift | Swift parse code |
+|---|---|---|
+| Nesting depth 64 including the root | Unknown field containing 65 nested arrays, total depth 66 | `NESTING_DEPTH_EXCEEDED` |
+| Object key length 8,192 UTF-16 code units | Unknown key of 8,193 units | `OBJECT_KEY_TOO_LONG` |
+| 4,096 unknown keys per object | Object with 4,097 unknown keys | `TOO_MANY_UNKNOWN_KEYS` |
+| 1,000,000 skipped unknown values | Unknown array with 1,000,001 zero elements | `TOKEN_COMPLEXITY_EXCEEDED` |
+
+Retain the 1,024-byte numeric token cap and 12,000,000-total-values cap. Both readers reject the supplied 1,025-byte numeric token. The total-value cap has no Android differential vector in this run. Swift distinguishes resource limits from syntax failures by code at the `PARSE` stage within `MALFORMED_JSON`. [Measured differential](../run-reports/M1_CROSS_PLATFORM_CONFORMANCE.md#parser-differential)
+
+### D-02.2 · Exact numeric parsing (Approved 2026-12-12)
+
+Retain exact integer conversion and range checks across all portable numeric fields, with canonical integer re-export. Swift accepts the tested 1,024-byte integral rating token as 9. The corrected Android production reader rejects the source token and accepts the actual canonical Swift output containing `"rating":9`. This is a receiving codec and validator result for that control. [Production reader evidence](../../conformance-runs/M1/final-verification/android-production-reader.log)
+
+### D-02.3 · Civil-date export safety (Approved 2026-12-12)
+
+Temporarily block export if the actual sampled `exportedAt` precedes the UTC+14 midnight of any movie or series `watchedDate` in the same committed portable snapshot. The latest of those midnights is the earliest safe export instant, and equality passes. Return both instants in a typed diagnostic before publishing bytes or a file. Sample the real clock again on retry and preserve every stored portable fact, including the original watched dates and exact instants. Restore keeps the BACKUP-002 receiving clock and local-day rule. [Final remediation evidence](../run-reports/M1_FINAL_COMPATIBILITY_DISPOSITIONS.md)
+
 ---
 
 ## D-03 · Corrective Divergence Policy (Approved 2026-12-09)
@@ -62,6 +86,10 @@ Approved iOS corrective behavior below with pinned Android `1.3.1` (`f204d8ec`) 
 
 - [x] Approved D-03 corrective divergence set and per-item Android dispositions above.
 
+### D-03.3 · Stale restore confirmation (Approved 2026-12-12)
+
+Keep Swift plan-bound confirmation and transaction-bound generation and revision checks. Swift must reject a stale confirmation before replacement, preserving the intervening committed state. Android's acceptance of a stale preview after an intervening replacement is a separate Room 10 release prerequisite. Scoped `CONF-F` may use the demonstrated Room validation, rollback, cancellation and recovery evidence with the stale-preview and other recorded Android limitations. [Release prerequisites](../../IMPLEMENTATION_PLAN.md#room-10-release-prerequisites)
+
 ---
 
 ## D-04 · Reference Runner, Evidence Policy & M1 Authorization (Approved 2026-12-09)
@@ -76,6 +104,14 @@ Approved iOS corrective behavior below with pinned Android `1.3.1` (`f204d8ec`) 
 - [x] Approved pinned Android `1.3.1` (`f204d8ec`) + isolated local AVD reference origin and refresh/artifact policy.
 - [x] Confirmed cross-machine artifact handoff (macOS Xcode ↔ Windows WHPX Android) for M1 `CONF-B`/`CONF-C`/`CONF-D`.
 - [x] Granted explicit authorization to start **M1** (SwiftPM GRDB `7.12.0` installation, `Config/Base.xcconfig` alignment, and `AGENTS.md` V2 link update; no Git commit requested yet).
+
+### D-04.3 · Scoped legacy conformance (Approved 2026-12-12)
+
+Accept the demonstrated `CONF-E` legacy receive and representable comparisons within the archived runtimes and heap settings. Require native Swift v1/v2 parsing, defaults, exact noncanonical normalization, reopen and lossless v3 export where representable. Require Swift Option A confirmation, durable retention and export blocking for the tested import-only cases. The Android normal-heap run received 19 cases. The large v1 preview and Room replay use the supplemental 384 MiB environment. Room retains import-only metadata and series runtime in SQL and its writer omits them. Universal operational legacy support remains unverified. [Scoped evidence](../run-reports/M1_CROSS_PLATFORM_CONFORMANCE.md#scoped-acceptance-matrix)
+
+### D-04.4 · Release prerequisites (Approved 2026-12-12)
+
+Defer the recorded Android compatibility remediations to the active Room 10 branch. Each item requires verification on that branch before interoperable public distribution. Retain the immutable historical Room 9 reference and the separate corrected Room 9 candidate as M1 evidence. Scoped M1 acceptance uses those artifacts alongside the native Swift regressions. Independent M1.6 audit and the remaining M1 environment gates retain their own acceptance requirements. [Release prerequisites](../../IMPLEMENTATION_PLAN.md#room-10-release-prerequisites)
 
 ---
 

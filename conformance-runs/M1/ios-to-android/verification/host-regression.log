@@ -1,0 +1,1209 @@
+2026-12-11 17:48:18.169 xcodebuild[2574:17704]  DVTFilePathFSEvents: Failed to start fs event stream.
+2026-12-11 17:48:19.162 xcodebuild[2574:17703] [MT] DVTDeveloperPaths: Failed to get length of DARWIN_USER_CACHE_DIR from confstr(3), error = Error Domain=NSPOSIXErrorDomain Code=5 "Input/output error". Using NSCachesDirectory instead.
+2026-12-11 17:48:21.876 xcodebuild[2582:17839]  DVTFilePathFSEvents: Failed to start fs event stream.
+2026-12-11 17:48:22.774 xcodebuild[2582:17838] [MT] DVTDeveloperPaths: Failed to get length of DARWIN_USER_CACHE_DIR from confstr(3), error = Error Domain=NSPOSIXErrorDomain Code=5 "Input/output error". Using NSCachesDirectory instead.
+warning: $USER_DIR/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: $USER_DIR/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: $USER_DIR/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'host2': failed storing manifest for 'host2' in cache: attempt to write a readonly database
+warning: 'grdb.swift': failed storing manifest for 'grdb.swift' in cache: attempt to write a readonly database
+Building for debugging...
+[0/10] /private/tmp/bingee-m15a/host2/.build/x86_64-apple-macosx/debug/BingeeConformancePackageTests.derived/runner.swift
+[1/10] Copying PrivacyInfo.xcprivacy
+[2/10] Write sources
+[2/10] Copying Info.plist
+[5/10] Write sources
+[7/10] Write swift-version--58304C5D6DBC2206.txt
+[9/83] Compiling GRDB FetchRequest.swift
+[10/83] Compiling GRDB Row.swift
+[11/83] Compiling GRDB RowAdapter.swift
+[12/83] Compiling GRDB RowDecodingError.swift
+[13/83] Compiling GRDB SQL.swift
+[14/83] Compiling GRDB SQLInterpolation.swift
+[15/83] Compiling GRDB SQLRequest.swift
+[16/83] Compiling GRDB SchedulingWatchdog.swift
+[17/83] Compiling GRDB SerializedDatabase.swift
+[18/83] Compiling GRDB Statement.swift
+[19/83] Compiling GRDB StatementAuthorizer.swift
+[20/83] Compiling GRDB StatementColumnConvertible.swift
+[21/83] Compiling GRDB CGFloat.swift
+[22/83] Compiling GRDB Data.swift
+[23/83] Compiling GRDB DatabaseDateComponents.swift
+[24/83] Compiling GRDB DatabaseValueConvertible+ReferenceConvertible.swift
+[25/83] Compiling GRDB Date.swift
+[26/83] Compiling GRDB Decimal.swift
+[27/83] Compiling GRDB NSData.swift
+[28/83] Compiling GRDB NSNull.swift
+[29/83] Compiling GRDB NSNumber.swift
+[30/83] Compiling GRDB NSString.swift
+[31/83] Compiling GRDB SQLiteDateParser.swift
+[32/83] Compiling GRDB URL.swift
+[33/83] Compiling GRDB UUID.swift
+[34/83] Compiling GRDB DatabaseValueConvertible+Decodable.swift
+[35/83] Compiling GRDB DatabaseValueConvertible+Encodable.swift
+[36/83] Compiling GRDB DatabaseValueConvertible+RawRepresentable.swift
+[37/83] Compiling GRDB JSONRequiredEncoder.swift
+[38/83] Compiling GRDB Optional.swift
+[39/83] Compiling GRDB StandardLibrary.swift
+[40/83] Compiling GRDB TransactionClock.swift
+[41/83] Compiling GRDB TransactionObserver.swift
+[42/83] Compiling GRDB WALSnapshot.swift
+[43/83] Compiling GRDB WALSnapshotTransaction.swift
+[44/83] Compiling GRDB Database+Dump.swift
+[45/83] Compiling GRDB DatabaseReader+dump.swift
+[46/83] Compiling GRDB DumpFormat.swift
+[47/83] Compiling GRDB DebugDumpFormat.swift
+[48/83] Compiling GRDB JSONDumpFormat.swift
+[49/83] Compiling GRDB LineDumpFormat.swift
+[50/83] Compiling GRDB ListDumpFormat.swift
+[51/83] Compiling GRDB QuoteDumpFormat.swift
+[52/83] Compiling GRDB FTS3.swift
+[53/83] Compiling GRDB FTS3Pattern.swift
+[54/83] Compiling GRDB FTS3TokenizerDescriptor.swift
+[55/83] Compiling GRDB FTS4.swift
+[56/83] Compiling GRDB FTS5.swift
+[57/131] Emitting module GRDB
+[58/131] Compiling GRDB Configuration.swift
+[59/131] Compiling GRDB Cursor.swift
+[60/131] Compiling GRDB Database+SQLCipher.swift
+[61/131] Compiling GRDB Database+Schema.swift
+[62/131] Compiling GRDB Database+Statements.swift
+[63/131] Compiling GRDB Database.swift
+[64/131] Compiling GRDB DatabaseBackupProgress.swift
+[65/131] Compiling GRDB DatabaseCollation.swift
+[66/131] Compiling GRDB DatabaseError.swift
+[67/131] Compiling GRDB DatabaseFunction.swift
+[68/131] Compiling GRDB DatabasePool.swift
+[69/131] Compiling GRDB DatabasePublishers.swift
+[70/131] Compiling GRDB DatabaseQueue.swift
+[71/131] Compiling GRDB DatabaseReader.swift
+[72/131] Compiling GRDB DatabaseRegion.swift
+[73/131] Compiling GRDB DatabaseRegionObservation.swift
+[74/131] Compiling GRDB DatabaseSchemaCache.swift
+[75/131] Compiling GRDB DatabaseSchemaSource.swift
+[76/131] Compiling GRDB DatabaseSnapshot.swift
+[77/131] Compiling GRDB DatabaseSnapshotPool.swift
+[78/131] Compiling GRDB DatabaseValue.swift
+[79/131] Compiling GRDB DatabaseValueConvertible.swift
+[80/131] Compiling GRDB DatabaseWriter.swift
+[81/131] Compiling GRDB DispatchQueueActor.swift
+[82/179] Compiling GRDB TableRecord.swift
+[83/179] Compiling GRDB CaseInsensitiveIdentifier.swift
+[84/179] Compiling GRDB Inflections+English.swift
+[85/179] Compiling GRDB Inflections.swift
+[86/179] Compiling GRDB Mutex.swift
+[87/179] Compiling GRDB OnDemandFuture.swift
+[88/179] Compiling GRDB OrderedDictionary.swift
+[89/179] Compiling GRDB Pool.swift
+[90/179] Compiling GRDB ReadWriteLock.swift
+[91/179] Compiling GRDB ReceiveValuesOn.swift
+[92/179] Compiling GRDB Refinable.swift
+[93/179] Compiling GRDB Utils.swift
+[94/179] Compiling GRDB DatabaseCancellable.swift
+[95/179] Compiling GRDB ValueConcurrentObserver.swift
+[96/179] Compiling GRDB ValueWriteOnlyObserver.swift
+[97/179] Compiling GRDB Fetch.swift
+[98/179] Compiling GRDB Map.swift
+[99/179] Compiling GRDB RemoveDuplicates.swift
+[100/179] Compiling GRDB Trace.swift
+[101/179] Compiling GRDB ValueReducer.swift
+[102/179] Compiling GRDB SharedValueObservation.swift
+[103/179] Compiling GRDB ValueObservation.swift
+[104/179] Compiling GRDB ValueObservationScheduler.swift
+[105/179] Compiling GRDB resource_bundle_accessor.swift
+[106/179] Compiling GRDB ForeignKeyDefinition.swift
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/EncodableRecord.swift:243:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+241 |         // guarantee some stability in order to ease record comparison
+242 |         encoder.outputFormatting = .sortedKeys
+243 |         encoder.userInfo = databaseEncodingUserInfo
+    |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+244 |         return encoder
+245 |     }
+
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/FetchableRecord.swift:269:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+ 267 |         decoder.dateDecodingStrategy = .millisecondsSince1970
+ 268 |         decoder.nonConformingFloatDecodingStrategy = .throw
+ 269 |         decoder.userInfo = databaseDecodingUserInfo
+     |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+ 270 |         return decoder
+ 271 |     }
+[107/179] Compiling GRDB IndexDefinition.swift
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/EncodableRecord.swift:243:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+241 |         // guarantee some stability in order to ease record comparison
+242 |         encoder.outputFormatting = .sortedKeys
+243 |         encoder.userInfo = databaseEncodingUserInfo
+    |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+244 |         return encoder
+245 |     }
+
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/FetchableRecord.swift:269:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+ 267 |         decoder.dateDecodingStrategy = .millisecondsSince1970
+ 268 |         decoder.nonConformingFloatDecodingStrategy = .throw
+ 269 |         decoder.userInfo = databaseDecodingUserInfo
+     |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+ 270 |         return decoder
+ 271 |     }
+[108/179] Compiling GRDB TableAlteration.swift
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/EncodableRecord.swift:243:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+241 |         // guarantee some stability in order to ease record comparison
+242 |         encoder.outputFormatting = .sortedKeys
+243 |         encoder.userInfo = databaseEncodingUserInfo
+    |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+244 |         return encoder
+245 |     }
+
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/FetchableRecord.swift:269:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+ 267 |         decoder.dateDecodingStrategy = .millisecondsSince1970
+ 268 |         decoder.nonConformingFloatDecodingStrategy = .throw
+ 269 |         decoder.userInfo = databaseDecodingUserInfo
+     |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+ 270 |         return decoder
+ 271 |     }
+[109/179] Compiling GRDB TableDefinition.swift
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/EncodableRecord.swift:243:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+241 |         // guarantee some stability in order to ease record comparison
+242 |         encoder.outputFormatting = .sortedKeys
+243 |         encoder.userInfo = databaseEncodingUserInfo
+    |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+244 |         return encoder
+245 |     }
+
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/FetchableRecord.swift:269:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+ 267 |         decoder.dateDecodingStrategy = .millisecondsSince1970
+ 268 |         decoder.nonConformingFloatDecodingStrategy = .throw
+ 269 |         decoder.userInfo = databaseDecodingUserInfo
+     |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+ 270 |         return decoder
+ 271 |     }
+[110/179] Compiling GRDB VirtualTableModule.swift
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/EncodableRecord.swift:243:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+241 |         // guarantee some stability in order to ease record comparison
+242 |         encoder.outputFormatting = .sortedKeys
+243 |         encoder.userInfo = databaseEncodingUserInfo
+    |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+244 |         return encoder
+245 |     }
+
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/FetchableRecord.swift:269:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+ 267 |         decoder.dateDecodingStrategy = .millisecondsSince1970
+ 268 |         decoder.nonConformingFloatDecodingStrategy = .throw
+ 269 |         decoder.userInfo = databaseDecodingUserInfo
+     |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+ 270 |         return decoder
+ 271 |     }
+[111/179] Compiling GRDB TableRecord+Association.swift
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/EncodableRecord.swift:243:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+241 |         // guarantee some stability in order to ease record comparison
+242 |         encoder.outputFormatting = .sortedKeys
+243 |         encoder.userInfo = databaseEncodingUserInfo
+    |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+244 |         return encoder
+245 |     }
+
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/FetchableRecord.swift:269:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+ 267 |         decoder.dateDecodingStrategy = .millisecondsSince1970
+ 268 |         decoder.nonConformingFloatDecodingStrategy = .throw
+ 269 |         decoder.userInfo = databaseDecodingUserInfo
+     |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+ 270 |         return decoder
+ 271 |     }
+[112/179] Compiling GRDB TableRecord+QueryInterfaceRequest.swift
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/EncodableRecord.swift:243:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+241 |         // guarantee some stability in order to ease record comparison
+242 |         encoder.outputFormatting = .sortedKeys
+243 |         encoder.userInfo = databaseEncodingUserInfo
+    |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+244 |         return encoder
+245 |     }
+
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/FetchableRecord.swift:269:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+ 267 |         decoder.dateDecodingStrategy = .millisecondsSince1970
+ 268 |         decoder.nonConformingFloatDecodingStrategy = .throw
+ 269 |         decoder.userInfo = databaseDecodingUserInfo
+     |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+ 270 |         return decoder
+ 271 |     }
+[113/179] Compiling GRDB EncodableRecord+Encodable.swift
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/EncodableRecord.swift:243:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+241 |         // guarantee some stability in order to ease record comparison
+242 |         encoder.outputFormatting = .sortedKeys
+243 |         encoder.userInfo = databaseEncodingUserInfo
+    |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+244 |         return encoder
+245 |     }
+
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/FetchableRecord.swift:269:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+ 267 |         decoder.dateDecodingStrategy = .millisecondsSince1970
+ 268 |         decoder.nonConformingFloatDecodingStrategy = .throw
+ 269 |         decoder.userInfo = databaseDecodingUserInfo
+     |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+ 270 |         return decoder
+ 271 |     }
+[114/179] Compiling GRDB EncodableRecord.swift
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/EncodableRecord.swift:243:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+241 |         // guarantee some stability in order to ease record comparison
+242 |         encoder.outputFormatting = .sortedKeys
+243 |         encoder.userInfo = databaseEncodingUserInfo
+    |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+244 |         return encoder
+245 |     }
+
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/FetchableRecord.swift:269:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+ 267 |         decoder.dateDecodingStrategy = .millisecondsSince1970
+ 268 |         decoder.nonConformingFloatDecodingStrategy = .throw
+ 269 |         decoder.userInfo = databaseDecodingUserInfo
+     |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+ 270 |         return decoder
+ 271 |     }
+[115/179] Compiling GRDB FetchableRecord+Decodable.swift
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/EncodableRecord.swift:243:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+241 |         // guarantee some stability in order to ease record comparison
+242 |         encoder.outputFormatting = .sortedKeys
+243 |         encoder.userInfo = databaseEncodingUserInfo
+    |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+244 |         return encoder
+245 |     }
+
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/FetchableRecord.swift:269:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+ 267 |         decoder.dateDecodingStrategy = .millisecondsSince1970
+ 268 |         decoder.nonConformingFloatDecodingStrategy = .throw
+ 269 |         decoder.userInfo = databaseDecodingUserInfo
+     |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+ 270 |         return decoder
+ 271 |     }
+[116/179] Compiling GRDB FetchableRecord+TableRecord.swift
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/EncodableRecord.swift:243:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+241 |         // guarantee some stability in order to ease record comparison
+242 |         encoder.outputFormatting = .sortedKeys
+243 |         encoder.userInfo = databaseEncodingUserInfo
+    |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+244 |         return encoder
+245 |     }
+
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/FetchableRecord.swift:269:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+ 267 |         decoder.dateDecodingStrategy = .millisecondsSince1970
+ 268 |         decoder.nonConformingFloatDecodingStrategy = .throw
+ 269 |         decoder.userInfo = databaseDecodingUserInfo
+     |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+ 270 |         return decoder
+ 271 |     }
+[117/179] Compiling GRDB FetchableRecord.swift
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/EncodableRecord.swift:243:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+241 |         // guarantee some stability in order to ease record comparison
+242 |         encoder.outputFormatting = .sortedKeys
+243 |         encoder.userInfo = databaseEncodingUserInfo
+    |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+244 |         return encoder
+245 |     }
+
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/FetchableRecord.swift:269:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+ 267 |         decoder.dateDecodingStrategy = .millisecondsSince1970
+ 268 |         decoder.nonConformingFloatDecodingStrategy = .throw
+ 269 |         decoder.userInfo = databaseDecodingUserInfo
+     |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+ 270 |         return decoder
+ 271 |     }
+[118/179] Compiling GRDB MutablePersistableRecord+DAO.swift
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/EncodableRecord.swift:243:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+241 |         // guarantee some stability in order to ease record comparison
+242 |         encoder.outputFormatting = .sortedKeys
+243 |         encoder.userInfo = databaseEncodingUserInfo
+    |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+244 |         return encoder
+245 |     }
+
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/FetchableRecord.swift:269:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+ 267 |         decoder.dateDecodingStrategy = .millisecondsSince1970
+ 268 |         decoder.nonConformingFloatDecodingStrategy = .throw
+ 269 |         decoder.userInfo = databaseDecodingUserInfo
+     |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+ 270 |         return decoder
+ 271 |     }
+[119/179] Compiling GRDB MutablePersistableRecord+Delete.swift
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/EncodableRecord.swift:243:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+241 |         // guarantee some stability in order to ease record comparison
+242 |         encoder.outputFormatting = .sortedKeys
+243 |         encoder.userInfo = databaseEncodingUserInfo
+    |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+244 |         return encoder
+245 |     }
+
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/FetchableRecord.swift:269:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+ 267 |         decoder.dateDecodingStrategy = .millisecondsSince1970
+ 268 |         decoder.nonConformingFloatDecodingStrategy = .throw
+ 269 |         decoder.userInfo = databaseDecodingUserInfo
+     |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+ 270 |         return decoder
+ 271 |     }
+[120/179] Compiling GRDB MutablePersistableRecord+Insert.swift
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/EncodableRecord.swift:243:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+241 |         // guarantee some stability in order to ease record comparison
+242 |         encoder.outputFormatting = .sortedKeys
+243 |         encoder.userInfo = databaseEncodingUserInfo
+    |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+244 |         return encoder
+245 |     }
+
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/FetchableRecord.swift:269:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+ 267 |         decoder.dateDecodingStrategy = .millisecondsSince1970
+ 268 |         decoder.nonConformingFloatDecodingStrategy = .throw
+ 269 |         decoder.userInfo = databaseDecodingUserInfo
+     |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+ 270 |         return decoder
+ 271 |     }
+[121/179] Compiling GRDB MutablePersistableRecord+Save.swift
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/EncodableRecord.swift:243:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+241 |         // guarantee some stability in order to ease record comparison
+242 |         encoder.outputFormatting = .sortedKeys
+243 |         encoder.userInfo = databaseEncodingUserInfo
+    |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+244 |         return encoder
+245 |     }
+
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/FetchableRecord.swift:269:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+ 267 |         decoder.dateDecodingStrategy = .millisecondsSince1970
+ 268 |         decoder.nonConformingFloatDecodingStrategy = .throw
+ 269 |         decoder.userInfo = databaseDecodingUserInfo
+     |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+ 270 |         return decoder
+ 271 |     }
+[122/179] Compiling GRDB MutablePersistableRecord+Update.swift
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/EncodableRecord.swift:243:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+241 |         // guarantee some stability in order to ease record comparison
+242 |         encoder.outputFormatting = .sortedKeys
+243 |         encoder.userInfo = databaseEncodingUserInfo
+    |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+244 |         return encoder
+245 |     }
+
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/FetchableRecord.swift:269:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+ 267 |         decoder.dateDecodingStrategy = .millisecondsSince1970
+ 268 |         decoder.nonConformingFloatDecodingStrategy = .throw
+ 269 |         decoder.userInfo = databaseDecodingUserInfo
+     |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+ 270 |         return decoder
+ 271 |     }
+[123/179] Compiling GRDB MutablePersistableRecord+Upsert.swift
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/EncodableRecord.swift:243:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+241 |         // guarantee some stability in order to ease record comparison
+242 |         encoder.outputFormatting = .sortedKeys
+243 |         encoder.userInfo = databaseEncodingUserInfo
+    |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+244 |         return encoder
+245 |     }
+
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/FetchableRecord.swift:269:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+ 267 |         decoder.dateDecodingStrategy = .millisecondsSince1970
+ 268 |         decoder.nonConformingFloatDecodingStrategy = .throw
+ 269 |         decoder.userInfo = databaseDecodingUserInfo
+     |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+ 270 |         return decoder
+ 271 |     }
+[124/179] Compiling GRDB MutablePersistableRecord.swift
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/EncodableRecord.swift:243:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+241 |         // guarantee some stability in order to ease record comparison
+242 |         encoder.outputFormatting = .sortedKeys
+243 |         encoder.userInfo = databaseEncodingUserInfo
+    |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+244 |         return encoder
+245 |     }
+
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/FetchableRecord.swift:269:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+ 267 |         decoder.dateDecodingStrategy = .millisecondsSince1970
+ 268 |         decoder.nonConformingFloatDecodingStrategy = .throw
+ 269 |         decoder.userInfo = databaseDecodingUserInfo
+     |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+ 270 |         return decoder
+ 271 |     }
+[125/179] Compiling GRDB PersistableRecord+Insert.swift
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/EncodableRecord.swift:243:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+241 |         // guarantee some stability in order to ease record comparison
+242 |         encoder.outputFormatting = .sortedKeys
+243 |         encoder.userInfo = databaseEncodingUserInfo
+    |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+244 |         return encoder
+245 |     }
+
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/FetchableRecord.swift:269:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+ 267 |         decoder.dateDecodingStrategy = .millisecondsSince1970
+ 268 |         decoder.nonConformingFloatDecodingStrategy = .throw
+ 269 |         decoder.userInfo = databaseDecodingUserInfo
+     |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+ 270 |         return decoder
+ 271 |     }
+[126/179] Compiling GRDB PersistableRecord+Save.swift
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/EncodableRecord.swift:243:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+241 |         // guarantee some stability in order to ease record comparison
+242 |         encoder.outputFormatting = .sortedKeys
+243 |         encoder.userInfo = databaseEncodingUserInfo
+    |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+244 |         return encoder
+245 |     }
+
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/FetchableRecord.swift:269:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+ 267 |         decoder.dateDecodingStrategy = .millisecondsSince1970
+ 268 |         decoder.nonConformingFloatDecodingStrategy = .throw
+ 269 |         decoder.userInfo = databaseDecodingUserInfo
+     |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+ 270 |         return decoder
+ 271 |     }
+[127/179] Compiling GRDB PersistableRecord+Upsert.swift
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/EncodableRecord.swift:243:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+241 |         // guarantee some stability in order to ease record comparison
+242 |         encoder.outputFormatting = .sortedKeys
+243 |         encoder.userInfo = databaseEncodingUserInfo
+    |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+244 |         return encoder
+245 |     }
+
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/FetchableRecord.swift:269:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+ 267 |         decoder.dateDecodingStrategy = .millisecondsSince1970
+ 268 |         decoder.nonConformingFloatDecodingStrategy = .throw
+ 269 |         decoder.userInfo = databaseDecodingUserInfo
+     |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+ 270 |         return decoder
+ 271 |     }
+[128/179] Compiling GRDB PersistableRecord.swift
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/EncodableRecord.swift:243:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+241 |         // guarantee some stability in order to ease record comparison
+242 |         encoder.outputFormatting = .sortedKeys
+243 |         encoder.userInfo = databaseEncodingUserInfo
+    |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+244 |         return encoder
+245 |     }
+
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/FetchableRecord.swift:269:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+ 267 |         decoder.dateDecodingStrategy = .millisecondsSince1970
+ 268 |         decoder.nonConformingFloatDecodingStrategy = .throw
+ 269 |         decoder.userInfo = databaseDecodingUserInfo
+     |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+ 270 |         return decoder
+ 271 |     }
+[129/179] Compiling GRDB Record.swift
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/EncodableRecord.swift:243:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+241 |         // guarantee some stability in order to ease record comparison
+242 |         encoder.outputFormatting = .sortedKeys
+243 |         encoder.userInfo = databaseEncodingUserInfo
+    |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+244 |         return encoder
+245 |     }
+
+/private/tmp/bingee-m15a/host2/vendor/GRDB.swift/GRDB/Record/FetchableRecord.swift:269:28: warning: type 'Any' does not conform to the 'Sendable' protocol
+ 267 |         decoder.dateDecodingStrategy = .millisecondsSince1970
+ 268 |         decoder.nonConformingFloatDecodingStrategy = .throw
+ 269 |         decoder.userInfo = databaseDecodingUserInfo
+     |                            `- warning: type 'Any' does not conform to the 'Sendable' protocol
+ 270 |         return decoder
+ 271 |     }
+[130/179] Compiling GRDB RequestProtocols.swift
+[131/179] Compiling GRDB Column.swift
+[132/179] Compiling GRDB DatabasePromise.swift
+[133/179] Compiling GRDB SQLAssociation.swift
+[134/179] Compiling GRDB SQLCollection.swift
+[135/179] Compiling GRDB SQLExpression.swift
+[136/179] Compiling GRDB SQLForeignKeyRequest.swift
+[137/179] Compiling GRDB SQLFunctions.swift
+[138/179] Compiling GRDB SQLOperators.swift
+[139/179] Compiling GRDB SQLOrdering.swift
+[140/179] Compiling GRDB SQLRelation.swift
+[141/179] Compiling GRDB SQLSelection.swift
+[142/179] Compiling GRDB SQLSubquery.swift
+[143/179] Compiling GRDB Table.swift
+[144/179] Compiling GRDB SQLColumnGenerator.swift
+[145/179] Compiling GRDB SQLGenerationContext.swift
+[146/179] Compiling GRDB SQLIndexGenerator.swift
+[147/179] Compiling GRDB SQLQueryGenerator.swift
+[148/179] Compiling GRDB SQLTableAlterationGenerator.swift
+[149/179] Compiling GRDB SQLTableGenerator.swift
+[150/179] Compiling GRDB TableAlias.swift
+[151/179] Compiling GRDB SQLInterpolation+QueryInterface.swift
+[152/179] Compiling GRDB ColumnDefinition.swift
+[153/179] Compiling GRDB Database+SchemaDefinition.swift
+[154/179] Compiling GRDB FTS5CustomTokenizer.swift
+[155/179] Compiling GRDB FTS5Pattern.swift
+[156/179] Compiling GRDB FTS5Tokenizer.swift
+[157/179] Compiling GRDB FTS5TokenizerDescriptor.swift
+[158/179] Compiling GRDB FTS5WrapperTokenizer.swift
+[159/179] Compiling GRDB Fixits.swift
+[160/179] Compiling GRDB JSONColumn.swift
+[161/179] Compiling GRDB SQLJSONExpressible.swift
+[162/179] Compiling GRDB SQLJSONFunctions.swift
+[163/179] Compiling GRDB DatabaseMigrator.swift
+[164/179] Compiling GRDB Migration.swift
+[165/179] Compiling GRDB FTS3+QueryInterface.swift
+[166/179] Compiling GRDB FTS5+QueryInterface.swift
+[167/179] Compiling GRDB ForeignKey.swift
+[168/179] Compiling GRDB Association.swift
+[169/179] Compiling GRDB AssociationAggregate.swift
+[170/179] Compiling GRDB BelongsToAssociation.swift
+[171/179] Compiling GRDB HasManyAssociation.swift
+[172/179] Compiling GRDB HasManyThroughAssociation.swift
+[173/179] Compiling GRDB HasOneAssociation.swift
+[174/179] Compiling GRDB HasOneThroughAssociation.swift
+[175/179] Compiling GRDB JoinAssociation.swift
+[176/179] Compiling GRDB CommonTableExpression.swift
+[177/179] Compiling GRDB QueryInterfaceRequest.swift
+[178/207] Compiling Bingee ValidatedBackupSnapshot.swift
+[179/207] Compiling Bingee AppDatabase.swift
+[180/207] Compiling Bingee GRDBLibraryRepository.swift
+[181/207] Compiling Bingee PortablePersonalRecords.swift
+[182/207] Compiling Bingee PortableSchema.swift
+[183/207] Compiling Bingee PortableStore.swift
+[184/207] Compiling Bingee PortableStoreSnapshotIO.swift
+[185/207] Compiling Bingee KeychainTokenStore.swift
+[186/207] Compiling Bingee AppSettingsStore.swift
+[187/216] Compiling Bingee TMDBClient.swift
+[188/216] Compiling Bingee CredentialRepository.swift
+[189/216] Compiling Bingee LibraryRepository.swift
+[190/216] Compiling Bingee CivilDate.swift
+[191/216] Compiling Bingee ExactText.swift
+[192/216] Compiling Bingee MediaIdentity.swift
+[193/216] Compiling Bingee PersonalFacts.swift
+[194/216] Compiling Bingee PortableInstant.swift
+[195/216] Compiling Bingee PortablePreferences.swift
+[196/216] Compiling Bingee BackupLimits.swift
+[197/216] Compiling Bingee BackupOperationalModels.swift
+[198/216] Compiling Bingee BackupPreviewPresentation.swift
+[199/216] Compiling Bingee BackupRestoreService.swift
+[200/216] Compiling Bingee BackupWireDecoder.swift
+[201/216] Compiling Bingee CanonicalBackupV3Encoder.swift
+[202/216] Compiling Bingee ExactJSONInteger.swift
+[203/216] Compiling Bingee StrictJSONReader.swift
+[204/216] Compiling Bingee TMDBArtworkPolicy.swift
+[205/216] Emitting module Bingee
+[206/216] Compiling Bingee AppContainer.swift
+[207/216] Compiling Bingee EmptyStateCardView.swift
+[208/216] Compiling Bingee BingeeError.swift
+[209/216] Compiling Bingee L10n.swift
+[210/216] Compiling Bingee MediaItem.swift
+[211/216] Compiling Bingee BackupDiagnostics.swift
+[212/216] Compiling Bingee BackupExportService.swift
+[213/216] Compiling Bingee BackupGraphValidator.swift
+[214/216] Compiling Bingee BackupInputReader.swift
+[215/232] Compiling BingeeTests ConfEConfFAndParserDifferentialTests.swift
+[216/232] Compiling BingeeTests ConformanceHarnessSupport.swift
+[217/232] Compiling BingeeTests IOSOriginExportHarnessTests.swift
+[218/232] Compiling BingeeTests PortableDomainTests.swift
+[219/232] Compiling BingeeTests PortableTimeTests.swift
+[220/236] Compiling BingeeTests InMemoryLibraryRepository.swift
+[221/236] Compiling BingeeTests PersistenceTests.swift
+[222/236] Compiling BingeeTests PersistenceTransactionTests.swift
+[223/236] Compiling BingeeTests PortableRecordTests.swift
+[224/236] Emitting module BingeeTests
+[225/236] Compiling BingeeTests BackupOperationalRestoreTests.swift
+[226/236] Compiling BingeeTests BackupWireAndGraphValidationTests.swift
+[227/236] Compiling BingeeTests StrictJSONAndNumericTests.swift
+[228/236] Compiling BingeeTests BingeeTests.swift
+[229/236] Compiling BingeeTests ConfAAndConfCConformanceTests.swift
+[230/236] Compiling BingeeTests BackupConcurrencyAndLiveExportTests.swift
+/private/tmp/bingee-m15a/host2/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:22:42: warning: '#require(_:_:)' is redundant because 'PersonalRating(value: 9, ratedAt: ratedAt, updatedAt: watchedAt)' never equals 'nil' (from macro 'require')
+ 20 |                 let ratedOnlyID = try PortableStore.insertMedia(db, metadata: try testMetadata([try testMediaRef(.movie, 10)], title: ExactText("Rated Outside Library")))
+ 21 |                 try PortableStore.insertMediaFacts(db, id: ratedOnlyID, facts: .init(
+ 22 |                     rating: try #require(PersonalRating(value: 9, ratedAt: ratedAt, updatedAt: watchedAt))
+    |                                          `- warning: '#require(_:_:)' is redundant because 'PersonalRating(value: 9, ratedAt: ratedAt, updatedAt: watchedAt)' never equals 'nil' (from macro 'require')
+ 23 |                 ))
+ 24 | 
+
+/private/tmp/bingee-m15a/host2/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:31:161: warning: '#require(_:_:)' is redundant because 'CivilDate(iso8601: "2026-05-31")' never equals 'nil' (from macro 'require')
+ 29 |                 // 3. Out-of-library movie with movieProgress only -> MUST be exported.
+ 30 |                 let movieProgID = try PortableStore.insertMedia(db, metadata: try testMetadata([try testMediaRef(.movie, 30)], title: ExactText("Watched Outside Library")))
+ 31 |                 try PortableStore.insertMediaFacts(db, id: movieProgID, facts: .init(movieViewing: MovieViewing(watchedAt: watchedAt, watchedDate: try #require(CivilDate(iso8601: "2026-05-31")))))
+    |                                                                                                                                                                 `- warning: '#require(_:_:)' is redundant because 'CivilDate(iso8601: "2026-05-31")' never equals 'nil' (from macro 'require')
+ 32 | 
+ 33 |                 // 4. Out-of-library series with historical seriesCompletion only -> MUST be exported.
+
+/private/tmp/bingee-m15a/host2/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:48:44: warning: '#require(_:_:)' is redundant because 'SeasonCoverage(declaredEpisodeCount: 2)' never equals 'nil' (from macro 'require')
+ 46 |                     identity: try #require(SeasonIdentity(reference: seasonRef, series: epSeriesRef, number: seasonOne)),
+ 47 |                     metadata: .init(),
+ 48 |                     coverage: try #require(SeasonCoverage(declaredEpisodeCount: 2))
+    |                                            `- warning: '#require(_:_:)' is redundant because 'SeasonCoverage(declaredEpisodeCount: 2)' never equals 'nil' (from macro 'require')
+ 49 |                 )
+ 50 |                 let ep1ID = try PortableStore.insertEpisode(
+
+/private/tmp/bingee-m15a/host2/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:76:44: warning: '#require(_:_:)' is redundant because 'SeasonCoverage(declaredEpisodeCount: 1)' never equals 'nil' (from macro 'require')
+ 74 |                     identity: try #require(SeasonIdentity(reference: cacheSeasonRef, series: cacheSeriesRef, number: seasonOne)),
+ 75 |                     metadata: .init(),
+ 76 |                     coverage: try #require(SeasonCoverage(declaredEpisodeCount: 1))
+    |                                            `- warning: '#require(_:_:)' is redundant because 'SeasonCoverage(declaredEpisodeCount: 1)' never equals 'nil' (from macro 'require')
+ 77 |                 )
+ 78 |                 _ = try PortableStore.insertEpisode(
+[231/236] Compiling BingeeTests BackupCorpusAndBoundaryTests.swift
+/private/tmp/bingee-m15a/host2/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:22:42: warning: '#require(_:_:)' is redundant because 'PersonalRating(value: 9, ratedAt: ratedAt, updatedAt: watchedAt)' never equals 'nil' (from macro 'require')
+ 20 |                 let ratedOnlyID = try PortableStore.insertMedia(db, metadata: try testMetadata([try testMediaRef(.movie, 10)], title: ExactText("Rated Outside Library")))
+ 21 |                 try PortableStore.insertMediaFacts(db, id: ratedOnlyID, facts: .init(
+ 22 |                     rating: try #require(PersonalRating(value: 9, ratedAt: ratedAt, updatedAt: watchedAt))
+    |                                          `- warning: '#require(_:_:)' is redundant because 'PersonalRating(value: 9, ratedAt: ratedAt, updatedAt: watchedAt)' never equals 'nil' (from macro 'require')
+ 23 |                 ))
+ 24 | 
+
+/private/tmp/bingee-m15a/host2/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:31:161: warning: '#require(_:_:)' is redundant because 'CivilDate(iso8601: "2026-05-31")' never equals 'nil' (from macro 'require')
+ 29 |                 // 3. Out-of-library movie with movieProgress only -> MUST be exported.
+ 30 |                 let movieProgID = try PortableStore.insertMedia(db, metadata: try testMetadata([try testMediaRef(.movie, 30)], title: ExactText("Watched Outside Library")))
+ 31 |                 try PortableStore.insertMediaFacts(db, id: movieProgID, facts: .init(movieViewing: MovieViewing(watchedAt: watchedAt, watchedDate: try #require(CivilDate(iso8601: "2026-05-31")))))
+    |                                                                                                                                                                 `- warning: '#require(_:_:)' is redundant because 'CivilDate(iso8601: "2026-05-31")' never equals 'nil' (from macro 'require')
+ 32 | 
+ 33 |                 // 4. Out-of-library series with historical seriesCompletion only -> MUST be exported.
+
+/private/tmp/bingee-m15a/host2/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:48:44: warning: '#require(_:_:)' is redundant because 'SeasonCoverage(declaredEpisodeCount: 2)' never equals 'nil' (from macro 'require')
+ 46 |                     identity: try #require(SeasonIdentity(reference: seasonRef, series: epSeriesRef, number: seasonOne)),
+ 47 |                     metadata: .init(),
+ 48 |                     coverage: try #require(SeasonCoverage(declaredEpisodeCount: 2))
+    |                                            `- warning: '#require(_:_:)' is redundant because 'SeasonCoverage(declaredEpisodeCount: 2)' never equals 'nil' (from macro 'require')
+ 49 |                 )
+ 50 |                 let ep1ID = try PortableStore.insertEpisode(
+
+/private/tmp/bingee-m15a/host2/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:76:44: warning: '#require(_:_:)' is redundant because 'SeasonCoverage(declaredEpisodeCount: 1)' never equals 'nil' (from macro 'require')
+ 74 |                     identity: try #require(SeasonIdentity(reference: cacheSeasonRef, series: cacheSeriesRef, number: seasonOne)),
+ 75 |                     metadata: .init(),
+ 76 |                     coverage: try #require(SeasonCoverage(declaredEpisodeCount: 1))
+    |                                            `- warning: '#require(_:_:)' is redundant because 'SeasonCoverage(declaredEpisodeCount: 1)' never equals 'nil' (from macro 'require')
+ 77 |                 )
+ 78 |                 _ = try PortableStore.insertEpisode(
+[232/236] Compiling BingeeTests BackupExportAndEligibilityTests.swift
+/private/tmp/bingee-m15a/host2/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:22:42: warning: '#require(_:_:)' is redundant because 'PersonalRating(value: 9, ratedAt: ratedAt, updatedAt: watchedAt)' never equals 'nil' (from macro 'require')
+ 20 |                 let ratedOnlyID = try PortableStore.insertMedia(db, metadata: try testMetadata([try testMediaRef(.movie, 10)], title: ExactText("Rated Outside Library")))
+ 21 |                 try PortableStore.insertMediaFacts(db, id: ratedOnlyID, facts: .init(
+ 22 |                     rating: try #require(PersonalRating(value: 9, ratedAt: ratedAt, updatedAt: watchedAt))
+    |                                          `- warning: '#require(_:_:)' is redundant because 'PersonalRating(value: 9, ratedAt: ratedAt, updatedAt: watchedAt)' never equals 'nil' (from macro 'require')
+ 23 |                 ))
+ 24 | 
+
+/private/tmp/bingee-m15a/host2/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:31:161: warning: '#require(_:_:)' is redundant because 'CivilDate(iso8601: "2026-05-31")' never equals 'nil' (from macro 'require')
+ 29 |                 // 3. Out-of-library movie with movieProgress only -> MUST be exported.
+ 30 |                 let movieProgID = try PortableStore.insertMedia(db, metadata: try testMetadata([try testMediaRef(.movie, 30)], title: ExactText("Watched Outside Library")))
+ 31 |                 try PortableStore.insertMediaFacts(db, id: movieProgID, facts: .init(movieViewing: MovieViewing(watchedAt: watchedAt, watchedDate: try #require(CivilDate(iso8601: "2026-05-31")))))
+    |                                                                                                                                                                 `- warning: '#require(_:_:)' is redundant because 'CivilDate(iso8601: "2026-05-31")' never equals 'nil' (from macro 'require')
+ 32 | 
+ 33 |                 // 4. Out-of-library series with historical seriesCompletion only -> MUST be exported.
+
+/private/tmp/bingee-m15a/host2/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:48:44: warning: '#require(_:_:)' is redundant because 'SeasonCoverage(declaredEpisodeCount: 2)' never equals 'nil' (from macro 'require')
+ 46 |                     identity: try #require(SeasonIdentity(reference: seasonRef, series: epSeriesRef, number: seasonOne)),
+ 47 |                     metadata: .init(),
+ 48 |                     coverage: try #require(SeasonCoverage(declaredEpisodeCount: 2))
+    |                                            `- warning: '#require(_:_:)' is redundant because 'SeasonCoverage(declaredEpisodeCount: 2)' never equals 'nil' (from macro 'require')
+ 49 |                 )
+ 50 |                 let ep1ID = try PortableStore.insertEpisode(
+
+/private/tmp/bingee-m15a/host2/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:76:44: warning: '#require(_:_:)' is redundant because 'SeasonCoverage(declaredEpisodeCount: 1)' never equals 'nil' (from macro 'require')
+ 74 |                     identity: try #require(SeasonIdentity(reference: cacheSeasonRef, series: cacheSeriesRef, number: seasonOne)),
+ 75 |                     metadata: .init(),
+ 76 |                     coverage: try #require(SeasonCoverage(declaredEpisodeCount: 1))
+    |                                            `- warning: '#require(_:_:)' is redundant because 'SeasonCoverage(declaredEpisodeCount: 1)' never equals 'nil' (from macro 'require')
+ 77 |                 )
+ 78 |                 _ = try PortableStore.insertEpisode(
+[233/236] Compiling BingeeTests BackupFaultInjectionAndRecoveryTests.swift
+/private/tmp/bingee-m15a/host2/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:22:42: warning: '#require(_:_:)' is redundant because 'PersonalRating(value: 9, ratedAt: ratedAt, updatedAt: watchedAt)' never equals 'nil' (from macro 'require')
+ 20 |                 let ratedOnlyID = try PortableStore.insertMedia(db, metadata: try testMetadata([try testMediaRef(.movie, 10)], title: ExactText("Rated Outside Library")))
+ 21 |                 try PortableStore.insertMediaFacts(db, id: ratedOnlyID, facts: .init(
+ 22 |                     rating: try #require(PersonalRating(value: 9, ratedAt: ratedAt, updatedAt: watchedAt))
+    |                                          `- warning: '#require(_:_:)' is redundant because 'PersonalRating(value: 9, ratedAt: ratedAt, updatedAt: watchedAt)' never equals 'nil' (from macro 'require')
+ 23 |                 ))
+ 24 | 
+
+/private/tmp/bingee-m15a/host2/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:31:161: warning: '#require(_:_:)' is redundant because 'CivilDate(iso8601: "2026-05-31")' never equals 'nil' (from macro 'require')
+ 29 |                 // 3. Out-of-library movie with movieProgress only -> MUST be exported.
+ 30 |                 let movieProgID = try PortableStore.insertMedia(db, metadata: try testMetadata([try testMediaRef(.movie, 30)], title: ExactText("Watched Outside Library")))
+ 31 |                 try PortableStore.insertMediaFacts(db, id: movieProgID, facts: .init(movieViewing: MovieViewing(watchedAt: watchedAt, watchedDate: try #require(CivilDate(iso8601: "2026-05-31")))))
+    |                                                                                                                                                                 `- warning: '#require(_:_:)' is redundant because 'CivilDate(iso8601: "2026-05-31")' never equals 'nil' (from macro 'require')
+ 32 | 
+ 33 |                 // 4. Out-of-library series with historical seriesCompletion only -> MUST be exported.
+
+/private/tmp/bingee-m15a/host2/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:48:44: warning: '#require(_:_:)' is redundant because 'SeasonCoverage(declaredEpisodeCount: 2)' never equals 'nil' (from macro 'require')
+ 46 |                     identity: try #require(SeasonIdentity(reference: seasonRef, series: epSeriesRef, number: seasonOne)),
+ 47 |                     metadata: .init(),
+ 48 |                     coverage: try #require(SeasonCoverage(declaredEpisodeCount: 2))
+    |                                            `- warning: '#require(_:_:)' is redundant because 'SeasonCoverage(declaredEpisodeCount: 2)' never equals 'nil' (from macro 'require')
+ 49 |                 )
+ 50 |                 let ep1ID = try PortableStore.insertEpisode(
+
+/private/tmp/bingee-m15a/host2/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:76:44: warning: '#require(_:_:)' is redundant because 'SeasonCoverage(declaredEpisodeCount: 1)' never equals 'nil' (from macro 'require')
+ 74 |                     identity: try #require(SeasonIdentity(reference: cacheSeasonRef, series: cacheSeriesRef, number: seasonOne)),
+ 75 |                     metadata: .init(),
+ 76 |                     coverage: try #require(SeasonCoverage(declaredEpisodeCount: 1))
+    |                                            `- warning: '#require(_:_:)' is redundant because 'SeasonCoverage(declaredEpisodeCount: 1)' never equals 'nil' (from macro 'require')
+ 77 |                 )
+ 78 |                 _ = try PortableStore.insertEpisode(
+[234/236] Compiling BingeeTests BackupOperationalFixturesAndDifferentialTests.swift
+/private/tmp/bingee-m15a/host2/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:22:42: warning: '#require(_:_:)' is redundant because 'PersonalRating(value: 9, ratedAt: ratedAt, updatedAt: watchedAt)' never equals 'nil' (from macro 'require')
+ 20 |                 let ratedOnlyID = try PortableStore.insertMedia(db, metadata: try testMetadata([try testMediaRef(.movie, 10)], title: ExactText("Rated Outside Library")))
+ 21 |                 try PortableStore.insertMediaFacts(db, id: ratedOnlyID, facts: .init(
+ 22 |                     rating: try #require(PersonalRating(value: 9, ratedAt: ratedAt, updatedAt: watchedAt))
+    |                                          `- warning: '#require(_:_:)' is redundant because 'PersonalRating(value: 9, ratedAt: ratedAt, updatedAt: watchedAt)' never equals 'nil' (from macro 'require')
+ 23 |                 ))
+ 24 | 
+
+/private/tmp/bingee-m15a/host2/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:31:161: warning: '#require(_:_:)' is redundant because 'CivilDate(iso8601: "2026-05-31")' never equals 'nil' (from macro 'require')
+ 29 |                 // 3. Out-of-library movie with movieProgress only -> MUST be exported.
+ 30 |                 let movieProgID = try PortableStore.insertMedia(db, metadata: try testMetadata([try testMediaRef(.movie, 30)], title: ExactText("Watched Outside Library")))
+ 31 |                 try PortableStore.insertMediaFacts(db, id: movieProgID, facts: .init(movieViewing: MovieViewing(watchedAt: watchedAt, watchedDate: try #require(CivilDate(iso8601: "2026-05-31")))))
+    |                                                                                                                                                                 `- warning: '#require(_:_:)' is redundant because 'CivilDate(iso8601: "2026-05-31")' never equals 'nil' (from macro 'require')
+ 32 | 
+ 33 |                 // 4. Out-of-library series with historical seriesCompletion only -> MUST be exported.
+
+/private/tmp/bingee-m15a/host2/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:48:44: warning: '#require(_:_:)' is redundant because 'SeasonCoverage(declaredEpisodeCount: 2)' never equals 'nil' (from macro 'require')
+ 46 |                     identity: try #require(SeasonIdentity(reference: seasonRef, series: epSeriesRef, number: seasonOne)),
+ 47 |                     metadata: .init(),
+ 48 |                     coverage: try #require(SeasonCoverage(declaredEpisodeCount: 2))
+    |                                            `- warning: '#require(_:_:)' is redundant because 'SeasonCoverage(declaredEpisodeCount: 2)' never equals 'nil' (from macro 'require')
+ 49 |                 )
+ 50 |                 let ep1ID = try PortableStore.insertEpisode(
+
+/private/tmp/bingee-m15a/host2/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:76:44: warning: '#require(_:_:)' is redundant because 'SeasonCoverage(declaredEpisodeCount: 1)' never equals 'nil' (from macro 'require')
+ 74 |                     identity: try #require(SeasonIdentity(reference: cacheSeasonRef, series: cacheSeriesRef, number: seasonOne)),
+ 75 |                     metadata: .init(),
+ 76 |                     coverage: try #require(SeasonCoverage(declaredEpisodeCount: 1))
+    |                                            `- warning: '#require(_:_:)' is redundant because 'SeasonCoverage(declaredEpisodeCount: 1)' never equals 'nil' (from macro 'require')
+ 77 |                 )
+ 78 |                 _ = try PortableStore.insertEpisode(
+[235/238] Compiling BingeeConformancePackageTests runner.swift
+[236/238] Emitting module BingeeConformancePackageTests
+[236/238] Write Objects.LinkFileList
+[237/238] Linking BingeeConformancePackageTests
+Build complete! (175.77s)
+Test Suite 'Selected tests' started at 2026-12-11 17:51:48.371.
+Test Suite 'BingeeConformancePackageTests.xctest' started at 2026-12-11 17:51:48.382.
+Test Suite 'BingeeConformancePackageTests.xctest' passed at 2026-12-11 17:51:48.382.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-11 17:51:48.383.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.012) seconds
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: x86_64-apple-macos14.0
+◇ Suite BackupConcurrencyAndLiveExportTests started.
+◇ Test liveExportIncludesAllEligibleFactsExcludesDisposableCacheAndPublishesAtomically() started.
+✔ Test liveExportIncludesAllEligibleFactsExcludesDisposableCacheAndPublishesAtomically() passed after 0.309 seconds.
+◇ Test concurrentReadersObserversExportsQueuedWritersAndOverlappingRestoresRemainConsistent() started.
+✔ Test concurrentReadersObserversExportsQueuedWritersAndOverlappingRestoresRemainConsistent() passed after 0.105 seconds.
+✔ Suite BackupConcurrencyAndLiveExportTests passed after 0.415 seconds.
+◇ Suite BackupCorpusAndBoundaryTests started.
+◇ Test executesComplete46CaseCorpusAgainstFixtureOutcomesAndAndroidReferences() started.
+✔ Test executesComplete46CaseCorpusAgainstFixtureOutcomesAndAndroidReferences() passed after 95.657 seconds.
+◇ Test genuineAndroidReferenceExportsRoundTripCleanlyAndPreserveAllPortableFacts() started.
+✔ Test genuineAndroidReferenceExportsRoundTripCleanlyAndPreserveAllPortableFacts() passed after 0.006 seconds.
+◇ Test largeValidLegacyV2InputAndLargeV3PerformanceMeasurements() started.
+[M1.3-METRICS] progress-at-limit (100k ep + 100k prog, 23370571 B): acquire=80.8ms, decode=8839.2ms, validate=5166.4ms, encode=3777.9ms, encodedBytes=30270571 | legacy-v2-150k (150k ep + 150k prog, 34017294 B): totalImport=22889.0ms | rssBefore=68MiB, rssAfter=226MiB, peakRSS=367MiB
+✔ Test largeValidLegacyV2InputAndLargeV3PerformanceMeasurements() passed after 42.024 seconds.
+✔ Suite BackupCorpusAndBoundaryTests passed after 137.690 seconds.
+◇ Suite BackupExportAndEligibilityTests started.
+◇ Test metadataOnlyPositiveSeriesRuntimeAndCombinedRetentionBlockLosslessExport() started.
+✔ Test metadataOnlyPositiveSeriesRuntimeAndCombinedRetentionBlockLosslessExport() passed after 0.002 seconds.
+◇ Test reconcilesWithM12PersistenceExportEligibilityInputs() started.
+✔ Test reconcilesWithM12PersistenceExportEligibilityInputs() passed after 0.001 seconds.
+◇ Test exportGraphExcludesDisposableCacheWhileProtectingRetainedMetadataOnly() started.
+✔ Test exportGraphExcludesDisposableCacheWhileProtectingRetainedMetadataOnly() passed after 0.001 seconds.
+◇ Test canonicalOrderingUsesLexicographicIDsAndPreservesGenreOrderAndAliases() started.
+✔ Test canonicalOrderingUsesLexicographicIDsAndPreservesGenreOrderAndAliases() passed after 0.008 seconds.
+◇ Test canonicalWriterEnforcesExactEncodedByteCeilingWithoutPartialOutput() started.
+✔ Test canonicalWriterEnforcesExactEncodedByteCeilingWithoutPartialOutput() passed after 41.714 seconds.
+◇ Test writerRejectsUnapprovedNonTMDBProviderLoss() started.
+✔ Test writerRejectsUnapprovedNonTMDBProviderLoss() passed after 0.001 seconds.
+✔ Suite BackupExportAndEligibilityTests passed after 41.729 seconds.
+◇ Suite BackupFaultInjectionAndRecoveryTests started.
+◇ Test preCommitFaultAtEveryStageRollsBackIdenticallyAndInvalidatesGeneration(_:) started.
+◇ Test case passing 1 argument failingStage → .afterAdmission to preCommitFaultAtEveryStageRollsBackIdenticallyAndInvalidatesGeneration(_:) started.
+◇ Test case passing 1 argument failingStage → .duringPortableCleanup to preCommitFaultAtEveryStageRollsBackIdenticallyAndInvalidatesGeneration(_:) started.
+◇ Test case passing 1 argument failingStage → .afterMediaInsertion to preCommitFaultAtEveryStageRollsBackIdenticallyAndInvalidatesGeneration(_:) started.
+◇ Test case passing 1 argument failingStage → .afterAliasInsertion to preCommitFaultAtEveryStageRollsBackIdenticallyAndInvalidatesGeneration(_:) started.
+◇ Test case passing 1 argument failingStage → .afterGenreInsertion to preCommitFaultAtEveryStageRollsBackIdenticallyAndInvalidatesGeneration(_:) started.
+◇ Test case passing 1 argument failingStage → .duringSeasonAndEpisodeInsertion to preCommitFaultAtEveryStageRollsBackIdenticallyAndInvalidatesGeneration(_:) started.
+◇ Test case passing 1 argument failingStage → .duringPersonalFactInsertion to preCommitFaultAtEveryStageRollsBackIdenticallyAndInvalidatesGeneration(_:) started.
+◇ Test case passing 1 argument failingStage → .duringPreferenceReplacement to preCommitFaultAtEveryStageRollsBackIdenticallyAndInvalidatesGeneration(_:) started.
+◇ Test case passing 1 argument failingStage → .duringRetentionInsertion to preCommitFaultAtEveryStageRollsBackIdenticallyAndInvalidatesGeneration(_:) started.
+◇ Test case passing 1 argument failingStage → .duringReleaseEventReconstruction to preCommitFaultAtEveryStageRollsBackIdenticallyAndInvalidatesGeneration(_:) started.
+◇ Test case passing 1 argument failingStage → .beforeCommit to preCommitFaultAtEveryStageRollsBackIdenticallyAndInvalidatesGeneration(_:) started.
+✔ Test preCommitFaultAtEveryStageRollsBackIdenticallyAndInvalidatesGeneration(_:) with 11 test cases passed after 2.986 seconds.
+◇ Test genuineSQLiteConstraintAndDeferredForeignKeyFailuresRollBackAtomically() started.
+✔ Test genuineSQLiteConstraintAndDeferredForeignKeyFailuresRollBackAtomically() passed after 0.256 seconds.
+◇ Test postCommitFailureReportsCommittedDataWithoutCompensatingRollback() started.
+✔ Test postCommitFailureReportsCommittedDataWithoutCompensatingRollback() passed after 0.231 seconds.
+◇ Test reproduciblePreCommitStorageFailureLeavesDatabaseUnchanged() started.
+✔ Test reproduciblePreCommitStorageFailureLeavesDatabaseUnchanged() passed after 0.220 seconds.
+◇ Test cancellationSemanticsBeforeAdmissionMidTransactionAndAfterCommit() started.
+✔ Test cancellationSemanticsBeforeAdmissionMidTransactionAndAfterCommit() passed after 0.259 seconds.
+◇ Test activeRestoreOwnerProtectsOddGenerationWhileAbandonedOddGenerationRecoversOnReopen() started.
+✔ Test activeRestoreOwnerProtectsOddGenerationWhileAbandonedOddGenerationRecoversOnReopen() passed after 0.314 seconds.
+◇ Test externalOrSimulatedInterruptedProcessRecoveryVerification() started.
+✔ Test externalOrSimulatedInterruptedProcessRecoveryVerification() passed after 0.733 seconds.
+✔ Suite BackupFaultInjectionAndRecoveryTests passed after 5.005 seconds.
+◇ Suite BackupOperationalFixturesAndDifferentialTests started.
+◇ Test genuineAndroidReferenceMinimalAndFullRestoreOverSentinelsAndReexportViaGRDB() started.
+✔ Test genuineAndroidReferenceMinimalAndFullRestoreOverSentinelsAndReexportViaGRDB() passed after 0.365 seconds.
+◇ Test operationalRestoreAndExportHandlesLegacyNoncanonicalUnicodePrecisionAndMalformedZeroMutation() started.
+✔ Test operationalRestoreAndExportHandlesLegacyNoncanonicalUnicodePrecisionAndMalformedZeroMutation() passed after 0.154 seconds.
+◇ Test defensiveParserLimitDifferentialVectorsEmitAndVerifySwiftBehavior() started.
+✔ Test defensiveParserLimitDifferentialVectorsEmitAndVerifySwiftBehavior() passed after 1.387 seconds.
+◇ Test operationalPerformanceAndMemoryVerificationAcrossMinimalFull100kLegacyAndNear50MiB() started.
+[M1.4-PERF] minimal-ref-v3: input=603B | acquire=0.8ms, decode=0.4ms, validate=0.3ms, restoreTx=6.1ms, extract=1.7ms, eligibility=1.8ms, export=3.6ms | exported=603B, db=4096B, wal=618032B | rss=37MiB, peakRSS=367MiB, footprint=15MiB
+[M1.4-PERF] full-ref-v3: input=5506B | acquire=0.7ms, decode=3.3ms, validate=1.7ms, restoreTx=8.3ms, extract=3.7ms, eligibility=3.8ms, export=5.0ms | exported=5506B, db=4096B, wal=622152B | rss=37MiB, peakRSS=367MiB, footprint=15MiB
+[M1.4-PERF] v3-100k-ep-100k-prog: input=22567546B | acquire=148.1ms, decode=11487.7ms, validate=6811.0ms, restoreTx=11111.1ms, extract=1739.4ms, eligibility=7044.8ms, export=8136.4ms | exported=29467805B, db=11423744B, wal=11898592B | rss=117MiB, peakRSS=367MiB, footprint=38MiB
+[M1.4-PERF] replace-over-100k-populated-db: restoreTx=1269.3ms | db=11423744B, wal=10448352B | rss=72MiB, peakRSS=367MiB, footprint=31MiB
+[M1.4-PERF] legacy-v2-120k-ep-120k-prog: input=27147294B | acquire=205.6ms, decode=11815.0ms, validate=6861.7ms, restoreTx=9256.9ms, extract=1518.9ms, eligibility=6655.2ms, export=blockedms | exported=0B, db=13750272B, wal=14238752B | rss=139MiB, peakRSS=367MiB, footprint=41MiB
+[M1.4-PERF] near-50mib-v3: input=47925291B | acquire=325.9ms, decode=3294.5ms, validate=18014.2ms, restoreTx=1539.2ms, extract=383.6ms, eligibility=20551.7ms, export=19112.0ms | exported=48537291B, db=50028544B, wal=50729592B | rss=131MiB, peakRSS=367MiB, footprint=71MiB
+✔ Test operationalPerformanceAndMemoryVerificationAcrossMinimalFull100kLegacyAndNear50MiB() passed after 238.331 seconds.
+✔ Suite BackupOperationalFixturesAndDifferentialTests passed after 240.240 seconds.
+◇ Suite BackupOperationalRestoreTests started.
+◇ Test preparesOnceIgnoresSubsequentExternalFileMutationAndCancelLeavesDatabaseUntouched() started.
+✔ Test preparesOnceIgnoresSubsequentExternalFileMutationAndCancelLeavesDatabaseUntouched() passed after 0.298 seconds.
+◇ Test confirmationSafetyWrongDatabaseStaleMutationAndSimultaneousPreviewSessions() started.
+✔ Test confirmationSafetyWrongDatabaseStaleMutationAndSimultaneousPreviewSessions() passed after 0.166 seconds.
+◇ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() started.
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:201:9: Expectation failed: (enSingle.titleCountText → "backup.preview.count.titles") == "2 titles"
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:202:9: Expectation failed: (itSingle.titleCountText → "backup.preview.count.titles") == "2 titoli"
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:203:9: Expectation failed: (enSingle.seasonCountText → "backup.preview.count.seasons") == "1 season"
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:204:9: Expectation failed: (itSingle.seasonCountText → "backup.preview.count.seasons") == "1 stagione"
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:205:9: Expectation failed: (enSingle.episodeCountText → "backup.preview.count.episodes") == "1 episode"
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:206:9: Expectation failed: (itSingle.episodeCountText → "backup.preview.count.episodes") == "1 episodio"
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:207:9: Expectation failed: (enSingle.favoriteCountText → "backup.preview.count.favorites") == "1 favorite"
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:208:9: Expectation failed: (itSingle.favoriteCountText → "backup.preview.count.favorites") == "1 preferito"
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:209:9: Expectation failed: (enSingle.ratingCountText → "backup.preview.count.ratings") == "0 ratings"
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:210:9: Expectation failed: (itSingle.ratingCountText → "backup.preview.count.ratings") == "0 valutazioni"
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:211:9: Expectation failed: (enSingle.replaceWarning → "backup.preview.replace_warning").contains("replaces")
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:212:9: Expectation failed: (itSingle.replaceWarning → "backup.preview.replace_warning").contains("sostituisce")
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:217:9: Expectation failed: enSingle.blockingReasonDescriptions.contains { $0.contains("1 imported title") }
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:218:9: Expectation failed: itSingle.blockingReasonDescriptions.contains { $0.contains("1 titolo importato") }
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:219:9: Expectation failed: enSingle.blockingReasonDescriptions.contains { $0.contains("1 imported TV series") }
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:220:9: Expectation failed: itSingle.blockingReasonDescriptions.contains { $0.contains("1 serie TV importata") }
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:226:13: Expectation failed: (!en.isEmpty → true) && (!en.hasPrefix("backup.error.") → false)
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:227:13: Expectation failed: (!it.isEmpty → true) && (!it.hasPrefix("backup.error.") → false)
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:228:13: Expectation failed: (en → "backup.error.unreadable") != (it → "backup.error.unreadable")
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:226:13: Expectation failed: (!en.isEmpty → true) && (!en.hasPrefix("backup.error.") → false)
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:227:13: Expectation failed: (!it.isEmpty → true) && (!it.hasPrefix("backup.error.") → false)
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:228:13: Expectation failed: (en → "backup.error.too_large") != (it → "backup.error.too_large")
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:226:13: Expectation failed: (!en.isEmpty → true) && (!en.hasPrefix("backup.error.") → false)
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:227:13: Expectation failed: (!it.isEmpty → true) && (!it.hasPrefix("backup.error.") → false)
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:228:13: Expectation failed: (en → "backup.error.invalid_utf8") != (it → "backup.error.invalid_utf8")
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:226:13: Expectation failed: (!en.isEmpty → true) && (!en.hasPrefix("backup.error.") → false)
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:227:13: Expectation failed: (!it.isEmpty → true) && (!it.hasPrefix("backup.error.") → false)
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:228:13: Expectation failed: (en → "backup.error.malformed_json") != (it → "backup.error.malformed_json")
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:226:13: Expectation failed: (!en.isEmpty → true) && (!en.hasPrefix("backup.error.") → false)
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:227:13: Expectation failed: (!it.isEmpty → true) && (!it.hasPrefix("backup.error.") → false)
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:228:13: Expectation failed: (en → "backup.error.wrong_format") != (it → "backup.error.wrong_format")
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:226:13: Expectation failed: (!en.isEmpty → true) && (!en.hasPrefix("backup.error.") → false)
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:227:13: Expectation failed: (!it.isEmpty → true) && (!it.hasPrefix("backup.error.") → false)
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:228:13: Expectation failed: (en → "backup.error.unsupported_version") != (it → "backup.error.unsupported_version")
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:226:13: Expectation failed: (!en.isEmpty → true) && (!en.hasPrefix("backup.error.") → false)
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:227:13: Expectation failed: (!it.isEmpty → true) && (!it.hasPrefix("backup.error.") → false)
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:228:13: Expectation failed: (en → "backup.error.invalid_structure") != (it → "backup.error.invalid_structure")
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:226:13: Expectation failed: (!en.isEmpty → true) && (!en.hasPrefix("backup.error.") → false)
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:227:13: Expectation failed: (!it.isEmpty → true) && (!it.hasPrefix("backup.error.") → false)
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:228:13: Expectation failed: (en → "backup.error.validation") != (it → "backup.error.validation")
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:226:13: Expectation failed: (!en.isEmpty → true) && (!en.hasPrefix("backup.error.") → false)
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:227:13: Expectation failed: (!it.isEmpty → true) && (!it.hasPrefix("backup.error.") → false)
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:228:13: Expectation failed: (en → "backup.error.duplicate_identity") != (it → "backup.error.duplicate_identity")
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:226:13: Expectation failed: (!en.isEmpty → true) && (!en.hasPrefix("backup.error.") → false)
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:227:13: Expectation failed: (!it.isEmpty → true) && (!it.hasPrefix("backup.error.") → false)
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:228:13: Expectation failed: (en → "backup.error.conflicting_reference") != (it → "backup.error.conflicting_reference")
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:226:13: Expectation failed: (!en.isEmpty → true) && (!en.hasPrefix("backup.error.") → false)
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:227:13: Expectation failed: (!it.isEmpty → true) && (!it.hasPrefix("backup.error.") → false)
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:228:13: Expectation failed: (en → "backup.error.missing_reference") != (it → "backup.error.missing_reference")
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() recorded an issue at BackupOperationalRestoreTests.swift:230:9: Expectation failed: (BackupPreviewPresenter.describeStalePlan(language: .english) → "backup.restore.stale_plan") != (BackupPreviewPresenter.describeStalePlan(language: .italian) → "backup.restore.stale_plan")
+✘ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() failed after 0.030 seconds with 50 issues.
+◇ Test replacementClearsAllPortableAndTechnicalSentinelsWhilePreservingDeviceLocalStateAndCredentials() started.
+✔ Test replacementClearsAllPortableAndTechnicalSentinelsWhilePreservingDeviceLocalStateAndCredentials() passed after 0.095 seconds.
+◇ Test reconstructsAliasSafeReleaseEventsPreservesCoverageWithoutFabricatingFreshness() started.
+✔ Test reconstructsAliasSafeReleaseEventsPreservesCoverageWithoutFabricatingFreshness() passed after 0.033 seconds.
+◇ Test importOnlyFactsSurviveReopenMigrationCacheCleanupMutationsAndFailedRestore() started.
+✔ Test importOnlyFactsSurviveReopenMigrationCacheCleanupMutationsAndFailedRestore() passed after 0.136 seconds.
+✘ Suite BackupOperationalRestoreTests failed after 0.763 seconds with 50 issues.
+◇ Suite BackupWireAndGraphValidationTests started.
+◇ Test envelopeOrderVersionDispatchAndExplicitNullVsOmission() started.
+✔ Test envelopeOrderVersionDispatchAndExplicitNullVsOmission() passed after 0.002 seconds.
+◇ Test legacyPreferenceExtensionsIgnoredInV1V2AndRequiredInV3() started.
+✔ Test legacyPreferenceExtensionsIgnoredInV1V2AndRequiredInV3() passed after 0.001 seconds.
+◇ Test utf16StringLimitsNonblankChecksEmptyEpisodeTitlesAndGenrePairs() started.
+✔ Test utf16StringLimitsNonblankChecksEmptyEpisodeTitlesAndGenrePairs() passed after 0.024 seconds.
+◇ Test identityGraphAliasResolutionCollisionsAndAbandonment() started.
+✔ Test identityGraphAliasResolutionCollisionsAndAbandonment() passed after 0.019 seconds.
+◇ Test utcPlus14CutoffTimezonePreservationExtendedDatesAndExportSkip() started.
+✔ Test utcPlus14CutoffTimezonePreservationExtendedDatesAndExportSkip() passed after 0.006 seconds.
+◇ Test tmdbArtworkAllowlistExactValidationAndNormalization() started.
+✔ Test tmdbArtworkAllowlistExactValidationAndNormalization() passed after 0.003 seconds.
+✔ Suite BackupWireAndGraphValidationTests passed after 0.061 seconds.
+◇ Suite BingeeBootstrapTests started.
+◇ Test "Token sanitizer trims whitespace and validates 3-segment JWT Bearer structure" started.
+✔ Test "Token sanitizer trims whitespace and validates 3-segment JWT Bearer structure" passed after 0.001 seconds.
+◇ Test "InMemoryLibraryRepository filters continue watching deterministically" started.
+✔ Test "InMemoryLibraryRepository filters continue watching deterministically" passed after 0.001 seconds.
+◇ Test "GRDBLibraryRepository enables foreign keys and persists, filters, and deletes items in memory" started.
+✔ Test "GRDBLibraryRepository enables foreign keys and persists, filters, and deletes items in memory" passed after 0.019 seconds.
+◇ Test "Isolated temporary SQLite database initializes, enforces foreign keys, reopens, and survives repeated init" started.
+✔ Test "Isolated temporary SQLite database initializes, enforces foreign keys, reopens, and survives repeated init" passed after 0.168 seconds.
+✔ Suite BingeeBootstrapTests passed after 0.190 seconds.
+◇ Suite ConfAAndConfCConformanceTests started.
+◇ Test confAAndroidReferencesRestoreOverSentinelsVerifyFactsReopenRepeatAndReexport() started.
+✔ Test confAAndroidReferencesRestoreOverSentinelsVerifyFactsReopenRepeatAndReexport() passed after 0.409 seconds.
+◇ Test confCGenerateAndroidOriginAfterIOSIntermediateArtifactsFromCleanGRDB() started.
+✔ Test confCGenerateAndroidOriginAfterIOSIntermediateArtifactsFromCleanGRDB() passed after 0.247 seconds.
+✔ Suite ConfAAndConfCConformanceTests passed after 0.658 seconds.
+◇ Suite ConfEConfFAndParserDifferentialTests started.
+◇ Test confEDatabaseLevelLegacyExtensionsTypedUntypedNoncanonicalAndImportOnly() started.
+✔ Test confEDatabaseLevelLegacyExtensionsTypedUntypedNoncanonicalAndImportOnly() passed after 56.732 seconds.
+◇ Test confFDatabaseLevelAllRejectedCorpusInputsCauseZeroMutation() started.
+✔ Test confFDatabaseLevelAllRejectedCorpusInputsCauseZeroMutation() passed after 19.198 seconds.
+◇ Test parserDifferentialVectorsAndValidControlsVerification() started.
+✔ Test parserDifferentialVectorsAndValidControlsVerification() passed after 1.560 seconds.
+✔ Suite ConfEConfFAndParserDifferentialTests passed after 77.492 seconds.
+◇ Suite IOSOriginExportHarnessTests started.
+◇ Test generateAndVerifyGenuineIOSOriginMinimalExport() started.
+✔ Test generateAndVerifyGenuineIOSOriginMinimalExport() passed after 0.211 seconds.
+◇ Test generateAndVerifyGenuineIOSOriginFullExport() started.
+✔ Test generateAndVerifyGenuineIOSOriginFullExport() passed after 0.298 seconds.
+✔ Suite IOSOriginExportHarnessTests passed after 0.510 seconds.
+◇ Suite PersistenceTests started.
+◇ Test migratesTheActualV0DatabaseAndPreservesShellRows() started.
+✔ Test migratesTheActualV0DatabaseAndPreservesShellRows() passed after 0.138 seconds.
+◇ Test freshDatabaseInitializesAllExpectedTablesAndIndexPlans() started.
+✔ Test freshDatabaseInitializesAllExpectedTablesAndIndexPlans() passed after 0.089 seconds.
+◇ Test rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO media (id,kind,title) VALUES (0,'MOVIE',X'41')" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO media (id,kind,title) VALUES (-1,'MOVIE',X'41')" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO media (kind,title) VALUES ('PODCAST',X'41')" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO media (kind,title) VALUES ('MOVIE',X'')" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO media (kind,title) VALUES ('MOVIE','plain-text-not-blob')" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "UPDATE media SET kind='SERIES' WHERE id=1" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "UPDATE media SET runtime_minutes=0 WHERE id=1" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "UPDATE media SET runtime_minutes=2147483648 WHERE id=1" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "UPDATE media SET runtime_minutes=1.5 WHERE id=1" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "UPDATE media SET release_day=-365243219163 WHERE id=1" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "UPDATE media SET release_day=365241780472 WHERE id=1" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO media_aliases VALUES ('TMDB','MOVIE',42,1)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO media_aliases VALUES ('TMDB','MOVIE',43,2)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO media_aliases VALUES ('IMDB','MOVIE',44,1)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO media_aliases VALUES ('TMDB','MOVIE',9223372036854775808,1)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO media_aliases VALUES ('TMDB','SERIES',0,2)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO media_aliases VALUES ('TMDB','SERIES','not-an-int',2)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO media_genres VALUES (1,0,X'41',NULL,1)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO media_genres VALUES (1,0,X'41','TMDB',NULL)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO media_genres VALUES (1,0,X'41','IMDB',1)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO media_genres VALUES (1,0,X'41','TMDB',0)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO media_genres VALUES (1,0,X'41','TMDB',9223372036854776000)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO media_genres VALUES (1,-1,X'41',NULL,NULL)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO media_genres VALUES (1,100,X'41',NULL,NULL)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO media_genres VALUES (1,0,X'',NULL,NULL)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO library_membership VALUES (NULL,0,0)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO favorites VALUES (1,NULL,0)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO favorites VALUES (1,0,NULL)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO favorites VALUES (1,0,999999999.5)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO favorites VALUES (1,31556889864403200,0)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO favorites VALUES (1,-31557014167219201,0)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO ratings VALUES (1,0,0,0,0,0)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO ratings VALUES (1,11,0,0,0,0)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO ratings VALUES (1,9,0,1,0,0)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO ratings VALUES (1,9,0,1000000000,1,0)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO ratings VALUES (1,9,0,-1,0,0)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO movie_viewing (media_id,watched_s,watched_ns) VALUES (2,0,0)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO series_completion (media_id,completed_s,completed_ns) VALUES (1,0,0)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO abandoned_series (media_id) VALUES (1)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO abandoned_series (media_id) VALUES (2)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO seasons (media_id,source,external_id,position) VALUES (1,'TMDB',4,0)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO seasons (media_id,source,external_id,position) VALUES (2,'TMDB',4,0)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO seasons (media_id,source,external_id,position) VALUES (2,'TMDB',1,4)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO seasons (media_id,source,external_id,position) VALUES (2,'IMDB',4,4)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO seasons (media_id,source,external_id,position) VALUES (2,'TMDB',4,-1)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO seasons (media_id,source,external_id,position) VALUES (2,'TMDB',4,2147483648)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO seasons (media_id,source,external_id,position,declared_count) VALUES (2,'TMDB',4,4,-1)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO seasons (media_id,source,external_id,position,declared_count) VALUES (2,'TMDB',4,4,2147483648)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO seasons (media_id,source,external_id,position,is_known_empty) VALUES (2,'TMDB',4,4,1)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO seasons (media_id,source,external_id,position,declared_count,is_known_empty) VALUES (2,'TMDB',4,4,1,1)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "UPDATE seasons SET media_id=3 WHERE id=1" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "UPDATE seasons SET declared_count=0,is_known_empty=1 WHERE id=1" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO episodes (season_id,source,external_id,position,title) VALUES (1,'TMDB',4,1,X'')" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO episodes (season_id,source,external_id,position,title) VALUES (2,'TMDB',4,1,X'')" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO episodes (season_id,source,external_id,position,title) VALUES (999,'TMDB',4,1,X'')" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO episodes (season_id,source,external_id,position,title) VALUES (1,'TMDB',1,3,X'')" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO episodes (season_id,source,external_id,position,title) VALUES (1,'IMDB',4,3,X'')" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO episodes (season_id,source,external_id,position,title) VALUES (1,'TMDB',4,0,X'')" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO episodes (season_id,source,external_id,position,title) VALUES (1,'TMDB',4,2147483648,X'')" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO episodes (season_id,source,external_id,position,title,runtime_minutes) VALUES (1,'TMDB',4,3,X'',0)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO episodes (season_id,source,external_id,position,title,runtime_minutes) VALUES (1,'TMDB',4,3,X'',2147483648)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "UPDATE episodes SET season_id=2 WHERE id=1" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO retained_media VALUES (1,0,'METADATA_ONLY')" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO retained_media VALUES (1,4,'METADATA_ONLY')" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO retained_media VALUES (1,2,'UNKNOWN_REASON')" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO retained_media VALUES (1,2,'POSITIVE_SERIES_RUNTIME')" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO retained_media VALUES (2,2,'POSITIVE_SERIES_RUNTIME')" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO release_events (media_id,season_id,episode_id,event_type,event_day) VALUES (2,NULL,NULL,'MOVIE_RELEASE',0)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO release_events (media_id,season_id,episode_id,event_type,event_day) VALUES (1,1,NULL,'MOVIE_RELEASE',0)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO release_events (media_id,season_id,episode_id,event_type,event_day) VALUES (1,1,NULL,'SEASON_PREMIERE',0)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO release_events (media_id,season_id,episode_id,event_type,event_day) VALUES (2,NULL,NULL,'SEASON_PREMIERE',0)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO release_events (media_id,season_id,episode_id,event_type,event_day) VALUES (3,1,NULL,'SEASON_PREMIERE',0)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO release_events (media_id,season_id,episode_id,event_type,event_day) VALUES (2,2,1,'EPISODE_AIRING',0)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO release_events (media_id,season_id,episode_id,event_type,event_day) VALUES (2,NULL,1,'EPISODE_AIRING',0)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO release_events (media_id,season_id,episode_id,event_type,event_day) VALUES (1,NULL,NULL,'MOVIE_RELEASE',10)" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "UPDATE portable_preferences SET theme=NULL" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "UPDATE portable_preferences SET lead_days=2" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "UPDATE portable_preferences SET watch_later_movies='TABLE'" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "UPDATE portable_preferences SET language='FRENCH'" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "UPDATE portable_preferences SET notify_episodes=2" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "DELETE FROM portable_preferences" to rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "DELETE FROM restore_state" to rejectsInvalidDirectSQL(_:) started.
+✔ Test rejectsInvalidDirectSQL(_:) with 82 test cases passed after 1.334 seconds.
+✔ Suite PersistenceTests passed after 1.563 seconds.
+◇ Suite PersistenceTransactionTests started.
+◇ Test poolReadsKeepOneSnapshotAcrossWriterCommit() started.
+✔ Test poolReadsKeepOneSnapshotAcrossWriterCommit() passed after 0.107 seconds.
+◇ Test observationSeesOnlyCommittedSnapshotsAfterRollback() started.
+✔ Test observationSeesOnlyCommittedSnapshotsAfterRollback() passed after 0.072 seconds.
+◇ Test failedAndSuccessfulReplacementInvalidateDelayedAndQueuedWrites() started.
+✔ Test failedAndSuccessfulReplacementInvalidateDelayedAndQueuedWrites() passed after 0.121 seconds.
+◇ Test languageAndRevisionAreComparedInsideTheMutation() started.
+✔ Test languageAndRevisionAreComparedInsideTheMutation() passed after 0.088 seconds.
+◇ Test reopenRecoversAnInterruptedAdmissionWithoutTouchingFacts() started.
+✔ Test reopenRecoversAnInterruptedAdmissionWithoutTouchingFacts() passed after 0.189 seconds.
+✔ Suite PersistenceTransactionTests passed after 0.580 seconds.
+◇ Suite PortableDomainTests started.
+◇ Test rejectsInvalidTMDBIdentifier(_:) started.
+◇ Test case passing 1 argument literal → "" to rejectsInvalidTMDBIdentifier(_:) started.
+◇ Test case passing 1 argument literal → "0" to rejectsInvalidTMDBIdentifier(_:) started.
+◇ Test case passing 1 argument literal → "000" to rejectsInvalidTMDBIdentifier(_:) started.
+◇ Test case passing 1 argument literal → "-1" to rejectsInvalidTMDBIdentifier(_:) started.
+◇ Test case passing 1 argument literal → "+1" to rejectsInvalidTMDBIdentifier(_:) started.
+◇ Test case passing 1 argument literal → " 1" to rejectsInvalidTMDBIdentifier(_:) started.
+◇ Test case passing 1 argument literal → "1
+" to rejectsInvalidTMDBIdentifier(_:) started.
+◇ Test case passing 1 argument literal → "1.0" to rejectsInvalidTMDBIdentifier(_:) started.
+◇ Test case passing 1 argument literal → "1e0" to rejectsInvalidTMDBIdentifier(_:) started.
+◇ Test case passing 1 argument literal → "１" to rejectsInvalidTMDBIdentifier(_:) started.
+◇ Test case passing 1 argument literal → "١" to rejectsInvalidTMDBIdentifier(_:) started.
+◇ Test case passing 1 argument literal → "9223372036854775808" to rejectsInvalidTMDBIdentifier(_:) started.
+◇ Test case passing 1 argument literal → "9223372036854776000" to rejectsInvalidTMDBIdentifier(_:) started.
+✔ Test rejectsInvalidTMDBIdentifier(_:) with 13 test cases passed after 0.003 seconds.
+◇ Test normalizedIdentityCollisionsAndWireSpelling() started.
+✔ Test normalizedIdentityCollisionsAndWireSpelling() passed after 0.001 seconds.
+◇ Test providerNamespacesAndDeterministicAliases() started.
+✔ Test providerNamespacesAndDeterministicAliases() passed after 0.001 seconds.
+◇ Test parentAndPositionNamespaces() started.
+✔ Test parentAndPositionNamespaces() passed after 0.001 seconds.
+◇ Test exactUnicodeEqualityHashingAndLengths() started.
+✔ Test exactUnicodeEqualityHashingAndLengths() passed after 0.001 seconds.
+◇ Test exactNumericDomainBoundaries() started.
+✔ Test exactNumericDomainBoundaries() passed after 0.001 seconds.
+◇ Test distinctPersonalFactsAndImportOnlyMetadata() started.
+✔ Test distinctPersonalFactsAndImportOnlyMetadata() passed after 0.001 seconds.
+◇ Test episodeCoverageEvidence() started.
+✔ Test episodeCoverageEvidence() passed after 0.001 seconds.
+◇ Test portablePreferenceChoices() started.
+✔ Test portablePreferenceChoices() passed after 0.001 seconds.
+✔ Suite PortableDomainTests passed after 0.012 seconds.
+◇ Suite PortableRecordTests started.
+◇ Test exactInstantsCivilDaysUnicodeAndInt64BoundariesSurviveStorageAndSorting() started.
+✔ Test exactInstantsCivilDaysUnicodeAndInt64BoundariesSurviveStorageAndSorting() passed after 0.064 seconds.
+◇ Test aliasesResolveOncePerTypeAndIndependentNamespacesCoexist() started.
+✔ Test aliasesResolveOncePerTypeAndIndependentNamespacesCoexist() passed after 0.028 seconds.
+◇ Test membershipRemovalKeepsIndependentFactsSpecialsAndFutureDates() started.
+✔ Test membershipRemovalKeepsIndependentFactsSpecialsAndFutureDates() passed after 0.021 seconds.
+◇ Test coverageRequiresExplicitEmptyEvidenceAndChecksAtCommit() started.
+✔ Test coverageRequiresExplicitEmptyEvidenceAndChecksAtCommit() passed after 0.029 seconds.
+◇ Test retentionDistinguishesCacheSurvivesReopenMigrationAndResolvesDynamically() started.
+✔ Test retentionDistinguishesCacheSurvivesReopenMigrationAndResolvesDynamically() passed after 0.800 seconds.
+✔ Suite PortableRecordTests passed after 0.946 seconds.
+◇ Suite PortableTimeTests started.
+◇ Test instantParsing(_:) started.
+◇ Test case passing 1 argument vector → InstantVector(input: "1970-01-01T00:00:00Z", seconds: 0, nanos: 0, canonical: "1970-01-01T00:00:00Z") to instantParsing(_:) started.
+◇ Test case passing 1 argument vector → InstantVector(input: "1969-12-31T23:59:59.999999999Z", seconds: -1, nanos: 999999999, canonical: "1969-12-31T23:59:59.999999999Z") to instantParsing(_:) started.
+◇ Test case passing 1 argument vector → InstantVector(input: "1970-01-01T00:00:00.1Z", seconds: 0, nanos: 100000000, canonical: "1970-01-01T00:00:00.100Z") to instantParsing(_:) started.
+◇ Test case passing 1 argument vector → InstantVector(input: "1970-01-01T00:00:00.0001Z", seconds: 0, nanos: 100000, canonical: "1970-01-01T00:00:00.000100Z") to instantParsing(_:) started.
+◇ Test case passing 1 argument vector → InstantVector(input: "1970-01-01T00:00:00.0000001Z", seconds: 0, nanos: 100, canonical: "1970-01-01T00:00:00.000000100Z") to instantParsing(_:) started.
+◇ Test case passing 1 argument vector → InstantVector(input: "1970-01-01t00:00:00.z", seconds: 0, nanos: 0, canonical: "1970-01-01T00:00:00Z") to instantParsing(_:) started.
+◇ Test case passing 1 argument vector → InstantVector(input: "1970-01-01T00:00:00+01:00:05", seconds: -3605, nanos: 0, canonical: "1969-12-31T22:59:55Z") to instantParsing(_:) started.
+◇ Test case passing 1 argument vector → InstantVector(input: "1970-01-01T00:00:00+18:00", seconds: -64800, nanos: 0, canonical: "1969-12-31T06:00:00Z") to instantParsing(_:) started.
+◇ Test case passing 1 argument vector → InstantVector(input: "2016-12-31T23:59:60.5Z", seconds: 1483228799, nanos: 500000000, canonical: "2016-12-31T23:59:59.500Z") to instantParsing(_:) started.
+◇ Test case passing 1 argument vector → InstantVector(input: "1970-01-01T23:59:60+01:00", seconds: 82799, nanos: 0, canonical: "1970-01-01T22:59:59Z") to instantParsing(_:) started.
+◇ Test case passing 1 argument vector → InstantVector(input: "1970-01-01T24:00:00.0-01:00", seconds: 90000, nanos: 0, canonical: "1970-01-02T01:00:00Z") to instantParsing(_:) started.
+◇ Test case passing 1 argument vector → InstantVector(input: "+00000-01-01T00:00:00Z", seconds: -62167219200, nanos: 0, canonical: "0000-01-01T00:00:00Z") to instantParsing(_:) started.
+◇ Test case passing 1 argument vector → InstantVector(input: "-00001-01-01T00:00:00Z", seconds: -62198755200, nanos: 0, canonical: "-0001-01-01T00:00:00Z") to instantParsing(_:) started.
+◇ Test case passing 1 argument vector → InstantVector(input: "-1000000000-01-01T00:00:00Z", seconds: -31557014167219200, nanos: 0, canonical: "-1000000000-01-01T00:00:00Z") to instantParsing(_:) started.
+◇ Test case passing 1 argument vector → InstantVector(input: "+1000000000-12-31T23:59:59.999999999Z", seconds: 31556889864403199, nanos: 999999999, canonical: "+1000000000-12-31T23:59:59.999999999Z") to instantParsing(_:) started.
+◇ Test case passing 1 argument vector → InstantVector(input: "+1000000001-01-01T00:00:00+01:00", seconds: 31556889864399600, nanos: 0, canonical: "+1000000000-12-31T23:00:00Z") to instantParsing(_:) started.
+◇ Test case passing 1 argument vector → InstantVector(input: "-1000000001-12-31T23:59:59-00:00:01", seconds: -31557014167219200, nanos: 0, canonical: "-1000000000-01-01T00:00:00Z") to instantParsing(_:) started.
+✔ Test instantParsing(_:) with 17 test cases passed after 0.008 seconds.
+◇ Test rejectsInvalidInstant(_:) started.
+◇ Test case passing 1 argument input → "1970-01-01T00:00Z" to rejectsInvalidInstant(_:) started.
+◇ Test case passing 1 argument input → "1970-01-01T00:00:00+00" to rejectsInvalidInstant(_:) started.
+◇ Test case passing 1 argument input → "1970-01-01T00:00:00+0100" to rejectsInvalidInstant(_:) started.
+◇ Test case passing 1 argument input → "1970-01-01T00:00:00-18:00:01" to rejectsInvalidInstant(_:) started.
+◇ Test case passing 1 argument input → "1970-01-01T00:00:00+00:60" to rejectsInvalidInstant(_:) started.
+◇ Test case passing 1 argument input → "1970-01-01T00:00:00.0000000000Z" to rejectsInvalidInstant(_:) started.
+◇ Test case passing 1 argument input → "1970-01-01T00:00:00,1Z" to rejectsInvalidInstant(_:) started.
+◇ Test case passing 1 argument input → "1970-01-01T22:59:60-01:00" to rejectsInvalidInstant(_:) started.
+◇ Test case passing 1 argument input → "1970-01-01T24:00:00.1Z" to rejectsInvalidInstant(_:) started.
+◇ Test case passing 1 argument input → "1900-02-29T00:00:00Z" to rejectsInvalidInstant(_:) started.
+◇ Test case passing 1 argument input → "1970-13-01T00:00:00Z" to rejectsInvalidInstant(_:) started.
+◇ Test case passing 1 argument input → "1970-01-01T00:00:00Z " to rejectsInvalidInstant(_:) started.
+◇ Test case passing 1 argument input → "-1000000000-01-01T00:00:00+00:00:01" to rejectsInvalidInstant(_:) started.
+◇ Test case passing 1 argument input → "+1000000001-01-01T00:00:00Z" to rejectsInvalidInstant(_:) started.
+◇ Test case passing 1 argument input → "+9999999999-01-01T00:00:00Z" to rejectsInvalidInstant(_:) started.
+◇ Test case passing 1 argument input → "１９７０-01-01T00:00:00Z" to rejectsInvalidInstant(_:) started.
+✔ Test rejectsInvalidInstant(_:) with 16 test cases passed after 0.004 seconds.
+◇ Test normalizationAndCheckedArithmetic() started.
+✔ Test normalizationAndCheckedArithmetic() passed after 0.001 seconds.
+◇ Test exactChronologicalOrderAndHashing() started.
+✔ Test exactChronologicalOrderAndHashing() passed after 0.001 seconds.
+◇ Test civilDates(_:) started.
+◇ Test case passing 1 argument vector → DateVector(input: "-999999999-01-01", epochDay: -365243219162, canonical: "-999999999-01-01") to civilDates(_:) started.
+◇ Test case passing 1 argument vector → DateVector(input: "-0400-02-29", epochDay: -865566, canonical: "-0400-02-29") to civilDates(_:) started.
+◇ Test case passing 1 argument vector → DateVector(input: "-0001-12-31", epochDay: -719529, canonical: "-0001-12-31") to civilDates(_:) started.
+◇ Test case passing 1 argument vector → DateVector(input: "0000-02-29", epochDay: -719469, canonical: "0000-02-29") to civilDates(_:) started.
+◇ Test case passing 1 argument vector → DateVector(input: "1969-12-31", epochDay: -1, canonical: "1969-12-31") to civilDates(_:) started.
+◇ Test case passing 1 argument vector → DateVector(input: "1970-01-01", epochDay: 0, canonical: "1970-01-01") to civilDates(_:) started.
+◇ Test case passing 1 argument vector → DateVector(input: "2000-02-29", epochDay: 11016, canonical: "2000-02-29") to civilDates(_:) started.
+◇ Test case passing 1 argument vector → DateVector(input: "+10000-01-01", epochDay: 2932897, canonical: "+10000-01-01") to civilDates(_:) started.
+◇ Test case passing 1 argument vector → DateVector(input: "+999999999-12-31", epochDay: 365241780471, canonical: "+999999999-12-31") to civilDates(_:) started.
+◇ Test case passing 1 argument vector → DateVector(input: "+00000-01-01", epochDay: -719528, canonical: "0000-01-01") to civilDates(_:) started.
+◇ Test case passing 1 argument vector → DateVector(input: "-00001-01-01", epochDay: -719893, canonical: "-0001-01-01") to civilDates(_:) started.
+✔ Test civilDates(_:) with 11 test cases passed after 0.005 seconds.
+◇ Test rejectsInvalidCivilDate(_:) started.
+◇ Test case passing 1 argument input → "1900-02-29" to rejectsInvalidCivilDate(_:) started.
+◇ Test case passing 1 argument input → "2100-02-29" to rejectsInvalidCivilDate(_:) started.
+◇ Test case passing 1 argument input → "-0100-02-29" to rejectsInvalidCivilDate(_:) started.
+◇ Test case passing 1 argument input → "2024-02-30" to rejectsInvalidCivilDate(_:) started.
+◇ Test case passing 1 argument input → "2024-00-01" to rejectsInvalidCivilDate(_:) started.
+◇ Test case passing 1 argument input → "2024-13-01" to rejectsInvalidCivilDate(_:) started.
+◇ Test case passing 1 argument input → "2024-01-00" to rejectsInvalidCivilDate(_:) started.
+◇ Test case passing 1 argument input → "2024-04-31" to rejectsInvalidCivilDate(_:) started.
+◇ Test case passing 1 argument input → "2024-1-01" to rejectsInvalidCivilDate(_:) started.
+◇ Test case passing 1 argument input → "2024-01-01Z" to rejectsInvalidCivilDate(_:) started.
+◇ Test case passing 1 argument input → "-0000-01-01" to rejectsInvalidCivilDate(_:) started.
+◇ Test case passing 1 argument input → "+9999-01-01" to rejectsInvalidCivilDate(_:) started.
+◇ Test case passing 1 argument input → "10000-01-01" to rejectsInvalidCivilDate(_:) started.
+◇ Test case passing 1 argument input → "+1000000000-01-01" to rejectsInvalidCivilDate(_:) started.
+◇ Test case passing 1 argument input → "-1000000000-12-31" to rejectsInvalidCivilDate(_:) started.
+◇ Test case passing 1 argument input → " 1970-01-01" to rejectsInvalidCivilDate(_:) started.
+✔ Test rejectsInvalidCivilDate(_:) with 16 test cases passed after 0.005 seconds.
+◇ Test civilDateArithmeticAndCutoff() started.
+✔ Test civilDateArithmeticAndCutoff() passed after 0.001 seconds.
+◇ Test watchedDateRestorePolicyUsesBothInclusiveLimits() started.
+✔ Test watchedDateRestorePolicyUsesBothInclusiveLimits() passed after 0.001 seconds.
+◇ Test seededRoundTripsAndComparableOrder() started.
+✔ Test seededRoundTripsAndComparableOrder() passed after 0.011 seconds.
+✔ Suite PortableTimeTests passed after 0.040 seconds.
+◇ Suite StrictJSONAndNumericTests started.
+◇ Test boundedAcquisitionEnforcesExactByteCeilingAndDistinguishesUnreadable() started.
+✔ Test boundedAcquisitionEnforcesExactByteCeilingAndDistinguishesUnreadable() passed after 0.012 seconds.
+◇ Test acquisitionSupportsCancellationAndSnapshotDoesNotRereadMutableFile() started.
+✔ Test acquisitionSupportsCancellationAndSnapshotDoesNotRereadMutableFile() passed after 0.009 seconds.
+◇ Test rejectsMalformedUTF8Sequences(_:) started.
+◇ Test case passing 1 argument badBytes → [255] to rejectsMalformedUTF8Sequences(_:) started.
+◇ Test case passing 1 argument badBytes → [128] to rejectsMalformedUTF8Sequences(_:) started.
+◇ Test case passing 1 argument badBytes → [192, 175] to rejectsMalformedUTF8Sequences(_:) started.
+◇ Test case passing 1 argument badBytes → [193, 191] to rejectsMalformedUTF8Sequences(_:) started.
+◇ Test case passing 1 argument badBytes → [224, 128, 175] to rejectsMalformedUTF8Sequences(_:) started.
+◇ Test case passing 1 argument badBytes → [237, 160, 128] to rejectsMalformedUTF8Sequences(_:) started.
+◇ Test case passing 1 argument badBytes → [237, 191, 191] to rejectsMalformedUTF8Sequences(_:) started.
+◇ Test case passing 1 argument badBytes → [240, 128, 128, 175] to rejectsMalformedUTF8Sequences(_:) started.
+◇ Test case passing 1 argument badBytes → [244, 144, 128, 128] to rejectsMalformedUTF8Sequences(_:) started.
+◇ Test case passing 1 argument badBytes → [245, 128, 128, 128] to rejectsMalformedUTF8Sequences(_:) started.
+◇ Test case passing 1 argument badBytes → [194] to rejectsMalformedUTF8Sequences(_:) started.
+◇ Test case passing 1 argument badBytes → [226, 130] to rejectsMalformedUTF8Sequences(_:) started.
+◇ Test case passing 1 argument badBytes → [240, 159, 142] to rejectsMalformedUTF8Sequences(_:) started.
+✔ Test rejectsMalformedUTF8Sequences(_:) with 13 test cases passed after 0.005 seconds.
+◇ Test duplicateKeyDetectionEscapedKeysAndScalarDistinctUnicodeKeys() started.
+✔ Test duplicateKeyDetectionEscapedKeysAndScalarDistinctUnicodeKeys() passed after 0.001 seconds.
+◇ Test strictJSONSurrogatesEscapesTrailingDataAndHostileComplexity() started.
+✔ Test strictJSONSurrogatesEscapesTrailingDataAndHostileComplexity() passed after 0.003 seconds.
+◇ Test exactIntegerConversionRegressionVectors() started.
+✔ Test exactIntegerConversionRegressionVectors() passed after 0.001 seconds.
+◇ Test exactNumericFormsAcrossEveryPortableIntegerFieldAndSemanticVsStructureDistinction() started.
+✔ Test exactNumericFormsAcrossEveryPortableIntegerFieldAndSemanticVsStructureDistinction() passed after 0.012 seconds.
+✔ Suite StrictJSONAndNumericTests passed after 0.048 seconds.
+✘ Test run with 83 tests in 17 suites failed after 507.955 seconds with 50 issues.

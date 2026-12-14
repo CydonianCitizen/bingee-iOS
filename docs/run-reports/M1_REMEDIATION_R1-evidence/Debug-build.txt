@@ -1,0 +1,5 @@
+  GRDB: https://github.com/groue/GRDB.swift.git @ 7.12.0
+Touch /tmp/r1/dd-Debug/Build/Products/Debug-iphonesimulator/BingeeWidgets.appex (in target 'BingeeWidgets' from project 'Bingee')
+2026-12-13 09:07:12.550 appintentsmetadataprocessor[4519:39767] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+Touch /tmp/r1/dd-Debug/Build/Products/Debug-iphonesimulator/Bingee.app (in target 'Bingee' from project 'Bingee')
+** BUILD SUCCEEDED **

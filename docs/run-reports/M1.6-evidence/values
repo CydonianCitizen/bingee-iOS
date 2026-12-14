@@ -1,0 +1,8 @@
+-1000000000-01-01T00:00:00Z
++1000000000-12-31T23:59:59.999999999Z
+9223372036854775807 success(probe.ExactJSONInteger.Result<Swift.Int64>(value: 9223372036854775807, isCanonicalIntegerSpelling: true))
+-9223372036854775808 success(probe.ExactJSONInteger.Result<Swift.Int64>(value: -9223372036854775808, isCanonicalIntegerSpelling: true))
+9223372036854776000 failure(probe.ExactJSONInteger.ConversionError.overflow)
+1e9999999999999999999999 failure(probe.ExactJSONInteger.ConversionError.excessiveExponent)
+0e9999999999999999999999 failure(probe.ExactJSONInteger.ConversionError.excessiveExponent)
+20001 samples passed

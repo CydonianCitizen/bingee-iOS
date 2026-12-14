@@ -83,16 +83,16 @@ struct BackupCorpusAndBoundaryTests {
                     #expect(snapshot.exportEligibility.isImportOnly, "Expected import-only for \(entry.fixture)")
                     #expect(snapshot.preview.requiresImportOnlyConfirmation)
                     #expect(throws: BackupExportError.self) {
-                        _ = try BackupCodec.exportCanonicalV3(snapshot)
+                        _ = try BackupCodec.exportCanonicalV3(snapshot, exportedAt: snapshot.exportedAt)
                     }
                 } else {
                     #expect(snapshot.exportEligibility.isExportable, "Expected exportable for \(entry.fixture), blockers: \(snapshot.exportEligibility.blockingReasons)")
-                    let canonicalV3 = try BackupCodec.exportCanonicalV3(snapshot)
+                    let canonicalV3 = try BackupCodec.exportCanonicalV3(snapshot, exportedAt: snapshot.exportedAt)
                     #expect(canonicalV3.count <= BackupLimits.maxEncodedBytes)
 
                     // Verify stable second decode/encode cycle without drift.
                     let reimported = try BackupCodec.importBackup(data: canonicalV3, context: context)
-                    let reencoded = try BackupCodec.exportCanonicalV3(reimported)
+                    let reencoded = try BackupCodec.exportCanonicalV3(reimported, exportedAt: reimported.exportedAt)
                     #expect(reencoded == canonicalV3, "Second canonical cycle drifted for \(entry.fixture)")
 
                     // Optionally emit Swift canonical v3 export for host-side compare.py verification.
@@ -139,9 +139,9 @@ struct BackupCorpusAndBoundaryTests {
         #expect(fullSnap.preferences.language == .italian)
         #expect(fullSnap.preferences.hideEpisodeSpoilers)
 
-        // Re-encode at the same exportedAt timestamp.
-        let minimalReencoded = try BackupCodec.exportCanonicalV3(minimalSnap)
-        let fullReencoded = try BackupCodec.exportCanonicalV3(fullSnap)
+        // Explicitly re-encode at the original historical exportedAt timestamp for byte-for-byte comparison.
+        let minimalReencoded = try BackupCodec.exportCanonicalV3(minimalSnap, exportedAt: minimalSnap.exportedAt)
+        let fullReencoded = try BackupCodec.exportCanonicalV3(fullSnap, exportedAt: fullSnap.exportedAt)
 
         #expect(minimalReencoded == minimalBytes)
         #expect(fullReencoded == fullBytes)
@@ -166,7 +166,7 @@ struct BackupCorpusAndBoundaryTests {
         let tDecode = ContinuousClock.now
         let snap = try BackupGraphValidator.validateImport(wire, context: context)
         let tValidate = ContinuousClock.now
-        let encoded = try BackupCodec.exportCanonicalV3(snap)
+        let encoded = try BackupCodec.exportCanonicalV3(snap, exportedAt: snap.exportedAt)
         let tEncode = ContinuousClock.now
 
         #expect(snap.counts.episodes == 100_000)
@@ -189,7 +189,7 @@ struct BackupCorpusAndBoundaryTests {
         #expect(legacySnap.exportEligibility.blockingReasons.contains(.episodesExceedV3Limit(actual: 150_000, limit: 100_000)))
         #expect(legacySnap.exportEligibility.blockingReasons.contains(.episodeProgressExceedV3Limit(actual: 150_000, limit: 100_000)))
         #expect(throws: BackupExportError.self) {
-            _ = try BackupCodec.exportCanonicalV3(legacySnap)
+            _ = try BackupCodec.exportCanonicalV3(legacySnap, exportedAt: legacySnap.exportedAt)
         }
 
         let rssAfter = Self.currentResidentBytes()

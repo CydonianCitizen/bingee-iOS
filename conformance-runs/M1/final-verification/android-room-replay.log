@@ -1,0 +1,18 @@
+Replaying sealed file snapshots with SQLite mode=ro&immutable=1 and a Python 3.9 file_digest adapter.
+conf-b-minimal: exact writer bytes on repeat; independent SQL complete after initial commit and repeat
+conf-b-full: exact writer bytes on repeat; independent SQL complete after initial commit and repeat
+conf-c-minimal: exact writer bytes on repeat; independent SQL complete after initial commit and repeat
+conf-c-full: exact writer bytes on repeat; independent SQL complete after initial commit and repeat
+conf-d-ios-origin-minimal: exact writer bytes on repeat; independent SQL complete after initial commit and repeat
+conf-d-ios-origin-full: exact writer bytes on repeat; independent SQL complete after initial commit and repeat
+Civil cutoff: independent SQL and both writer comparisons pass
+Traceback (most recent call last):
+  File "<stdin>", line 19, in <module>
+AssertionError: conf-b-full-room-assertions.json
+conf-b-full-room-assertions.json: all report facts equal; only report line endings differ (LF versus CRLF).
+conf-b-minimal-room-assertions.json: all report facts equal; only report line endings differ (LF versus CRLF).
+conf-c-minimal-room-assertions.json: all report facts equal; only report line endings differ (LF versus CRLF).
+conf-c-full-room-assertions.json: all report facts equal; only report line endings differ (LF versus CRLF).
+conf-d-ios-origin-full-room-assertions.json: all report facts equal; only report line endings differ (LF versus CRLF).
+conf-d-ios-origin-minimal-room-assertions.json: all report facts equal; only report line endings differ (LF versus CRLF).
+e-future-date-at-cutoff-clocks-room-assertions.json: all report facts equal; only report line endings differ (LF versus CRLF).

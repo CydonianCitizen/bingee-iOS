@@ -1,0 +1,127 @@
+2026-12-13 09:22:11.911 appintentsmetadataprocessor[5934:56074] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+/Users/wsm/Documents/Projects/bingee-iOS/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:22:42: warning: '#require(_:_:)' is redundant because 'PersonalRating(value: 9, ratedAt: ratedAt, updatedAt: watchedAt)' never equals 'nil' (from macro 'require')
+/Users/wsm/Documents/Projects/bingee-iOS/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:31:161: warning: '#require(_:_:)' is redundant because 'CivilDate(iso8601: "2026-05-31")' never equals 'nil' (from macro 'require')
+/Users/wsm/Documents/Projects/bingee-iOS/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:48:44: warning: '#require(_:_:)' is redundant because 'SeasonCoverage(declaredEpisodeCount: 2)' never equals 'nil' (from macro 'require')
+/Users/wsm/Documents/Projects/bingee-iOS/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:76:44: warning: '#require(_:_:)' is redundant because 'SeasonCoverage(declaredEpisodeCount: 1)' never equals 'nil' (from macro 'require')
+2026-12-13 09:24:06.781 appintentsmetadataprocessor[6076:57629] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+2026-12-13 09:24:10.088 appintentsmetadataprocessor[6087:57722] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+✔ Test liveExportIncludesAllEligibleFactsExcludesDisposableCacheAndPublishesAtomically() passed after 0.124 seconds.
+✔ Test concurrentReadersObserversExportsQueuedWritersAndOverlappingRestoresRemainConsistent() passed after 0.177 seconds.
+✔ Suite BackupConcurrencyAndLiveExportTests passed after 0.312 seconds.
+✔ Test executesComplete46CaseCorpusAgainstFixtureOutcomesAndAndroidReferences() passed after 7.465 seconds.
+✔ Test genuineAndroidReferenceExportsRoundTripCleanlyAndPreserveAllPortableFacts() passed after 0.001 seconds.
+[M1.3-METRICS] progress-at-limit (100k ep + 100k prog, 23370571 B): acquire=5.0ms, decode=430.5ms, validate=396.8ms, encode=733.0ms, encodedBytes=30270571 | legacy-v2-150k (150k ep + 150k prog, 34017294 B): totalImport=1162.9ms | rssBefore=200MiB, rssAfter=261MiB, peakRSS=438MiB
+✔ Test largeValidLegacyV2InputAndLargeV3PerformanceMeasurements() passed after 3.587 seconds.
+✔ Suite BackupCorpusAndBoundaryTests passed after 11.055 seconds.
+✔ Test metadataOnlyPositiveSeriesRuntimeAndCombinedRetentionBlockLosslessExport() passed after 0.001 seconds.
+✔ Test reconcilesWithM12PersistenceExportEligibilityInputs() passed after 0.001 seconds.
+✔ Test exportGraphExcludesDisposableCacheWhileProtectingRetainedMetadataOnly() passed after 0.001 seconds.
+✔ Test canonicalOrderingUsesLexicographicIDsAndPreservesGenreOrderAndAliases() passed after 0.002 seconds.
+✔ Test canonicalWriterEnforcesExactEncodedByteCeilingWithoutPartialOutput() passed after 0.235 seconds.
+✔ Test writerRejectsUnapprovedNonTMDBProviderLoss() passed after 0.001 seconds.
+✔ Suite BackupExportAndEligibilityTests passed after 0.240 seconds.
+✔ Test genuineSQLiteConstraintAndDeferredForeignKeyFailuresRollBackAtomically() passed after 0.069 seconds.
+✔ Test postCommitFailureReportsCommittedDataWithoutCompensatingRollback() passed after 0.066 seconds.
+✔ Test reproduciblePreCommitStorageFailureLeavesDatabaseUnchanged() passed after 0.069 seconds.
+✔ Test cancellationSemanticsBeforeAdmissionMidTransactionAndAfterCommit() passed after 0.078 seconds.
+✔ Test activeRestoreOwnerProtectsOddGenerationWhileAbandonedOddGenerationRecoversOnReopen() passed after 0.087 seconds.
+✔ Test externalOrSimulatedInterruptedProcessRecoveryVerification() passed after 0.112 seconds.
+✔ Suite BackupFaultInjectionAndRecoveryTests passed after 1.277 seconds.
+IA-01 input=52254638 v3 media=6250 favorites=6250 canonical=52992138 preview=BackupExportEligibility(blockingReasons: [Bingee.BackupExportBlockingReason.encodedBytesExceedLimit(limit: 52428800, minimumObservedBytes: 52432014)], estimatedEncodedBytes: nil) ordinary=rejected snapshot=unchanged explicit=committed live=blocked
+✔ Test originalIA01VectorRequiresAcknowledgementAndPreservesAllFacts() passed after 2.476 seconds.
+IA-01 boundary input=51691300 canonical=52428800 limit=52428800 eligibility=BackupExportEligibility(blockingReasons: [], estimatedEncodedBytes: Optional(52428800))
+IA-01 boundary input=51691301 canonical=52428801 limit=52428800 eligibility=BackupExportEligibility(blockingReasons: [Bingee.BackupExportBlockingReason.encodedBytesExceedLimit(limit: 52428800, minimumObservedBytes: 52428801)], estimatedEncodedBytes: nil)
+✔ Test configuredCeilingAndClockWidthChangesRequireFreshConfirmation() passed after 0.025 seconds.
+✔ Suite BackupImportAcknowledgementTests passed after 6.644 seconds.
+✔ Test genuineAndroidReferenceMinimalAndFullRestoreOverSentinelsAndReexportViaGRDB() passed after 0.374 seconds.
+✔ Test operationalRestoreAndExportHandlesLegacyNoncanonicalUnicodePrecisionAndMalformedZeroMutation() passed after 0.094 seconds.
+✔ Test defensiveParserLimitDifferentialVectorsEmitAndVerifySwiftBehavior() passed after 0.225 seconds.
+[M1.4-PERF] minimal-ref-v3: input=603B | acquire=0.3ms, decode=0.0ms, validate=0.0ms, restoreTx=4.0ms, extract=1.1ms, eligibility=1.0ms, export=2.5ms | exported=603B, db=4096B, wal=618032B | rss=232MiB, peakRSS=438MiB, footprint=41MiB
+[M1.4-PERF] full-ref-v3: input=5506B | acquire=0.4ms, decode=0.2ms, validate=0.2ms, restoreTx=4.0ms, extract=1.3ms, eligibility=1.1ms, export=3.0ms | exported=5506B, db=4096B, wal=622152B | rss=232MiB, peakRSS=438MiB, footprint=41MiB
+[M1.4-PERF] v3-100k-ep-100k-prog: input=22567546B | acquire=42.8ms, decode=397.1ms, validate=393.3ms, restoreTx=2478.4ms, extract=185.2ms, eligibility=546.5ms, export=1158.3ms | exported=29467805B, db=11423744B, wal=11898592B | rss=255MiB, peakRSS=438MiB, footprint=62MiB
+[M1.4-PERF] replace-over-100k-populated-db: restoreTx=754.5ms | db=11423744B, wal=10448352B | rss=268MiB, peakRSS=438MiB, footprint=76MiB
+[M1.4-PERF] legacy-v2-120k-ep-120k-prog: input=27147294B | acquire=50.0ms, decode=494.7ms, validate=480.3ms, restoreTx=1793.0ms, extract=270.3ms, eligibility=680.2ms, export=blockedms | exported=0B, db=13750272B, wal=14238752B | rss=259MiB, peakRSS=438MiB, footprint=66MiB
+[M1.4-PERF] near-50mib-v3: input=47925291B | acquire=83.2ms, decode=142.9ms, validate=117.4ms, restoreTx=1197.8ms, extract=102.1ms, eligibility=229.9ms, export=586.0ms | exported=48537291B, db=50028544B, wal=50729592B | rss=294MiB, peakRSS=438MiB, footprint=77MiB
+✔ Test operationalPerformanceAndMemoryVerificationAcrossMinimalFull100kLegacyAndNear50MiB() passed after 18.545 seconds.
+✔ Suite BackupOperationalFixturesAndDifferentialTests passed after 19.242 seconds.
+✔ Test preparesOnceIgnoresSubsequentExternalFileMutationAndCancelLeavesDatabaseUntouched() passed after 0.193 seconds.
+✔ Test confirmationSafetyWrongDatabaseStaleMutationAndSimultaneousPreviewSessions() passed after 0.167 seconds.
+✔ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() passed after 0.019 seconds.
+✔ Test replacementClearsAllPortableAndTechnicalSentinelsWhilePreservingDeviceLocalStateAndCredentials() passed after 0.084 seconds.
+✔ Test reconstructsAliasSafeReleaseEventsPreservesCoverageWithoutFabricatingFreshness() passed after 0.016 seconds.
+✔ Test importOnlyFactsSurviveReopenMigrationCacheCleanupMutationsAndFailedRestore() passed after 0.094 seconds.
+✔ Suite BackupOperationalRestoreTests passed after 0.577 seconds.
+✔ Test envelopeOrderVersionDispatchAndExplicitNullVsOmission() passed after 0.001 seconds.
+✔ Test legacyPreferenceExtensionsIgnoredInV1V2AndRequiredInV3() passed after 0.001 seconds.
+✔ Test utf16StringLimitsNonblankChecksEmptyEpisodeTitlesAndGenrePairs() passed after 0.005 seconds.
+✔ Test identityGraphAliasResolutionCollisionsAndAbandonment() passed after 0.003 seconds.
+✔ Test utcPlus14CutoffPreservesCivilDatesAcrossRestoreAndExport() passed after 0.016 seconds.
+✔ Test tmdbArtworkAllowlistExactValidationAndNormalization() passed after 0.001 seconds.
+✔ Suite BackupWireAndGraphValidationTests passed after 0.028 seconds.
+✔ Test "Token sanitizer trims whitespace and validates 3-segment JWT Bearer structure" passed after 0.008 seconds.
+✔ Test "InMemoryLibraryRepository filters continue watching deterministically" passed after 0.001 seconds.
+✔ Test "GRDBLibraryRepository enables foreign keys and persists, filters, and deletes items in memory" passed after 0.010 seconds.
+✔ Test "Isolated temporary SQLite database initializes, enforces foreign keys, reopens, and survives repeated init" passed after 0.140 seconds.
+✔ Test "Temporary test databases stay isolated from each other and from the default production path" passed after 0.113 seconds.
+✔ Suite BingeeBootstrapTests passed after 0.274 seconds.
+✔ Test confAAndroidReferencesRestoreOverSentinelsVerifyFactsReopenRepeatAndReexport() passed after 0.301 seconds.
+✔ Test confCGenerateAndroidOriginAfterIOSIntermediateArtifactsFromCleanGRDB() passed after 0.153 seconds.
+✔ Suite ConfAAndConfCConformanceTests passed after 0.455 seconds.
+✔ Test confEDatabaseLevelLegacyExtensionsTypedUntypedNoncanonicalAndImportOnly() passed after 8.099 seconds.
+✔ Test confFDatabaseLevelAllRejectedCorpusInputsCauseZeroMutation() passed after 2.177 seconds.
+✔ Test parserDifferentialVectorsAndValidControlsVerification() passed after 0.306 seconds.
+✔ Suite ConfEConfFAndParserDifferentialTests passed after 10.584 seconds.
+✔ Test episodeTitleWhitespaceIsStoredAndExportedExactlyButNullIsRejected() passed after 0.020 seconds.
+✔ Test clockRollbackBlocksPublicationAndRecoveryReproducesCoherentWriterBytes() passed after 0.138 seconds.
+✔ Test absentWatchedDatesLeavePersonalInstantsUntouchedEvenAfterClockRollback() passed after 0.013 seconds.
+✔ Test parserDiagnosticsAndLongIntegralControlExport() passed after 0.014 seconds.
+✔ Suite CorrectedAndroidReturnTests passed after 0.511 seconds.
+✔ Test generateAndVerifyGenuineIOSOriginMinimalExport() passed after 0.118 seconds.
+✔ Test generateAndVerifyGenuineIOSOriginFullExport() passed after 0.125 seconds.
+✔ Suite IOSOriginExportHarnessTests passed after 0.245 seconds.
+✔ Test migratesTheActualV0DatabaseAndPreservesShellRows() passed after 0.081 seconds.
+✔ Test freshDatabaseInitializesAllExpectedTablesAndIndexPlans() passed after 0.047 seconds.
+✔ Suite PersistenceTests passed after 0.907 seconds.
+✔ Test poolReadsKeepOneSnapshotAcrossWriterCommit() passed after 0.076 seconds.
+✔ Test observationSeesOnlyCommittedSnapshotsAfterRollback() passed after 0.048 seconds.
+✔ Test failedAndSuccessfulReplacementInvalidateDelayedAndQueuedWrites() passed after 0.078 seconds.
+✔ Test languageAndRevisionAreComparedInsideTheMutation() passed after 0.071 seconds.
+✔ Test reopenRecoversAnInterruptedAdmissionWithoutTouchingFacts() passed after 0.127 seconds.
+✔ Suite PersistenceTransactionTests passed after 0.404 seconds.
+✔ Test normalizedIdentityCollisionsAndWireSpelling() passed after 0.001 seconds.
+✔ Test providerNamespacesAndDeterministicAliases() passed after 0.001 seconds.
+✔ Test parentAndPositionNamespaces() passed after 0.002 seconds.
+✔ Test exactUnicodeEqualityHashingAndLengths() passed after 0.001 seconds.
+✔ Test exactNumericDomainBoundaries() passed after 0.001 seconds.
+✔ Test distinctPersonalFactsAndImportOnlyMetadata() passed after 0.001 seconds.
+✔ Test episodeCoverageEvidence() passed after 0.001 seconds.
+✔ Test portablePreferenceChoices() passed after 0.001 seconds.
+✔ Suite PortableDomainTests passed after 0.013 seconds.
+✔ Test exactInstantsCivilDaysUnicodeAndInt64BoundariesSurviveStorageAndSorting() passed after 0.020 seconds.
+✔ Test aliasesResolveOncePerTypeAndIndependentNamespacesCoexist() passed after 0.025 seconds.
+✔ Test membershipRemovalKeepsIndependentFactsSpecialsAndFutureDates() passed after 0.010 seconds.
+✔ Test coverageRequiresExplicitEmptyEvidenceAndChecksAtCommit() passed after 0.012 seconds.
+✔ Test retentionDistinguishesCacheSurvivesReopenMigrationAndResolvesDynamically() passed after 0.566 seconds.
+✔ Suite PortableRecordTests passed after 0.664 seconds.
+✔ Test normalizationAndCheckedArithmetic() passed after 0.001 seconds.
+✔ Test exactChronologicalOrderAndHashing() passed after 0.001 seconds.
+✔ Test civilDateArithmeticAndCutoff() passed after 0.001 seconds.
+✔ Test watchedDateRestorePolicyUsesBothInclusiveLimits() passed after 0.001 seconds.
+✔ Test seededRoundTripsAndComparableOrder() passed after 0.003 seconds.
+✔ Suite PortableTimeTests passed after 0.226 seconds.
+✔ Test boundedAcquisitionEnforcesExactByteCeilingAndDistinguishesUnreadable() passed after 0.003 seconds.
+✔ Test acquisitionSupportsCancellationAndSnapshotDoesNotRereadMutableFile() passed after 0.005 seconds.
+✔ Test duplicateKeyDetectionEscapedKeysAndScalarDistinctUnicodeKeys() passed after 0.001 seconds.
+✔ Test strictJSONSurrogatesEscapesTrailingDataAndHostileComplexity() passed after 0.001 seconds.
+✔ Test exactIntegerConversionRegressionVectors() passed after 0.001 seconds.
+✔ Test exactNumericFormsAcrossEveryPortableIntegerFieldAndSemanticVsStructureDistinction() passed after 0.029 seconds.
+✔ Test wideSkippedObjectsRetainIndependentDecodedKeys() passed after 0.219 seconds.
+✔ Test slicedMemorySourceRespectsIndicesAndRemainingLength() passed after 0.001 seconds.
+✔ Test slicedAndFileInputBoundaries() passed after 0.008 seconds.
+✔ Test actualByteCeilingOnSlicedAndFileSources() passed after 0.764 seconds.
+✔ Suite StrictJSONAndNumericTests passed after 1.084 seconds.
+✔ Test run with 97 tests in 19 suites passed after 54.758 seconds.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 40.317 (40.322) seconds
+	 Executed 2 tests, with 0 failures (0 unexpected) in 40.317 (40.323) seconds
+	 Executed 2 tests, with 0 failures (0 unexpected) in 40.317 (40.326) seconds
+** TEST SUCCEEDED **

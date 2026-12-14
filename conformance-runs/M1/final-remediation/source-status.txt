@@ -1,0 +1,46 @@
+## main...origin/main
+ M Bingee/Data/Backup/BackupDiagnostics.swift
+ M Bingee/Data/Backup/BackupGraphValidator.swift
+ M Bingee/Data/Backup/BackupPreviewPresentation.swift
+ M Bingee/Data/Backup/CanonicalBackupV3Encoder.swift
+ M Bingee/Resources/Localizable.xcstrings
+ M BingeeTests/Backup/BackupWireAndGraphValidationTests.swift
+ M BingeeTests/Conformance/ConfEConfFAndParserDifferentialTests.swift
+ M IMPLEMENTATION_PLAN.md
+ M conformance-runs/M1/ios-to-android/expected/ios-origin-full-facts.json
+ M conformance-runs/M1/ios-to-android/harness/package.py
+ M docs/adr/OWNER_DECISIONS.md
+?? BingeeTests/Conformance/CorrectedAndroidReturnTests.swift
+?? BingeeTests/Conformance/Fixtures/
+?? conformance-runs/M1/final-remediation/
+?? conformance-runs/M1/final-verification/
+?? conformance-runs/M1/ios-to-android/CONF-A/
+?? conformance-runs/M1/ios-to-android/CONF-B/
+?? conformance-runs/M1/ios-to-android/CONF-C/
+?? conformance-runs/M1/ios-to-android/CONF-D/
+?? conformance-runs/M1/ios-to-android/CONF-E/
+?? conformance-runs/M1/ios-to-android/CONF-F/
+?? conformance-runs/M1/ios-to-android/MANIFEST.json
+?? conformance-runs/M1/ios-to-android/README.md
+?? conformance-runs/M1/ios-to-android/SHA256SUMS
+?? conformance-runs/M1/ios-to-android/SOURCE_PROVENANCE.md
+?? conformance-runs/M1/ios-to-android/harness/ANDROID.md
+?? conformance-runs/M1/ios-to-android/harness/SWIFT.md
+?? conformance-runs/M1/ios-to-android/harness/run-compiled-macos.sh
+?? conformance-runs/M1/ios-to-android/harness/run-macos.sh
+?? conformance-runs/M1/ios-to-android/harness/snapshot-source.py
+?? conformance-runs/M1/ios-to-android/harness/swift-testing-loader.c
+?? conformance-runs/M1/ios-to-android/harness/swift/
+?? conformance-runs/M1/ios-to-android/harness/verify-artifacts.py
+?? conformance-runs/M1/ios-to-android/harness/verify-interruption.py
+?? conformance-runs/M1/ios-to-android/parser-differential/
+?? conformance-runs/M1/ios-to-android/verification/
+?? conformance-runs/M1/m1-conformance-android-to-ios-corrected.zip
+?? conformance-runs/M1/m1-conformance-android-to-ios-corrected.zip.sha256
+?? conformance-runs/M1/m1-conformance-android-to-ios.zip
+?? conformance-runs/M1/m1-conformance-android-to-ios.zip.sha256
+?? conformance-runs/M1/m1-conformance-ios-to-android.zip
+?? conformance-runs/M1/m1-conformance-ios-to-android.zip.sha256
+?? docs/run-reports/M1_CONFORMANCE_IOS_PREPARATION.md
+?? docs/run-reports/M1_CROSS_PLATFORM_CONFORMANCE.md
+?? docs/run-reports/M1_FINAL_COMPATIBILITY_DISPOSITIONS.md

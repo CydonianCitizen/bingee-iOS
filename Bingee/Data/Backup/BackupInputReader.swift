@@ -9,17 +9,18 @@ protocol BackupByteSource: Sendable {
 /// In-memory byte source that delivers bounded chunks deterministically.
 struct MemoryBackupByteSource: BackupByteSource {
     private let data: Data
-    private var offset: Int = 0
+    private var cursor: Data.Index
 
     init(_ data: Data) {
         self.data = data
+        cursor = data.startIndex
     }
 
     mutating func readChunk(maxBytes: Int) throws -> Data {
-        guard maxBytes > 0, offset < data.count else { return Data() }
-        let end = min(data.count, offset + maxBytes)
-        let chunk = data[offset..<end]
-        offset = end
+        guard maxBytes > 0, cursor < data.endIndex else { return Data() }
+        let end = cursor + min(maxBytes, data.endIndex - cursor)
+        let chunk = data[cursor..<end]
+        cursor = end
         return Data(chunk)
     }
 }
@@ -31,16 +32,29 @@ enum BackupInputReader {
         data: Data,
         maxBytes: Int = BackupLimits.maxEncodedBytes
     ) throws -> Data {
-        guard data.count <= maxBytes else {
+        let effectiveMaxBytes = min(maxBytes, BackupLimits.maxEncodedBytes)
+        guard data.count <= effectiveMaxBytes else {
             throw BackupFailure(
                 category: .tooLarge,
                 stage: .acquisition,
                 code: .byteLimitExceeded,
-                detail: "Input exceeds maximum allowed size of \(maxBytes) bytes."
+                detail: "Input exceeds maximum allowed size of \(effectiveMaxBytes) bytes."
             )
         }
         try validateUTF8(data)
         return data
+    }
+
+    // Read one sentinel byte only when the remaining budget is below a chunk.
+    private static func requestSize(remaining: Int, chunkSize: Int) throws -> Int {
+        guard remaining >= 0 else {
+            throw BackupFailure(
+                category: .tooLarge, stage: .acquisition, code: .byteLimitExceeded,
+                detail: "Negative input byte limit."
+            )
+        }
+        let size = min(max(1, chunkSize), BackupLimits.maxEncodedBytes)
+        return remaining < size ? remaining + 1 : size
     }
 
     /// Acquires bounded raw bytes from a custom byte source, enforcing `maxBytes` on actual bytes read.
@@ -50,7 +64,7 @@ enum BackupInputReader {
         chunkSize: Int = BackupLimits.defaultReadChunkBytes,
         isCancelled: () -> Bool = { false }
     ) throws -> Data {
-        let effectiveChunkSize = max(1, chunkSize)
+        let effectiveMaxBytes = min(maxBytes, BackupLimits.maxEncodedBytes)
         var buffer = Data()
         var totalRead = 0
 
@@ -58,8 +72,7 @@ enum BackupInputReader {
             if isCancelled() {
                 throw CancellationError()
             }
-            let remainingPlusSentinel = (maxBytes - totalRead) + 1
-            let requestSize = min(effectiveChunkSize, remainingPlusSentinel)
+            let requestSize = try requestSize(remaining: effectiveMaxBytes - totalRead, chunkSize: chunkSize)
             let chunk: Data
             do {
                 chunk = try source.readChunk(maxBytes: requestSize)
@@ -81,12 +94,12 @@ enum BackupInputReader {
             }
 
             let (nextTotal, overflow) = totalRead.addingReportingOverflow(chunk.count)
-            if overflow || nextTotal > maxBytes {
+            if overflow || nextTotal > effectiveMaxBytes {
                 throw BackupFailure(
                     category: .tooLarge,
                     stage: .acquisition,
                     code: .byteLimitExceeded,
-                    detail: "Input exceeds maximum allowed size of \(maxBytes) bytes."
+                    detail: "Input exceeds maximum allowed size of \(effectiveMaxBytes) bytes."
                 )
             }
             buffer.append(chunk)
@@ -139,10 +152,10 @@ enum BackupInputReader {
         }
         defer { try? handle.close() }
 
-        let effectiveChunkSize = max(1, chunkSize)
+        let effectiveMaxBytes = min(maxBytes, BackupLimits.maxEncodedBytes)
         var buffer = Data()
         if let fileSize = (try? fileURL.resourceValues(forKeys: [.fileSizeKey]).fileSize),
-           fileSize > 0, fileSize <= maxBytes
+           fileSize > 0, fileSize <= effectiveMaxBytes
         {
             buffer.reserveCapacity(fileSize)
         }
@@ -152,8 +165,7 @@ enum BackupInputReader {
             if isCancelled() {
                 throw CancellationError()
             }
-            let remainingPlusSentinel = (maxBytes - totalRead) + 1
-            let requestSize = min(effectiveChunkSize, remainingPlusSentinel)
+            let requestSize = try requestSize(remaining: effectiveMaxBytes - totalRead, chunkSize: chunkSize)
             let chunk: Data?
             do {
                 chunk = try handle.read(upToCount: requestSize)
@@ -170,12 +182,12 @@ enum BackupInputReader {
             }
 
             let (nextTotal, overflow) = totalRead.addingReportingOverflow(chunk.count)
-            if overflow || nextTotal > maxBytes {
+            if overflow || nextTotal > effectiveMaxBytes {
                 throw BackupFailure(
                     category: .tooLarge,
                     stage: .acquisition,
                     code: .byteLimitExceeded,
-                    detail: "Input exceeds maximum allowed size of \(maxBytes) bytes."
+                    detail: "Input exceeds maximum allowed size of \(effectiveMaxBytes) bytes."
                 )
             }
             buffer.append(chunk)

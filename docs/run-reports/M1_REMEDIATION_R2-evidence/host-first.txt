@@ -1,0 +1,66 @@
+Build complete! (220.28s)
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: x86_64-apple-macos14.0
+◇ Suite AuditOnly started.
+◇ Test cleanup() started.
+audit cleanup transactionRolledBackExitCleanupFailed(originalError: Failure: Failure(), cleanupError: Failure: Failure())
+audit recovered fence WriteFence(generation: 2, language: nil, revision: nil)
+audit export 620
+audit recovery clean
+✔ Test cleanup() passed after 0.029 seconds.
+✔ Suite AuditOnly passed after 0.030 seconds.
+◇ Suite BarrierAudit started.
+◇ Test cancelAtCommit() started.
+commit barrier (generation: 1, revision: 0, language: Bingee.PortablePreferences.Language.english) (generation: 2, revision: 0, language: Bingee.PortablePreferences.Language.english) cancelledAfterAdmissionRolledBack(invalidatedGeneration: 2)
+✔ Test cancelAtCommit() passed after 0.253 seconds.
+◇ Test cap() started.
+overflow storageFailureBeforeCommit(PersistenceError: generationExhausted)
+✔ Test cap() passed after 0.017 seconds.
+✔ Suite BarrierAudit passed after 0.270 seconds.
+◇ Suite ExtraAudit started.
+◇ Test peer() started.
+peer state (generation: 2, revision: 1, language: Bingee.PortablePreferences.Language.english)
+✔ Test peer() passed after 0.067 seconds.
+◇ Test runtime() started.
+runtime blockers []
+✔ Test runtime() passed after 0.017 seconds.
+✔ Suite ExtraAudit passed after 0.085 seconds.
+◇ Suite LivePeer started.
+◇ Test survivingProcess() started.
+SIGKILL 9 same handle WriteFence(generation: 2, language: nil, revision: Optional(1)) tables 18
+✔ Test survivingProcess() passed after 0.433 seconds.
+✔ Suite LivePeer passed after 0.433 seconds.
+◇ Suite MediaIntegrityR2Tests started.
+◇ Test upgradePreservesImportedFactsUntilExplicitReplacement() started.
+✘ Test upgradePreservesImportedFactsUntilExplicitReplacement() recorded an issue at MediaIntegrityR2Tests.swift:7:6: Caught error: SQLite error 1: ambiguous column name: kind - while executing `SELECT kind || ':' || external_id || ':' || value || ':' || watched_ns
+FROM media_aliases JOIN ratings USING(media_id) JOIN movie_viewing USING(media_id)
+WHERE media_id > 20`
+✘ Test upgradePreservesImportedFactsUntilExplicitReplacement() failed after 0.153 seconds with 1 issue.
+◇ Test ambiguousUpgradeRollsBack(_:) started.
+◇ Test case passing 1 argument damage → "DELETE FROM media_aliases WHERE media_id=20" to ambiguousUpgradeRollsBack(_:) started.
+◇ Test case passing 1 argument damage → "UPDATE media SET runtime_minutes=NULL WHERE id=20" to ambiguousUpgradeRollsBack(_:) started.
+◇ Test case passing 1 argument damage → "DELETE FROM retained_media WHERE media_id=20" to ambiguousUpgradeRollsBack(_:) started.
+◇ Test case passing 1 argument damage → "INSERT INTO retained_media VALUES(20,1,'METADATA_ONLY')" to ambiguousUpgradeRollsBack(_:) started.
+✔ Test ambiguousUpgradeRollsBack(_:) with 4 test cases passed after 0.373 seconds.
+◇ Test runtimeAndIdentityGuards() started.
+✔ Test runtimeAndIdentityGuards() passed after 0.108 seconds.
+✘ Suite MediaIntegrityR2Tests failed after 0.635 seconds with 1 issue.
+◇ Suite RestoreRecoveryR2Tests started.
+◇ Test failedCleanupRecoversOnSameQueueWithoutReplay() started.
+✔ Test failedCleanupRecoversOnSameQueueWithoutReplay() passed after 0.036 seconds.
+◇ Test survivingHandlesRecoverOnlyOnce() started.
+✔ Test survivingHandlesRecoverOnlyOnce() passed after 0.095 seconds.
+◇ Test cancellationThroughCommitHandoff(_:) started.
+◇ Test case passing 1 argument point → .afterAdmission to cancellationThroughCommitHandoff(_:) started.
+◇ Test case passing 1 argument point → .beforeCommit to cancellationThroughCommitHandoff(_:) started.
+✔ Test cancellationThroughCommitHandoff(_:) with 2 test cases passed after 0.183 seconds.
+◇ Test exportCancellation(_:) started.
+◇ Test case passing 1 argument point → .encoding to exportCancellation(_:) started.
+◇ Test case passing 1 argument point → .staged to exportCancellation(_:) started.
+◇ Test case passing 1 argument point → .published to exportCancellation(_:) started.
+✔ Test exportCancellation(_:) with 3 test cases passed after 0.085 seconds.
+◇ Test preparationCancellation() started.
+✔ Test preparationCancellation() passed after 0.024 seconds.
+✔ Suite RestoreRecoveryR2Tests passed after 0.426 seconds.
+✘ Test run with 14 tests in 6 suites failed after 1.883 seconds with 1 issue.

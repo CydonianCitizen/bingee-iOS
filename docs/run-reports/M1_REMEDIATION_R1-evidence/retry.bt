@@ -1,0 +1,33 @@
+(lldb) target create "/private/tmp/r1/beforeO"
+Current executable set to '/private/tmp/r1/beforeO' (x86_64).
+(lldb) run
+256 693249 0.12480306625366211
+512 707073 0.18875908851623535
+1024 715521 0.3505120277404785
+2048 750977 0.7116070985794067
+4096 768705 1.208338975906372
+[MALFORMED_JSON/PARSE/DUPLICATE_OBJECT_MEMBER] at $.unknown: Duplicate JSON object member inside nested object.
+accepted {"é":1,"e\u0301":2}
+[MALFORMED_JSON/PARSE/UNPAIRED_SURROGATE] at $.unknown: Unpaired Unicode surrogate escape in JSON string.
+[MALFORMED_JSON/PARSE/JSON_SYNTAX_ERROR] at $.unknown: Unexpected token byte at offset 3.
+[MALFORMED_JSON/PARSE/TRAILING_DATA] at $: Unexpected trailing data after JSON document at byte offset 2.
+[MALFORMED_JSON/PARSE/NUMERIC_TOKEN_TOO_LONG] at $.unknown: JSON number token exceeds defensive limit of 1024 bytes.
+accepted ["\u0000","😀"]
+slice start 1
+Process 3907 launched: '/private/tmp/r1/beforeO' (x86_64)
+Process 3907 stopped
+* thread #1, queue = 'com.apple.main-thread', stop reason = EXC_BAD_INSTRUCTION (code=EXC_I386_INVOP, subcode=0x0)
+    frame #0: 0x00007ff810c2dd9f Foundation`Foundation.Data._Representation.subscript.getter : (Swift.Range<Swift.Int>) -> Foundation.Data + 767
+Foundation`Foundation.Data._Representation.subscript.getter : (Swift.Range<Swift.Int>) -> Foundation.Data:
+->  0x7ff810c2dd9f <+767>: ud2    
+    0x7ff810c2dda1 <+769>: ud2    
+    0x7ff810c2dda3 <+771>: ud2    
+    0x7ff810c2dda5 <+773>: ud2    
+Target 0: (beforeO) stopped.
+(lldb) bt
+* thread #1, queue = 'com.apple.main-thread', stop reason = EXC_BAD_INSTRUCTION (code=EXC_I386_INVOP, subcode=0x0)
+  * frame #0: 0x00007ff810c2dd9f Foundation`Foundation.Data._Representation.subscript.getter : (Swift.Range<Swift.Int>) -> Foundation.Data + 767
+    frame #1: 0x0000000100003df5 beforeO`Data.subscript.getter() at BackupInputReader.swift:0:32 [opt] [inlined]
+    frame #2: 0x0000000100003dea beforeO`MemoryBackupByteSource.readChunk(maxBytes=<unavailable>) at BackupInputReader.swift:21:25 [opt]
+    frame #3: 0x0000000100016cff beforeO`main at main.swift:19:15 [opt]
+    frame #4: 0x00007ff80f16e1d8 dyld`start + 3240

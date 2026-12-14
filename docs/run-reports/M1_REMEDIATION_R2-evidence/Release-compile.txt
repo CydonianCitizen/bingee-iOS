@@ -1,0 +1,14 @@
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project Bingee.xcodeproj -scheme Bingee -configuration Release -derivedDataPath /private/tmp/r2/dd-Release -clonedSourcePackagesDirPath /private/tmp/r2/Packages -disableAutomaticPackageResolution -skipPackageUpdates -destination id=EFA51C14-905F-4339-8D43-D3E4C129B624 -jobs 4 -parallel-testing-enabled NO -testLanguage en -testRegion US ENABLE_TESTABILITY=YES build-for-testing
+builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name BingeeWidgets -O -whole-module-optimization
+builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Bingee -O -whole-module-optimization
+builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name BingeeTests -O -whole-module-optimization
+builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name BingeeUITests -O -whole-module-optimization
+2026-12-13 10:12:44.878 appintentsmetadataprocessor[10910:107640] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+/Users/wsm/Documents/Projects/bingee-iOS/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:22:42: warning: '#require(_:_:)' is redundant because 'PersonalRating(value: 9, ratedAt: ratedAt, updatedAt: watchedAt)' never equals 'nil' (from macro 'require')
+/Users/wsm/Documents/Projects/bingee-iOS/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:31:161: warning: '#require(_:_:)' is redundant because 'CivilDate(iso8601: "2026-05-31")' never equals 'nil' (from macro 'require')
+/Users/wsm/Documents/Projects/bingee-iOS/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:48:44: warning: '#require(_:_:)' is redundant because 'SeasonCoverage(declaredEpisodeCount: 2)' never equals 'nil' (from macro 'require')
+/Users/wsm/Documents/Projects/bingee-iOS/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:76:44: warning: '#require(_:_:)' is redundant because 'SeasonCoverage(declaredEpisodeCount: 1)' never equals 'nil' (from macro 'require')
+2026-12-13 10:15:09.318 appintentsmetadataprocessor[11077:109767] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+ValidateEmbeddedBinary /tmp/r2/dd-Release/Build/Products/Release-iphonesimulator/Bingee.app/PlugIns/BingeeWidgets.appex (in target 'Bingee' from project 'Bingee')
+2026-12-13 10:15:14.448 appintentsmetadataprocessor[11108:109913] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+** TEST BUILD SUCCEEDED **

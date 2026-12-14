@@ -1,0 +1,10 @@
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: x86_64-apple-macos14.0
+◇ Suite IOSOriginExportHarnessTests started.
+◇ Test generateAndVerifyGenuineIOSOriginMinimalExport() started.
+✔ Test generateAndVerifyGenuineIOSOriginMinimalExport() passed after 0.264 seconds.
+◇ Test generateAndVerifyGenuineIOSOriginFullExport() started.
+✔ Test generateAndVerifyGenuineIOSOriginFullExport() passed after 0.267 seconds.
+✔ Suite IOSOriginExportHarnessTests passed after 0.534 seconds.
+✔ Test run with 2 tests in 1 suite passed after 0.535 seconds.

@@ -1,0 +1,150 @@
+
+Debug-build
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project Bingee.xcodeproj -scheme Bingee -configuration Debug -destination "generic/platform=iOS Simulator" -derivedDataPath /private/tmp/bingee-m15-remediation.V6NF0k/Debug -clonedSourcePackagesDirPath /private/tmp/bingee-m15-remediation.V6NF0k/packages -disableAutomaticPackageResolution -skipPackageUpdates -jobs 4 CODE_SIGNING_ALLOWED=NO clean build
+    Target 'BingeeWidgets' in project 'Bingee' (no dependencies)
+2026-12-11 23:19:35.517 appintentsmetadataprocessor[19200:342001] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+** BUILD SUCCEEDED **
+
+Release-build
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project Bingee.xcodeproj -scheme Bingee -configuration Release -destination "generic/platform=iOS Simulator" -derivedDataPath /private/tmp/bingee-m15-remediation.V6NF0k/Release -clonedSourcePackagesDirPath /private/tmp/bingee-m15-remediation.V6NF0k/packages -disableAutomaticPackageResolution -skipPackageUpdates -jobs 4 CODE_SIGNING_ALLOWED=NO clean build
+    Target 'BingeeWidgets' in project 'Bingee' (no dependencies)
+2026-12-11 23:21:40.990 appintentsmetadataprocessor[19416:344547] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+** BUILD SUCCEEDED **
+
+Debug-tests
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project Bingee.xcodeproj -scheme Bingee -configuration Debug -destination id=EFA51C14-905F-4339-8D43-D3E4C129B624 -derivedDataPath /private/tmp/bingee-m15-remediation.V6NF0k/Debug -clonedSourcePackagesDirPath /private/tmp/bingee-m15-remediation.V6NF0k/packages -disableAutomaticPackageResolution -skipPackageUpdates -parallel-testing-enabled NO -testLanguage en -testRegion US -jobs 4 -resultBundlePath /private/tmp/bingee-m15-remediation.V6NF0k/Debug-tests.xcresult test
+    Target 'BingeeWidgets' in project 'Bingee' (no dependencies)
+2026-12-12 07:42:17.277 appintentsmetadataprocessor[20121:363459] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+/Users/wsm/Documents/Projects/bingee-iOS/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:22:42: warning: '#require(_:_:)' is redundant because 'PersonalRating(value: 9, ratedAt: ratedAt, updatedAt: watchedAt)' never equals 'nil' (from macro 'require')
+/Users/wsm/Documents/Projects/bingee-iOS/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:31:161: warning: '#require(_:_:)' is redundant because 'CivilDate(iso8601: "2026-05-31")' never equals 'nil' (from macro 'require')
+/Users/wsm/Documents/Projects/bingee-iOS/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:48:44: warning: '#require(_:_:)' is redundant because 'SeasonCoverage(declaredEpisodeCount: 2)' never equals 'nil' (from macro 'require')
+/Users/wsm/Documents/Projects/bingee-iOS/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:76:44: warning: '#require(_:_:)' is redundant because 'SeasonCoverage(declaredEpisodeCount: 1)' never equals 'nil' (from macro 'require')
+2026-12-12 07:44:01.198 appintentsmetadataprocessor[20267:365306] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+2026-12-12 07:44:06.200 appintentsmetadataprocessor[20283:365411] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+✔ Test executesComplete46CaseCorpusAgainstFixtureOutcomesAndAndroidReferences() passed after 262.943 seconds.
+✔ Test externalOrSimulatedInterruptedProcessRecoveryVerification() passed after 0.362 seconds.
+[M1.4-PERF] minimal-ref-v3: input=603B | acquire=0.6ms, decode=0.7ms, validate=0.3ms, restoreTx=7.6ms, extract=2.4ms, eligibility=2.0ms, export=6.8ms | exported=603B, db=4096B, wal=618032B | rss=179MiB, peakRSS=452MiB, footprint=32MiB
+[M1.4-PERF] full-ref-v3: input=5506B | acquire=0.5ms, decode=3.5ms, validate=1.3ms, restoreTx=9.4ms, extract=6.0ms, eligibility=6.0ms, export=10.5ms | exported=5506B, db=4096B, wal=622152B | rss=180MiB, peakRSS=452MiB, footprint=32MiB
+[M1.4-PERF] v3-100k-ep-100k-prog: input=22567546B | acquire=191.3ms, decode=13925.8ms, validate=8736.8ms, restoreTx=12494.1ms, extract=2955.5ms, eligibility=8552.3ms, export=9453.2ms | exported=29467805B, db=11423744B, wal=11898592B | rss=202MiB, peakRSS=452MiB, footprint=54MiB
+[M1.4-PERF] replace-over-100k-populated-db: restoreTx=1732.7ms | db=11423744B, wal=10448352B | rss=217MiB, peakRSS=452MiB, footprint=69MiB
+[M1.4-PERF] legacy-v2-120k-ep-120k-prog: input=27147294B | acquire=198.4ms, decode=17936.5ms, validate=10256.9ms, restoreTx=23768.0ms, extract=2035.4ms, eligibility=9451.0ms, export=blockedms | exported=0B, db=13750272B, wal=14238752B | rss=208MiB, peakRSS=452MiB, footprint=60MiB
+✘ Test operationalPerformanceAndMemoryVerificationAcrossMinimalFull100kLegacyAndNear50MiB() recorded an issue at BackupOperationalFixturesAndDifferentialTests.swift:423:6: Time limit was exceeded: 300.000 seconds
+✘ Test operationalPerformanceAndMemoryVerificationAcrossMinimalFull100kLegacyAndNear50MiB() failed after 317.518 seconds with 1 issue.
+✔ Test confirmationSafetyWrongDatabaseStaleMutationAndSimultaneousPreviewSessions() passed after 1.643 seconds.
+✘ Test utcPlus14CutoffTimezonePreservationExtendedDatesAndExportSkip() recorded an issue at BackupWireAndGraphValidationTests.swift:386:6: Caught error: .blocked(Bingee.BackupExportEligibility(blockingReasons: [Bingee.BackupExportBlockingReason.watchedDateCutoff(exportedAt: Bingee.PortableInstant(epochSeconds: 1795860000, nanoseconds: 0), earliestSafeExportAt: Bingee.PortableInstant(epochSeconds: 4102308000, nanoseconds: 0))], estimatedEncodedBytes: nil))
+✘ Test utcPlus14CutoffTimezonePreservationExtendedDatesAndExportSkip() failed after 0.258 seconds with 1 issue.
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+✔ Test confirmationSafetyWrongDatabaseStaleMutationAndSimultaneousPreviewSessions() passed after 3.572 seconds.
+✘ Test utcPlus14CutoffTimezonePreservationExtendedDatesAndExportSkip() recorded an issue at BackupWireAndGraphValidationTests.swift:386:6: Caught error: .blocked(Bingee.BackupExportEligibility(blockingReasons: [Bingee.BackupExportBlockingReason.watchedDateCutoff(exportedAt: Bingee.PortableInstant(epochSeconds: 1795860000, nanoseconds: 0), earliestSafeExportAt: Bingee.PortableInstant(epochSeconds: 4102308000, nanoseconds: 0))], estimatedEncodedBytes: nil))
+✘ Test utcPlus14CutoffTimezonePreservationExtendedDatesAndExportSkip() failed after 0.768 seconds with 1 issue.
+✘ Test confEDatabaseLevelLegacyExtensionsTypedUntypedNoncanonicalAndImportOnly() recorded an issue at ConfEConfFAndParserDifferentialTests.swift:14:6: Time limit was exceeded: 180.000 seconds
+✘ Test confEDatabaseLevelLegacyExtensionsTypedUntypedNoncanonicalAndImportOnly() failed after 193.915 seconds with 1 issue.
+✔ Test confFDatabaseLevelAllRejectedCorpusInputsCauseZeroMutation() passed after 45.668 seconds.
+✔ Test parserDifferentialVectorsAndValidControlsVerification() passed after 3.133 seconds.
+✔ Test clockRollbackBlocksPublicationAndRecoveryReproducesCoherentWriterBytes() passed after 1.063 seconds.
+✔ Test absentWatchedDatesLeavePersonalInstantsUntouchedEvenAfterClockRollback() passed after 0.046 seconds.
+✔ Test parserDiagnosticsAndLongIntegralControlExport() passed after 0.039 seconds.
+✘ Test run with 68 tests in 13 suites failed after 272.519 seconds with 2 issues.
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+✔ Test confFDatabaseLevelAllRejectedCorpusInputsCauseZeroMutation() passed after 123.726 seconds.
+✔ Test parserDifferentialVectorsAndValidControlsVerification() passed after 6.602 seconds.
+✔ Test clockRollbackBlocksPublicationAndRecoveryReproducesCoherentWriterBytes() passed after 0.589 seconds.
+✔ Test absentWatchedDatesLeavePersonalInstantsUntouchedEvenAfterClockRollback() passed after 0.049 seconds.
+✔ Test parserDiagnosticsAndLongIntegralControlExport() passed after 0.063 seconds.
+✔ Test run with 48 tests in 9 suites passed after 147.750 seconds.
+** TEST FAILED **
+Simulator diagnostics: 3 XPC session messages, 11 SQLite unlink messages.
+
+Release-tests
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project Bingee.xcodeproj -scheme Bingee -configuration Release -destination id=94A513A1-186A-461E-8421-D3126E503F89 -derivedDataPath /private/tmp/bingee-m15-remediation.V6NF0k/Release -clonedSourcePackagesDirPath /private/tmp/bingee-m15-remediation.V6NF0k/packages -disableAutomaticPackageResolution -skipPackageUpdates -parallel-testing-enabled NO -testLanguage en -testRegion US -jobs 4 ENABLE_TESTABILITY=YES "-only-testing:BingeeTests" -resultBundlePath /private/tmp/bingee-m15-remediation.V6NF0k/Release-tests.xcresult test
+    Target 'BingeeWidgets' in project 'Bingee' (no dependencies)
+2026-12-12 07:54:38.169 appintentsmetadataprocessor[21170:381192] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+/Users/wsm/Documents/Projects/bingee-iOS/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:22:42: warning: '#require(_:_:)' is redundant because 'PersonalRating(value: 9, ratedAt: ratedAt, updatedAt: watchedAt)' never equals 'nil' (from macro 'require')
+/Users/wsm/Documents/Projects/bingee-iOS/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:31:161: warning: '#require(_:_:)' is redundant because 'CivilDate(iso8601: "2026-05-31")' never equals 'nil' (from macro 'require')
+/Users/wsm/Documents/Projects/bingee-iOS/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:48:44: warning: '#require(_:_:)' is redundant because 'SeasonCoverage(declaredEpisodeCount: 2)' never equals 'nil' (from macro 'require')
+/Users/wsm/Documents/Projects/bingee-iOS/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:76:44: warning: '#require(_:_:)' is redundant because 'SeasonCoverage(declaredEpisodeCount: 1)' never equals 'nil' (from macro 'require')
+2026-12-12 08:00:01.831 appintentsmetadataprocessor[21513:388859] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+2026-12-12 08:00:12.750 appintentsmetadataprocessor[21536:389121] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+✔ Test executesComplete46CaseCorpusAgainstFixtureOutcomesAndAndroidReferences() passed after 66.632 seconds.
+✔ Test externalOrSimulatedInterruptedProcessRecoveryVerification() passed after 0.257 seconds.
+[M1.4-PERF] minimal-ref-v3: input=603B | acquire=0.7ms, decode=0.1ms, validate=0.1ms, restoreTx=4.8ms, extract=6.2ms, eligibility=1.6ms, export=3.0ms | exported=603B, db=4096B, wal=618032B | rss=183MiB, peakRSS=442MiB, footprint=32MiB
+[M1.4-PERF] full-ref-v3: input=5506B | acquire=0.6ms, decode=0.3ms, validate=0.2ms, restoreTx=6.6ms, extract=2.0ms, eligibility=1.6ms, export=3.5ms | exported=5506B, db=4096B, wal=622152B | rss=183MiB, peakRSS=442MiB, footprint=32MiB
+[M1.4-PERF] v3-100k-ep-100k-prog: input=22567546B | acquire=85.7ms, decode=1259.6ms, validate=1012.7ms, restoreTx=4900.4ms, extract=780.3ms, eligibility=1956.7ms, export=2769.0ms | exported=29467805B, db=11423744B, wal=11898592B | rss=206MiB, peakRSS=442MiB, footprint=54MiB
+[M1.4-PERF] replace-over-100k-populated-db: restoreTx=4335.2ms | db=11423744B, wal=10448352B | rss=220MiB, peakRSS=442MiB, footprint=69MiB
+[M1.4-PERF] legacy-v2-120k-ep-120k-prog: input=27147294B | acquire=162.3ms, decode=3022.7ms, validate=2148.2ms, restoreTx=8419.4ms, extract=928.0ms, eligibility=2288.2ms, export=blockedms | exported=0B, db=13750272B, wal=14238752B | rss=211MiB, peakRSS=442MiB, footprint=60MiB
+[M1.4-PERF] near-50mib-v3: input=47925291B | acquire=242.6ms, decode=906.0ms, validate=887.1ms, restoreTx=4261.9ms, extract=356.3ms, eligibility=453.5ms, export=1094.3ms | exported=48537291B, db=50028544B, wal=50729592B | rss=278MiB, peakRSS=442MiB, footprint=91MiB
+✔ Test operationalPerformanceAndMemoryVerificationAcrossMinimalFull100kLegacyAndNear50MiB() passed after 64.092 seconds.
+✔ Test confirmationSafetyWrongDatabaseStaleMutationAndSimultaneousPreviewSessions() passed after 0.634 seconds.
+✘ Test utcPlus14CutoffTimezonePreservationExtendedDatesAndExportSkip() recorded an issue at BackupWireAndGraphValidationTests.swift:386:6: Caught error: .blocked(Bingee.BackupExportEligibility(blockingReasons: [Bingee.BackupExportBlockingReason.watchedDateCutoff(exportedAt: Bingee.PortableInstant(epochSeconds: 1795860000, nanoseconds: 0), earliestSafeExportAt: Bingee.PortableInstant(epochSeconds: 4102308000, nanoseconds: 0))], estimatedEncodedBytes: nil))
+✘ Test utcPlus14CutoffTimezonePreservationExtendedDatesAndExportSkip() failed after 0.093 seconds with 1 issue.
+✔ Test confEDatabaseLevelLegacyExtensionsTypedUntypedNoncanonicalAndImportOnly() passed after 35.725 seconds.
+✔ Test confFDatabaseLevelAllRejectedCorpusInputsCauseZeroMutation() passed after 7.552 seconds.
+✔ Test parserDifferentialVectorsAndValidControlsVerification() passed after 1.150 seconds.
+✔ Test clockRollbackBlocksPublicationAndRecoveryReproducesCoherentWriterBytes() passed after 0.618 seconds.
+✔ Test absentWatchedDatesLeavePersonalInstantsUntouchedEvenAfterClockRollback() passed after 0.031 seconds.
+✔ Test parserDiagnosticsAndLongIntegralControlExport() passed after 0.084 seconds.
+✘ Test run with 90 tests in 18 suites failed after 221.053 seconds with 1 issue.
+** TEST FAILED **
+Simulator diagnostics: 1 XPC session messages, 1 SQLite unlink messages.
+
+Debug-final
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project Bingee.xcodeproj -scheme Bingee -configuration Debug -destination id=EFA51C14-905F-4339-8D43-D3E4C129B624 -derivedDataPath /private/tmp/bingee-m15-remediation.V6NF0k/Debug -clonedSourcePackagesDirPath /private/tmp/bingee-m15-remediation.V6NF0k/packages -disableAutomaticPackageResolution -skipPackageUpdates -parallel-testing-enabled NO -test-timeouts-enabled NO -testLanguage en -testRegion US -jobs 4 -resultBundlePath /private/tmp/bingee-m15-remediation.V6NF0k/Debug-final.xcresult test
+    Target 'BingeeWidgets' in project 'Bingee' (no dependencies)
+2026-12-12 08:17:35.367 appintentsmetadataprocessor[23641:422993] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+✔ Test executesComplete46CaseCorpusAgainstFixtureOutcomesAndAndroidReferences() passed after 115.510 seconds.
+✔ Test externalOrSimulatedInterruptedProcessRecoveryVerification() passed after 0.150 seconds.
+[M1.4-PERF] minimal-ref-v3: input=603B | acquire=0.4ms, decode=0.3ms, validate=0.2ms, restoreTx=6.1ms, extract=2.2ms, eligibility=1.9ms, export=3.8ms | exported=603B, db=4096B, wal=618032B | rss=181MiB, peakRSS=454MiB, footprint=32MiB
+[M1.4-PERF] full-ref-v3: input=5506B | acquire=0.5ms, decode=1.9ms, validate=1.2ms, restoreTx=8.1ms, extract=3.1ms, eligibility=3.2ms, export=5.1ms | exported=5506B, db=4096B, wal=622152B | rss=182MiB, peakRSS=454MiB, footprint=32MiB
+[M1.4-PERF] v3-100k-ep-100k-prog: input=22567546B | acquire=134.6ms, decode=8129.6ms, validate=5040.3ms, restoreTx=6703.9ms, extract=1407.9ms, eligibility=4471.3ms, export=6718.8ms | exported=29467805B, db=11423744B, wal=11898592B | rss=204MiB, peakRSS=454MiB, footprint=54MiB
+[M1.4-PERF] replace-over-100k-populated-db: restoreTx=983.9ms | db=11423744B, wal=10448352B | rss=219MiB, peakRSS=454MiB, footprint=69MiB
+[M1.4-PERF] legacy-v2-120k-ep-120k-prog: input=27147294B | acquire=149.2ms, decode=9338.8ms, validate=5569.0ms, restoreTx=17096.0ms, extract=1635.4ms, eligibility=5653.0ms, export=blockedms | exported=0B, db=13750272B, wal=14238752B | rss=210MiB, peakRSS=454MiB, footprint=60MiB
+[M1.4-PERF] near-50mib-v3: input=47925291B | acquire=266.7ms, decode=3086.9ms, validate=14749.2ms, restoreTx=2176.0ms, extract=386.5ms, eligibility=15272.4ms, export=15960.9ms | exported=48537291B, db=50028544B, wal=50729592B | rss=278MiB, peakRSS=454MiB, footprint=83MiB
+✔ Test operationalPerformanceAndMemoryVerificationAcrossMinimalFull100kLegacyAndNear50MiB() passed after 196.824 seconds.
+✔ Test confirmationSafetyWrongDatabaseStaleMutationAndSimultaneousPreviewSessions() passed after 0.297 seconds.
+✔ Test utcPlus14CutoffPreservesCivilDatesAcrossRestoreAndExport() passed after 0.037 seconds.
+✔ Test confEDatabaseLevelLegacyExtensionsTypedUntypedNoncanonicalAndImportOnly() passed after 49.434 seconds.
+✔ Test confFDatabaseLevelAllRejectedCorpusInputsCauseZeroMutation() passed after 15.290 seconds.
+✔ Test parserDifferentialVectorsAndValidControlsVerification() passed after 1.126 seconds.
+✔ Test clockRollbackBlocksPublicationAndRecoveryReproducesCoherentWriterBytes() passed after 0.260 seconds.
+✔ Test absentWatchedDatesLeavePersonalInstantsUntouchedEvenAfterClockRollback() passed after 0.027 seconds.
+✔ Test parserDiagnosticsAndLongIntegralControlExport() passed after 0.028 seconds.
+✔ Test run with 90 tests in 18 suites passed after 458.105 seconds.
+Test Case '-[BingeeUITests.BingeeUITests testAppLaunchesAndEntersOfflineShell]' passed (19.264 seconds).
+Test Case '-[BingeeUITests.BingeeUITests testBasicNavigationAcrossTabsAndSettings]' passed (39.612 seconds).
+** TEST SUCCEEDED **
+Simulator diagnostics: 1 XPC session messages, 8 SQLite unlink messages.
+
+Release-final
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project Bingee.xcodeproj -scheme Bingee -configuration Release -destination id=94A513A1-186A-461E-8421-D3126E503F89 -derivedDataPath /private/tmp/bingee-m15-remediation.V6NF0k/Release -clonedSourcePackagesDirPath /private/tmp/bingee-m15-remediation.V6NF0k/packages -disableAutomaticPackageResolution -skipPackageUpdates -parallel-testing-enabled NO -testLanguage en -testRegion US -jobs 4 ENABLE_TESTABILITY=YES "-only-testing:BingeeTests" -resultBundlePath /private/tmp/bingee-m15-remediation.V6NF0k/Release-final.xcresult test
+    Target 'BingeeWidgets' in project 'Bingee' (no dependencies)
+/Users/wsm/Documents/Projects/bingee-iOS/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:22:42: warning: '#require(_:_:)' is redundant because 'PersonalRating(value: 9, ratedAt: ratedAt, updatedAt: watchedAt)' never equals 'nil' (from macro 'require')
+/Users/wsm/Documents/Projects/bingee-iOS/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:31:161: warning: '#require(_:_:)' is redundant because 'CivilDate(iso8601: "2026-05-31")' never equals 'nil' (from macro 'require')
+/Users/wsm/Documents/Projects/bingee-iOS/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:48:44: warning: '#require(_:_:)' is redundant because 'SeasonCoverage(declaredEpisodeCount: 2)' never equals 'nil' (from macro 'require')
+/Users/wsm/Documents/Projects/bingee-iOS/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:76:44: warning: '#require(_:_:)' is redundant because 'SeasonCoverage(declaredEpisodeCount: 1)' never equals 'nil' (from macro 'require')
+2026-12-12 08:33:45.119 appintentsmetadataprocessor[24984:447024] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+✔ Test executesComplete46CaseCorpusAgainstFixtureOutcomesAndAndroidReferences() passed after 27.678 seconds.
+✔ Test externalOrSimulatedInterruptedProcessRecoveryVerification() passed after 0.183 seconds.
+[M1.4-PERF] minimal-ref-v3: input=603B | acquire=0.6ms, decode=0.1ms, validate=0.0ms, restoreTx=3.4ms, extract=0.9ms, eligibility=0.8ms, export=2.1ms | exported=603B, db=4096B, wal=618032B | rss=183MiB, peakRSS=442MiB, footprint=32MiB
+[M1.4-PERF] full-ref-v3: input=5506B | acquire=0.5ms, decode=0.5ms, validate=0.3ms, restoreTx=6.4ms, extract=1.7ms, eligibility=1.7ms, export=3.4ms | exported=5506B, db=4096B, wal=622152B | rss=183MiB, peakRSS=442MiB, footprint=32MiB
+[M1.4-PERF] v3-100k-ep-100k-prog: input=22567546B | acquire=52.5ms, decode=1646.4ms, validate=1448.3ms, restoreTx=9011.9ms, extract=540.2ms, eligibility=1687.7ms, export=3139.5ms | exported=29467805B, db=11423744B, wal=11898592B | rss=206MiB, peakRSS=442MiB, footprint=54MiB
+[M1.4-PERF] replace-over-100k-populated-db: restoreTx=2574.9ms | db=11423744B, wal=10448352B | rss=220MiB, peakRSS=442MiB, footprint=69MiB
+[M1.4-PERF] legacy-v2-120k-ep-120k-prog: input=27147294B | acquire=63.5ms, decode=964.8ms, validate=1007.1ms, restoreTx=3969.0ms, extract=629.6ms, eligibility=1715.8ms, export=blockedms | exported=0B, db=13750272B, wal=14238752B | rss=212MiB, peakRSS=442MiB, footprint=60MiB
+[M1.4-PERF] near-50mib-v3: input=47925291B | acquire=165.3ms, decode=275.7ms, validate=170.7ms, restoreTx=1929.7ms, extract=147.5ms, eligibility=482.6ms, export=804.0ms | exported=48537291B, db=50028544B, wal=50729592B | rss=289MiB, peakRSS=442MiB, footprint=77MiB
+✔ Test operationalPerformanceAndMemoryVerificationAcrossMinimalFull100kLegacyAndNear50MiB() passed after 46.186 seconds.
+✔ Test confirmationSafetyWrongDatabaseStaleMutationAndSimultaneousPreviewSessions() passed after 0.276 seconds.
+✔ Test utcPlus14CutoffPreservesCivilDatesAcrossRestoreAndExport() passed after 0.017 seconds.
+✔ Test confEDatabaseLevelLegacyExtensionsTypedUntypedNoncanonicalAndImportOnly() passed after 16.032 seconds.
+✔ Test confFDatabaseLevelAllRejectedCorpusInputsCauseZeroMutation() passed after 2.309 seconds.
+✔ Test parserDifferentialVectorsAndValidControlsVerification() passed after 0.388 seconds.
+✔ Test clockRollbackBlocksPublicationAndRecoveryReproducesCoherentWriterBytes() passed after 0.235 seconds.
+✔ Test absentWatchedDatesLeavePersonalInstantsUntouchedEvenAfterClockRollback() passed after 0.015 seconds.
+✔ Test parserDiagnosticsAndLongIntegralControlExport() passed after 0.017 seconds.
+✔ Test run with 90 tests in 18 suites passed after 111.056 seconds.
+** TEST SUCCEEDED **
+Simulator diagnostics: 1 XPC session messages, 1 SQLite unlink messages.

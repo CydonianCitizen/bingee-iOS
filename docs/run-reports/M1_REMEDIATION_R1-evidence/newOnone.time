@@ -1,0 +1,23 @@
+4096 48045 0.026388581 seconds SHA256 digest: 9758883bcd328bf83f30f8131241e88dc9a2b7374ab792678209e395541a76e7
+8192 96089 0.051346122 seconds SHA256 digest: e1a72e067f253d564493701e059126d147b08a448a27f5f7fb5c24914a1bc39a
+16384 192177 0.098294875 seconds SHA256 digest: 344a6ae4fd1b99db4c7795cf4e59d7b3051093287a752ea26098509d40c434f5
+32768 384353 0.19870544 seconds SHA256 digest: ddee2349284bf6d6070d540b6b185f4304e4b37650cea13376954bf8bf6220d6
+65536 768705 0.397842738 seconds SHA256 digest: fa350cf6b5711d9592696265ab5851b3502e4d4b6b5e1b0f168f7f2066f95ecb
+        1.32 real         0.77 user         0.01 sys
+             5885952  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                1790  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                 252  involuntary context switches
+          6180469072  instructions retired
+          2536843309  cycles elapsed
+             4317184  peak memory footprint

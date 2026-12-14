@@ -1,0 +1,49 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "x86_64",
+        "deviceId" : "94A513A1-186A-461E-8421-D3126E503F89",
+        "deviceName" : "iPad (A16)",
+        "modelName" : "iPad (A16)",
+        "osBuildNumber" : "23F77",
+        "osVersion" : "26.5",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 0,
+      "passedTests" : 264,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "Bingee · Built with macOS 26.7.3",
+  "expectedFailures" : 0,
+  "failedTests" : 0,
+  "finishTime" : 1797064695.801,
+  "passedTests" : 90,
+  "result" : "Passed",
+  "skippedTests" : 0,
+  "startTime" : 1797064284.158,
+  "statistics" : [
+    {
+      "subtitle" : "184 test runs",
+      "title" : "10 tests ran with dynamic parameters"
+    }
+  ],
+  "testFailures" : [
+
+  ],
+  "title" : "Test - Bingee",
+  "topInsights" : [
+    {
+      "category" : "Longest Test Runs",
+      "impact" : "81% of duration",
+      "text" : "3 longest test runs with outlier durations exceeding 10.84s (three standard deviations)"
+    }
+  ],
+  "totalTestCount" : 90
+}

@@ -1,0 +1,29 @@
+seed: bash $REPO/conformance-runs/M1/ios-to-android/harness/run-compiled-macos.sh /private/tmp/bingee-m15a/host2 --filter externalOrSimulatedInterruptedProcessRecoveryVerification
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: x86_64-apple-macos14.0
+◇ Suite BackupFaultInjectionAndRecoveryTests started.
+◇ Test externalOrSimulatedInterruptedProcessRecoveryVerification() started.
+✔ Test externalOrSimulatedInterruptedProcessRecoveryVerification() passed after 0.208 seconds.
+✔ Suite BackupFaultInjectionAndRecoveryTests passed after 0.209 seconds.
+✔ Test run with 1 test in 1 suite passed after 0.210 seconds.
+verify-active-owner: bash $REPO/conformance-runs/M1/ios-to-android/harness/run-compiled-macos.sh /private/tmp/bingee-m15a/host2 --filter externalOrSimulatedInterruptedProcessRecoveryVerification
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: x86_64-apple-macos14.0
+◇ Suite BackupFaultInjectionAndRecoveryTests started.
+◇ Test externalOrSimulatedInterruptedProcessRecoveryVerification() started.
+✔ Test externalOrSimulatedInterruptedProcessRecoveryVerification() passed after 0.024 seconds.
+✔ Suite BackupFaultInjectionAndRecoveryTests passed after 0.025 seconds.
+✔ Test run with 1 test in 1 suite passed after 0.026 seconds.
+Child exit -9 (SIGKILL)
+verify-after-sigkill: bash $REPO/conformance-runs/M1/ios-to-android/harness/run-compiled-macos.sh /private/tmp/bingee-m15a/host2 --filter externalOrSimulatedInterruptedProcessRecoveryVerification
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: x86_64-apple-macos14.0
+◇ Suite BackupFaultInjectionAndRecoveryTests started.
+◇ Test externalOrSimulatedInterruptedProcessRecoveryVerification() started.
+✔ Test externalOrSimulatedInterruptedProcessRecoveryVerification() passed after 0.159 seconds.
+✔ Suite BackupFaultInjectionAndRecoveryTests passed after 0.160 seconds.
+✔ Test run with 1 test in 1 suite passed after 0.160 seconds.
+{"childExit": -9, "allNonCoordinationTablesUnchanged": 19, "recoveredGeneration": 2, "integrity": "ok"}

@@ -1,0 +1,5 @@
+@__swiftmacro_11BingeeTests0043BackupImportAcknowledgementTestsswift_tBGCofMX132_8_7requirefMf_.swift:1:1: error: call can throw but is not marked with 'try'
+@__swiftmacro_11BingeeTests0043BackupImportAcknowledgementTestsswift_tBGCofMX15_8_7requirefMf_.swift:1:1: error: call can throw but is not marked with 'try'
+@__swiftmacro_11BingeeTests0043BackupImportAcknowledgementTestsswift_tBGCofMX16_8_7requirefMf0_.swift:1:1: error: call can throw but is not marked with 'try'
+@__swiftmacro_11BingeeTests0043BackupImportAcknowledgementTestsswift_tBGCofMX171_8_7requirefMf_.swift:1:1: error: call can throw but is not marked with 'try'
+@__swiftmacro_11BingeeTests0043BackupImportAcknowledgementTestsswift_tBGCofMX216_8_33_C5BE95F94B7F1169F8FB6EF3E18C9CCALl7requirefMf_.swift:1:1: error: call can throw but is not marked with 'try'

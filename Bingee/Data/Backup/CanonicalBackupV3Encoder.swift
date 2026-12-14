@@ -2,8 +2,7 @@ import Foundation
 
 // MARK: - D-02 Option A Export Eligibility Evaluator
 
-/// Evaluates whether a validated backup snapshot or live `PortableStore.ExportEligibilityInputs`
-/// can be represented losslessly by the canonical v3 writer.
+/// Evaluates whether a validated backup graph can be represented losslessly by the canonical v3 writer.
 enum BackupExportEligibilityEvaluator {
     static func evaluate(
         media: [ValidatedMediaEntry],
@@ -13,9 +12,10 @@ enum BackupExportEligibilityEvaluator {
         counts: PortableStore.PortableRecordCounts,
         exportedAt: PortableInstant,
         extraBlockers: [BackupExportBlockingReason] = [],
-        checkEncodedByteLimit: Bool = true,
+        enforceWatchedDateCutoff: Bool = true,
         maxEncodedBytes: Int = BackupLimits.maxEncodedBytes
-    ) -> BackupExportEligibility {
+    ) throws -> BackupExportEligibility {
+        let effectiveMaxEncodedBytes = min(maxEncodedBytes, BackupLimits.maxEncodedBytes)
         var blockers = extraBlockers
         appendRecordCapBlockers(counts: counts, to: &blockers)
 
@@ -46,25 +46,29 @@ enum BackupExportEligibilityEvaluator {
         if !positiveSeriesRuntimes.isEmpty {
             blockers.append(.positiveSeriesRuntime(positiveSeriesRuntimes))
         }
+        let earliestSafeExportAt = earliestSafeExportAt(for: media)
+        if enforceWatchedDateCutoff, exportedAt < earliestSafeExportAt {
+            blockers.append(.watchedDateCutoff(exportedAt: exportedAt, earliestSafeExportAt: earliestSafeExportAt))
+        }
 
         var measuredBytes: Int?
-        if checkEncodedByteLimit {
-            switch CanonicalBackupV3Encoder.measureEncodedBytes(
-                media: media,
-                seasons: seasons,
-                episodes: episodes,
-                preferences: preferences,
-                exportedAt: exportedAt,
-                maxEncodedBytes: maxEncodedBytes
-            ) {
-            case .withinLimit(let byteCount):
+        switch try CanonicalBackupV3Encoder.measureEncodedBytes(
+            media: media,
+            seasons: seasons,
+            episodes: episodes,
+            preferences: preferences,
+            exportedAt: max(exportedAt, earliestSafeExportAt),
+            maxEncodedBytes: effectiveMaxEncodedBytes
+        ) {
+        case .withinLimit(let byteCount):
+            if !enforceWatchedDateCutoff || exportedAt >= earliestSafeExportAt {
                 measuredBytes = byteCount
-            case .exceededLimit(let minimumObserved):
-                blockers.append(.encodedBytesExceedLimit(
-                    limit: maxEncodedBytes,
-                    minimumObservedBytes: minimumObserved
-                ))
             }
+        case .exceededLimit(let minimumObserved):
+            blockers.append(.encodedBytesExceedLimit(
+                limit: effectiveMaxEncodedBytes,
+                minimumObservedBytes: minimumObserved
+            ))
         }
 
         return BackupExportEligibility(
@@ -73,30 +77,14 @@ enum BackupExportEligibilityEvaluator {
         )
     }
 
-    /// Evaluates live committed persistence inputs produced by `PortableStore.exportEligibilityInputs(_:)`.
-    static func evaluate(inputs: PortableStore.ExportEligibilityInputs) -> BackupExportEligibility {
-        var blockers: [BackupExportBlockingReason] = []
-        appendRecordCapBlockers(counts: inputs.recordCounts, to: &blockers)
-
-        if !inputs.metadataOnlyMedia.isEmpty {
-            let entries = inputs.metadataOnlyMedia.map {
-                MetadataOnlyBlockingEntry(localID: $0.id, sourceVersion: $0.version)
+    static func earliestSafeExportAt(for media: [ValidatedMediaEntry]) -> PortableInstant {
+        var cutoff = PortableInstant.min
+        for entry in media {
+            if let date = entry.facts.movieViewing?.watchedDate ?? entry.facts.seriesCompletion?.watchedDate {
+                cutoff = max(cutoff, date.utcPlus14Midnight)
             }
-            blockers.append(.metadataOnlyMedia(entries))
         }
-
-        if !inputs.positiveSeriesRuntimes.isEmpty {
-            let entries = inputs.positiveSeriesRuntimes.map {
-                PositiveSeriesRuntimeBlockingEntry(
-                    localID: $0.id,
-                    runtime: $0.runtime,
-                    sourceVersion: $0.sourceVersion
-                )
-            }
-            blockers.append(.positiveSeriesRuntime(entries))
-        }
-
-        return BackupExportEligibility(blockingReasons: blockers, estimatedEncodedBytes: nil)
+        return cutoff
     }
 
     private static func appendRecordCapBlockers(
@@ -142,34 +130,94 @@ enum CanonicalBackupV3Encoder {
         case exceededLimit(minimumObservedBytes: Int)
     }
 
-    /// Encodes a validated snapshot to canonical compact UTF-8 v3 JSON.
-    /// Blocks export whenever the snapshot is import-only or exceeds the v3 byte ceiling.
+    /// Encodes a validated snapshot to canonical compact UTF-8 v3 JSON using an explicit export timestamp.
+    /// Blocks export for lossless eligibility, civil-date cutoff, or v3 byte-limit failures.
     static func encode(
         _ snapshot: ValidatedBackupSnapshot,
-        exportedAt overrideExportedAt: PortableInstant? = nil,
-        maxEncodedBytes: Int = BackupLimits.maxEncodedBytes
+        exportedAt: PortableInstant,
+        maxEncodedBytes: Int = BackupLimits.maxEncodedBytes,
+        onEncoding: (@Sendable () -> Void)? = nil
     ) throws -> Data {
-        let effectiveExportedAt = overrideExportedAt ?? snapshot.exportedAt
+        let effectiveMaxEncodedBytes = min(maxEncodedBytes, BackupLimits.maxEncodedBytes)
 
-        // Check structural/D-02 blockers before allocating an output buffer.
-        let preflight = BackupExportEligibilityEvaluator.evaluate(
+        // Recompute eligibility for the timestamp and byte ceiling that will govern this output.
+        let preflight = try BackupExportEligibilityEvaluator.evaluate(
             media: snapshot.media,
             seasons: snapshot.seasons,
             episodes: snapshot.episodes,
             preferences: snapshot.preferences,
             counts: snapshot.counts,
-            exportedAt: effectiveExportedAt,
-            extraBlockers: nonByteBlockers(from: snapshot.exportEligibility),
-            checkEncodedByteLimit: false,
-            maxEncodedBytes: maxEncodedBytes
+            exportedAt: exportedAt,
+            extraBlockers: persistentGraphBlockers(from: snapshot.exportEligibility),
+            maxEncodedBytes: effectiveMaxEncodedBytes
         )
         guard preflight.isExportable else {
             throw BackupExportError.blocked(preflight)
         }
 
+        return try writeVerified(
+            snapshot,
+            exportedAt: exportedAt,
+            maxEncodedBytes: effectiveMaxEncodedBytes,
+            estimatedBytes: preflight.estimatedEncodedBytes,
+            onEncoding: onEncoding
+        )
+    }
+
+    /// Validates an unvalidated domain graph for export once and encodes it to canonical compact UTF-8 v3 JSON.
+    static func encodeWithSnapshot(
+        _ graph: consuming PortableBackupGraph,
+        exportedAt: PortableInstant,
+        maxEncodedBytes: Int = BackupLimits.maxEncodedBytes,
+        onEncoding: (@Sendable () -> Void)? = nil
+    ) throws -> (data: Data, snapshot: ValidatedBackupSnapshot) {
+        let effectiveMaxEncodedBytes = min(maxEncodedBytes, BackupLimits.maxEncodedBytes)
+        let snapshot: ValidatedBackupSnapshot
+        do {
+            snapshot = try BackupGraphValidator.validateForExport(
+                graph,
+                exportedAt: exportedAt,
+                maxEncodedBytes: effectiveMaxEncodedBytes
+            )
+        } catch let failure as BackupFailure {
+            throw BackupExportError.invalidGraph(failure)
+        }
+        guard snapshot.exportEligibility.isExportable else {
+            throw BackupExportError.blocked(snapshot.exportEligibility)
+        }
+        let data = try writeVerified(
+            snapshot,
+            exportedAt: exportedAt,
+            maxEncodedBytes: effectiveMaxEncodedBytes,
+            estimatedBytes: snapshot.exportEligibility.estimatedEncodedBytes,
+            onEncoding: onEncoding
+        )
+        return (data, snapshot)
+    }
+
+    /// Validates an unvalidated domain graph for export and encodes it to canonical compact UTF-8 v3 JSON.
+    static func encode(
+        _ graph: consuming PortableBackupGraph,
+        exportedAt: PortableInstant,
+        maxEncodedBytes: Int = BackupLimits.maxEncodedBytes
+    ) throws -> Data {
+        try encodeWithSnapshot(
+            graph,
+            exportedAt: exportedAt,
+            maxEncodedBytes: maxEncodedBytes
+        ).data
+    }
+
+    private static func writeVerified(
+        _ snapshot: ValidatedBackupSnapshot,
+        exportedAt: PortableInstant,
+        maxEncodedBytes: Int,
+        estimatedBytes: Int?,
+        onEncoding: (@Sendable () -> Void)?
+    ) throws -> Data {
         let estimatedCapacity = min(
             maxEncodedBytes,
-            snapshot.exportEligibility.estimatedEncodedBytes ?? 4_096
+            estimatedBytes ?? 4_096
         )
         var sink = DataByteSink(limit: maxEncodedBytes, initialCapacity: estimatedCapacity)
         do {
@@ -178,8 +226,8 @@ enum CanonicalBackupV3Encoder {
                 seasons: snapshot.seasons,
                 episodes: snapshot.episodes,
                 preferences: snapshot.preferences,
-                exportedAt: effectiveExportedAt,
-                to: &sink
+                exportedAt: exportedAt,
+                to: &sink, onEncoding: onEncoding
             )
             return sink.data
         } catch ByteSinkLimitExceeded.exceeded(let observed) {
@@ -191,25 +239,6 @@ enum CanonicalBackupV3Encoder {
         }
     }
 
-    /// Validates an unvalidated domain graph for export and encodes it to canonical compact UTF-8 v3 JSON.
-    static func encode(
-        _ graph: PortableBackupGraph,
-        exportedAt: PortableInstant,
-        maxEncodedBytes: Int = BackupLimits.maxEncodedBytes
-    ) throws -> Data {
-        let snapshot: ValidatedBackupSnapshot
-        do {
-            snapshot = try BackupGraphValidator.validateForExport(
-                graph,
-                exportedAt: exportedAt,
-                checkEncodedByteLimit: false
-            )
-        } catch let failure as BackupFailure {
-            throw BackupExportError.invalidGraph(failure)
-        }
-        return try encode(snapshot, exportedAt: exportedAt, maxEncodedBytes: maxEncodedBytes)
-    }
-
     /// Measures exact canonical compact UTF-8 v3 byte length without allocating an output buffer.
     static func measureEncodedBytes(
         media: [ValidatedMediaEntry],
@@ -218,8 +247,8 @@ enum CanonicalBackupV3Encoder {
         preferences: PortablePreferences,
         exportedAt: PortableInstant,
         maxEncodedBytes: Int = BackupLimits.maxEncodedBytes
-    ) -> ByteMeasurement {
-        var sink = CountingByteSink(limit: maxEncodedBytes)
+    ) throws -> ByteMeasurement {
+        var sink = CountingByteSink(limit: min(maxEncodedBytes, BackupLimits.maxEncodedBytes))
         do {
             try writeCanonicalV3(
                 media: media,
@@ -232,14 +261,12 @@ enum CanonicalBackupV3Encoder {
             return .withinLimit(sink.byteCount)
         } catch ByteSinkLimitExceeded.exceeded(let observed) {
             return .exceededLimit(minimumObservedBytes: observed)
-        } catch {
-            return .exceededLimit(minimumObservedBytes: maxEncodedBytes + 1)
         }
     }
 
     // MARK: - Canonical Wire Emission
 
-    private static func nonByteBlockers(from eligibility: BackupExportEligibility) -> [BackupExportBlockingReason] {
+    private static func persistentGraphBlockers(from eligibility: BackupExportEligibility) -> [BackupExportBlockingReason] {
         eligibility.blockingReasons.filter { reason in
             switch reason {
             case .unsupportedExternalProvider:
@@ -256,15 +283,20 @@ enum CanonicalBackupV3Encoder {
         episodes: [ValidatedEpisodeEntry],
         preferences: PortablePreferences,
         exportedAt: PortableInstant,
-        to sink: inout Sink
+        to sink: inout Sink,
+        onEncoding: (@Sendable () -> Void)? = nil
     ) throws {
         // Inputs are canonically sorted by BackupGraphValidator; preserve deterministic ordering guarantees.
         try sink.writeASCII("{\"formatId\":\"bingee-backup\",\"schemaVersion\":3,\"exportedAt\":")
         try sink.writeJSONString(exportedAt.iso8601)
         try sink.writeASCII(",\"data\":{\"media\":[")
 
+        onEncoding?()
+        try Task.checkCancellation()
+
         // 1. media
         for (idx, entry) in media.enumerated() {
+            try Task.checkCancellation()
             if idx > 0 { try sink.writeByte(0x2C) }
             let meta = entry.metadata
             let primary = meta.aliases.primary
@@ -318,6 +350,7 @@ enum CanonicalBackupV3Encoder {
         // 2. seasons
         try sink.writeASCII("],\"seasons\":[")
         for (idx, season) in seasons.enumerated() {
+            try Task.checkCancellation()
             if idx > 0 { try sink.writeByte(0x2C) }
             try sink.writeASCII("{\"mediaRef\":")
             try writeExternalRef(season.identity.series.identifier, to: &sink)
@@ -343,6 +376,7 @@ enum CanonicalBackupV3Encoder {
         // 3. episodes
         try sink.writeASCII("],\"episodes\":[")
         for (idx, episode) in episodes.enumerated() {
+            try Task.checkCancellation()
             if idx > 0 { try sink.writeByte(0x2C) }
             try sink.writeASCII("{\"seasonRef\":")
             try writeExternalRef(episode.identity.season.identifier, to: &sink)
@@ -371,6 +405,7 @@ enum CanonicalBackupV3Encoder {
         try sink.writeASCII("],\"library\":[")
         var wroteAny = false
         for entry in media {
+            try Task.checkCancellation()
             guard let membership = entry.facts.membership else { continue }
             if wroteAny { try sink.writeByte(0x2C) }
             wroteAny = true
@@ -388,6 +423,7 @@ enum CanonicalBackupV3Encoder {
         try sink.writeASCII("],\"movieProgress\":[")
         wroteAny = false
         for entry in media {
+            try Task.checkCancellation()
             guard let viewing = entry.facts.movieViewing else { continue }
             if wroteAny { try sink.writeByte(0x2C) }
             wroteAny = true
@@ -405,6 +441,7 @@ enum CanonicalBackupV3Encoder {
         try sink.writeASCII("],\"seriesProgress\":[")
         wroteAny = false
         for entry in media {
+            try Task.checkCancellation()
             guard let completion = entry.facts.seriesCompletion else { continue }
             if wroteAny { try sink.writeByte(0x2C) }
             wroteAny = true
@@ -422,6 +459,7 @@ enum CanonicalBackupV3Encoder {
         try sink.writeASCII("],\"abandonedSeries\":[")
         wroteAny = false
         for entry in media where entry.facts.isAbandoned {
+            try Task.checkCancellation()
             if wroteAny { try sink.writeByte(0x2C) }
             wroteAny = true
             let primary = entry.metadata.aliases.primary
@@ -434,12 +472,14 @@ enum CanonicalBackupV3Encoder {
         try sink.writeASCII("],\"episodeProgress\":[")
         var watchedEpisodes: [(ref: EpisodeReference, viewing: EpisodeViewing)] = []
         for episode in episodes {
+            try Task.checkCancellation()
             if let viewing = episode.viewing {
                 watchedEpisodes.append((episode.identity.reference, viewing))
             }
         }
         watchedEpisodes.sort { $0.ref < $1.ref }
         for (idx, item) in watchedEpisodes.enumerated() {
+            try Task.checkCancellation()
             if idx > 0 { try sink.writeByte(0x2C) }
             try sink.writeASCII("{\"episodeRef\":")
             try writeExternalRef(item.ref.identifier, to: &sink)
@@ -452,6 +492,7 @@ enum CanonicalBackupV3Encoder {
         try sink.writeASCII("],\"ratings\":[")
         wroteAny = false
         for entry in media {
+            try Task.checkCancellation()
             guard let rating = entry.facts.rating else { continue }
             if wroteAny { try sink.writeByte(0x2C) }
             wroteAny = true
@@ -689,17 +730,17 @@ enum BackupCodec {
     static func importBackup(
         data: Data,
         context: RestoreValidationContext,
-        maxBytes: Int = BackupLimits.maxEncodedBytes,
-        checkEncodedByteLimit: Bool = true
+        maxBytes: Int = BackupLimits.maxEncodedBytes
     ) throws -> ValidatedBackupSnapshot {
+        let effectiveMaxBytes = min(maxBytes, BackupLimits.maxEncodedBytes)
         let wire: BackupWireDocument = try {
-            let acquired = try BackupInputReader.acquire(data: data, maxBytes: maxBytes)
+            let acquired = try BackupInputReader.acquire(data: data, maxBytes: effectiveMaxBytes)
             return try BackupWireDecoder.decode(acquired, alreadyValidatedUTF8: true)
         }()
         return try BackupGraphValidator.validateImport(
             wire,
             context: context,
-            checkEncodedByteLimit: checkEncodedByteLimit
+            maxEncodedBytes: effectiveMaxBytes
         )
     }
 
@@ -708,13 +749,13 @@ enum BackupCodec {
         context: RestoreValidationContext,
         maxBytes: Int = BackupLimits.maxEncodedBytes,
         chunkSize: Int = BackupLimits.defaultReadChunkBytes,
-        isCancelled: () -> Bool = { false },
-        checkEncodedByteLimit: Bool = true
+        isCancelled: () -> Bool = { false }
     ) throws -> ValidatedBackupSnapshot {
+        let effectiveMaxBytes = min(maxBytes, BackupLimits.maxEncodedBytes)
         let wire: BackupWireDocument = try {
             let acquired = try BackupInputReader.acquire(
                 fileURL: fileURL,
-                maxBytes: maxBytes,
+                maxBytes: effectiveMaxBytes,
                 chunkSize: chunkSize,
                 isCancelled: isCancelled
             )
@@ -723,7 +764,7 @@ enum BackupCodec {
         return try BackupGraphValidator.validateImport(
             wire,
             context: context,
-            checkEncodedByteLimit: checkEncodedByteLimit
+            maxEncodedBytes: effectiveMaxBytes
         )
     }
 
@@ -731,13 +772,13 @@ enum BackupCodec {
         fileURL: URL,
         context: RestoreValidationContext,
         maxBytes: Int = BackupLimits.maxEncodedBytes,
-        chunkSize: Int = BackupLimits.defaultReadChunkBytes,
-        checkEncodedByteLimit: Bool = true
+        chunkSize: Int = BackupLimits.defaultReadChunkBytes
     ) async throws -> ValidatedBackupSnapshot {
+        let effectiveMaxBytes = min(maxBytes, BackupLimits.maxEncodedBytes)
         let wire: BackupWireDocument = try await {
             let acquired = try await BackupInputReader.acquireAsync(
                 fileURL: fileURL,
-                maxBytes: maxBytes,
+                maxBytes: effectiveMaxBytes,
                 chunkSize: chunkSize
             )
             try Task.checkCancellation()
@@ -747,7 +788,7 @@ enum BackupCodec {
         return try BackupGraphValidator.validateImport(
             wire,
             context: context,
-            checkEncodedByteLimit: checkEncodedByteLimit
+            maxEncodedBytes: effectiveMaxBytes
         )
     }
 
@@ -756,13 +797,13 @@ enum BackupCodec {
         context: RestoreValidationContext,
         maxBytes: Int = BackupLimits.maxEncodedBytes,
         chunkSize: Int = BackupLimits.defaultReadChunkBytes,
-        isCancelled: () -> Bool = { false },
-        checkEncodedByteLimit: Bool = true
+        isCancelled: () -> Bool = { false }
     ) throws -> ValidatedBackupSnapshot {
+        let effectiveMaxBytes = min(maxBytes, BackupLimits.maxEncodedBytes)
         let wire: BackupWireDocument = try {
             let acquired = try BackupInputReader.acquire(
                 from: &source,
-                maxBytes: maxBytes,
+                maxBytes: effectiveMaxBytes,
                 chunkSize: chunkSize,
                 isCancelled: isCancelled
             )
@@ -771,25 +812,25 @@ enum BackupCodec {
         return try BackupGraphValidator.validateImport(
             wire,
             context: context,
-            checkEncodedByteLimit: checkEncodedByteLimit
+            maxEncodedBytes: effectiveMaxBytes
         )
     }
 
     static func validateForExport(
         _ graph: PortableBackupGraph,
         exportedAt: PortableInstant,
-        checkEncodedByteLimit: Bool = true
+        maxEncodedBytes: Int = BackupLimits.maxEncodedBytes
     ) throws -> ValidatedBackupSnapshot {
         try BackupGraphValidator.validateForExport(
             graph,
             exportedAt: exportedAt,
-            checkEncodedByteLimit: checkEncodedByteLimit
+            maxEncodedBytes: min(maxEncodedBytes, BackupLimits.maxEncodedBytes)
         )
     }
 
     static func exportCanonicalV3(
         _ snapshot: ValidatedBackupSnapshot,
-        exportedAt: PortableInstant? = nil,
+        exportedAt: PortableInstant,
         maxEncodedBytes: Int = BackupLimits.maxEncodedBytes
     ) throws -> Data {
         try CanonicalBackupV3Encoder.encode(

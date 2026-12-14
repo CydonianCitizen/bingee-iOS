@@ -1,0 +1,27 @@
+Temurin 21.0.13.1. Corrected Android Room 9 production codec and validator classpath.
+e6e85e1e569c4d2e1e289b077642e7dba7173a3bd6c32c00be778ffd179f9cc6 classes.jar
+94855942d4992f112946d3de1c334e709237b8126d8130bf07807c018a4a2120 gson-2.13.1.jar
+6f64eac736db9434dd6925b4a518b9d1d17177652320c37916cf9ba3ce7d7d7a kotlin-stdlib-2.3.21.jar
+53b3449b1082aa2a1bb890caa0dc6c541efea56bec58ccf9270628e2f2d17038 CorpusProbe.java
+
+Sealed vectors and prior Swift output:
+diff-depth-65-unknown.json	ACCEPTED	757
+diff-numeric-token-1025-exact.json	INVALID_STRUCTURE	1928
+diff-unknown-key-8193.json	ACCEPTED	8811
+diff-unknown-keys-4097.json	ACCEPTED	40473
+diff-unknown-values-1000001.json	ACCEPTED	2000631
+control-depth-63-unknown.json	ACCEPTED	753
+control-numeric-token-1024-exact.json	INVALID_STRUCTURE	1927
+control-ordinary-minimal-v3.json	ACCEPTED	613
+control-ordinary-with-unknown-fields.json	ACCEPTED	678
+control-unknown-key-8192.json	ACCEPTED	8810
+control-unknown-keys-4096.json	ACCEPTED	40463
+control-unknown-values-1000.json	ACCEPTED	2629
+swift-canonical-long-integral-control.json	ACCEPTED	1041
+swift-clock-rollback.json	VALIDATION	5506
+swift-coherent-clock.json	ACCEPTED	5506
+
+Fresh native iPhone 17 output:
+swift-canonical-long-integral-control.json	ACCEPTED	1041
+swift-coherent-clock.json	ACCEPTED	5506
+ios-export-generated-future-date-at-cutoff.json	ACCEPTED	5506

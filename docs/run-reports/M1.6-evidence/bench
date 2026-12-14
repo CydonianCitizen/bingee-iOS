@@ -1,0 +1,14 @@
+256 693249 0.26379895210266113
+512 707073 0.37118399143218994
+1024 715521 0.8103311061859131
+2048 750977 1.3671979904174805
+4096 768705 2.2881059646606445
+[MALFORMED_JSON/PARSE/DUPLICATE_OBJECT_MEMBER] at $.unknown: Duplicate JSON object member inside nested object.
+accepted {"é":1,"e\u0301":2}
+[MALFORMED_JSON/PARSE/UNPAIRED_SURROGATE] at $.unknown: Unpaired Unicode surrogate escape in JSON string.
+[MALFORMED_JSON/PARSE/JSON_SYNTAX_ERROR] at $.unknown: Unexpected token byte at offset 3.
+[MALFORMED_JSON/PARSE/TRAILING_DATA] at $: Unexpected trailing data after JSON document at byte offset 2.
+[MALFORMED_JSON/PARSE/NUMERIC_TOKEN_TOO_LONG] at $.unknown: JSON number token exceeds defensive limit of 1024 bytes.
+accepted ["\u0000","😀"]
+slice start 1
+/private/tmp/b16/parser/run.sh: line 2:  7437 Illegal instruction: 4  $d/parse

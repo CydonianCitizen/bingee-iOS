@@ -1,0 +1,37 @@
+Commands and environment
+2026-12-12, x86_64 macOS 26.7.3, Xcode 26.5 17F42, Apple Swift 6.3.2, iOS Simulator SDK 26.5
+Working directory is the project root. Temporary audit directory d=/private/tmp/b16
+git rev-parse HEAD
+git status --short -uall
+git ls-files -co --exclude-standard -z Bingee* Config | xargs -0 shasum -a 256
+xcodebuild -version
+swift --version
+xcrun simctl list devices available
+Initial sandbox CoreSimulatorService connection refused. Outside the sandbox the installed list had iOS 26.5 only.
+Copied the existing pinned DerivedData SourcePackages into $d/Packages.
+git -C $d/Packages/checkouts/GRDB.swift rev-parse HEAD
+id=$(xcrun simctl create BingeeAudit16 com.apple.CoreSimulator.SimDeviceType.iPhone-17 com.apple.CoreSimulator.SimRuntime.iOS-26-5)
+id=F458F736-D693-4A0C-ADFA-A545F8A97362
+for config in Release Debug; do
+xcodebuild -project Bingee.xcodeproj -scheme Bingee -configuration "$config" -derivedDataPath "$d/dd" -clonedSourcePackagesDirPath "$d/Packages" -disableAutomaticPackageResolution -destination "id=$id" clean build
+done
+xcodebuild -project Bingee.xcodeproj -scheme Bingee -configuration Debug -derivedDataPath "$d/dd" -clonedSourcePackagesDirPath "$d/Packages" -disableAutomaticPackageResolution -destination "id=$id" -parallel-testing-enabled NO test
+
+Extracted each conformance-runs/M1/*.zip using unzip -q into $d/<filename-without-zip>.
+python3 $d/check.py
+python3 $d/routes.py
+python3 docs/run-reports/verify-m1-persistence.py
+python3 $d/sql.py
+swiftc -module-cache-path $d/cache Bingee/Domain/Values/{CivilDate,PortableInstant}.swift Bingee/Data/Backup/ExactJSONInteger.swift $d/main.swift -o $d/probe
+$d/probe
+First version saved as initial.swift, exit 132 on invalid generated leading zero. Corrected main.swift passed.
+bash $d/parser/run.sh
+Uses the first 131 lines of BackupDiagnostics.swift and a version enum for BackupLimits. Direct production scanner and acquisition sources. Expected crash is last, in a separate process.
+
+Copied Bingee and BingeeTests to $d/iso and linked its ios-bootstrap-v2 to the immutable tree. Added only AuditOnly.swift to the copied test directory.
+cp ios-bootstrap-v2/backup/reference/android-reference-minimal-v3.json $d/min.json
+bash conformance-runs/M1/ios-to-android/harness/run-macos.sh $d/iso $d/Packages/checkouts/GRDB.swift $d/mac $d/out --filter AuditOnly
+bash $d/second.sh
+xcrun xcresulttool get test-results summary --path $d/dd/Logs/Test/*07-23*.xcresult
+Sandbox TestReport cache write denied, repeated outside sandbox.
+xcodebuild -project Bingee.xcodeproj -scheme Bingee -configuration Debug -derivedDataPath "$d/dd" -clonedSourcePackagesDirPath "$d/Packages" -disableAutomaticPackageResolution -destination "id=$id" -parallel-testing-enabled NO test-without-building -only-testing:BingeeTests/BackupOperationalFixturesAndDifferentialTests

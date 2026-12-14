@@ -25,7 +25,7 @@ struct BackupRestoreService: Sendable {
         self.clock = clock
         self.timeZone = timeZone
         self.postCommitHandler = postCommitHandler
-        self.maxEncodedBytes = maxEncodedBytes
+        self.maxEncodedBytes = min(maxEncodedBytes, BackupLimits.maxEncodedBytes)
         self.faultInjector = nil
     }
 
@@ -42,18 +42,17 @@ struct BackupRestoreService: Sendable {
         self.clock = clock
         self.timeZone = timeZone
         self.postCommitHandler = postCommitHandler
-        self.maxEncodedBytes = maxEncodedBytes
+        self.maxEncodedBytes = min(maxEncodedBytes, BackupLimits.maxEncodedBytes)
         self.faultInjector = faultInjector
     }
 
     // MARK: - Plan Preparation (Single Read, Strict Parse & Semantic Validation)
 
     /// Acquires, strictly parses, and validates a backup file exactly once into an immutable plan.
-    /// Never modifies database contents, portable preferences, or device-local state, and never retains the file URL.
+    /// May recover abandoned coordination. Leaves personal data and preferences untouched.
     func prepareImport(
         from fileURL: URL,
-        chunkSize: Int = BackupLimits.defaultReadChunkBytes,
-        checkEncodedByteLimit: Bool = true
+        chunkSize: Int = BackupLimits.defaultReadChunkBytes
     ) async throws -> PreparedBackupImportPlan {
         try Task.checkCancellation()
         try await ensureRestoreNotActive()
@@ -65,20 +64,18 @@ struct BackupRestoreService: Sendable {
                 fileURL: fileURL,
                 context: context,
                 maxBytes: maxEncodedBytes,
-                chunkSize: chunkSize,
-                checkEncodedByteLimit: checkEncodedByteLimit
+                chunkSize: chunkSize
             )
         } catch let failure as BackupFailure {
             throw BackupRestoreFailure.inputRejected(failure)
         }
         try Task.checkCancellation()
-        return try await registerPreparedPlan(snapshot: snapshot)
+        return try await registerPreparedPlan(snapshot: snapshot, assessedAt: context.restoreInstant)
     }
 
     /// Acquires, strictly parses, and validates raw backup bytes once into an immutable plan.
     func prepareImport(
-        data: Data,
-        checkEncodedByteLimit: Bool = true
+        data: Data
     ) async throws -> PreparedBackupImportPlan {
         try Task.checkCancellation()
         try await ensureRestoreNotActive()
@@ -89,21 +86,19 @@ struct BackupRestoreService: Sendable {
             snapshot = try BackupCodec.importBackup(
                 data: data,
                 context: context,
-                maxBytes: maxEncodedBytes,
-                checkEncodedByteLimit: checkEncodedByteLimit
+                maxBytes: maxEncodedBytes
             )
         } catch let failure as BackupFailure {
             throw BackupRestoreFailure.inputRejected(failure)
         }
         try Task.checkCancellation()
-        return try await registerPreparedPlan(snapshot: snapshot)
+        return try await registerPreparedPlan(snapshot: snapshot, assessedAt: context.restoreInstant)
     }
 
     /// Acquires, strictly parses, and validates bytes from an incremental `BackupByteSource` once into an immutable plan.
     func prepareImport<Source: BackupByteSource>(
         from source: inout Source,
-        chunkSize: Int = BackupLimits.defaultReadChunkBytes,
-        checkEncodedByteLimit: Bool = true
+        chunkSize: Int = BackupLimits.defaultReadChunkBytes
     ) async throws -> PreparedBackupImportPlan {
         try Task.checkCancellation()
         try await ensureRestoreNotActive()
@@ -116,14 +111,13 @@ struct BackupRestoreService: Sendable {
                 context: context,
                 maxBytes: maxEncodedBytes,
                 chunkSize: chunkSize,
-                isCancelled: { Task.isCancelled },
-                checkEncodedByteLimit: checkEncodedByteLimit
+                isCancelled: { Task.isCancelled }
             )
         } catch let failure as BackupFailure {
             throw BackupRestoreFailure.inputRejected(failure)
         }
         try Task.checkCancellation()
-        return try await registerPreparedPlan(snapshot: snapshot)
+        return try await registerPreparedPlan(snapshot: snapshot, assessedAt: context.restoreInstant)
     }
 
     // MARK: - Plan Inspection & Cancellation
@@ -166,6 +160,16 @@ struct BackupRestoreService: Sendable {
 
         if let claimFailure = await ledger.beginExecution(planID: plan.id, databaseID: database.instanceID) {
             throw claimFailure
+        }
+
+        do {
+            try validateCurrentRepresentability(of: plan)
+        } catch is CancellationError {
+            await ledger.markCancelled(planID: plan.id)
+            return .cancelledBeforeAdmission
+        } catch {
+            await ledger.releaseExecutionClaim(planID: plan.id)
+            throw error
         }
 
         let snapshot = plan.snapshot
@@ -246,7 +250,7 @@ struct BackupRestoreService: Sendable {
 
         case .failure(.failedBeforeAdmission(let error)):
             if let persistenceError = error as? PersistenceError, persistenceError == .restoreActive {
-                await ledger.restoreReadyAfterPreAdmissionContention(planID: plan.id)
+                await ledger.releaseExecutionClaim(planID: plan.id)
                 throw BackupRestoreFailure.restoreAlreadyInProgress
             }
             await ledger.markFailed(planID: plan.id)
@@ -403,10 +407,15 @@ struct BackupRestoreService: Sendable {
         }
     }
 
-    private func registerPreparedPlan(snapshot: ValidatedBackupSnapshot) async throws -> PreparedBackupImportPlan {
+    private func registerPreparedPlan(
+        snapshot: ValidatedBackupSnapshot,
+        assessedAt: PortableInstant
+    ) async throws -> PreparedBackupImportPlan {
         let fence: WriteFence
         do {
             fence = try await database.captureFence(checkLanguage: true, checkRevision: true)
+        } catch is CancellationError {
+            throw CancellationError()
         } catch PersistenceError.restoreActive {
             throw BackupRestoreFailure.restoreAlreadyInProgress
         } catch {
@@ -416,10 +425,35 @@ struct BackupRestoreService: Sendable {
         let plan = PreparedBackupImportPlan(
             databaseID: database.instanceID,
             capturedFence: fence,
+            assessedAt: assessedAt,
             snapshot: snapshot
         )
+        try Task.checkCancellation()
         await ledger.register(plan: plan)
         return plan
+    }
+
+    private func validateCurrentRepresentability(of plan: PreparedBackupImportPlan) throws {
+        let snapshot = plan.snapshot
+        let now = clock()
+        let cutoff = BackupExportEligibilityEvaluator.earliestSafeExportAt(for: snapshot.media)
+        // The only clock-dependent change in canonical size is the UTF-8 width of the envelope timestamp.
+        guard max(now, cutoff).iso8601.utf8.count != max(plan.assessedAt, cutoff).iso8601.utf8.count else {
+            return
+        }
+        let current = try BackupExportEligibilityEvaluator.evaluate(
+            media: snapshot.media,
+            seasons: snapshot.seasons,
+            episodes: snapshot.episodes,
+            preferences: snapshot.preferences,
+            counts: snapshot.counts,
+            exportedAt: now,
+            enforceWatchedDateCutoff: false,
+            maxEncodedBytes: maxEncodedBytes
+        )
+        guard current.importOnlyReasons == plan.preview.exportEligibility.importOnlyReasons else {
+            throw BackupRestoreFailure.confirmationInvalid(.previewSnapshotMismatch)
+        }
     }
 
     private func validateConfirmation(
@@ -438,19 +472,47 @@ struct BackupRestoreService: Sendable {
             throw BackupRestoreFailure.confirmationInvalid(.previewSnapshotMismatch)
         }
 
-        if plan.requiresImportOnlyConfirmation {
-            let expectedReasons = plan.preview.exportEligibility.blockingReasons
-            guard let ack = confirmation.importOnlyAcknowledgment else {
+        let expectedReasons = plan.preview.exportEligibility.importOnlyReasons
+        if let acknowledgement = confirmation.importOnlyAcknowledgment {
+            guard acknowledgement.blockingReasons == expectedReasons else {
                 throw BackupRestoreFailure.confirmationInvalid(
-                    .importOnlyAcknowledgmentRequired(expectedReasons)
+                    .importOnlyAcknowledgmentMismatch(expected: expectedReasons, acknowledged: acknowledgement.blockingReasons)
                 )
             }
-            guard ack.blockingReasons == expectedReasons else {
-                throw BackupRestoreFailure.confirmationInvalid(
-                    .importOnlyAcknowledgmentMismatch(expected: expectedReasons, acknowledged: ack.blockingReasons)
-                )
-            }
+        } else if plan.requiresImportOnlyConfirmation {
+            throw BackupRestoreFailure.confirmationInvalid(.importOnlyAcknowledgmentRequired(expectedReasons))
         }
+    }
+}
+
+/// Sealed immutable import plan created from a single bounded read, strict parse, and semantic validation.
+/// Never retains an external file URL or byte stream; carries the originating database identity and write fence.
+struct PreparedBackupImportPlan: Equatable, Sendable {
+    let id: UUID
+    let databaseID: UUID
+    let capturedFence: WriteFence
+    fileprivate let assessedAt: PortableInstant
+    let preview: BackupImportPreview
+
+    /// Sealed validated snapshot retained solely for the operational restore service.
+    let snapshot: ValidatedBackupSnapshot
+
+    fileprivate init(
+        databaseID: UUID,
+        capturedFence: WriteFence,
+        assessedAt: PortableInstant,
+        snapshot: ValidatedBackupSnapshot
+    ) {
+        self.id = UUID()
+        self.databaseID = databaseID
+        self.capturedFence = capturedFence
+        self.assessedAt = assessedAt
+        self.preview = snapshot.preview
+        self.snapshot = snapshot
+    }
+
+    var requiresImportOnlyConfirmation: Bool {
+        preview.requiresImportOnlyConfirmation
     }
 }
 
@@ -543,7 +605,7 @@ private actor ImportPlanLedger {
         }
     }
 
-    func restoreReadyAfterPreAdmissionContention(planID: UUID) {
+    func releaseExecutionClaim(planID: UUID) {
         guard var entry = entries[planID] else { return }
         if case .inFlight = entry.state {
             entry.state = .ready

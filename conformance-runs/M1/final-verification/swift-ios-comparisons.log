@@ -1,0 +1,43 @@
+m1-conformance-ios-to-android.zip: f6e9190e36727f0fd036dda3ecd26c772c527020562eb95bdbdb5d24a1715855, 101 individual payload hashes match
+m1-conformance-android-to-ios.zip: 3e5e6f9cb0adf726d86c09f0a12102ab6f19f8ff7edddb7b5d06a05635f9fb23, 188 individual payload hashes match
+m1-conformance-android-to-ios-corrected.zip: 4ae3e336602ceaf9b08f961d01b854434280470db259c844c5d5c5e3eb2f5e76, 166 individual payload hashes match
+Nested historical archive and both reproduced failure traces match the preserved originals
+Five Swift test fixtures match sealed archive bytes
+Patch SHA-256 e9aea17aece6fe4d8631ce62239068f9dbfdcdc2f948a952eb0b9d4d49579d0c; source manifest SHA-256 b0aa999f348dc74d1c6d712a140d3401743eef2f669716b4ad36e71fe7b176af
+CONF-D/minimal: Keychain verified
+CONF-D/minimal/first: direct SQLite portable facts, parent links, integrity, technical state and M1 release events match.
+CONF-D/minimal/reopened: direct SQLite portable facts, parent links, integrity, technical state and M1 release events match.
+CONF-D/minimal/repeated: direct SQLite portable facts, parent links, integrity, technical state and M1 release events match.
+minimal/ios-origin: SHA-256 c19ef5480e4d1fa651475c72b74999559420f7ec9897e6ff5ec94dd3fb89059e, byte_equal=True
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /var/folders/s_/1vf3fhy919z0ysd2vrg7vgbw0000gn/T/bingee-m15-verify-50jr6m4f/minimal-ios-origin.json /private/tmp/bingee-m15-final/swift-output/CONF-D/conf-d-minimal-after-swift.json
+Portable facts match.
+exit 0
+minimal/android-return: SHA-256 c19ef5480e4d1fa651475c72b74999559420f7ec9897e6ff5ec94dd3fb89059e, byte_equal=True
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /var/folders/s_/1vf3fhy919z0ysd2vrg7vgbw0000gn/T/bingee-m15-verify-50jr6m4f/minimal-android-return.json /private/tmp/bingee-m15-final/swift-output/CONF-D/conf-d-minimal-after-swift.json
+Portable facts match.
+exit 0
+minimal/independent-expected: SHA-256 41fe412f6766a2f584a034b58bcfc2b3f3046b89498a0ebb3802a52f530c6890, byte_equal=False
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /var/folders/s_/1vf3fhy919z0ysd2vrg7vgbw0000gn/T/bingee-m15-verify-50jr6m4f/minimal-independent-expected.json /private/tmp/bingee-m15-final/swift-output/CONF-D/conf-d-minimal-after-swift.json
+Portable facts match.
+exit 0
+CONF-D/full: Keychain verified
+CONF-D/full/first: direct SQLite portable facts, parent links, integrity, technical state and M1 release events match.
+CONF-D/full/reopened: direct SQLite portable facts, parent links, integrity, technical state and M1 release events match.
+CONF-D/full/repeated: direct SQLite portable facts, parent links, integrity, technical state and M1 release events match.
+full/ios-origin: SHA-256 3669a17d593cf121e679f97238f52a610d699b12ba1b5c49bd3b5c89b2e715cf, byte_equal=True
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /var/folders/s_/1vf3fhy919z0ysd2vrg7vgbw0000gn/T/bingee-m15-verify-50jr6m4f/full-ios-origin.json /private/tmp/bingee-m15-final/swift-output/CONF-D/conf-d-full-after-swift.json
+Portable facts match.
+exit 0
+full/android-return: SHA-256 3669a17d593cf121e679f97238f52a610d699b12ba1b5c49bd3b5c89b2e715cf, byte_equal=True
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /var/folders/s_/1vf3fhy919z0ysd2vrg7vgbw0000gn/T/bingee-m15-verify-50jr6m4f/full-android-return.json /private/tmp/bingee-m15-final/swift-output/CONF-D/conf-d-full-after-swift.json
+Portable facts match.
+exit 0
+full/independent-expected: SHA-256 9765b7806d8325d8858199875b28c8e316d1b66391dfdee03066d80f3f4e32b6, byte_equal=False
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /var/folders/s_/1vf3fhy919z0ysd2vrg7vgbw0000gn/T/bingee-m15-verify-50jr6m4f/full-independent-expected.json /private/tmp/bingee-m15-final/swift-output/CONF-D/conf-d-full-after-swift.json
+Portable facts match.
+exit 0
+swift-coherent-clock.json: SHA-256 1037ff6c3af03fe6fe020ceec3ff4fd6e664ab7be67fca935082f16f671be64f, byte-identical to corrected Android
+swift-clock-rollback.json: SHA-256 6f6f97c804179631426dfd23546eef03cb2851e974a2f61ea98ea6339930443d, byte-identical to corrected Android
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /private/tmp/bingee-m15-final/swift-output/civil-date/swift-coherent-clock.json /private/tmp/bingee-m15-final/swift-output/civil-date/swift-clock-rollback.json
+Portable facts match.
+exit 0

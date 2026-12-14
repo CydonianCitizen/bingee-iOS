@@ -254,4 +254,95 @@ enum PortableSchema {
             SELECT RAISE(ABORT, 'restore state survives replacement');
         END;
         """
+
+    static let integrityMigration = "v2_media_integrity"
+
+    // A witness for each media row. Zero cannot be an external ID, so a missing
+    // alias is tolerated only until COMMIT. The witness is not a primary-ref choice.
+    static let integritySQL = """
+        CREATE UNIQUE INDEX media_aliases_owned_ref ON media_aliases(media_id, external_id);
+        CREATE TABLE media_requirements (
+            media_id INT PRIMARY KEY REFERENCES media ON DELETE CASCADE,
+            alias_id INTEGER NOT NULL,
+            runtime_reason TEXT,
+            FOREIGN KEY (media_id, alias_id) REFERENCES media_aliases(media_id, external_id)
+                DEFERRABLE INITIALLY DEFERRED,
+            FOREIGN KEY (media_id, runtime_reason) REFERENCES retained_media(media_id, reason)
+                DEFERRABLE INITIALLY DEFERRED
+        ) STRICT;
+
+        INSERT INTO media_requirements
+        SELECT id, (SELECT min(external_id) FROM media_aliases WHERE media_id = media.id),
+               CASE WHEN kind = 'SERIES' AND runtime_minutes IS NOT NULL THEN 'POSITIVE_SERIES_RUNTIME' END
+        FROM media;
+
+        CREATE TRIGGER media_require_insert AFTER INSERT ON media BEGIN
+            INSERT INTO media_requirements VALUES (NEW.id, 0,
+                CASE WHEN NEW.kind = 'SERIES' AND NEW.runtime_minutes IS NOT NULL
+                     THEN 'POSITIVE_SERIES_RUNTIME' END);
+        END;
+
+        CREATE TRIGGER media_require_alias AFTER INSERT ON media_aliases BEGIN
+            UPDATE media_requirements SET alias_id = NEW.external_id
+            WHERE media_id = NEW.media_id AND alias_id = 0;
+        END;
+
+        CREATE TRIGGER media_alias_immutable BEFORE UPDATE ON media_aliases
+        WHEN OLD.media_id IS NOT NEW.media_id OR OLD.external_id IS NOT NEW.external_id
+          OR OLD.kind IS NOT NEW.kind OR OLD.source IS NOT NEW.source BEGIN
+            SELECT RAISE(ABORT, 'alias identity and ownership are immutable');
+        END;
+
+        CREATE TRIGGER media_alias_removed AFTER DELETE ON media_aliases BEGIN
+            UPDATE media_requirements SET alias_id = coalesce(
+                (SELECT min(external_id) FROM media_aliases WHERE media_id = OLD.media_id), 0)
+            WHERE media_id = OLD.media_id AND alias_id = OLD.external_id;
+        END;
+
+        CREATE TRIGGER media_requirements_no_replace BEFORE INSERT ON media_requirements
+        WHEN EXISTS (SELECT 1 FROM media_requirements WHERE media_id = NEW.media_id) BEGIN
+            SELECT RAISE(ABORT, 'media requirements already exist');
+        END;
+
+        CREATE TRIGGER media_keep_requirements BEFORE DELETE ON media_requirements
+        WHEN EXISTS (SELECT 1 FROM media WHERE id = OLD.media_id) BEGIN
+            SELECT RAISE(ABORT, 'media requires identity');
+        END;
+
+        CREATE TRIGGER media_keep_requirement_owner BEFORE UPDATE ON media_requirements
+        WHEN NEW.media_id IS NOT OLD.media_id OR NEW.runtime_reason IS NOT OLD.runtime_reason BEGIN
+            SELECT RAISE(ABORT, 'media requirements are immutable');
+        END;
+
+        CREATE TRIGGER media_keep_series_runtime BEFORE UPDATE OF runtime_minutes ON media
+        WHEN OLD.kind = 'SERIES' AND OLD.runtime_minutes IS NOT NEW.runtime_minutes BEGIN
+            SELECT RAISE(ABORT, 'series runtime is import-only');
+        END;
+
+        CREATE TRIGGER retention_keep_source BEFORE INSERT ON retained_media
+        WHEN EXISTS (SELECT 1 FROM retained_media WHERE media_id = NEW.media_id
+                     AND source_version <> NEW.source_version) BEGIN
+            SELECT RAISE(ABORT, 'inconsistent import source');
+        END;
+
+        CREATE TRIGGER retention_immutable BEFORE UPDATE ON retained_media
+        WHEN NEW.media_id IS NOT OLD.media_id OR NEW.source_version IS NOT OLD.source_version
+          OR NEW.reason IS NOT OLD.reason BEGIN
+            SELECT RAISE(ABORT, 'import retention is immutable');
+        END;
+
+        CREATE TRIGGER retention_keep_reason BEFORE DELETE ON retained_media
+        WHEN EXISTS (SELECT 1 FROM media WHERE id = OLD.media_id) BEGIN
+            SELECT RAISE(ABORT, 'delete the owning media to remove import retention');
+        END;
+        """
+
+    static let releaseEventIndexMigration = "v3_release_event_indexes"
+
+    // Nonpartial leading-column indexes so unconditional ON DELETE CASCADE probes avoid scanning release_events.
+    static let releaseEventIndexSQL = """
+        CREATE INDEX release_events_media ON release_events (media_id);
+        CREATE INDEX release_events_season ON release_events (season_id);
+        CREATE INDEX release_events_episode ON release_events (episode_id);
+        """
 }

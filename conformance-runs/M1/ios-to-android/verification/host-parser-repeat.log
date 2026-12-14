@@ -1,0 +1,8 @@
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: x86_64-apple-macos14.0
+◇ Suite ConfEConfFAndParserDifferentialTests started.
+◇ Test parserDifferentialVectorsAndValidControlsVerification() started.
+✔ Test parserDifferentialVectorsAndValidControlsVerification() passed after 2.482 seconds.
+✔ Suite ConfEConfFAndParserDifferentialTests passed after 2.483 seconds.
+✔ Test run with 1 test in 1 suite passed after 2.484 seconds.

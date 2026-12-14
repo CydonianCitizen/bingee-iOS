@@ -1,0 +1,10 @@
+python3 ios-bootstrap-v2/docs/run-reports/verify-package.py
+Verified 77 packaged files.
+android-reference-full-v3.json: OK
+android-reference-minimal-v3.json: OK
+harness/BootstrapReferenceTest.kt: OK
+harness/CorpusProbe.java: OK
+harness/full.json: OK
+harness/minimal.json: OK
+harness/README.md: OK
+PROVENANCE.md: OK

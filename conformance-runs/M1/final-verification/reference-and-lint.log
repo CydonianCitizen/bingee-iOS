@@ -1,0 +1,36 @@
+m1-conformance-ios-to-android.zip: f6e9190e36727f0fd036dda3ecd26c772c527020562eb95bdbdb5d24a1715855, 101 individual payload hashes match
+m1-conformance-android-to-ios.zip: 3e5e6f9cb0adf726d86c09f0a12102ab6f19f8ff7edddb7b5d06a05635f9fb23, 188 individual payload hashes match
+m1-conformance-android-to-ios-corrected.zip: 4ae3e336602ceaf9b08f961d01b854434280470db259c844c5d5c5e3eb2f5e76, 166 individual payload hashes match
+Nested historical archive and both reproduced failure traces match the preserved originals
+Five Swift test fixtures match sealed archive bytes
+Patch SHA-256 e9aea17aece6fe4d8631ce62239068f9dbfdcdc2f948a952eb0b9d4d49579d0c; source manifest SHA-256 b0aa999f348dc74d1c6d712a140d3401743eef2f669716b4ad36e71fe7b176af
+Git tree 777a85099d909a8534f62523cfab3869019aa04b, parent commit f204d8ec23f43b10d6500093676f83369b8bcaf2: all 523 archived source hashes match
+pre-existing	AppBundleLocaleChanges	(('app/src/main/java/com/cydoniancitizen/bingee/feature/widget/BingeeWidgets.kt', '103', '13'),)	Found dynamic locale changes, but did not find corresponding Play Core library calls for downloading languages and splitting by language is not disabled in the `bundle` configuration
+pre-existing	ConfigurationScreenWidthHeight	(('app/src/main/java/com/cydoniancitizen/bingee/feature/history/HistoryScreen.kt', '106', '23'),)	Using Configuration.screenWidthDp instead of LocalWindowInfo.current.containerSize
+pre-existing	GradleDependency	(('app/build.gradle.kts', '12', '19'),)	A newer version of `compileSdk` than 36 is available: 37
+pre-existing	GradleDependency	(('gradle/libs.versions.toml', '3', '19'),)	A newer version of androidx.activity:activity-compose than 1.12.3 is available: 1.13.0
+pre-existing	GradleDependency	(('gradle/libs.versions.toml', '7', '11'),)	A newer version of androidx.core:core-ktx than 1.10.1 is available: 1.18.0
+pre-existing	ModifierParameter	(('app/src/main/java/com/cydoniancitizen/bingee/feature/profile/StatisticsScreen.kt', '223', '5'),)	Modifier parameter should be the first optional parameter
+pre-existing	OldTargetApi	(('app/build.gradle.kts', '20', '9'),)	Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the `android.os.Build.VERSION_CODES` javadoc for details.
+pre-existing	PluralsCandidate	(('app/src/main/res/values/strings.xml', '442', '5'),)	Formatting %d followed by words ("Library"): This should probably be a plural rather than a string
+pre-existing	PluralsCandidate	(('app/src/main/res/values/strings.xml', '449', '5'),)	Formatting %d followed by words ("Library"): This should probably be a plural rather than a string
+pre-existing	PluralsCandidate	(('app/src/main/res/values/strings.xml', '331', '5'),)	Formatting %d followed by words ("airs"): This should probably be a plural rather than a string
+pre-existing	PluralsCandidate	(('app/src/main/res/values/strings.xml', '285', '5'),)	Formatting %d followed by words ("details"): This should probably be a plural rather than a string
+pre-existing	PluralsCandidate	(('app/src/main/res/values/strings.xml', '260', '5'),)	Formatting %d followed by words ("episodes"): This should probably be a plural rather than a string
+pre-existing	PluralsCandidate	(('app/src/main/res/values/strings.xml', '483', '5'),)	Formatting %d followed by words ("invalid"): This should probably be a plural rather than a string
+pre-existing	PluralsCandidate	(('app/src/main/res/values/strings.xml', '161', '5'),)	Formatting %d followed by words ("marked"): This should probably be a plural rather than a string
+pre-existing	PluralsCandidate	(('app/src/main/res/values/strings.xml', '205', '5'),)	Formatting %d followed by words ("out"): This should probably be a plural rather than a string
+pre-existing	PluralsCandidate	(('app/src/main/res/values/strings.xml', '246', '5'),)	Formatting %d followed by words ("out"): This should probably be a plural rather than a string
+pre-existing	PluralsCandidate	(('app/src/main/res/values/strings.xml', '247', '5'),)	Formatting %d followed by words ("out"): This should probably be a plural rather than a string
+pre-existing	PluralsCandidate	(('app/src/main/res/values/strings.xml', '248', '5'),)	Formatting %d followed by words ("out"): This should probably be a plural rather than a string
+pre-existing	PluralsCandidate	(('app/src/main/res/values/strings.xml', '330', '5'),)	Formatting %d followed by words ("premieres"): This should probably be a plural rather than a string
+pre-existing	PluralsCandidate	(('app/src/main/res/values/strings.xml', '255', '5'),)	Formatting %d followed by words ("regular"): This should probably be a plural rather than a string
+pre-existing	PluralsCandidate	(('app/src/main/res/values/strings.xml', '182', '5'),)	Formatting %d followed by words ("releasing"): This should probably be a plural rather than a string
+pre-existing	PluralsCandidate	(('app/src/main/res/values/strings.xml', '185', '5'),)	Formatting %d followed by words ("starts"): This should probably be a plural rather than a string
+pre-existing	PluralsCandidate	(('app/src/main/res/values/strings.xml', '416', '5'),)	Formatting %d followed by words ("timestamp"): This should probably be a plural rather than a string
+pre-existing	PluralsCandidate	(('app/src/main/res/values/strings.xml', '261', '5'),)	Formatting %d followed by words ("trackable"): This should probably be a plural rather than a string
+pre-existing	PluralsCandidate	(('app/src/main/res/values/strings.xml', '481', '5'),)	Formatting %d followed by words ("watched"): This should probably be a plural rather than a string
+pre-existing	UseKtx	(('app/src/main/java/com/cydoniancitizen/bingee/data/notification/AndroidReleaseNotificationCapability.kt', '65', '20'),)	Use the KTX extension function `String.toUri` instead?
+pre-existing	UseKtx	(('app/src/main/java/com/cydoniancitizen/bingee/data/notification/AndroidReleaseNotificationCapability.kt', '65', '20'),)	Use the KTX extension function `String.toUri` instead?
+pre-existing	UseKtx	(('app/src/main/java/com/cydoniancitizen/bingee/feature/settings/AboutSettingsScreen.kt', '227', '45'),)	Use the KTX extension function `String.toUri` instead?
+Android lint: 28 matched by rule, severity, message and normalized location; 0 new; 0 removed

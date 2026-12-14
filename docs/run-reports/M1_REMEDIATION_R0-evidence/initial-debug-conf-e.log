@@ -1,0 +1,2 @@
+✘ Test confEDatabaseLevelLegacyExtensionsTypedUntypedNoncanonicalAndImportOnly() recorded an issue at ConfEConfFAndParserDifferentialTests.swift:275:13: Expectation failed: (retained → ["501:2:METADATA_ONLY:NULL", "502:2:POSITIVE_SERIES_RUNTIME:48"]) == ["501:3:METADATA_ONLY:NULL", "502:3:POSITIVE_SERIES_RUNTIME:48"]
+✘ Test confEDatabaseLevelLegacyExtensionsTypedUntypedNoncanonicalAndImportOnly() failed after 57.772 seconds with 1 issue.

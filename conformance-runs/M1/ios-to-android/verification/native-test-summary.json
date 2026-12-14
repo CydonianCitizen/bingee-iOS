@@ -1,0 +1,63 @@
+{
+  "historicalIosSimulatorM14": {
+    "target": "iPhone 17 iOS 26.5 23F77",
+    "declarationsPassed": 77,
+    "individualExecutions": 248,
+    "failed": 0,
+    "skipped": 0
+  },
+  "currentIosSimulator": {
+    "attempts": 2,
+    "testsLaunched": 0,
+    "status": "blocked",
+    "cause": "CoreSimulator and Xcode package cache access unavailable inside sandbox"
+  },
+  "currentMacOSFullRegression": {
+    "runtime": "macOS 26.7.3 x86_64",
+    "swiftTestingVersion": 1902,
+    "suites": 17,
+    "declarationsRun": 83,
+    "individualExecutions": 254,
+    "parameterizedExecutions": 179,
+    "initialPassed": 82,
+    "initialFailed": 1,
+    "initialFailedExpectations": 50,
+    "focusedRetryPassed": 1,
+    "unresolvedExecutedTestFailures": 0,
+    "filteredOut": [
+      "grdbTemporaryDatabaseIsolationAndContainerWiring"
+    ],
+    "notRun": [
+      "BingeeUITests (two tests)",
+      "Apple Keychain round trip on current host"
+    ],
+    "retryReason": "Standalone runner omitted compiled localization resources; focused retry used original catalog compiled into harness bundle.",
+    "targetedM15aDeclarationsPassed": 7,
+    "targetedM15aFailed": 0,
+    "targetedM15aSkipped": 0
+  },
+  "realProcessInterruption": {
+    "passed": true,
+    "childExit": -9,
+    "nonCoordinationTablesUnchanged": 19,
+    "recoveredGeneration": 2
+  },
+  "bootstrapVerifiedFiles": 77,
+  "referenceChecksumEntriesVerified": 8,
+  "comparator": {
+    "passed": 22,
+    "intentionalRawDiffs": 2,
+    "unexpectedDiffs": 0
+  },
+  "parserDifferential": {
+    "m14VectorsHashMatched": 5,
+    "swiftRejected": 5,
+    "validControlsAccepted": 7,
+    "android": "pending"
+  },
+  "redundantHostRunnerDiagnostic": {
+    "exit": 130,
+    "status": "interrupted after verification",
+    "includedInTotals": false
+  }
+}

@@ -1,0 +1,24 @@
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: x86_64-apple-macos14.0
+◇ Suite ConfAAndConfCConformanceTests started.
+◇ Test confAAndroidReferencesRestoreOverSentinelsVerifyFactsReopenRepeatAndReexport() started.
+✔ Test confAAndroidReferencesRestoreOverSentinelsVerifyFactsReopenRepeatAndReexport() passed after 0.604 seconds.
+◇ Test confCGenerateAndroidOriginAfterIOSIntermediateArtifactsFromCleanGRDB() started.
+✔ Test confCGenerateAndroidOriginAfterIOSIntermediateArtifactsFromCleanGRDB() passed after 0.320 seconds.
+✔ Suite ConfAAndConfCConformanceTests passed after 0.926 seconds.
+◇ Suite ConfEConfFAndParserDifferentialTests started.
+◇ Test confEDatabaseLevelLegacyExtensionsTypedUntypedNoncanonicalAndImportOnly() started.
+✔ Test confEDatabaseLevelLegacyExtensionsTypedUntypedNoncanonicalAndImportOnly() passed after 69.156 seconds.
+◇ Test confFDatabaseLevelAllRejectedCorpusInputsCauseZeroMutation() started.
+✔ Test confFDatabaseLevelAllRejectedCorpusInputsCauseZeroMutation() passed after 22.894 seconds.
+◇ Test parserDifferentialVectorsAndValidControlsVerification() started.
+✔ Test parserDifferentialVectorsAndValidControlsVerification() passed after 2.472 seconds.
+✔ Suite ConfEConfFAndParserDifferentialTests passed after 94.524 seconds.
+◇ Suite IOSOriginExportHarnessTests started.
+◇ Test generateAndVerifyGenuineIOSOriginMinimalExport() started.
+✔ Test generateAndVerifyGenuineIOSOriginMinimalExport() passed after 0.235 seconds.
+◇ Test generateAndVerifyGenuineIOSOriginFullExport() started.
+✔ Test generateAndVerifyGenuineIOSOriginFullExport() passed after 0.269 seconds.
+✔ Suite IOSOriginExportHarnessTests passed after 0.506 seconds.
+✔ Test run with 7 tests in 3 suites passed after 95.958 seconds.

@@ -1,0 +1,13 @@
+** CLEAN SUCCEEDED **
+2026-12-12 07:20:51.385 appintentsmetadataprocessor[7570:83417] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+** BUILD SUCCEEDED **
+** CLEAN SUCCEEDED **
+2026-12-12 07:23:43.847 appintentsmetadataprocessor[8232:87314] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+** BUILD SUCCEEDED **
+2026-12-12 07:24:21.026 appintentsmetadataprocessor[8293:88228] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+/Users/wsm/Documents/Projects/bingee-iOS/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:22:42: warning: '#require(_:_:)' is redundant because 'PersonalRating(value: 9, ratedAt: ratedAt, updatedAt: watchedAt)' never equals 'nil' (from macro 'require')
+/Users/wsm/Documents/Projects/bingee-iOS/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:31:161: warning: '#require(_:_:)' is redundant because 'CivilDate(iso8601: "2026-05-31")' never equals 'nil' (from macro 'require')
+/Users/wsm/Documents/Projects/bingee-iOS/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:48:44: warning: '#require(_:_:)' is redundant because 'SeasonCoverage(declaredEpisodeCount: 2)' never equals 'nil' (from macro 'require')
+/Users/wsm/Documents/Projects/bingee-iOS/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:76:44: warning: '#require(_:_:)' is redundant because 'SeasonCoverage(declaredEpisodeCount: 1)' never equals 'nil' (from macro 'require')
+2026-12-12 07:26:22.936 appintentsmetadataprocessor[8442:89598] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+2026-12-12 07:26:28.290 appintentsmetadataprocessor[8452:89686] warning: Metadata extraction skipped. No AppIntents.framework dependency found.

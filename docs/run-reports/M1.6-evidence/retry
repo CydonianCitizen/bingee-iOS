@@ -1,0 +1,60 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project Bingee.xcodeproj -scheme Bingee -configuration Debug -derivedDataPath /private/tmp/b16/dd -clonedSourcePackagesDirPath /private/tmp/b16/Packages -disableAutomaticPackageResolution -destination id=F458F736-D693-4A0C-ADFA-A545F8A97362 -parallel-testing-enabled NO test-without-building "-only-testing:BingeeTests/BackupOperationalFixturesAndDifferentialTests"
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  GRDB: https://github.com/groue/GRDB.swift.git @ 7.12.0
+
+Test Suite 'Selected tests' started at 2026-12-12 08:00:46.218.
+Test Suite 'BingeeTests.xctest' started at 2026-12-12 08:00:46.221.
+Test Suite 'BingeeTests.xctest' passed at 2026-12-12 08:00:46.222.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'Selected tests' passed at 2026-12-12 08:00:46.224.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.005) seconds
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: x86_64-apple-ios13.0-simulator
+◇ Suite BackupOperationalFixturesAndDifferentialTests started.
+◇ Test genuineAndroidReferenceMinimalAndFullRestoreOverSentinelsAndReexportViaGRDB() started.
+✔ Test genuineAndroidReferenceMinimalAndFullRestoreOverSentinelsAndReexportViaGRDB() passed after 0.711 seconds.
+◇ Test operationalRestoreAndExportHandlesLegacyNoncanonicalUnicodePrecisionAndMalformedZeroMutation() started.
+✔ Test operationalRestoreAndExportHandlesLegacyNoncanonicalUnicodePrecisionAndMalformedZeroMutation() passed after 0.667 seconds.
+◇ Test defensiveParserLimitDifferentialVectorsEmitAndVerifySwiftBehavior() started.
+✔ Test defensiveParserLimitDifferentialVectorsEmitAndVerifySwiftBehavior() passed after 2.952 seconds.
+◇ Test operationalPerformanceAndMemoryVerificationAcrossMinimalFull100kLegacyAndNear50MiB() started.
+[M1.4-PERF] minimal-ref-v3: input=603B | acquire=0.4ms, decode=0.4ms, validate=0.1ms, restoreTx=8.2ms, extract=2.0ms, eligibility=1.9ms, export=4.1ms | exported=603B, db=4096B, wal=618032B | rss=178MiB, peakRSS=180MiB, footprint=30MiB
+[M1.4-PERF] full-ref-v3: input=5506B | acquire=0.7ms, decode=2.5ms, validate=1.3ms, restoreTx=9.1ms, extract=4.6ms, eligibility=5.4ms, export=8.4ms | exported=5506B, db=4096B, wal=622152B | rss=179MiB, peakRSS=180MiB, footprint=30MiB
+[M1.4-PERF] v3-100k-ep-100k-prog: input=22567546B | acquire=148.0ms, decode=24325.2ms, validate=39632.0ms, restoreTx=25536.7ms, extract=3578.4ms, eligibility=14513.6ms, export=15239.0ms | exported=29467805B, db=11423744B, wal=11898592B | rss=202MiB, peakRSS=289MiB, footprint=52MiB
+[M1.4-PERF] replace-over-100k-populated-db: restoreTx=2875.6ms | db=11423744B, wal=10448352B | rss=216MiB, peakRSS=289MiB, footprint=67MiB
+✘ Test operationalPerformanceAndMemoryVerificationAcrossMinimalFull100kLegacyAndNear50MiB() recorded an issue at BackupOperationalFixturesAndDifferentialTests.swift:423:6: Time limit was exceeded: 300.000 seconds
+✘ Test operationalPerformanceAndMemoryVerificationAcrossMinimalFull100kLegacyAndNear50MiB() failed after 354.094 seconds with 1 issue.
+✘ Suite BackupOperationalFixturesAndDifferentialTests failed after 358.442 seconds with 1 issue.
+✘ Test run with 4 tests in 1 suite failed after 358.443 seconds with 1 issue.
+
+
+*** If you believe this error represents a bug, please attach the result bundle at /tmp/b16/dd/Logs/Test/Test-Bingee-2026.12.12_07-58-34--0800.xcresult
+
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2026-12-12 08:07:06.212.
+Test Suite 'BingeeTests.xctest' started at 2026-12-12 08:07:06.214.
+Test Suite 'BingeeTests.xctest' passed at 2026-12-12 08:07:06.216.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'Selected tests' passed at 2026-12-12 08:07:06.218.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.006) seconds
+2026-12-12 08:09:02.419 xcodebuild[10304:124629] [MT] IDETestOperationsObserverDebug: 627.238 elapsed -- Testing started completed.
+2026-12-12 08:09:02.420 xcodebuild[10304:124629] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-12 08:09:02.420 xcodebuild[10304:124629] [MT] IDETestOperationsObserverDebug: 627.238 sec, +627.238 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/b16/dd/Logs/Test/Test-Bingee-2026.12.12_07-58-34--0800.xcresult
+
+Failing tests:
+	BackupOperationalFixturesAndDifferentialTests.operationalPerformanceAndMemoryVerificationAcrossMinimalFull100kLegacyAndNear50MiB()
+
+** TEST EXECUTE FAILED **
+
+Testing started

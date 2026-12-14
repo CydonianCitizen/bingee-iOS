@@ -1,0 +1,49 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "x86_64",
+        "deviceId" : "F458F736-D693-4A0C-ADFA-A545F8A97362",
+        "deviceName" : "BingeeAudit16",
+        "modelName" : "iPhone 17",
+        "osBuildNumber" : "23F77",
+        "osVersion" : "26.5",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 1,
+      "passedTests" : 3,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "Bingee · Built with macOS 26.7.3",
+  "expectedFailures" : 0,
+  "failedTests" : 1,
+  "finishTime" : 1797091742.447,
+  "passedTests" : 3,
+  "result" : "Failed",
+  "skippedTests" : 0,
+  "startTime" : 1797091114.223,
+  "statistics" : [
+
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "Test exceeded execution time allowance of 5 minutes",
+      "targetName" : "BingeeTests",
+      "testIdentifier" : 4,
+      "testIdentifierString" : "BackupOperationalFixturesAndDifferentialTests/operationalPerformanceAndMemoryVerificationAcrossMinimalFull100kLegacyAndNear50MiB()",
+      "testIdentifierURL" : "test://com.apple.xcode/Bingee/BingeeTests/BackupOperationalFixturesAndDifferentialTests/operationalPerformanceAndMemoryVerificationAcrossMinimalFull100kLegacyAndNear50MiB()",
+      "testName" : "operationalPerformanceAndMemoryVerificationAcrossMinimalFull100kLegacyAndNear50MiB()"
+    }
+  ],
+  "title" : "Test - Bingee",
+  "topInsights" : [
+
+  ],
+  "totalTestCount" : 4
+}

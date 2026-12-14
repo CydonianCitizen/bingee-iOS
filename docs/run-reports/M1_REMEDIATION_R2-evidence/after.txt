@@ -1,0 +1,92 @@
+Build complete! (91.55s)
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: x86_64-apple-macos14.0
+◇ Suite AuditOnly started.
+◇ Test cleanup() started.
+audit cleanup transactionRolledBackExitCleanupFailed(originalError: Failure: Failure(), cleanupError: Failure: Failure())
+audit recovered fence WriteFence(generation: 2, language: nil, revision: nil)
+audit export 620
+audit recovery clean
+✔ Test cleanup() passed after 0.028 seconds.
+✔ Suite AuditOnly passed after 0.029 seconds.
+◇ Suite BarrierAudit started.
+◇ Test cancelAtCommit() started.
+commit barrier (generation: 1, revision: 0, language: Bingee.PortablePreferences.Language.english) (generation: 2, revision: 0, language: Bingee.PortablePreferences.Language.english) cancelledAfterAdmissionRolledBack(invalidatedGeneration: 2)
+✔ Test cancelAtCommit() passed after 0.201 seconds.
+◇ Test cap() started.
+overflow storageFailureBeforeCommit(PersistenceError: generationExhausted)
+✔ Test cap() passed after 0.019 seconds.
+✔ Suite BarrierAudit passed after 0.221 seconds.
+◇ Suite ExtraAudit started.
+◇ Test peer() started.
+peer state (generation: 2, revision: 1, language: Bingee.PortablePreferences.Language.english)
+✔ Test peer() passed after 0.081 seconds.
+◇ Test runtime() started.
+runtime blockers []
+✔ Test runtime() passed after 0.017 seconds.
+✔ Suite ExtraAudit passed after 0.099 seconds.
+◇ Suite LivePeer started.
+◇ Test survivingProcess() started.
+SIGKILL 9 same handle WriteFence(generation: 2, language: nil, revision: Optional(1)) tables 18
+✔ Test survivingProcess() passed after 0.371 seconds.
+✔ Suite LivePeer passed after 0.371 seconds.
+◇ Suite MediaIntegrityR2Tests started.
+◇ Test upgradePreservesImportedFactsUntilExplicitReplacement() started.
+✔ Test upgradePreservesImportedFactsUntilExplicitReplacement() passed after 0.123 seconds.
+◇ Test ambiguousUpgradeRollsBack(_:) started.
+◇ Test case passing 1 argument damage → "DELETE FROM media_aliases WHERE media_id=20" to ambiguousUpgradeRollsBack(_:) started.
+◇ Test case passing 1 argument damage → "UPDATE media SET runtime_minutes=NULL WHERE id=20" to ambiguousUpgradeRollsBack(_:) started.
+◇ Test case passing 1 argument damage → "DELETE FROM retained_media WHERE media_id=20" to ambiguousUpgradeRollsBack(_:) started.
+◇ Test case passing 1 argument damage → "INSERT INTO retained_media VALUES(20,1,'METADATA_ONLY')" to ambiguousUpgradeRollsBack(_:) started.
+✔ Test ambiguousUpgradeRollsBack(_:) with 4 test cases passed after 0.360 seconds.
+◇ Test runtimeAndIdentityGuards() started.
+✔ Test runtimeAndIdentityGuards() passed after 0.111 seconds.
+✔ Suite MediaIntegrityR2Tests passed after 0.595 seconds.
+◇ Suite RestoreRecoveryR2Tests started.
+◇ Test failedCleanupRecoversOnSameQueueWithoutReplay() started.
+✔ Test failedCleanupRecoversOnSameQueueWithoutReplay() passed after 0.039 seconds.
+◇ Test survivingHandlesRecoverOnlyOnce() started.
+✔ Test survivingHandlesRecoverOnlyOnce() passed after 0.086 seconds.
+◇ Test cancellationThroughCommitHandoff(_:) started.
+◇ Test case passing 1 argument point → .afterAdmission to cancellationThroughCommitHandoff(_:) started.
+◇ Test case passing 1 argument point → .beforeCommit to cancellationThroughCommitHandoff(_:) started.
+✔ Test cancellationThroughCommitHandoff(_:) with 2 test cases passed after 0.174 seconds.
+◇ Test exportCancellation(_:) started.
+◇ Test case passing 1 argument point → .encoding to exportCancellation(_:) started.
+◇ Test case passing 1 argument point → .staged to exportCancellation(_:) started.
+◇ Test case passing 1 argument point → .published to exportCancellation(_:) started.
+✔ Test exportCancellation(_:) with 3 test cases passed after 0.087 seconds.
+◇ Test preparationCancellation() started.
+✔ Test preparationCancellation() passed after 0.027 seconds.
+✔ Suite RestoreRecoveryR2Tests passed after 0.416 seconds.
+✔ Test run with 14 tests in 6 suites passed after 1.735 seconds.
+seed: bash /Users/wsm/Documents/Projects/bingee-iOS/conformance-runs/M1/ios-to-android/harness/run-compiled-macos.sh /private/tmp/r2/mac --filter externalOrSimulatedInterruptedProcessRecoveryVerification
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: x86_64-apple-macos14.0
+◇ Suite BackupFaultInjectionAndRecoveryTests started.
+◇ Test externalOrSimulatedInterruptedProcessRecoveryVerification() started.
+✔ Test externalOrSimulatedInterruptedProcessRecoveryVerification() passed after 0.098 seconds.
+✔ Suite BackupFaultInjectionAndRecoveryTests passed after 0.099 seconds.
+✔ Test run with 1 test in 1 suite passed after 0.100 seconds.
+verify-active-owner: bash /Users/wsm/Documents/Projects/bingee-iOS/conformance-runs/M1/ios-to-android/harness/run-compiled-macos.sh /private/tmp/r2/mac --filter externalOrSimulatedInterruptedProcessRecoveryVerification
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: x86_64-apple-macos14.0
+◇ Suite BackupFaultInjectionAndRecoveryTests started.
+◇ Test externalOrSimulatedInterruptedProcessRecoveryVerification() started.
+✔ Test externalOrSimulatedInterruptedProcessRecoveryVerification() passed after 0.015 seconds.
+✔ Suite BackupFaultInjectionAndRecoveryTests passed after 0.017 seconds.
+✔ Test run with 1 test in 1 suite passed after 0.017 seconds.
+Child exit -9 (SIGKILL)
+verify-after-sigkill: bash /Users/wsm/Documents/Projects/bingee-iOS/conformance-runs/M1/ios-to-android/harness/run-compiled-macos.sh /private/tmp/r2/mac --filter externalOrSimulatedInterruptedProcessRecoveryVerification
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: x86_64-apple-macos14.0
+◇ Suite BackupFaultInjectionAndRecoveryTests started.
+◇ Test externalOrSimulatedInterruptedProcessRecoveryVerification() started.
+✔ Test externalOrSimulatedInterruptedProcessRecoveryVerification() passed after 0.039 seconds.
+✔ Suite BackupFaultInjectionAndRecoveryTests passed after 0.039 seconds.
+✔ Test run with 1 test in 1 suite passed after 0.040 seconds.
+{"childExit": -9, "allNonCoordinationTablesUnchanged": 20, "recoveredGeneration": 2, "integrity": "ok"}

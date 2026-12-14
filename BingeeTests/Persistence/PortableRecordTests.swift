@@ -392,7 +392,7 @@ struct PortableRecordTests {
                 let kept = try PortableStore.media(db, id: retainedID)
                 let keptFacts = try PortableStore.mediaFacts(db, id: retainedID)
                 let retainedRows = try PortableStore.retainedMedia(db)
-                let eligibility = try PortableStore.exportEligibilityInputs(db)
+                let counts = try PortableStore.recordCounts(db)
                 let prefs = try PortableStore.preferences(db)
                 let cacheCount = try Int.fetchOne(db, sql: "SELECT count(*) FROM season_cache_state")
                 #expect(disposed == nil)
@@ -402,23 +402,27 @@ struct PortableRecordTests {
                     .init(id: retainedID, version: .v2, reason: .metadataOnly),
                     .init(id: retainedID, version: .v2, reason: .positiveSeriesRuntime)
                 ])
-                #expect(eligibility.metadataOnlyMedia == [.init(id: retainedID, version: .v2, reason: .metadataOnly)])
-                #expect(eligibility.positiveSeriesRuntimes == [
-                    .init(id: retainedID, runtime: runtime, sourceVersion: .v2)
-                ])
-                #expect(eligibility.recordCounts.episodes == 100_001)
-                #expect(eligibility.recordCounts.episodeProgress == 100_001)
+                #expect(counts.episodes == 100_001)
+                #expect(counts.episodeProgress == 100_001)
                 #expect(prefs == testPreferences)
                 #expect(cacheCount == 0)
             }
+
+            let exporter = BackupExportService(database: reopened)
+            let beforeFact = try await exporter.evaluateExportEligibility()
+            #expect(!beforeFact.isExportable)
+            #expect(beforeFact.blockingReasons.contains(.episodesExceedV3Limit(actual: 100_001, limit: 100_000)))
+            #expect(beforeFact.blockingReasons.contains(.episodeProgressExceedV3Limit(actual: 100_001, limit: 100_000)))
+            #expect(beforeFact.blockingReasons.contains(.metadataOnlyMedia([.init(reference: retainedRef, sourceVersion: .v2)])))
+            #expect(beforeFact.blockingReasons.contains(.positiveSeriesRuntime([.init(reference: retainedRef, runtime: runtime, sourceVersion: .v2)])))
 
             // Adding a personal fact dynamically resolves metadata-only eligibility while retaining series runtime.
             try await reopened.write { db in
                 try PortableStore.insertMediaFacts(db, id: retainedID, facts: .init(favorite: Favorite(addedAt: .min)))
             }
-            let afterFact = try await reopened.read(PortableStore.exportEligibilityInputs)
-            #expect(afterFact.metadataOnlyMedia.isEmpty)
-            #expect(afterFact.positiveSeriesRuntimes == [.init(id: retainedID, runtime: runtime, sourceVersion: .v2)])
+            let afterFact = try await exporter.evaluateExportEligibility()
+            #expect(!afterFact.blockingReasons.contains { if case .metadataOnlyMedia = $0 { return true }; return false })
+            #expect(afterFact.blockingReasons.contains(.positiveSeriesRuntime([.init(reference: retainedRef, runtime: runtime, sourceVersion: .v2)])))
         }
     }
 

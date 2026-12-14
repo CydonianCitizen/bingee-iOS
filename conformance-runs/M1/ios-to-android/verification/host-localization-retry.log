@@ -1,0 +1,8 @@
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: x86_64-apple-macos14.0
+◇ Suite BackupOperationalRestoreTests started.
+◇ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() started.
+✔ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() passed after 0.063 seconds.
+✔ Suite BackupOperationalRestoreTests passed after 0.064 seconds.
+✔ Test run with 1 test in 1 suite passed after 0.064 seconds.

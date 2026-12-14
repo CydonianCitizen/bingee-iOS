@@ -1,0 +1,7 @@
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project Bingee.xcodeproj -scheme Bingee -configuration Debug -derivedDataPath /private/tmp/r2/dd-Debug -clonedSourcePackagesDirPath /private/tmp/r2/Packages -disableAutomaticPackageResolution -skipPackageUpdates -destination id=EFA51C14-905F-4339-8D43-D3E4C129B624 -jobs 4 clean build
+** CLEAN SUCCEEDED **
+builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name BingeeWidgets -Onone
+builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Bingee -Onone
+2026-12-13 10:03:37.339 appintentsmetadataprocessor[8990:92784] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+ValidateEmbeddedBinary /tmp/r2/dd-Debug/Build/Products/Debug-iphonesimulator/Bingee.app/PlugIns/BingeeWidgets.appex (in target 'Bingee' from project 'Bingee')
+** BUILD SUCCEEDED **

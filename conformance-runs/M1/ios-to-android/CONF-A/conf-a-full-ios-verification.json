@@ -1,0 +1,687 @@
+{
+  "byteIdentical" : true,
+  "deviceLocalUserDefaultsPreserved" : true,
+  "inputBytes" : 5506,
+  "inputSHA256" : "212d5f4b469650637e2483ed615a0b3190443defc14b090929799379ad16e2c2",
+  "inspectionAfterFirstRestore" : {
+    "abandonedSeriesExternalIDs" : [
+      "1401"
+    ],
+    "aliasRows" : [
+      {
+        "externalID" : 1399,
+        "kind" : "MOVIE",
+        "mediaLocalID" : 21,
+        "source" : "TMDB"
+      },
+      {
+        "externalID" : 1399,
+        "kind" : "SERIES",
+        "mediaLocalID" : 22,
+        "source" : "TMDB"
+      },
+      {
+        "externalID" : 1400,
+        "kind" : "SERIES",
+        "mediaLocalID" : 23,
+        "source" : "TMDB"
+      },
+      {
+        "externalID" : 1401,
+        "kind" : "SERIES",
+        "mediaLocalID" : 24,
+        "source" : "TMDB"
+      }
+    ],
+    "episodeRows" : [
+      {
+        "externalID" : 100,
+        "localID" : 41,
+        "position" : 1,
+        "runtimeMinutes" : 4,
+        "seasonLocalID" : 31,
+        "source" : "TMDB",
+        "titleText" : "Episodio 1",
+        "titleUTF8Hex" : "457069736f64696f2031"
+      },
+      {
+        "externalID" : 111,
+        "localID" : 42,
+        "position" : 1,
+        "runtimeMinutes" : 24,
+        "seasonLocalID" : 32,
+        "source" : "TMDB",
+        "titleText" : "Episodio 1",
+        "titleUTF8Hex" : "457069736f64696f2031"
+      },
+      {
+        "externalID" : 112,
+        "localID" : 43,
+        "position" : 2,
+        "seasonLocalID" : 32,
+        "source" : "TMDB",
+        "titleText" : "Episodio 2",
+        "titleUTF8Hex" : "457069736f64696f2032"
+      },
+      {
+        "externalID" : 113,
+        "localID" : 44,
+        "position" : 3,
+        "runtimeMinutes" : 22,
+        "seasonLocalID" : 32,
+        "source" : "TMDB",
+        "titleText" : "Episodio 3",
+        "titleUTF8Hex" : "457069736f64696f2033"
+      },
+      {
+        "externalID" : 211,
+        "localID" : 45,
+        "position" : 1,
+        "runtimeMinutes" : 45,
+        "seasonLocalID" : 34,
+        "source" : "TMDB",
+        "titleText" : "Episodio 1",
+        "titleUTF8Hex" : "457069736f64696f2031"
+      },
+      {
+        "airDay" : 20607,
+        "externalID" : 311,
+        "localID" : 46,
+        "position" : 1,
+        "runtimeMinutes" : 42,
+        "seasonLocalID" : 35,
+        "source" : "TMDB",
+        "titleText" : "Episodio 1",
+        "titleUTF8Hex" : "457069736f64696f2031"
+      }
+    ],
+    "episodeViewingRowsChronological" : [
+      {
+        "episodeExternalID" : 111,
+        "episodeLocalID" : 42,
+        "watchedNS" : 0,
+        "watchedS" : 1780315200
+      },
+      {
+        "episodeExternalID" : 112,
+        "episodeLocalID" : 43,
+        "watchedNS" : 125000000,
+        "watchedS" : 1780315200
+      },
+      {
+        "episodeExternalID" : 211,
+        "episodeLocalID" : 45,
+        "watchedNS" : 125001000,
+        "watchedS" : 1780315200
+      },
+      {
+        "episodeExternalID" : 100,
+        "episodeLocalID" : 41,
+        "watchedNS" : 125001009,
+        "watchedS" : 1780315200
+      }
+    ],
+    "favoriteRows" : [
+      {
+        "addedNS" : 125001009,
+        "addedS" : 1780315200,
+        "mediaLocalID" : 21
+      }
+    ],
+    "foreignKeyCheckEmpty" : true,
+    "foundationShellCount" : 0,
+    "genreRows" : [
+      {
+        "genreID" : 18,
+        "genreIDSQLiteType" : "integer",
+        "mediaLocalID" : 21,
+        "nameText" : "Dramma",
+        "nameUTF8Hex" : "4472616d6d61",
+        "position" : 0,
+        "source" : "TMDB"
+      },
+      {
+        "genreIDSQLiteType" : "null",
+        "mediaLocalID" : 21,
+        "nameText" : "Etichetta legacy",
+        "nameUTF8Hex" : "457469636865747461206c6567616379",
+        "position" : 1
+      },
+      {
+        "genreID" : 18,
+        "genreIDSQLiteType" : "integer",
+        "mediaLocalID" : 22,
+        "nameText" : "Drama",
+        "nameUTF8Hex" : "4472616d61",
+        "position" : 0,
+        "source" : "TMDB"
+      }
+    ],
+    "integrityCheckOK" : true,
+    "libraryRows" : [
+      {
+        "addedNS" : 0,
+        "addedS" : 1780315200,
+        "mediaLocalID" : 22
+      },
+      {
+        "addedNS" : 0,
+        "addedS" : 1780315200,
+        "mediaLocalID" : 24
+      }
+    ],
+    "mediaRows" : [
+      {
+        "kind" : "MOVIE",
+        "localID" : 21,
+        "releaseDay" : 20605,
+        "runtimeMinutes" : 97,
+        "titleText" : "Luce 東京 🎬",
+        "titleUTF8Hex" : "4c75636520e69db1e4baac20f09f8eac"
+      },
+      {
+        "kind" : "SERIES",
+        "localID" : 22,
+        "titleText" : "Orbite",
+        "titleUTF8Hex" : "4f7262697465"
+      },
+      {
+        "kind" : "SERIES",
+        "localID" : 23,
+        "titleText" : "Serie conclusa",
+        "titleUTF8Hex" : "536572696520636f6e636c757361"
+      },
+      {
+        "kind" : "SERIES",
+        "localID" : 24,
+        "titleText" : "Serie sospesa",
+        "titleUTF8Hex" : "536572696520736f7370657361"
+      }
+    ],
+    "movieViewingRows" : [
+      {
+        "mediaLocalID" : 21,
+        "watchedDay" : 20604,
+        "watchedNS" : 125001009,
+        "watchedS" : 1780315200
+      }
+    ],
+    "preferences" : {
+      "favoriteMovies" : "GRID",
+      "favoriteSeries" : "LIST",
+      "hideSpoilers" : true,
+      "language" : "ITALIAN",
+      "leadDays" : 3,
+      "notifyEpisodes" : true,
+      "notifyMovies" : false,
+      "notifySeasons" : true,
+      "theme" : "DARK",
+      "watchLaterMovies" : "LIST",
+      "watchLaterSeries" : "GRID",
+      "watchedMovies" : "GRID",
+      "watchedSeries" : "LIST"
+    },
+    "ratingRows" : [
+      {
+        "mediaLocalID" : 21,
+        "ratedNS" : 0,
+        "ratedS" : 1780315200,
+        "updatedNS" : 125001009,
+        "updatedS" : 1780315200,
+        "value" : 9
+      },
+      {
+        "mediaLocalID" : 22,
+        "ratedNS" : 125000000,
+        "ratedS" : 1780315200,
+        "updatedNS" : 125001000,
+        "updatedS" : 1780315200,
+        "value" : 7
+      }
+    ],
+    "releaseEventRows" : [
+      {
+        "eventDay" : 20605,
+        "eventType" : "MOVIE_RELEASE",
+        "mediaLocalID" : 21
+      },
+      {
+        "episodeLocalID" : 46,
+        "eventDay" : 20607,
+        "eventType" : "EPISODE_AIRING",
+        "mediaLocalID" : 24,
+        "seasonLocalID" : 35
+      }
+    ],
+    "restoreGeneration" : 2,
+    "restoreRevision" : 2,
+    "retainedMediaCount" : 0,
+    "seasonCacheStateCount" : 0,
+    "seasonRows" : [
+      {
+        "declaredCount" : 1,
+        "externalID" : 10,
+        "isKnownEmpty" : false,
+        "localID" : 31,
+        "mediaLocalID" : 22,
+        "position" : 0,
+        "source" : "TMDB",
+        "storedEpisodeCount" : 1
+      },
+      {
+        "declaredCount" : 3,
+        "externalID" : 11,
+        "isKnownEmpty" : false,
+        "localID" : 32,
+        "mediaLocalID" : 22,
+        "position" : 1,
+        "source" : "TMDB",
+        "storedEpisodeCount" : 3
+      },
+      {
+        "declaredCount" : 0,
+        "externalID" : 12,
+        "isKnownEmpty" : true,
+        "localID" : 33,
+        "mediaLocalID" : 22,
+        "position" : 2,
+        "source" : "TMDB",
+        "storedEpisodeCount" : 0
+      },
+      {
+        "declaredCount" : 1,
+        "externalID" : 21,
+        "isKnownEmpty" : false,
+        "localID" : 34,
+        "mediaLocalID" : 23,
+        "position" : 1,
+        "source" : "TMDB",
+        "storedEpisodeCount" : 1
+      },
+      {
+        "declaredCount" : 2,
+        "externalID" : 31,
+        "isKnownEmpty" : false,
+        "localID" : 35,
+        "mediaLocalID" : 24,
+        "position" : 1,
+        "source" : "TMDB",
+        "storedEpisodeCount" : 1
+      }
+    ],
+    "seriesCompletionRows" : [
+      {
+        "completedNS" : 125001000,
+        "completedS" : 1780315200,
+        "mediaLocalID" : 23,
+        "watchedDay" : 20605
+      }
+    ],
+    "sqliteVersion" : "3.51.0",
+    "tableCounts" : {
+      "abandoned_series" : 1,
+      "episode_viewing" : 4,
+      "episodes" : 6,
+      "favorites" : 1,
+      "foundation_media_items" : 0,
+      "library_membership" : 2,
+      "media" : 4,
+      "media_aliases" : 4,
+      "media_genres" : 3,
+      "movie_viewing" : 1,
+      "portable_preferences" : 1,
+      "ratings" : 2,
+      "release_events" : 2,
+      "restore_state" : 1,
+      "retained_media" : 0,
+      "season_cache_state" : 0,
+      "seasons" : 5,
+      "series_completion" : 1
+    }
+  },
+  "inspectionAfterRepeatRestore" : {
+    "abandonedSeriesExternalIDs" : [
+      "1401"
+    ],
+    "aliasRows" : [
+      {
+        "externalID" : 1399,
+        "kind" : "MOVIE",
+        "mediaLocalID" : 25,
+        "source" : "TMDB"
+      },
+      {
+        "externalID" : 1399,
+        "kind" : "SERIES",
+        "mediaLocalID" : 26,
+        "source" : "TMDB"
+      },
+      {
+        "externalID" : 1400,
+        "kind" : "SERIES",
+        "mediaLocalID" : 27,
+        "source" : "TMDB"
+      },
+      {
+        "externalID" : 1401,
+        "kind" : "SERIES",
+        "mediaLocalID" : 28,
+        "source" : "TMDB"
+      }
+    ],
+    "episodeRows" : [
+      {
+        "externalID" : 100,
+        "localID" : 47,
+        "position" : 1,
+        "runtimeMinutes" : 4,
+        "seasonLocalID" : 36,
+        "source" : "TMDB",
+        "titleText" : "Episodio 1",
+        "titleUTF8Hex" : "457069736f64696f2031"
+      },
+      {
+        "externalID" : 111,
+        "localID" : 48,
+        "position" : 1,
+        "runtimeMinutes" : 24,
+        "seasonLocalID" : 37,
+        "source" : "TMDB",
+        "titleText" : "Episodio 1",
+        "titleUTF8Hex" : "457069736f64696f2031"
+      },
+      {
+        "externalID" : 112,
+        "localID" : 49,
+        "position" : 2,
+        "seasonLocalID" : 37,
+        "source" : "TMDB",
+        "titleText" : "Episodio 2",
+        "titleUTF8Hex" : "457069736f64696f2032"
+      },
+      {
+        "externalID" : 113,
+        "localID" : 50,
+        "position" : 3,
+        "runtimeMinutes" : 22,
+        "seasonLocalID" : 37,
+        "source" : "TMDB",
+        "titleText" : "Episodio 3",
+        "titleUTF8Hex" : "457069736f64696f2033"
+      },
+      {
+        "externalID" : 211,
+        "localID" : 51,
+        "position" : 1,
+        "runtimeMinutes" : 45,
+        "seasonLocalID" : 39,
+        "source" : "TMDB",
+        "titleText" : "Episodio 1",
+        "titleUTF8Hex" : "457069736f64696f2031"
+      },
+      {
+        "airDay" : 20607,
+        "externalID" : 311,
+        "localID" : 52,
+        "position" : 1,
+        "runtimeMinutes" : 42,
+        "seasonLocalID" : 40,
+        "source" : "TMDB",
+        "titleText" : "Episodio 1",
+        "titleUTF8Hex" : "457069736f64696f2031"
+      }
+    ],
+    "episodeViewingRowsChronological" : [
+      {
+        "episodeExternalID" : 111,
+        "episodeLocalID" : 48,
+        "watchedNS" : 0,
+        "watchedS" : 1780315200
+      },
+      {
+        "episodeExternalID" : 112,
+        "episodeLocalID" : 49,
+        "watchedNS" : 125000000,
+        "watchedS" : 1780315200
+      },
+      {
+        "episodeExternalID" : 211,
+        "episodeLocalID" : 51,
+        "watchedNS" : 125001000,
+        "watchedS" : 1780315200
+      },
+      {
+        "episodeExternalID" : 100,
+        "episodeLocalID" : 47,
+        "watchedNS" : 125001009,
+        "watchedS" : 1780315200
+      }
+    ],
+    "favoriteRows" : [
+      {
+        "addedNS" : 125001009,
+        "addedS" : 1780315200,
+        "mediaLocalID" : 25
+      }
+    ],
+    "foreignKeyCheckEmpty" : true,
+    "foundationShellCount" : 0,
+    "genreRows" : [
+      {
+        "genreID" : 18,
+        "genreIDSQLiteType" : "integer",
+        "mediaLocalID" : 25,
+        "nameText" : "Dramma",
+        "nameUTF8Hex" : "4472616d6d61",
+        "position" : 0,
+        "source" : "TMDB"
+      },
+      {
+        "genreIDSQLiteType" : "null",
+        "mediaLocalID" : 25,
+        "nameText" : "Etichetta legacy",
+        "nameUTF8Hex" : "457469636865747461206c6567616379",
+        "position" : 1
+      },
+      {
+        "genreID" : 18,
+        "genreIDSQLiteType" : "integer",
+        "mediaLocalID" : 26,
+        "nameText" : "Drama",
+        "nameUTF8Hex" : "4472616d61",
+        "position" : 0,
+        "source" : "TMDB"
+      }
+    ],
+    "integrityCheckOK" : true,
+    "libraryRows" : [
+      {
+        "addedNS" : 0,
+        "addedS" : 1780315200,
+        "mediaLocalID" : 26
+      },
+      {
+        "addedNS" : 0,
+        "addedS" : 1780315200,
+        "mediaLocalID" : 28
+      }
+    ],
+    "mediaRows" : [
+      {
+        "kind" : "MOVIE",
+        "localID" : 25,
+        "releaseDay" : 20605,
+        "runtimeMinutes" : 97,
+        "titleText" : "Luce 東京 🎬",
+        "titleUTF8Hex" : "4c75636520e69db1e4baac20f09f8eac"
+      },
+      {
+        "kind" : "SERIES",
+        "localID" : 26,
+        "titleText" : "Orbite",
+        "titleUTF8Hex" : "4f7262697465"
+      },
+      {
+        "kind" : "SERIES",
+        "localID" : 27,
+        "titleText" : "Serie conclusa",
+        "titleUTF8Hex" : "536572696520636f6e636c757361"
+      },
+      {
+        "kind" : "SERIES",
+        "localID" : 28,
+        "titleText" : "Serie sospesa",
+        "titleUTF8Hex" : "536572696520736f7370657361"
+      }
+    ],
+    "movieViewingRows" : [
+      {
+        "mediaLocalID" : 25,
+        "watchedDay" : 20604,
+        "watchedNS" : 125001009,
+        "watchedS" : 1780315200
+      }
+    ],
+    "preferences" : {
+      "favoriteMovies" : "GRID",
+      "favoriteSeries" : "LIST",
+      "hideSpoilers" : true,
+      "language" : "ITALIAN",
+      "leadDays" : 3,
+      "notifyEpisodes" : true,
+      "notifyMovies" : false,
+      "notifySeasons" : true,
+      "theme" : "DARK",
+      "watchLaterMovies" : "LIST",
+      "watchLaterSeries" : "GRID",
+      "watchedMovies" : "GRID",
+      "watchedSeries" : "LIST"
+    },
+    "ratingRows" : [
+      {
+        "mediaLocalID" : 25,
+        "ratedNS" : 0,
+        "ratedS" : 1780315200,
+        "updatedNS" : 125001009,
+        "updatedS" : 1780315200,
+        "value" : 9
+      },
+      {
+        "mediaLocalID" : 26,
+        "ratedNS" : 125000000,
+        "ratedS" : 1780315200,
+        "updatedNS" : 125001000,
+        "updatedS" : 1780315200,
+        "value" : 7
+      }
+    ],
+    "releaseEventRows" : [
+      {
+        "eventDay" : 20605,
+        "eventType" : "MOVIE_RELEASE",
+        "mediaLocalID" : 25
+      },
+      {
+        "episodeLocalID" : 52,
+        "eventDay" : 20607,
+        "eventType" : "EPISODE_AIRING",
+        "mediaLocalID" : 28,
+        "seasonLocalID" : 40
+      }
+    ],
+    "restoreGeneration" : 4,
+    "restoreRevision" : 3,
+    "retainedMediaCount" : 0,
+    "seasonCacheStateCount" : 0,
+    "seasonRows" : [
+      {
+        "declaredCount" : 1,
+        "externalID" : 10,
+        "isKnownEmpty" : false,
+        "localID" : 36,
+        "mediaLocalID" : 26,
+        "position" : 0,
+        "source" : "TMDB",
+        "storedEpisodeCount" : 1
+      },
+      {
+        "declaredCount" : 3,
+        "externalID" : 11,
+        "isKnownEmpty" : false,
+        "localID" : 37,
+        "mediaLocalID" : 26,
+        "position" : 1,
+        "source" : "TMDB",
+        "storedEpisodeCount" : 3
+      },
+      {
+        "declaredCount" : 0,
+        "externalID" : 12,
+        "isKnownEmpty" : true,
+        "localID" : 38,
+        "mediaLocalID" : 26,
+        "position" : 2,
+        "source" : "TMDB",
+        "storedEpisodeCount" : 0
+      },
+      {
+        "declaredCount" : 1,
+        "externalID" : 21,
+        "isKnownEmpty" : false,
+        "localID" : 39,
+        "mediaLocalID" : 27,
+        "position" : 1,
+        "source" : "TMDB",
+        "storedEpisodeCount" : 1
+      },
+      {
+        "declaredCount" : 2,
+        "externalID" : 31,
+        "isKnownEmpty" : false,
+        "localID" : 40,
+        "mediaLocalID" : 28,
+        "position" : 1,
+        "source" : "TMDB",
+        "storedEpisodeCount" : 1
+      }
+    ],
+    "seriesCompletionRows" : [
+      {
+        "completedNS" : 125001000,
+        "completedS" : 1780315200,
+        "mediaLocalID" : 27,
+        "watchedDay" : 20605
+      }
+    ],
+    "sqliteVersion" : "3.51.0",
+    "tableCounts" : {
+      "abandoned_series" : 1,
+      "episode_viewing" : 4,
+      "episodes" : 6,
+      "favorites" : 1,
+      "foundation_media_items" : 0,
+      "library_membership" : 2,
+      "media" : 4,
+      "media_aliases" : 4,
+      "media_genres" : 3,
+      "movie_viewing" : 1,
+      "portable_preferences" : 1,
+      "ratings" : 2,
+      "release_events" : 2,
+      "restore_state" : 1,
+      "retained_media" : 0,
+      "season_cache_state" : 0,
+      "seasons" : 5,
+      "series_completion" : 1
+    }
+  },
+  "keychainTestNamespaceVerified" : false,
+  "localIDsMonotonicallyRegenerated" : true,
+  "profile" : "full",
+  "reexportedBytesCount" : 5506,
+  "reexportedSHA256" : "212d5f4b469650637e2483ed615a0b3190443defc14b090929799379ad16e2c2",
+  "reopenCleanAndIdentical" : true,
+  "repeatRestoreGeneration" : 4,
+  "repeatRestoreRevision" : 3,
+  "sqliteVersion" : "3.51.0"
+}

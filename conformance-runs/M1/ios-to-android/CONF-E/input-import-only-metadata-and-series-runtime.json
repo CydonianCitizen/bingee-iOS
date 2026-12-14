@@ -1,0 +1,33 @@
+{
+  "formatId": "bingee-backup",
+  "schemaVersion": 2,
+  "exportedAt": "2026-06-02T00:00:00Z",
+  "data": {
+    "media": [
+      {
+        "primaryRef": {"source": "TMDB", "externalId": "501"},
+        "externalRefs": [{"source": "TMDB", "externalId": "501"}],
+        "mediaType": "MOVIE",
+        "title": "Imported Meta Only",
+        "genres": []
+      },
+      {
+        "primaryRef": {"source": "TMDB", "externalId": "502"},
+        "externalRefs": [{"source": "TMDB", "externalId": "502"}],
+        "mediaType": "SERIES",
+        "title": "Series With Runtime",
+        "isFavorite": true,
+        "runtimeMinutes": 48,
+        "genres": []
+      }
+    ],
+    "seasons": [
+      {"mediaRef": {"source": "TMDB", "externalId": "502"}, "externalRef": {"source": "TMDB", "externalId": "5021"}, "seasonNumber": 1, "episodeCount": 1}
+    ],
+    "episodes": [
+      {"seasonRef": {"source": "TMDB", "externalId": "5021"}, "externalRef": {"source": "TMDB", "externalId": "50211"}, "episodeNumber": 1, "title": "Pilot"}
+    ],
+    "library": [], "movieProgress": [], "seriesProgress": [], "abandonedSeries": [], "episodeProgress": [], "ratings": [],
+    "preferences": {"notificationLeadDays": 1, "notifyMovieReleases": true, "notifySeasonPremieres": true, "notifyEpisodeAirings": true}
+  }
+}

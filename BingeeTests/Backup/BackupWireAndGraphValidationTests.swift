@@ -383,7 +383,7 @@ struct BackupWireAndGraphValidationTests {
 
     // MARK: - Temporal, UTC+14 Cutoff & Unicode Semantics (Section 9)
 
-    @Test func utcPlus14CutoffTimezonePreservationExtendedDatesAndExportSkip() throws {
+    @Test func utcPlus14CutoffPreservesCivilDatesAcrossRestoreAndExport() throws {
         // 2026-11-28T10:00:00Z is Nov 29 in Pacific/Kiritimati (UTC+14) and Nov 28 in Pacific/Honolulu (UTC-10).
         let cutoffInstant = try #require(PortableInstant(iso8601: "2026-11-28T10:00:00Z"))
         let oneNanoEarly = try #require(cutoffInstant.adding(nanoseconds: -1))
@@ -456,7 +456,8 @@ struct BackupWireAndGraphValidationTests {
             #expect(failure.code == .futureWatchedDate)
         }
 
-        // Export graph validation MUST skip restore-device watchedDate cutoff (future civil date allowed!).
+        // The export clock governs eligibility independently of the receiving local day.
+        let futureDate = try #require(CivilDate(iso8601: "2099-12-31"))
         let movieRef = MediaReference(kind: .movie, identifier: ExternalIdentifier(provider: .tmdb, literal: "1")!)
         let movieAliases = try #require(MediaAliases([movieRef]))
         let movieMeta = try #require(MediaItem.PortableMetadata(
@@ -469,13 +470,19 @@ struct BackupWireAndGraphValidationTests {
                     metadata: movieMeta,
                     facts: .init(movieViewing: MovieViewing(
                         watchedAt: cutoffInstant,
-                        watchedDate: CivilDate(iso8601: "2099-12-31")
+                        watchedDate: futureDate
                     ))
                 )
             ],
             preferences: accepted.preferences
         )
-        let exportBytes = try BackupCodec.exportCanonicalV3(futureGraph, exportedAt: cutoffInstant)
+        let blocked = BackupExportEligibility(blockingReasons: [
+            .watchedDateCutoff(exportedAt: cutoffInstant, earliestSafeExportAt: futureDate.utcPlus14Midnight)
+        ])
+        #expect(throws: BackupExportError.blocked(blocked)) {
+            try BackupCodec.exportCanonicalV3(futureGraph, exportedAt: cutoffInstant)
+        }
+        let exportBytes = try BackupCodec.exportCanonicalV3(futureGraph, exportedAt: futureDate.utcPlus14Midnight)
         #expect(String(decoding: exportBytes, as: UTF8.self).contains("\"watchedDate\":\"2099-12-31\""))
     }
 

@@ -1,0 +1,8 @@
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: x86_64-apple-macos14.0
+◇ Suite ConfEConfFAndParserDifferentialTests started.
+◇ Test confFDatabaseLevelAllRejectedCorpusInputsCauseZeroMutation() started.
+✔ Test confFDatabaseLevelAllRejectedCorpusInputsCauseZeroMutation() passed after 23.174 seconds.
+✔ Suite ConfEConfFAndParserDifferentialTests passed after 23.176 seconds.
+✔ Test run with 1 test in 1 suite passed after 23.176 seconds.

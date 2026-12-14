@@ -1,0 +1,51 @@
+Working directory: iOS repository root. $REPO abbreviates its absolute path.
+$RUN = /private/tmp/bingee-m15a. $GRDB_CACHE abbreviates the local Xcode DerivedData SourcePackages directory.
+Paths for user-local Xcode caches and system temporary directories are redacted in captured logs.
+
+Source / environment
+  git status --porcelain=v1 --untracked-files=all
+  git rev-parse HEAD
+  sw_vers; uname -m; date '+%Y-%m-%dT%H:%M:%S%z %Z'
+  xcodebuild -version; xcrun swift --version; xcodebuild -showsdks
+  xcrun --sdk macosx --show-sdk-version
+  xcrun --sdk iphonesimulator --show-sdk-version; xcrun --sdk iphonesimulator --show-sdk-build-version
+  xcrun simctl list devices booted; xcrun simctl list runtimes
+  cp -R "$GRDB_CACHE" "$RUN/xcode-packages"
+  git -C "$RUN/xcode-packages/checkouts/GRDB.swift" rev-parse HEAD
+  git -C "$RUN/xcode-packages/checkouts/GRDB.swift" status --porcelain
+
+iOS simulator attempts (zero tests launched)
+  TZ=UTC LC_ALL=en_US.UTF-8 TEST_RUNNER_BINGEE_CONFORMANCE_OUT_DIR="$RUN/ios-output" xcodebuild test -project Bingee.xcodeproj -scheme Bingee -configuration Debug -destination 'id=EFA51C14-905F-4339-8D43-D3E4C129B624' -destination-timeout 10 -derivedDataPath "$RUN/ios-build" -clonedSourcePackagesDirPath "$RUN/xcode-packages" -disableAutomaticPackageResolution -parallel-testing-enabled NO -testLanguage en -testRegion US -only-testing:BingeeTests CODE_SIGNING_ALLOWED=NO
+  Same command with CLANG_MODULE_CACHE_PATH="$RUN/ios-clang-cache" and -packageCachePath "$RUN/xcode-cache" -disablePackageRepositoryCache added.
+
+macOS fallback (the deliverable's final launcher formalizes these steps)
+  bash conformance-runs/M1/ios-to-android/harness/run-macos.sh "$REPO" "$RUN/xcode-packages/checkouts/GRDB.swift" "$RUN/host" "$RUN/host-output" --skip grdbTemporaryDatabaseIsolationAndContainerWiring
+  First attempt failed at Clang cache access. The retry used "$RUN/host2" and CLANG_MODULE_CACHE_PATH="$RUN/host2/clang-cache". At build time the wrapper ended in xcrun swift test --package-path "$RUN/host2" --disable-sandbox --jobs 4 --no-parallel --skip grdbTemporaryDatabaseIsolationAndContainerWiring.
+  The compiled .xctest is a Mach-O bundle. Calling it directly returned exit 126. The standalone Swift Testing launcher initially lacked the Testing framework path, then succeeded with the Xcode macOS Developer Frameworks path in DYLD_FRAMEWORK_PATH.
+  xcrun --sdk macosx clang -Wall -Wextra -Werror "$RUN/host2/swift-testing-loader.c" -o "$RUN/host2/swift-testing-loader"
+  TZ=UTC LC_ALL=en_US.UTF-8 TMPDIR="$RUN/host2/tmp" BINGEE_SWIFT_TEST_BUNDLE="$RUN/host2/.build/x86_64-apple-macosx/debug/BingeeConformancePackageTests.xctest/Contents/MacOS/BingeeConformancePackageTests" DYLD_FRAMEWORK_PATH=/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks BINGEE_CONFORMANCE_OUT_DIR="$RUN/host-output-loader" "$RUN/host2/swift-testing-loader" --testing-library swift-testing --no-parallel --skip grdbTemporaryDatabaseIsolationAndContainerWiring --event-stream-output "$RUN/logs/host-events.jsonl"
+  The Swift Testing text log persisted. No event stream file was produced by the additional runner option.
+  BINGEE_CONFORMANCE_OUT_DIR="$RUN/targeted-output" bash conformance-runs/M1/ios-to-android/harness/run-compiled-macos.sh "$RUN/host2" --filter 'ConfAAndConfCConformanceTests|ConfEConfFAndParserDifferentialTests|IOSOriginExportHarnessTests'
+  BINGEE_CONFORMANCE_OUT_DIR="$RUN/origin-output" bash conformance-runs/M1/ios-to-android/harness/run-compiled-macos.sh "$RUN/host2" --filter IOSOriginExportHarnessTests
+  BINGEE_CONFORMANCE_OUT_DIR="$RUN/parser-output" bash conformance-runs/M1/ios-to-android/harness/run-compiled-macos.sh "$RUN/host2" --filter parserDifferentialVectorsAndValidControlsVerification
+  BINGEE_CONFORMANCE_OUT_DIR="$RUN/f-output" bash conformance-runs/M1/ios-to-android/harness/run-compiled-macos.sh "$RUN/host2" --filter confFDatabaseLevelAllRejectedCorpusInputsCauseZeroMutation
+  python3 conformance-runs/M1/ios-to-android/harness/verify-interruption.py "$RUN/host2"
+  Foundation processes used LC_ALL=en_US.UTF-8; actual locale en_001. The rebuildable SwiftPM package was staged from the pinned local dependency archive without remote dependency fetches. SwiftPM's nested sandbox was off while the workspace sandbox remained in force.
+
+Integrity / comparison
+  python3 ios-bootstrap-v2/docs/run-reports/verify-package.py
+  (cd ios-bootstrap-v2/backup/reference && tr -d '\r' < SHA256SUMS | shasum -a 256 -c)
+  python3 ios-bootstrap-v2/backup/fixtures/generate.py --boundary "$RUN/generated"
+  TMPDIR="$RUN" python3 conformance-runs/M1/ios-to-android/harness/verify-artifacts.py conformance-runs/M1/ios-to-android ios-bootstrap-v2 "$RUN/generated"
+  python3 conformance-runs/M1/ios-to-android/harness/snapshot-source.py . conformance-runs/M1/ios-to-android "$RUN/host2"
+  shasum -a 256 -c conformance-runs/M1/ios-to-android/verification/SOURCE_SHA256SUMS
+  git diff --check
+  python3 conformance-runs/M1/ios-to-android/harness/package.py conformance-runs/M1/ios-to-android --build-zip conformance-runs/M1/m1-conformance-ios-to-android.zip
+  python3 conformance-runs/M1/ios-to-android/harness/package.py conformance-runs/M1/ios-to-android --verify-zip conformance-runs/M1/m1-conformance-ios-to-android.zip
+Localization harness retry
+  cp Bingee/Resources/Localizable.xcstrings "$RUN/host2/"
+  bash conformance-runs/M1/ios-to-android/harness/run-compiled-macos.sh "$RUN/host2" --filter localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian
+  The updated launcher runs xcrun xcstringstool compile "$RUN/host2/Localizable.xcstrings" --output-directory "$RUN/host2/ConformanceRunner.app/Contents/Resources", then builds the native loader into Contents/MacOS. The actual catalog was compiled into the standalone harness bundle. The focused retry passed.
+Additional runner diagnostic
+  env TZ=UTC LC_ALL=en_US.UTF-8 TMPDIR="$RUN/host2/tmp" CLANG_MODULE_CACHE_PATH="$RUN/host2/clang-cache" BINGEE_CONFORMANCE_OUT_DIR="$RUN/host-output-nosuite" xcrun swift test --package-path "$RUN/host2" --disable-sandbox --manifest-cache local --skip-build --disable-xctest --no-parallel --skip grdbTemporaryDatabaseIsolationAndContainerWiring
+  This duplicate run waited on the first SwiftPM build lock before entering tests. It was interrupted after the broad result and focused correction were recorded (exit 130) and is excluded from totals.

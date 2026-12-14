@@ -1,0 +1,16 @@
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: x86_64-apple-macos14.0
+◇ Suite CorrectedAndroidReturnTests started.
+◇ Test confDReturnsThroughProductionRestoreAndExport(profile:inputHash:) started.
+◇ Test case passing 2 arguments profile → "minimal", inputHash → "c19ef5480e4d1fa651475c72b74999559420f7ec9897e6ff5ec94dd3fb89059e" to confDReturnsThroughProductionRestoreAndExport(profile:inputHash:) started.
+◇ Test case passing 2 arguments profile → "full", inputHash → "3669a17d593cf121e679f97238f52a610d699b12ba1b5c49bd3b5c89b2e715cf" to confDReturnsThroughProductionRestoreAndExport(profile:inputHash:) started.
+✔ Test confDReturnsThroughProductionRestoreAndExport(profile:inputHash:) with 2 test cases passed after 0.798 seconds.
+◇ Test episodeTitleWhitespaceIsStoredAndExportedExactlyButNullIsRejected() started.
+✔ Test episodeTitleWhitespaceIsStoredAndExportedExactlyButNullIsRejected() passed after 0.086 seconds.
+◇ Test cutoffRoundTripAndClockRollbackUseUnmodifiedWriterBytes() started.
+✔ Test cutoffRoundTripAndClockRollbackUseUnmodifiedWriterBytes() passed after 0.589 seconds.
+◇ Test parserDiagnosticsAndLongIntegralControlExport() started.
+✔ Test parserDiagnosticsAndLongIntegralControlExport() passed after 0.174 seconds.
+✔ Suite CorrectedAndroidReturnTests passed after 1.650 seconds.
+✔ Test run with 4 tests in 1 suite passed after 1.652 seconds.

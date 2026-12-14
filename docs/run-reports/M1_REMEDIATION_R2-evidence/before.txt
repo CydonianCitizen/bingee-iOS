@@ -1,0 +1,33 @@
+Build complete! (125.27s)
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: x86_64-apple-macos14.0
+◇ Suite AuditOnly started.
+◇ Test cleanup() started.
+audit cleanup transactionRolledBackExitCleanupFailed(originalError: Failure: Failure(), cleanupError: Failure: Failure())
+audit fence restoreActive
+audit export 620
+audit recovery recoveredAbandonedGeneration(to: 2)
+✔ Test cleanup() passed after 0.042 seconds.
+✔ Suite AuditOnly passed after 0.042 seconds.
+◇ Suite BarrierAudit started.
+◇ Test cancelAtCommit() started.
+commit barrier (generation: 1, revision: 0, language: Bingee.PortablePreferences.Language.english) (generation: 2, revision: 1, language: Bingee.PortablePreferences.Language.italian) committed(Bingee.BackupRestoreCommitSummary(planID: 83F2FAFA-391B-47D0-A878-ED2B8545A4F4, sourceVersion: Bingee.PortableStore.ImportVersion.v3, exportedAt: Bingee.PortableInstant(epochSeconds: 1780358400, nanoseconds: 0), committedGeneration: 2, committedRevision: 1, counts: Bingee.PortableStore.PortableRecordCounts(media: 0, seasons: 0, episodes: 0, library: 0, movieProgress: 0, seriesProgress: 0, abandonedSeries: 0, episodeProgress: 0, ratings: 0), favoriteCount: 0, retainedRowCount: 0, reconstructedReleaseEventCount: 0, preferences: Bingee.PortablePreferences(theme: Bingee.PortablePreferences.Theme.dark, language: Bingee.PortablePreferences.Language.italian, hideEpisodeSpoilers: true, displayModes: Bingee.PortablePreferences.DisplayModes(watchedMovies: Bingee.PortablePreferences.DisplayMode.grid, watchedTvSeries: Bingee.PortablePreferences.DisplayMode.list, watchLaterMovies: Bingee.PortablePreferences.DisplayMode.list, watchLaterTvSeries: Bingee.PortablePreferences.DisplayMode.grid, favoritesMovies: Bingee.PortablePreferences.DisplayMode.grid, favoritesTvSeries: Bingee.PortablePreferences.DisplayMode.list), notificationLeadDays: Bingee.PortablePreferences.NotificationLeadDays.three, notifyMovieReleases: false, notifySeasonPremieres: true, notifyEpisodeAirings: true), exportEligibility: Bingee.BackupExportEligibility(blockingReasons: [], estimatedEncodedBytes: Optional(610)), wasCancelledAfterCommit: true))
+✔ Test cancelAtCommit() passed after 0.264 seconds.
+◇ Test cap() started.
+overflow storageFailureBeforeCommit(PersistenceError: generationExhausted)
+✔ Test cap() passed after 0.011 seconds.
+✔ Suite BarrierAudit passed after 0.277 seconds.
+◇ Suite ExtraAudit started.
+◇ Test peer() started.
+peer prepare restoreAlreadyInProgress
+peer write restoreActive
+peer fence restoreActive
+peer state (generation: 1, revision: 0, language: Bingee.PortablePreferences.Language.english)
+✔ Test peer() passed after 0.055 seconds.
+◇ Test runtime() started.
+runtime blockers [Bingee.BackupExportBlockingReason.metadataOnlyMedia([Bingee.MetadataOnlyBlockingEntry(reference: Optional(Bingee.MediaReference(kind: Bingee.MediaKind.tvSeries, identifier: Bingee.ExternalIdentifier(provider: Bingee.ExternalProvider.tmdb, canonical: Bingee.ExactText(string: "1")))), localID: nil, sourceVersion: Bingee.PortableStore.ImportVersion.v3)]), Bingee.BackupExportBlockingReason.positiveSeriesRuntime([Bingee.PositiveSeriesRuntimeBlockingEntry(reference: Optional(Bingee.MediaReference(kind: Bingee.MediaKind.tvSeries, identifier: Bingee.ExternalIdentifier(provider: Bingee.ExternalProvider.tmdb, canonical: Bingee.ExactText(string: "1")))), localID: nil, runtime: Bingee.RuntimeMinutes(value: 45), sourceVersion: nil)])]
+owner moved [2]
+✔ Test runtime() passed after 0.013 seconds.
+✔ Suite ExtraAudit passed after 0.069 seconds.
+✔ Test run with 5 tests in 3 suites passed after 0.390 seconds.

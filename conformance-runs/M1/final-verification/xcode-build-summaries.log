@@ -1,0 +1,14 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project Bingee.xcodeproj -scheme Bingee -configuration Debug -destination "generic/platform=iOS Simulator" -derivedDataPath /private/tmp/bingee-m15-final/xcode-debug -clonedSourcePackagesDirPath /private/tmp/bingee-m15-final/xcode-packages -disableAutomaticPackageResolution -skipPackageUpdates CODE_SIGNING_ALLOWED=NO clean build
+Resolved source packages:
+  GRDB: https://github.com/groue/GRDB.swift.git @ 7.12.0
+** CLEAN SUCCEEDED **
+2026-12-11 22:31:09.880 appintentsmetadataprocessor[14772:283549] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+** BUILD SUCCEEDED **
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project Bingee.xcodeproj -scheme Bingee -configuration Release -destination "generic/platform=iOS Simulator" -derivedDataPath /private/tmp/bingee-m15-final/xcode-release -clonedSourcePackagesDirPath /private/tmp/bingee-m15-final/xcode-packages -disableAutomaticPackageResolution -skipPackageUpdates -jobs 4 CODE_SIGNING_ALLOWED=NO clean build
+Resolved source packages:
+  GRDB: https://github.com/groue/GRDB.swift.git @ 7.12.0
+** CLEAN SUCCEEDED **
+2026-12-11 22:48:53.284 appintentsmetadataprocessor[16964:309454] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+** BUILD SUCCEEDED **

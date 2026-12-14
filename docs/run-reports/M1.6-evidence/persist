@@ -1,0 +1,91 @@
+macOS-26.7.3-x86_64-i386-64bit x86_64 3.9.6 3.51.0
+SQLite assertions passed, including 47 rejected SQL mutations
+Independent WAL connections verified pre-commit isolation, read snapshot and rollback
+
+=== Workload: Large library (2k titles, 3k seasons, 36k episodes) ===
+Population and commit: 1.618 s
+Cardinalities: {'abandoned_series': 57, 'episode_viewing': 31500, 'episodes': 36000, 'favorites': 666, 'library_membership': 1600, 'media': 2000, 'media_aliases': 2400, 'media_genres': 4000, 'movie_viewing': 750, 'portable_preferences': 1, 'ratings': 500, 'release_events': 1000, 'restore_state': 1, 'retained_media': 100, 'season_cache_state': 0, 'seasons': 3000, 'series_completion': 62}
+Database (checkpointed): 5169152 bytes
+Index sqlite_autoindex_abandoned_series_1 on abandoned_series: media_id
+Index episode_viewing_chronology on episode_viewing: watched_s, watched_ns, episode_id
+Index sqlite_autoindex_episode_viewing_1 on episode_viewing: episode_id
+Index sqlite_autoindex_episodes_1 on episodes: source, external_id
+Index sqlite_autoindex_episodes_2 on episodes: season_id, position
+Index sqlite_autoindex_favorites_1 on favorites: media_id
+Index sqlite_autoindex_library_membership_1 on library_membership: media_id
+Index sqlite_autoindex_media_1 on media: id, kind
+Index media_aliases_owner on media_aliases: media_id
+Index sqlite_autoindex_media_aliases_1 on media_aliases: source, kind, external_id
+Index sqlite_autoindex_media_genres_1 on media_genres: media_id, position
+Index sqlite_autoindex_movie_viewing_1 on movie_viewing: media_id
+Index sqlite_autoindex_portable_preferences_1 on portable_preferences: singleton
+Index sqlite_autoindex_ratings_1 on ratings: media_id
+Index release_events_unique_episode on release_events: episode_id
+Index release_events_unique_movie on release_events: media_id
+Index release_events_unique_season on release_events: season_id
+Index sqlite_autoindex_restore_state_1 on restore_state: singleton
+Index sqlite_autoindex_retained_media_1 on retained_media: media_id, reason
+Index sqlite_autoindex_season_cache_state_1 on season_cache_state: season_id
+Index sqlite_autoindex_seasons_1 on seasons: source, external_id
+Index sqlite_autoindex_seasons_2 on seasons: media_id, position
+Index sqlite_autoindex_seasons_3 on seasons: id, is_known_empty
+Index sqlite_autoindex_series_completion_1 on series_completion: media_id
+qualified identity: ['SEARCH media_aliases USING INDEX sqlite_autoindex_media_aliases_1 (source=? AND kind=? AND external_id=?)'], median 35.9 us
+alias set: ['SEARCH media_aliases USING INDEX media_aliases_owner (media_id=?)'], median 39.3 us
+seasons: ['SEARCH seasons USING INDEX sqlite_autoindex_seasons_2 (media_id=?)'], median 45.2 us
+season by ref: ['SEARCH seasons USING INDEX sqlite_autoindex_seasons_1 (source=? AND external_id=?)'], median 30.7 us
+episodes: ['SEARCH episodes USING INDEX sqlite_autoindex_episodes_2 (season_id=?)'], median 74.7 us
+episode by ref: ['SEARCH episodes USING INDEX sqlite_autoindex_episodes_1 (source=? AND external_id=?)'], median 36.0 us
+ordered genres: ['SEARCH media_genres USING INDEX sqlite_autoindex_media_genres_1 (media_id=?)'], median 48.7 us
+personal rating: ['SEARCH ratings USING INDEX sqlite_autoindex_ratings_1 (media_id=?)'], median 25.4 us
+episode chronology: ['SCAN episode_viewing USING COVERING INDEX episode_viewing_chronology'], median 123.9 us
+membership delete: ['SEARCH library_membership USING INDEX sqlite_autoindex_library_membership_1 (media_id=?)', 'SEARCH abandoned_series USING COVERING INDEX sqlite_autoindex_abandoned_series_1 (media_id=?)']
+season delete: ['SEARCH seasons USING INTEGER PRIMARY KEY (rowid=?)', 'SEARCH season_cache_state USING COVERING INDEX sqlite_autoindex_season_cache_state_1 (season_id=?)', 'SCAN release_events', 'SEARCH episodes USING INDEX sqlite_autoindex_episodes_2 (season_id=?)']
+episode delete: ['SEARCH episodes USING INTEGER PRIMARY KEY (rowid=?)', 'SCAN release_events', 'SEARCH episode_viewing USING COVERING INDEX sqlite_autoindex_episode_viewing_1 (episode_id=?)']
+episode chronology without optional index: ['SCAN episode_viewing', 'USE TEMP B-TREE FOR ORDER BY'], median 73965.7 us
+alias set without optional index: ['SCAN media_aliases'], median 323.0 us
+Compacted bytes: all indexes=4894720, with redundant prefixes=5304320 (+409600), without chronology=4423680, constraint indexes only=4395008
+
+=== Workload: Legacy over-v3 stress (12.5k titles, 10k seasons, 120k episodes, 105k viewings) ===
+Population and commit: 4.829 s
+Cardinalities: {'abandoned_series': 228, 'episode_viewing': 105000, 'episodes': 120000, 'favorites': 4166, 'library_membership': 10000, 'media': 12500, 'media_aliases': 15000, 'media_genres': 25000, 'movie_viewing': 5250, 'portable_preferences': 1, 'ratings': 3125, 'release_events': 1000, 'restore_state': 1, 'retained_media': 625, 'season_cache_state': 0, 'seasons': 10000, 'series_completion': 250}
+Database (checkpointed): 19046400 bytes
+Index sqlite_autoindex_abandoned_series_1 on abandoned_series: media_id
+Index episode_viewing_chronology on episode_viewing: watched_s, watched_ns, episode_id
+Index sqlite_autoindex_episode_viewing_1 on episode_viewing: episode_id
+Index sqlite_autoindex_episodes_1 on episodes: source, external_id
+Index sqlite_autoindex_episodes_2 on episodes: season_id, position
+Index sqlite_autoindex_favorites_1 on favorites: media_id
+Index sqlite_autoindex_library_membership_1 on library_membership: media_id
+Index sqlite_autoindex_media_1 on media: id, kind
+Index media_aliases_owner on media_aliases: media_id
+Index sqlite_autoindex_media_aliases_1 on media_aliases: source, kind, external_id
+Index sqlite_autoindex_media_genres_1 on media_genres: media_id, position
+Index sqlite_autoindex_movie_viewing_1 on movie_viewing: media_id
+Index sqlite_autoindex_portable_preferences_1 on portable_preferences: singleton
+Index sqlite_autoindex_ratings_1 on ratings: media_id
+Index release_events_unique_episode on release_events: episode_id
+Index release_events_unique_movie on release_events: media_id
+Index release_events_unique_season on release_events: season_id
+Index sqlite_autoindex_restore_state_1 on restore_state: singleton
+Index sqlite_autoindex_retained_media_1 on retained_media: media_id, reason
+Index sqlite_autoindex_season_cache_state_1 on season_cache_state: season_id
+Index sqlite_autoindex_seasons_1 on seasons: source, external_id
+Index sqlite_autoindex_seasons_2 on seasons: media_id, position
+Index sqlite_autoindex_seasons_3 on seasons: id, is_known_empty
+Index sqlite_autoindex_series_completion_1 on series_completion: media_id
+qualified identity: ['SEARCH media_aliases USING INDEX sqlite_autoindex_media_aliases_1 (source=? AND kind=? AND external_id=?)'], median 51.7 us
+alias set: ['SEARCH media_aliases USING INDEX media_aliases_owner (media_id=?)'], median 62.2 us
+seasons: ['SEARCH seasons USING INDEX sqlite_autoindex_seasons_2 (media_id=?)'], median 86.6 us
+season by ref: ['SEARCH seasons USING INDEX sqlite_autoindex_seasons_1 (source=? AND external_id=?)'], median 71.3 us
+episodes: ['SEARCH episodes USING INDEX sqlite_autoindex_episodes_2 (season_id=?)'], median 121.0 us
+episode by ref: ['SEARCH episodes USING INDEX sqlite_autoindex_episodes_1 (source=? AND external_id=?)'], median 66.9 us
+ordered genres: ['SEARCH media_genres USING INDEX sqlite_autoindex_media_genres_1 (media_id=?)'], median 74.7 us
+personal rating: ['SEARCH ratings USING INDEX sqlite_autoindex_ratings_1 (media_id=?)'], median 52.7 us
+episode chronology: ['SCAN episode_viewing USING COVERING INDEX episode_viewing_chronology'], median 211.6 us
+membership delete: ['SEARCH library_membership USING INDEX sqlite_autoindex_library_membership_1 (media_id=?)', 'SEARCH abandoned_series USING COVERING INDEX sqlite_autoindex_abandoned_series_1 (media_id=?)']
+season delete: ['SEARCH seasons USING INTEGER PRIMARY KEY (rowid=?)', 'SEARCH season_cache_state USING COVERING INDEX sqlite_autoindex_season_cache_state_1 (season_id=?)', 'SCAN release_events', 'SEARCH episodes USING INDEX sqlite_autoindex_episodes_2 (season_id=?)']
+episode delete: ['SEARCH episodes USING INTEGER PRIMARY KEY (rowid=?)', 'SCAN release_events', 'SEARCH episode_viewing USING COVERING INDEX sqlite_autoindex_episode_viewing_1 (episode_id=?)']
+episode chronology without optional index: ['SCAN episode_viewing', 'USE TEMP B-TREE FOR ORDER BY'], median 96198.1 us
+alias set without optional index: ['SCAN media_aliases'], median 1445.7 us
+Compacted bytes: all indexes=17948672, with redundant prefixes=19361792 (+1413120), without chronology=16220160, constraint indexes only=16064512

@@ -1,0 +1,80 @@
+Run from the bingee-iOS project root.
+scratch=/private/tmp/bingee-r0
+simulator=EFA51C14-905F-4339-8D43-D3E4C129B624
+packages=/private/tmp/b16/Packages
+
+cmp /private/tmp/b16/min.json ios-bootstrap-v2/backup/reference/android-reference-minimal-v3.json
+cmp docs/run-reports/M1.6-evidence/AuditOnly.swift /private/tmp/b16/mac/BingeeTests/AuditOnly.swift
+bash conformance-runs/M1/ios-to-android/harness/run-compiled-macos.sh /private/tmp/b16/mac --filter AuditOnly.bytePreview
+shasum -a 256 -c docs/run-reports/M1.6-evidence/SHA256SUMS
+python3 -B ios-bootstrap-v2/docs/run-reports/verify-package.py
+python3 -B ios-bootstrap-v2/backup/fixtures/generate.py --boundary "$scratch/generated"
+
+xcrun simctl boot "$simulator"
+xcrun simctl bootstatus "$simulator" -b
+xcodebuild -project Bingee.xcodeproj -scheme Bingee -configuration Debug \
+  -derivedDataPath "$scratch/dd-debug" -clonedSourcePackagesDirPath "$packages" \
+  -disableAutomaticPackageResolution -destination "id=$simulator" -jobs 4 clean build
+xcodebuild -project Bingee.xcodeproj -scheme Bingee -configuration Release \
+  -derivedDataPath "$scratch/dd-release" -clonedSourcePackagesDirPath "$packages" \
+  -disableAutomaticPackageResolution -skipPackageUpdates -destination "id=$simulator" -jobs 4 clean build
+
+The initial Debug test action and build-for-testing encountered test-source compile errors, captured separately.
+xcodebuild -project Bingee.xcodeproj -scheme Bingee -configuration Debug \
+  -derivedDataPath "$scratch/dd-debug" -clonedSourcePackagesDirPath "$packages" \
+  -disableAutomaticPackageResolution -skipPackageUpdates -destination "id=$simulator" \
+  -jobs 2 -only-testing:BingeeTests ENABLE_TESTABILITY=YES build-for-testing
+
+TZ=UTC LC_ALL=en_US.UTF-8 \
+  TEST_RUNNER_BINGEE_CONFORMANCE_OUT_DIR="$scratch/artifacts-Debug" \
+  TEST_RUNNER_BINGEE_GENERATED_FIXTURES_DIR="$scratch/generated" \
+  xcodebuild -project Bingee.xcodeproj -scheme Bingee -configuration Debug \
+    -destination "id=$simulator" -derivedDataPath "$scratch/dd-debug" \
+    -clonedSourcePackagesDirPath "$packages" -disableAutomaticPackageResolution -skipPackageUpdates \
+    -jobs 4 -parallel-testing-enabled NO -testLanguage en -testRegion US -only-testing:BingeeTests \
+    -resultBundlePath "$scratch/Debug.xcresult" ENABLE_TESTABILITY=YES test
+
+xcodebuild -project Bingee.xcodeproj -scheme Bingee -configuration Release \
+  -derivedDataPath "$scratch/dd-release" -clonedSourcePackagesDirPath "$packages" \
+  -disableAutomaticPackageResolution -skipPackageUpdates -destination "id=$simulator" \
+  -jobs 2 -only-testing:BingeeTests ENABLE_TESTABILITY=YES build-for-testing
+
+TZ=UTC LC_ALL=en_US.UTF-8 \
+  TEST_RUNNER_BINGEE_CONFORMANCE_OUT_DIR="$scratch/artifacts-Debug-focused" \
+  TEST_RUNNER_BINGEE_GENERATED_FIXTURES_DIR="$scratch/generated" \
+  xcodebuild -project Bingee.xcodeproj -scheme Bingee -configuration Debug \
+    -destination "id=$simulator" -derivedDataPath "$scratch/dd-debug" \
+    -clonedSourcePackagesDirPath "$packages" -disableAutomaticPackageResolution -skipPackageUpdates \
+    -jobs 3 -parallel-testing-enabled NO -testLanguage en -testRegion US \
+    -only-testing:BingeeTests/BackupImportAcknowledgementTests \
+    -only-testing:BingeeTests/ConfEConfFAndParserDifferentialTests/confEDatabaseLevelLegacyExtensionsTypedUntypedNoncanonicalAndImportOnly \
+    -resultBundlePath "$scratch/Debug-IA01.xcresult" ENABLE_TESTABILITY=YES test
+
+TZ=UTC LC_ALL=en_US.UTF-8 \
+  TEST_RUNNER_BINGEE_CONFORMANCE_OUT_DIR="$scratch/artifacts-Debug-focused" \
+  TEST_RUNNER_BINGEE_GENERATED_FIXTURES_DIR="$scratch/generated" \
+  xcodebuild -project Bingee.xcodeproj -scheme Bingee -configuration Debug \
+    -destination "id=$simulator" -derivedDataPath "$scratch/dd-debug" \
+    -clonedSourcePackagesDirPath "$packages" -disableAutomaticPackageResolution -skipPackageUpdates \
+    -jobs 3 -parallel-testing-enabled NO -testLanguage en -testRegion US \
+    -only-testing:BingeeTests/ConfEConfFAndParserDifferentialTests \
+    -resultBundlePath "$scratch/Debug-CONF-EF.xcresult" ENABLE_TESTABILITY=YES test
+
+TZ=UTC LC_ALL=en_US.UTF-8 \
+  TEST_RUNNER_BINGEE_CONFORMANCE_OUT_DIR="$scratch/artifacts-Release" \
+  TEST_RUNNER_BINGEE_GENERATED_FIXTURES_DIR="$scratch/generated" \
+  xcodebuild -project Bingee.xcodeproj -scheme Bingee -configuration Release \
+    -destination "id=$simulator" -derivedDataPath "$scratch/dd-release" \
+    -clonedSourcePackagesDirPath "$packages" -disableAutomaticPackageResolution -skipPackageUpdates \
+    -jobs 4 -parallel-testing-enabled NO -testLanguage en -testRegion US -only-testing:BingeeTests \
+    -resultBundlePath "$scratch/Release.xcresult" ENABLE_TESTABILITY=YES test
+
+for run in Debug Debug-IA01 Debug-CONF-EF Release; do
+  xcrun xcresulttool get test-results summary --path "$scratch/$run.xcresult"
+done
+for configuration in Debug Release; do
+  python3 -B conformance-runs/M1/final-remediation/verify-remediation.py \
+    "$PWD" "$scratch/artifacts-$configuration" "$scratch/generated"
+done
+
+git diff --check

@@ -1,0 +1,64 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "x86_64",
+        "deviceId" : "EFA51C14-905F-4339-8D43-D3E4C129B624",
+        "deviceName" : "iPhone 17",
+        "modelName" : "iPhone 17",
+        "osBuildNumber" : "23F77",
+        "osVersion" : "26.5",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 2,
+      "passedTests" : 266,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "Bingee · Built with macOS 26.7.3",
+  "expectedFailures" : 0,
+  "failedTests" : 2,
+  "finishTime" : 1797094320.915,
+  "passedTests" : 91,
+  "result" : "Failed",
+  "skippedTests" : 0,
+  "startTime" : 1797093558.478,
+  "statistics" : [
+    {
+      "subtitle" : "186 test runs",
+      "title" : "11 tests ran with dynamic parameters"
+    }
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "Expectation failed: (retained → [\"501:2:METADATA_ONLY:NULL\", \"502:2:POSITIVE_SERIES_RUNTIME:48\"]) == [\"501:3:METADATA_ONLY:NULL\", \"502:3:POSITIVE_SERIES_RUNTIME:48\"]",
+      "targetName" : "BingeeTests",
+      "testIdentifier" : 45,
+      "testIdentifierString" : "ConfEConfFAndParserDifferentialTests/confEDatabaseLevelLegacyExtensionsTypedUntypedNoncanonicalAndImportOnly()",
+      "testIdentifierURL" : "test://com.apple.xcode/Bingee/BingeeTests/ConfEConfFAndParserDifferentialTests/confEDatabaseLevelLegacyExtensionsTypedUntypedNoncanonicalAndImportOnly()",
+      "testName" : "confEDatabaseLevelLegacyExtensionsTypedUntypedNoncanonicalAndImportOnly()"
+    },
+    {
+      "failureText" : "Expectation failed: (plan.preview.exportEligibility → BackupExportEligibility(blockingReasons: [Bingee.BackupExportBlockingReason.encodedBytesExceedLimit(limit: 52428800, minimumObservedBytes: 52432014)], estimatedEncodedBytes: nil)) == (expected → BackupExportEligibility(blockingReasons: [Bingee.BackupExportBlockingReason.encodedBytesExceedLimit(limit: 52428800, minimumObservedBytes: 52432011)], estimatedEncodedBytes: nil))",
+      "targetName" : "BingeeTests",
+      "testIdentifier" : 19,
+      "testIdentifierString" : "BackupImportAcknowledgementTests/originalIA01VectorRequiresAcknowledgementAndPreservesAllFacts()",
+      "testIdentifierURL" : "test://com.apple.xcode/Bingee/BingeeTests/BackupImportAcknowledgementTests/originalIA01VectorRequiresAcknowledgementAndPreservesAllFacts()",
+      "testName" : "originalIA01VectorRequiresAcknowledgementAndPreservesAllFacts()"
+    }
+  ],
+  "title" : "Test - Bingee",
+  "topInsights" : [
+    {
+      "category" : "Longest Test Runs",
+      "impact" : "78% of duration",
+      "text" : "4 longest test runs with outlier durations exceeding 53.40s (three standard deviations)"
+    }
+  ],
+  "totalTestCount" : 93
+}

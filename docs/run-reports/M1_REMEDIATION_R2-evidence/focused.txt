@@ -1,0 +1,21 @@
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project Bingee.xcodeproj -scheme Bingee -configuration Debug -derivedDataPath /private/tmp/r2/dd-Debug -clonedSourcePackagesDirPath /private/tmp/r2/Packages -disableAutomaticPackageResolution -skipPackageUpdates -destination id=EFA51C14-905F-4339-8D43-D3E4C129B624 -jobs 4 -parallel-testing-enabled NO -testLanguage en -testRegion US -resultBundlePath /private/tmp/r2/focused.xcresult ENABLE_TESTABILITY=YES "-only-testing:BingeeTests/RestoreRecoveryR2Tests" test
+builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Bingee -Onone
+builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name BingeeTests -Onone
+builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name BingeeUITests -Onone
+2026-12-13 10:03:53.195 appintentsmetadataprocessor[9071:93483] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+/Users/wsm/Documents/Projects/bingee-iOS/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:22:42: warning: '#require(_:_:)' is redundant because 'PersonalRating(value: 9, ratedAt: ratedAt, updatedAt: watchedAt)' never equals 'nil' (from macro 'require')
+/Users/wsm/Documents/Projects/bingee-iOS/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:31:161: warning: '#require(_:_:)' is redundant because 'CivilDate(iso8601: "2026-05-31")' never equals 'nil' (from macro 'require')
+/Users/wsm/Documents/Projects/bingee-iOS/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:48:44: warning: '#require(_:_:)' is redundant because 'SeasonCoverage(declaredEpisodeCount: 2)' never equals 'nil' (from macro 'require')
+/Users/wsm/Documents/Projects/bingee-iOS/BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:76:44: warning: '#require(_:_:)' is redundant because 'SeasonCoverage(declaredEpisodeCount: 1)' never equals 'nil' (from macro 'require')
+2026-12-13 10:05:32.837 appintentsmetadataprocessor[9500:95965] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+ValidateEmbeddedBinary /tmp/r2/dd-Debug/Build/Products/Debug-iphonesimulator/Bingee.app/PlugIns/BingeeWidgets.appex (in target 'Bingee' from project 'Bingee')
+2026-12-13 10:05:37.582 appintentsmetadataprocessor[9513:96076] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+2026-12-13 02:05:46.533117-0800 Bingee[9532:96539] [xpc] unable to create XPCSession for service "com.apple.uiintelligencesupport.agent": The operation couldn’t be completed. (XPC.XPCRichError error 1.); underlying error: Underlying connection was invalidated. Reason: Connection init failed at lookup with error 3 - No such process
+✔ Test failedCleanupRecoversOnSameQueueWithoutReplay() passed after 0.112 seconds.
+✔ Test survivingHandlesRecoverOnlyOnce() passed after 0.140 seconds.
+​✔ Test cancellationThroughCommitHandoff(_:) with 2 test cases passed after 0.181 seconds.
+​✔ Test exportCancellation(_:) with 3 test cases passed after 0.103 seconds.
+✔ Test preparationCancellation() passed after 0.029 seconds.
+✔ Suite RestoreRecoveryR2Tests passed after 0.575 seconds.
+✔ Test run with 5 tests in 1 suite passed after 0.576 seconds.
+** TEST SUCCEEDED **

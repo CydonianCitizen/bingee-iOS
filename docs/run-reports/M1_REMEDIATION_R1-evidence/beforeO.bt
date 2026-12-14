@@ -1,0 +1,4 @@
+(lldb) target create "/private/tmp/r1/beforeO"
+Current executable set to '/private/tmp/r1/beforeO' (x86_64).
+(lldb) run
+error: process exited with status -1 (attach failed (attached to process, but could not pause execution; attach failed))

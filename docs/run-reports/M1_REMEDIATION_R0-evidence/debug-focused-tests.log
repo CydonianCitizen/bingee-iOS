@@ -1,0 +1,18 @@
+2026-12-12 16:52:57.356 appintentsmetadataprocessor[14585:183411] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: x86_64-apple-ios13.0-simulator
+◇ Suite BackupImportAcknowledgementTests started.
+◇ Test originalIA01VectorRequiresAcknowledgementAndPreservesAllFacts() started.
+IA-01 input=52254638 v3 media=6250 favorites=6250 canonical=52992138 preview=BackupExportEligibility(blockingReasons: [Bingee.BackupExportBlockingReason.encodedBytesExceedLimit(limit: 52428800, minimumObservedBytes: 52432014)], estimatedEncodedBytes: nil) ordinary=rejected snapshot=unchanged explicit=committed live=blocked
+✔ Test originalIA01VectorRequiresAcknowledgementAndPreservesAllFacts() passed after 76.848 seconds.
+◇ Test protocolCeilingIsInclusive(extraByte:) started.
+◇ Test case passing 1 argument extraByte → 0 to protocolCeilingIsInclusive(extraByte:) started.
+IA-01 boundary input=51691300 canonical=52428800 limit=52428800 eligibility=BackupExportEligibility(blockingReasons: [], estimatedEncodedBytes: Optional(52428800))
+​◇ Test case passing 1 argument extraByte → 1 to protocolCeilingIsInclusive(extraByte:) started.
+IA-01 boundary input=51691301 canonical=52428801 limit=52428800 eligibility=BackupExportEligibility(blockingReasons: [Bingee.BackupExportBlockingReason.encodedBytesExceedLimit(limit: 52428800, minimumObservedBytes: 52428801)], estimatedEncodedBytes: nil)
+◇ Test configuredCeilingAndClockWidthChangesRequireFreshConfirmation() started.
+✔ Test configuredCeilingAndClockWidthChangesRequireFreshConfirmation() passed after 0.072 seconds.
+✔ Suite BackupImportAcknowledgementTests passed after 217.307 seconds.
+✔ Test run with 3 tests in 1 suite passed after 217.308 seconds.
+** TEST SUCCEEDED **

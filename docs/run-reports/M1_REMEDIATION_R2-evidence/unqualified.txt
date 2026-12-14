@@ -1,0 +1,8 @@
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project Bingee.xcodeproj -scheme Bingee -configuration Debug -derivedDataPath /private/tmp/r2/dd-Debug -clonedSourcePackagesDirPath /private/tmp/r2/Packages -disableAutomaticPackageResolution -skipPackageUpdates -destination id=EFA51C14-905F-4339-8D43-D3E4C129B624 -jobs 4 -parallel-testing-enabled NO -testLanguage en -testRegion US -resultBundlePath /private/tmp/r2/Debug.xcresult ENABLE_TESTABILITY=YES test
+builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name BingeeTests -Onone
+2026-12-13 10:07:54.460 appintentsmetadataprocessor[10082:100140] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+2026-12-13 02:08:05.539946-0800 Bingee[10095:100668] [xpc] unable to create XPCSession for service "com.apple.uiintelligencesupport.agent": The operation couldn’t be completed. (XPC.XPCRichError error 1.); underlying error: Underlying connection was invalidated. Reason: Connection init failed at lookup with error 3 - No such process
+✔ Test liveExportIncludesAllEligibleFactsExcludesDisposableCacheAndPublishesAtomically() passed after 0.153 seconds.
+✔ Test concurrentReadersObserversExportsQueuedWritersAndOverlappingRestoresRemainConsistent() passed after 0.201 seconds.
+✔ Suite BackupConcurrencyAndLiveExportTests passed after 0.361 seconds.
+** BUILD INTERRUPTED **

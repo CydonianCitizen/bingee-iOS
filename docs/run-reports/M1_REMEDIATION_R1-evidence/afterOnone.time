@@ -1,0 +1,32 @@
+256 693249 0.3775430917739868
+512 707073 0.5110160112380981
+1024 715521 0.40990006923675537
+2048 750977 0.41913902759552
+4096 768705 0.40699005126953125
+[MALFORMED_JSON/PARSE/DUPLICATE_OBJECT_MEMBER] at $.unknown: Duplicate JSON object member inside nested object.
+accepted {"é":1,"e\u0301":2}
+[MALFORMED_JSON/PARSE/UNPAIRED_SURROGATE] at $.unknown: Unpaired Unicode surrogate escape in JSON string.
+[MALFORMED_JSON/PARSE/JSON_SYNTAX_ERROR] at $.unknown: Unexpected token byte at offset 3.
+[MALFORMED_JSON/PARSE/TRAILING_DATA] at $: Unexpected trailing data after JSON document at byte offset 2.
+[MALFORMED_JSON/PARSE/NUMERIC_TOKEN_TOO_LONG] at $.unknown: JSON number token exceeds defensive limit of 1024 bytes.
+accepted ["\u0000","😀"]
+slice start 1
+1 bytes
+        2.15 real         2.03 user         0.03 sys
+             7950336  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                2252  page reclaims
+                  40  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                1169  involuntary context switches
+         15411694778  instructions retired
+          6415339046  cycles elapsed
+             6443008  peak memory footprint

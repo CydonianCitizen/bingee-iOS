@@ -1,0 +1,30 @@
+warning: /Users/wsm/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: /Users/wsm/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: /Users/wsm/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'mac': found 5 file(s) which are unhandled; explicitly declare them as resources or exclude from the target
+    /private/tmp/b16/mac/BingeeTests/Conformance/Fixtures/M15/e-future-date-at-cutoff-clocks-coherent-clock.json
+    /private/tmp/b16/mac/BingeeTests/Conformance/Fixtures/M15/e-future-date-at-cutoff-clocks-original-clock.json
+    /private/tmp/b16/mac/BingeeTests/Conformance/Fixtures/M15/conf-d-ios-origin-minimal-after-android.json
+    /private/tmp/b16/mac/BingeeTests/Conformance/Fixtures/M15/control-numeric-token-1024-exact.json
+    /private/tmp/b16/mac/BingeeTests/Conformance/Fixtures/M15/conf-d-ios-origin-full-after-android.json
+[0/1] Planning build
+Building for debugging...
+[0/4] Write sources
+[1/4] Write swift-version--58304C5D6DBC2206.txt
+[3/6] Compiling BingeeTests BarrierAudit.swift
+[4/6] Emitting module BingeeTests
+[4/6] Write Objects.LinkFileList
+[5/6] Linking BingeeConformancePackageTests
+Build complete! (57.97s)
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: x86_64-apple-macos14.0
+◇ Suite BarrierAudit started.
+◇ Test cancelAtCommit() started.
+commit barrier (generation: 1, revision: 0, language: Bingee.PortablePreferences.Language.english) (generation: 2, revision: 1, language: Bingee.PortablePreferences.Language.italian) committed(Bingee.BackupRestoreCommitSummary(planID: D63EF8F8-7B15-4185-9696-E8B2D1A450DB, sourceVersion: Bingee.PortableStore.ImportVersion.v3, exportedAt: Bingee.PortableInstant(epochSeconds: 1780358400, nanoseconds: 0), committedGeneration: 2, committedRevision: 1, counts: Bingee.PortableStore.PortableRecordCounts(media: 0, seasons: 0, episodes: 0, library: 0, movieProgress: 0, seriesProgress: 0, abandonedSeries: 0, episodeProgress: 0, ratings: 0), favoriteCount: 0, retainedRowCount: 0, reconstructedReleaseEventCount: 0, preferences: Bingee.PortablePreferences(theme: Bingee.PortablePreferences.Theme.dark, language: Bingee.PortablePreferences.Language.italian, hideEpisodeSpoilers: true, displayModes: Bingee.PortablePreferences.DisplayModes(watchedMovies: Bingee.PortablePreferences.DisplayMode.grid, watchedTvSeries: Bingee.PortablePreferences.DisplayMode.list, watchLaterMovies: Bingee.PortablePreferences.DisplayMode.list, watchLaterTvSeries: Bingee.PortablePreferences.DisplayMode.grid, favoritesMovies: Bingee.PortablePreferences.DisplayMode.grid, favoritesTvSeries: Bingee.PortablePreferences.DisplayMode.list), notificationLeadDays: Bingee.PortablePreferences.NotificationLeadDays.three, notifyMovieReleases: false, notifySeasonPremieres: true, notifyEpisodeAirings: true), exportEligibility: Bingee.BackupExportEligibility(blockingReasons: [], estimatedEncodedBytes: Optional(603)), wasCancelledAfterCommit: true))
+✔ Test cancelAtCommit() passed after 0.110 seconds.
+◇ Test cap() started.
+overflow storageFailureBeforeCommit(PersistenceError: generationExhausted)
+✔ Test cap() passed after 0.018 seconds.
+✔ Suite BarrierAudit passed after 0.129 seconds.
+✔ Test run with 2 tests in 1 suite passed after 0.130 seconds.

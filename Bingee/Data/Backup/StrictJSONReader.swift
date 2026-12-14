@@ -446,16 +446,29 @@ struct StrictJSONReader {
 
     // MARK: - Iterative Unknown Value Skipper (Full Grammar + Duplicate-Key Validation)
 
-    private enum SkipFrame {
-        case array(expectingFirst: Bool)
-        case object(seenKeys: Set<ExactText>, expectingFirst: Bool)
+    // A switch copies its payload. Keep one mutable set per open object so
+    // inserting a key never copies the prefix still held by the stack.
+    private final class SkippedObject {
+        var seenKeys: Set<ExactText> = []
     }
 
-    mutating func skipValue(path: String, trackAsUnknown: Bool = true) throws {
+    private enum SkipFrame {
+        case array(expectingFirst: Bool)
+        case object(SkippedObject)
+    }
+
+    mutating func skipValue(
+        path: String,
+        trackAsUnknown: Bool = true,
+        checkCancellation: () throws -> Void = { try Task.checkCancellation() }
+    ) throws {
         var stack: [SkipFrame] = []
         guard let base = bytes.baseAddress else { throw truncatedError(path: path) }
 
         func parseOneValueOrPush() throws {
+            if totalValues.isMultiple(of: 256) {
+                try checkCancellation()
+            }
             let kind = try peekTokenKind(path: path)
             try countValue(path: path, isSkippedUnknown: trackAsUnknown)
             switch kind {
@@ -478,7 +491,7 @@ struct StrictJSONReader {
                     throw nestingDepthError(path: path)
                 }
                 offset += 1
-                stack.append(.object(seenKeys: [], expectingFirst: true))
+                stack.append(.object(SkippedObject()))
             }
         }
 
@@ -511,8 +524,8 @@ struct StrictJSONReader {
                     }
                 }
 
-            case .object(var seenKeys, let expectingFirst):
-                if expectingFirst {
+            case .object(let object):
+                if object.seenKeys.isEmpty {
                     if base[offset] == 0x7D { // '}'
                         offset += 1
                         stack.removeLast()
@@ -541,7 +554,7 @@ struct StrictJSONReader {
                     path: path,
                     isKey: true
                 )
-                if seenKeys.contains(key) {
+                if object.seenKeys.contains(key) {
                     throw BackupFailure(
                         category: .malformedJSON,
                         stage: .parse,
@@ -550,7 +563,7 @@ struct StrictJSONReader {
                         detail: "Duplicate JSON object member inside nested object."
                     )
                 }
-                guard seenKeys.count < BackupLimits.maxUnknownKeysPerObject else {
+                guard object.seenKeys.count < BackupLimits.maxUnknownKeysPerObject else {
                     throw BackupFailure(
                         category: .malformedJSON,
                         stage: .parse,
@@ -559,8 +572,7 @@ struct StrictJSONReader {
                         detail: "Nested object exceeds defensive limit of \(BackupLimits.maxUnknownKeysPerObject) keys."
                     )
                 }
-                seenKeys.insert(key)
-                stack[lastIdx] = .object(seenKeys: seenKeys, expectingFirst: false)
+                object.seenKeys.insert(key)
 
                 skipWhitespace()
                 guard offset < bytes.count else { throw truncatedError(path: path) }
@@ -719,6 +731,7 @@ struct StrictJSONReader {
     }
 
     private mutating func countValue(path: String, isSkippedUnknown: Bool = false) throws {
+        if totalValues.isMultiple(of: 256) { try Task.checkCancellation() }
         totalValues += 1
         if totalValues > maxTotalValues {
             throw BackupFailure(

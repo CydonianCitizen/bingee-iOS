@@ -1,0 +1,946 @@
+{
+  "byteCount" : 7868,
+  "exportClock" : "2026-06-02T00:00:00Z",
+  "outputFile" : "ios-origin-full-v3.json",
+  "profile" : "full",
+  "restoreLocalDate" : "2026-06-02",
+  "restoreTimeZone" : "UTC",
+  "restoreValidationClock" : "2026-06-02T12:00:00Z",
+  "restoredDatabaseInspection" : {
+    "abandonedSeriesExternalIDs" : [
+      "5503"
+    ],
+    "aliasRows" : [
+      {
+        "externalID" : 5501,
+        "kind" : "MOVIE",
+        "mediaLocalID" : 21,
+        "source" : "TMDB"
+      },
+      {
+        "externalID" : 905501,
+        "kind" : "MOVIE",
+        "mediaLocalID" : 21,
+        "source" : "TMDB"
+      },
+      {
+        "externalID" : 1005501,
+        "kind" : "MOVIE",
+        "mediaLocalID" : 21,
+        "source" : "TMDB"
+      },
+      {
+        "externalID" : 5501,
+        "kind" : "SERIES",
+        "mediaLocalID" : 22,
+        "source" : "TMDB"
+      },
+      {
+        "externalID" : 95501,
+        "kind" : "SERIES",
+        "mediaLocalID" : 22,
+        "source" : "TMDB"
+      },
+      {
+        "externalID" : 5502,
+        "kind" : "SERIES",
+        "mediaLocalID" : 23,
+        "source" : "TMDB"
+      },
+      {
+        "externalID" : 5503,
+        "kind" : "SERIES",
+        "mediaLocalID" : 24,
+        "source" : "TMDB"
+      },
+      {
+        "externalID" : 5504,
+        "kind" : "MOVIE",
+        "mediaLocalID" : 25,
+        "source" : "TMDB"
+      },
+      {
+        "externalID" : 9223372036854775807,
+        "kind" : "MOVIE",
+        "mediaLocalID" : 26,
+        "source" : "TMDB"
+      }
+    ],
+    "episodeRows" : [
+      {
+        "airDay" : 18321,
+        "externalID" : 5501,
+        "localID" : 41,
+        "overviewText" : "First special",
+        "position" : 1,
+        "runtimeMinutes" : 12,
+        "seasonLocalID" : 31,
+        "source" : "TMDB",
+        "stillURLText" : "https://image.tmdb.org/t/p/w300/still_5501.jpeg",
+        "titleText" : "Special Pilot",
+        "titleUTF8Hex" : "5370656369616c2050696c6f74"
+      },
+      {
+        "externalID" : 55111,
+        "localID" : 42,
+        "position" : 1,
+        "runtimeMinutes" : 45,
+        "seasonLocalID" : 32,
+        "source" : "TMDB",
+        "titleText" : "",
+        "titleUTF8Hex" : ""
+      },
+      {
+        "externalID" : 55112,
+        "localID" : 43,
+        "position" : 2,
+        "seasonLocalID" : 32,
+        "source" : "TMDB",
+        "titleText" : "Mid Fraction",
+        "titleUTF8Hex" : "4d6964204672616374696f6e"
+      },
+      {
+        "externalID" : 55113,
+        "localID" : 44,
+        "position" : 3,
+        "runtimeMinutes" : 2147483647,
+        "seasonLocalID" : 32,
+        "source" : "TMDB",
+        "titleText" : "Unwatched Max Runtime",
+        "titleUTF8Hex" : "556e77617463686564204d61782052756e74696d65"
+      },
+      {
+        "externalID" : 55211,
+        "localID" : 45,
+        "position" : 1,
+        "runtimeMinutes" : 55,
+        "seasonLocalID" : 35,
+        "source" : "TMDB",
+        "titleText" : "Finale",
+        "titleUTF8Hex" : "46696e616c65"
+      },
+      {
+        "airDay" : 20609,
+        "externalID" : 55311,
+        "localID" : 46,
+        "position" : 1,
+        "runtimeMinutes" : 42,
+        "seasonLocalID" : 36,
+        "source" : "TMDB",
+        "titleText" : "Upcoming Episode",
+        "titleUTF8Hex" : "5570636f6d696e6720457069736f6465"
+      }
+    ],
+    "episodeViewingRowsChronological" : [
+      {
+        "episodeExternalID" : 5501,
+        "episodeLocalID" : 41,
+        "watchedNS" : 999999999,
+        "watchedS" : -1
+      },
+      {
+        "episodeExternalID" : 55111,
+        "episodeLocalID" : 42,
+        "watchedNS" : 0,
+        "watchedS" : 1780315200
+      },
+      {
+        "episodeExternalID" : 55112,
+        "episodeLocalID" : 43,
+        "watchedNS" : 125000000,
+        "watchedS" : 1780315200
+      },
+      {
+        "episodeExternalID" : 55211,
+        "episodeLocalID" : 45,
+        "watchedNS" : 125001000,
+        "watchedS" : 1780315200
+      }
+    ],
+    "favoriteRows" : [
+      {
+        "addedNS" : 125001009,
+        "addedS" : 1780315200,
+        "mediaLocalID" : 21
+      },
+      {
+        "mediaLocalID" : 26
+      }
+    ],
+    "foreignKeyCheckEmpty" : true,
+    "foundationShellCount" : 0,
+    "genreRows" : [
+      {
+        "genreID" : 9223372036854775807,
+        "genreIDSQLiteType" : "integer",
+        "mediaLocalID" : 21,
+        "nameText" : "Zeta Max é",
+        "nameUTF8Hex" : "5a657461204d617820c3a9",
+        "position" : 0,
+        "source" : "TMDB"
+      },
+      {
+        "genreIDSQLiteType" : "null",
+        "mediaLocalID" : 21,
+        "nameText" : "Legacy NFD é",
+        "nameUTF8Hex" : "4c6567616379204e46442065cc81",
+        "position" : 1
+      },
+      {
+        "genreID" : 18,
+        "genreIDSQLiteType" : "integer",
+        "mediaLocalID" : 21,
+        "nameText" : "Drama",
+        "nameUTF8Hex" : "4472616d61",
+        "position" : 2,
+        "source" : "TMDB"
+      },
+      {
+        "genreID" : 10765,
+        "genreIDSQLiteType" : "integer",
+        "mediaLocalID" : 22,
+        "nameText" : "Sci-Fi & Fantasy",
+        "nameUTF8Hex" : "5363692d466920262046616e74617379",
+        "position" : 0,
+        "source" : "TMDB"
+      }
+    ],
+    "integrityCheckOK" : true,
+    "libraryRows" : [
+      {
+        "addedNS" : 0,
+        "addedS" : 1780308000,
+        "mediaLocalID" : 22
+      },
+      {
+        "addedNS" : 0,
+        "addedS" : 1780311600,
+        "mediaLocalID" : 24
+      },
+      {
+        "addedNS" : 0,
+        "addedS" : 1780313400,
+        "mediaLocalID" : 25
+      },
+      {
+        "addedNS" : 999999999,
+        "addedS" : -1,
+        "mediaLocalID" : 26
+      }
+    ],
+    "mediaRows" : [
+      {
+        "kind" : "MOVIE",
+        "localID" : 21,
+        "originalTitleText" : "Café Original é",
+        "overviewText" : "iOS-origin synthetic movie exercising NFC/NFD, multi-aliases, out-of-library facts, rating edits, and Int64.max genre.",
+        "posterURLText" : "https://image.tmdb.org/t/p/w500/ios_poster_5501.jpg",
+        "releaseDay" : 20608,
+        "runtimeMinutes" : 142,
+        "titleText" : "Café vs Café 東京 🎬",
+        "titleUTF8Hex" : "436166c3a92076732043616665cc8120e69db1e4baac20f09f8eac"
+      },
+      {
+        "kind" : "SERIES",
+        "localID" : 22,
+        "originalTitleText" : "Serie Sovrapposta",
+        "overviewText" : "Shares TMDB ID 5501 with Movie 1; exercises specials, complete/known-empty/unknown coverage, and exact nanos.",
+        "posterURLText" : "https://image.tmdb.org/t/p/w780/Series-5501.WEBP",
+        "releaseDay" : 18321,
+        "titleText" : "Overlap Series 5501",
+        "titleUTF8Hex" : "4f7665726c6170205365726965732035353031"
+      },
+      {
+        "kind" : "SERIES",
+        "localID" : 23,
+        "titleText" : "Completed Outside Library",
+        "titleUTF8Hex" : "436f6d706c65746564204f757473696465204c696272617279"
+      },
+      {
+        "kind" : "SERIES",
+        "localID" : 24,
+        "titleText" : "Abandoned Partial Series",
+        "titleUTF8Hex" : "4162616e646f6e6564205061727469616c20536572696573"
+      },
+      {
+        "kind" : "MOVIE",
+        "localID" : 25,
+        "releaseDay" : 20608,
+        "runtimeMinutes" : 95,
+        "titleText" : "In-Library Undated Watch",
+        "titleUTF8Hex" : "496e2d4c69627261727920556e6461746564205761746368"
+      },
+      {
+        "kind" : "MOVIE",
+        "localID" : 26,
+        "releaseDay" : -719529,
+        "runtimeMinutes" : 2147483647,
+        "titleText" : "Boundary Film Max",
+        "titleUTF8Hex" : "426f756e646172792046696c6d204d6178"
+      }
+    ],
+    "movieViewingRows" : [
+      {
+        "mediaLocalID" : 21,
+        "watchedDay" : 20604,
+        "watchedNS" : 125001009,
+        "watchedS" : 1780315200
+      },
+      {
+        "mediaLocalID" : 25,
+        "watchedNS" : 500000000,
+        "watchedS" : 1780313400
+      },
+      {
+        "mediaLocalID" : 26,
+        "watchedDay" : -672,
+        "watchedNS" : 999999999,
+        "watchedS" : -1
+      }
+    ],
+    "preferences" : {
+      "favoriteMovies" : "LIST",
+      "favoriteSeries" : "GRID",
+      "hideSpoilers" : true,
+      "language" : "ITALIAN",
+      "leadDays" : 3,
+      "notifyEpisodes" : true,
+      "notifyMovies" : true,
+      "notifySeasons" : false,
+      "theme" : "DARK",
+      "watchLaterMovies" : "GRID",
+      "watchLaterSeries" : "LIST",
+      "watchedMovies" : "GRID",
+      "watchedSeries" : "LIST"
+    },
+    "ratingRows" : [
+      {
+        "mediaLocalID" : 21,
+        "ratedNS" : 0,
+        "ratedS" : 1780300800,
+        "updatedNS" : 125001009,
+        "updatedS" : 1780315200,
+        "value" : 10
+      },
+      {
+        "mediaLocalID" : 22,
+        "ratedNS" : 125000000,
+        "ratedS" : 1780315200,
+        "updatedNS" : 125001000,
+        "updatedS" : 1780315200,
+        "value" : 7
+      },
+      {
+        "mediaLocalID" : 26,
+        "ratedNS" : 1000,
+        "ratedS" : 1780304400,
+        "updatedNS" : 1000,
+        "updatedS" : 1780304400,
+        "value" : 1
+      }
+    ],
+    "releaseEventRows" : [
+      {
+        "eventDay" : -719529,
+        "eventType" : "MOVIE_RELEASE",
+        "mediaLocalID" : 26
+      },
+      {
+        "episodeLocalID" : 41,
+        "eventDay" : 18321,
+        "eventType" : "EPISODE_AIRING",
+        "mediaLocalID" : 22,
+        "seasonLocalID" : 31
+      },
+      {
+        "eventDay" : 18321,
+        "eventType" : "SEASON_PREMIERE",
+        "mediaLocalID" : 22,
+        "seasonLocalID" : 31
+      },
+      {
+        "eventDay" : 20608,
+        "eventType" : "MOVIE_RELEASE",
+        "mediaLocalID" : 21
+      },
+      {
+        "eventDay" : 20608,
+        "eventType" : "MOVIE_RELEASE",
+        "mediaLocalID" : 25
+      },
+      {
+        "eventDay" : 20608,
+        "eventType" : "SEASON_PREMIERE",
+        "mediaLocalID" : 24,
+        "seasonLocalID" : 36
+      },
+      {
+        "episodeLocalID" : 46,
+        "eventDay" : 20609,
+        "eventType" : "EPISODE_AIRING",
+        "mediaLocalID" : 24,
+        "seasonLocalID" : 36
+      }
+    ],
+    "restoreGeneration" : 2,
+    "restoreRevision" : 2,
+    "retainedMediaCount" : 0,
+    "seasonCacheStateCount" : 0,
+    "seasonRows" : [
+      {
+        "airDay" : 18321,
+        "declaredCount" : 1,
+        "externalID" : 5501,
+        "isKnownEmpty" : false,
+        "localID" : 31,
+        "mediaLocalID" : 22,
+        "nameText" : "Specials é",
+        "overviewText" : "Special episodes",
+        "position" : 0,
+        "posterURLText" : "https://image.tmdb.org/t/p/w342/s0_special.png",
+        "source" : "TMDB",
+        "storedEpisodeCount" : 1
+      },
+      {
+        "declaredCount" : 3,
+        "externalID" : 5511,
+        "isKnownEmpty" : false,
+        "localID" : 32,
+        "mediaLocalID" : 22,
+        "position" : 1,
+        "source" : "TMDB",
+        "storedEpisodeCount" : 3
+      },
+      {
+        "declaredCount" : 0,
+        "externalID" : 5512,
+        "isKnownEmpty" : true,
+        "localID" : 33,
+        "mediaLocalID" : 22,
+        "position" : 2,
+        "source" : "TMDB",
+        "storedEpisodeCount" : 0
+      },
+      {
+        "declaredCount" : 0,
+        "externalID" : 5513,
+        "isKnownEmpty" : false,
+        "localID" : 34,
+        "mediaLocalID" : 22,
+        "position" : 3,
+        "source" : "TMDB",
+        "storedEpisodeCount" : 0
+      },
+      {
+        "declaredCount" : 2,
+        "externalID" : 5521,
+        "isKnownEmpty" : false,
+        "localID" : 35,
+        "mediaLocalID" : 23,
+        "position" : 1,
+        "source" : "TMDB",
+        "storedEpisodeCount" : 1
+      },
+      {
+        "airDay" : 20608,
+        "declaredCount" : 2,
+        "externalID" : 5531,
+        "isKnownEmpty" : false,
+        "localID" : 36,
+        "mediaLocalID" : 24,
+        "position" : 1,
+        "source" : "TMDB",
+        "storedEpisodeCount" : 1
+      }
+    ],
+    "seriesCompletionRows" : [
+      {
+        "completedNS" : 125001000,
+        "completedS" : 1780315200,
+        "mediaLocalID" : 23,
+        "watchedDay" : 20605
+      }
+    ],
+    "sqliteVersion" : "3.51.0",
+    "tableCounts" : {
+      "abandoned_series" : 1,
+      "episode_viewing" : 4,
+      "episodes" : 6,
+      "favorites" : 2,
+      "foundation_media_items" : 0,
+      "library_membership" : 4,
+      "media" : 6,
+      "media_aliases" : 9,
+      "media_genres" : 4,
+      "movie_viewing" : 3,
+      "portable_preferences" : 1,
+      "ratings" : 3,
+      "release_events" : 7,
+      "restore_state" : 1,
+      "retained_media" : 0,
+      "season_cache_state" : 0,
+      "seasons" : 6,
+      "series_completion" : 1
+    }
+  },
+  "seedingMethod" : "Direct production AppDatabase + PortableStore transactional persistence primitives across 2 write transactions (Tx 1 initial seed + disposable cache, Tx 2 rating edits; M2 domain mutations not yet implemented).",
+  "sha256" : "3669a17d593cf121e679f97238f52a610d699b12ba1b5c49bd3b5c89b2e715cf",
+  "sourceDatabaseInspection" : {
+    "abandonedSeriesExternalIDs" : [
+      "5503"
+    ],
+    "aliasRows" : [
+      {
+        "externalID" : 5501,
+        "kind" : "MOVIE",
+        "mediaLocalID" : 1,
+        "source" : "TMDB"
+      },
+      {
+        "externalID" : 905501,
+        "kind" : "MOVIE",
+        "mediaLocalID" : 1,
+        "source" : "TMDB"
+      },
+      {
+        "externalID" : 1005501,
+        "kind" : "MOVIE",
+        "mediaLocalID" : 1,
+        "source" : "TMDB"
+      },
+      {
+        "externalID" : 9223372036854775807,
+        "kind" : "MOVIE",
+        "mediaLocalID" : 2,
+        "source" : "TMDB"
+      },
+      {
+        "externalID" : 5501,
+        "kind" : "SERIES",
+        "mediaLocalID" : 3,
+        "source" : "TMDB"
+      },
+      {
+        "externalID" : 95501,
+        "kind" : "SERIES",
+        "mediaLocalID" : 3,
+        "source" : "TMDB"
+      },
+      {
+        "externalID" : 5502,
+        "kind" : "SERIES",
+        "mediaLocalID" : 4,
+        "source" : "TMDB"
+      },
+      {
+        "externalID" : 5503,
+        "kind" : "SERIES",
+        "mediaLocalID" : 5,
+        "source" : "TMDB"
+      },
+      {
+        "externalID" : 5504,
+        "kind" : "MOVIE",
+        "mediaLocalID" : 6,
+        "source" : "TMDB"
+      },
+      {
+        "externalID" : 999999,
+        "kind" : "SERIES",
+        "mediaLocalID" : 7,
+        "source" : "TMDB"
+      }
+    ],
+    "episodeRows" : [
+      {
+        "airDay" : 18321,
+        "externalID" : 5501,
+        "localID" : 1,
+        "overviewText" : "First special",
+        "position" : 1,
+        "runtimeMinutes" : 12,
+        "seasonLocalID" : 1,
+        "source" : "TMDB",
+        "stillURLText" : "https://image.tmdb.org/t/p/w300/still_5501.jpeg",
+        "titleText" : "Special Pilot",
+        "titleUTF8Hex" : "5370656369616c2050696c6f74"
+      },
+      {
+        "externalID" : 55111,
+        "localID" : 2,
+        "position" : 1,
+        "runtimeMinutes" : 45,
+        "seasonLocalID" : 2,
+        "source" : "TMDB",
+        "titleText" : "",
+        "titleUTF8Hex" : ""
+      },
+      {
+        "externalID" : 55112,
+        "localID" : 3,
+        "position" : 2,
+        "seasonLocalID" : 2,
+        "source" : "TMDB",
+        "titleText" : "Mid Fraction",
+        "titleUTF8Hex" : "4d6964204672616374696f6e"
+      },
+      {
+        "externalID" : 55113,
+        "localID" : 4,
+        "position" : 3,
+        "runtimeMinutes" : 2147483647,
+        "seasonLocalID" : 2,
+        "source" : "TMDB",
+        "titleText" : "Unwatched Max Runtime",
+        "titleUTF8Hex" : "556e77617463686564204d61782052756e74696d65"
+      },
+      {
+        "externalID" : 55211,
+        "localID" : 5,
+        "position" : 1,
+        "runtimeMinutes" : 55,
+        "seasonLocalID" : 5,
+        "source" : "TMDB",
+        "titleText" : "Finale",
+        "titleUTF8Hex" : "46696e616c65"
+      },
+      {
+        "airDay" : 20609,
+        "externalID" : 55311,
+        "localID" : 6,
+        "position" : 1,
+        "runtimeMinutes" : 42,
+        "seasonLocalID" : 6,
+        "source" : "TMDB",
+        "titleText" : "Upcoming Episode",
+        "titleUTF8Hex" : "5570636f6d696e6720457069736f6465"
+      }
+    ],
+    "episodeViewingRowsChronological" : [
+      {
+        "episodeExternalID" : 5501,
+        "episodeLocalID" : 1,
+        "watchedNS" : 999999999,
+        "watchedS" : -1
+      },
+      {
+        "episodeExternalID" : 55111,
+        "episodeLocalID" : 2,
+        "watchedNS" : 0,
+        "watchedS" : 1780315200
+      },
+      {
+        "episodeExternalID" : 55112,
+        "episodeLocalID" : 3,
+        "watchedNS" : 125000000,
+        "watchedS" : 1780315200
+      },
+      {
+        "episodeExternalID" : 55211,
+        "episodeLocalID" : 5,
+        "watchedNS" : 125001000,
+        "watchedS" : 1780315200
+      }
+    ],
+    "favoriteRows" : [
+      {
+        "addedNS" : 125001009,
+        "addedS" : 1780315200,
+        "mediaLocalID" : 1
+      },
+      {
+        "mediaLocalID" : 2
+      }
+    ],
+    "foreignKeyCheckEmpty" : true,
+    "foundationShellCount" : 0,
+    "genreRows" : [
+      {
+        "genreID" : 9223372036854775807,
+        "genreIDSQLiteType" : "integer",
+        "mediaLocalID" : 1,
+        "nameText" : "Zeta Max é",
+        "nameUTF8Hex" : "5a657461204d617820c3a9",
+        "position" : 0,
+        "source" : "TMDB"
+      },
+      {
+        "genreIDSQLiteType" : "null",
+        "mediaLocalID" : 1,
+        "nameText" : "Legacy NFD é",
+        "nameUTF8Hex" : "4c6567616379204e46442065cc81",
+        "position" : 1
+      },
+      {
+        "genreID" : 18,
+        "genreIDSQLiteType" : "integer",
+        "mediaLocalID" : 1,
+        "nameText" : "Drama",
+        "nameUTF8Hex" : "4472616d61",
+        "position" : 2,
+        "source" : "TMDB"
+      },
+      {
+        "genreID" : 10765,
+        "genreIDSQLiteType" : "integer",
+        "mediaLocalID" : 3,
+        "nameText" : "Sci-Fi & Fantasy",
+        "nameUTF8Hex" : "5363692d466920262046616e74617379",
+        "position" : 0,
+        "source" : "TMDB"
+      }
+    ],
+    "integrityCheckOK" : true,
+    "libraryRows" : [
+      {
+        "addedNS" : 999999999,
+        "addedS" : -1,
+        "mediaLocalID" : 2
+      },
+      {
+        "addedNS" : 0,
+        "addedS" : 1780308000,
+        "mediaLocalID" : 3
+      },
+      {
+        "addedNS" : 0,
+        "addedS" : 1780311600,
+        "mediaLocalID" : 5
+      },
+      {
+        "addedNS" : 0,
+        "addedS" : 1780313400,
+        "mediaLocalID" : 6
+      }
+    ],
+    "mediaRows" : [
+      {
+        "kind" : "MOVIE",
+        "localID" : 1,
+        "originalTitleText" : "Café Original é",
+        "overviewText" : "iOS-origin synthetic movie exercising NFC/NFD, multi-aliases, out-of-library facts, rating edits, and Int64.max genre.",
+        "posterURLText" : "https://image.tmdb.org/t/p/w500/ios_poster_5501.jpg",
+        "releaseDay" : 20608,
+        "runtimeMinutes" : 142,
+        "titleText" : "Café vs Café 東京 🎬",
+        "titleUTF8Hex" : "436166c3a92076732043616665cc8120e69db1e4baac20f09f8eac"
+      },
+      {
+        "kind" : "MOVIE",
+        "localID" : 2,
+        "releaseDay" : -719529,
+        "runtimeMinutes" : 2147483647,
+        "titleText" : "Boundary Film Max",
+        "titleUTF8Hex" : "426f756e646172792046696c6d204d6178"
+      },
+      {
+        "kind" : "SERIES",
+        "localID" : 3,
+        "originalTitleText" : "Serie Sovrapposta",
+        "overviewText" : "Shares TMDB ID 5501 with Movie 1; exercises specials, complete/known-empty/unknown coverage, and exact nanos.",
+        "posterURLText" : "https://image.tmdb.org/t/p/w780/Series-5501.WEBP",
+        "releaseDay" : 18321,
+        "titleText" : "Overlap Series 5501",
+        "titleUTF8Hex" : "4f7665726c6170205365726965732035353031"
+      },
+      {
+        "kind" : "SERIES",
+        "localID" : 4,
+        "titleText" : "Completed Outside Library",
+        "titleUTF8Hex" : "436f6d706c65746564204f757473696465204c696272617279"
+      },
+      {
+        "kind" : "SERIES",
+        "localID" : 5,
+        "titleText" : "Abandoned Partial Series",
+        "titleUTF8Hex" : "4162616e646f6e6564205061727469616c20536572696573"
+      },
+      {
+        "kind" : "MOVIE",
+        "localID" : 6,
+        "releaseDay" : 20608,
+        "runtimeMinutes" : 95,
+        "titleText" : "In-Library Undated Watch",
+        "titleUTF8Hex" : "496e2d4c69627261727920556e6461746564205761746368"
+      },
+      {
+        "kind" : "SERIES",
+        "localID" : 7,
+        "titleText" : "Disposable Cache Excluded",
+        "titleUTF8Hex" : "446973706f7361626c65204361636865204578636c75646564"
+      }
+    ],
+    "movieViewingRows" : [
+      {
+        "mediaLocalID" : 1,
+        "watchedDay" : 20604,
+        "watchedNS" : 125001009,
+        "watchedS" : 1780315200
+      },
+      {
+        "mediaLocalID" : 2,
+        "watchedDay" : -672,
+        "watchedNS" : 999999999,
+        "watchedS" : -1
+      },
+      {
+        "mediaLocalID" : 6,
+        "watchedNS" : 500000000,
+        "watchedS" : 1780313400
+      }
+    ],
+    "preferences" : {
+      "favoriteMovies" : "LIST",
+      "favoriteSeries" : "GRID",
+      "hideSpoilers" : true,
+      "language" : "ITALIAN",
+      "leadDays" : 3,
+      "notifyEpisodes" : true,
+      "notifyMovies" : true,
+      "notifySeasons" : false,
+      "theme" : "DARK",
+      "watchLaterMovies" : "GRID",
+      "watchLaterSeries" : "LIST",
+      "watchedMovies" : "GRID",
+      "watchedSeries" : "LIST"
+    },
+    "ratingRows" : [
+      {
+        "mediaLocalID" : 1,
+        "ratedNS" : 0,
+        "ratedS" : 1780300800,
+        "updatedNS" : 125001009,
+        "updatedS" : 1780315200,
+        "value" : 10
+      },
+      {
+        "mediaLocalID" : 2,
+        "ratedNS" : 1000,
+        "ratedS" : 1780304400,
+        "updatedNS" : 1000,
+        "updatedS" : 1780304400,
+        "value" : 1
+      },
+      {
+        "mediaLocalID" : 3,
+        "ratedNS" : 125000000,
+        "ratedS" : 1780315200,
+        "updatedNS" : 125001000,
+        "updatedS" : 1780315200,
+        "value" : 7
+      }
+    ],
+    "releaseEventRows" : [
+
+    ],
+    "restoreGeneration" : 0,
+    "restoreRevision" : 2,
+    "retainedMediaCount" : 0,
+    "seasonCacheStateCount" : 1,
+    "seasonRows" : [
+      {
+        "airDay" : 18321,
+        "declaredCount" : 1,
+        "externalID" : 5501,
+        "isKnownEmpty" : false,
+        "localID" : 1,
+        "mediaLocalID" : 3,
+        "nameText" : "Specials é",
+        "overviewText" : "Special episodes",
+        "position" : 0,
+        "posterURLText" : "https://image.tmdb.org/t/p/w342/s0_special.png",
+        "source" : "TMDB",
+        "storedEpisodeCount" : 1
+      },
+      {
+        "declaredCount" : 3,
+        "externalID" : 5511,
+        "isKnownEmpty" : false,
+        "localID" : 2,
+        "mediaLocalID" : 3,
+        "position" : 1,
+        "source" : "TMDB",
+        "storedEpisodeCount" : 3
+      },
+      {
+        "declaredCount" : 0,
+        "externalID" : 5512,
+        "isKnownEmpty" : true,
+        "localID" : 3,
+        "mediaLocalID" : 3,
+        "position" : 2,
+        "source" : "TMDB",
+        "storedEpisodeCount" : 0
+      },
+      {
+        "externalID" : 5513,
+        "isKnownEmpty" : false,
+        "localID" : 4,
+        "mediaLocalID" : 3,
+        "position" : 3,
+        "source" : "TMDB",
+        "storedEpisodeCount" : 0
+      },
+      {
+        "declaredCount" : 2,
+        "externalID" : 5521,
+        "isKnownEmpty" : false,
+        "localID" : 5,
+        "mediaLocalID" : 4,
+        "position" : 1,
+        "source" : "TMDB",
+        "storedEpisodeCount" : 1
+      },
+      {
+        "airDay" : 20608,
+        "declaredCount" : 2,
+        "externalID" : 5531,
+        "isKnownEmpty" : false,
+        "localID" : 6,
+        "mediaLocalID" : 5,
+        "position" : 1,
+        "source" : "TMDB",
+        "storedEpisodeCount" : 1
+      },
+      {
+        "declaredCount" : 1,
+        "externalID" : 9999991,
+        "isKnownEmpty" : false,
+        "localID" : 7,
+        "mediaLocalID" : 7,
+        "position" : 1,
+        "source" : "TMDB",
+        "storedEpisodeCount" : 0
+      }
+    ],
+    "seriesCompletionRows" : [
+      {
+        "completedNS" : 125001000,
+        "completedS" : 1780315200,
+        "mediaLocalID" : 4,
+        "watchedDay" : 20605
+      }
+    ],
+    "sqliteVersion" : "3.51.0",
+    "tableCounts" : {
+      "abandoned_series" : 1,
+      "episode_viewing" : 4,
+      "episodes" : 6,
+      "favorites" : 2,
+      "foundation_media_items" : 0,
+      "library_membership" : 4,
+      "media" : 7,
+      "media_aliases" : 10,
+      "media_genres" : 4,
+      "movie_viewing" : 3,
+      "portable_preferences" : 1,
+      "ratings" : 3,
+      "release_events" : 0,
+      "restore_state" : 1,
+      "retained_media" : 0,
+      "season_cache_state" : 1,
+      "seasons" : 7,
+      "series_completion" : 1
+    }
+  }
+}

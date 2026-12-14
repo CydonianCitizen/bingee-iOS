@@ -1,0 +1,100 @@
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 ios-bootstrap-v2/backup/expected/compare.py ios-bootstrap-v2/backup/reference/android-reference-minimal-v3.json conformance-runs/M1/ios-to-android/CONF-A/conf-a-minimal-ios-reexport.json
+Portable facts match.
+exit 0
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 ios-bootstrap-v2/backup/expected/compare.py ios-bootstrap-v2/backup/reference/android-reference-minimal-v3.json conformance-runs/M1/ios-to-android/CONF-C/conf-c-android-origin-minimal-after-ios.json
+Portable facts match.
+exit 0
+CONF-A/minimal/inspectionAfterFirstRestore: direct SQLite portable facts, parent links, integrity, technical state and M1 release events match.
+CONF-A/minimal/inspectionAfterRepeatRestore: direct SQLite portable facts, parent links, integrity, technical state and M1 release events match.
+CONF-C/minimal: direct SQLite portable facts, parent links, integrity, technical state and M1 release events match.
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 ios-bootstrap-v2/backup/expected/compare.py /private/tmp/bingee-m15a/bingee-compare-1oe_arxa/expected-minimal-comparison-envelope.json conformance-runs/M1/ios-to-android/CONF-B/ios-origin-minimal-v3.json
+Portable facts match.
+exit 0
+iOS-origin/minimal/source: direct SQLite portable facts, parent links, integrity, technical state and M1 release events match.
+iOS-origin/minimal/local-receive: direct SQLite portable facts, parent links, integrity, technical state and M1 release events match.
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 ios-bootstrap-v2/backup/expected/compare.py ios-bootstrap-v2/backup/reference/android-reference-full-v3.json conformance-runs/M1/ios-to-android/CONF-A/conf-a-full-ios-reexport.json
+Portable facts match.
+exit 0
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 ios-bootstrap-v2/backup/expected/compare.py ios-bootstrap-v2/backup/reference/android-reference-full-v3.json conformance-runs/M1/ios-to-android/CONF-C/conf-c-android-origin-full-after-ios.json
+Portable facts match.
+exit 0
+CONF-A/full/inspectionAfterFirstRestore: direct SQLite portable facts, parent links, integrity, technical state and M1 release events match.
+CONF-A/full/inspectionAfterRepeatRestore: direct SQLite portable facts, parent links, integrity, technical state and M1 release events match.
+CONF-C/full: direct SQLite portable facts, parent links, integrity, technical state and M1 release events match.
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 ios-bootstrap-v2/backup/expected/compare.py /private/tmp/bingee-m15a/bingee-compare-1oe_arxa/expected-full-comparison-envelope.json conformance-runs/M1/ios-to-android/CONF-B/ios-origin-full-v3.json
+Portable facts match.
+exit 0
+iOS-origin/full/source: direct SQLite portable facts, parent links, integrity, technical state and M1 release events match.
+iOS-origin/full/local-receive: direct SQLite portable facts, parent links, integrity, technical state and M1 release events match.
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 ios-bootstrap-v2/backup/expected/compare.py /private/tmp/bingee-m15a/generated/leading-zero.json conformance-runs/M1/ios-to-android/CONF-E/ios-export-generated-leading-zero.json
+Traceback (most recent call last):
+  File "$REPO/ios-bootstrap-v2/backup/expected/compare.py", line 132, in <module>
+    sys.exit(main())
+  File "$REPO/ios-bootstrap-v2/backup/expected/compare.py", line 123, in main
+    before = projection(args.before)
+  File "$REPO/ios-bootstrap-v2/backup/expected/compare.py", line 99, in projection
+    row["mediaRef"] = aliases[(*ref, selected)]
+KeyError: ('TMDB', '001399', 'MOVIE')
+exit 1
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 ios-bootstrap-v2/backup/expected/compare.py /private/tmp/bingee-m15a/generated/unsupported-artwork.json conformance-runs/M1/ios-to-android/CONF-E/ios-export-generated-unsupported-artwork.json
+--- before
++++ after
+@@ -199,7 +199,7 @@
+       "mediaType": "MOVIE",
+       "originalTitle": null,
+       "overview": null,
+-      "posterUrl": "https://artwork.invalid/poster.jpg",
++      "posterUrl": null,
+       "primaryRef": {
+         "externalId": "1399",
+         "source": "TMDB"
+exit 1
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 ios-bootstrap-v2/backup/expected/compare.py ios-bootstrap-v2/backup/fixtures/valid-minimal.json conformance-runs/M1/ios-to-android/CONF-E/ios-export-valid-minimal.json
+Portable facts match.
+exit 0
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 ios-bootstrap-v2/backup/expected/compare.py ios-bootstrap-v2/backup/fixtures/valid-full.json conformance-runs/M1/ios-to-android/CONF-E/ios-export-valid-full.json
+Portable facts match.
+exit 0
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 ios-bootstrap-v2/backup/expected/compare.py ios-bootstrap-v2/backup/fixtures/valid-v2-parity.json conformance-runs/M1/ios-to-android/CONF-E/ios-export-valid-v2-parity.json
+Portable facts match.
+exit 0
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 ios-bootstrap-v2/backup/expected/compare.py conformance-runs/M1/ios-to-android/CONF-E/input-v1-with-extensions.json conformance-runs/M1/ios-to-android/CONF-E/ios-export-v1-with-extensions.json
+Portable facts match.
+exit 0
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 ios-bootstrap-v2/backup/expected/compare.py conformance-runs/M1/ios-to-android/CONF-E/input-v2-without-extensions.json conformance-runs/M1/ios-to-android/CONF-E/ios-export-v2-without-extensions.json
+Portable facts match.
+exit 0
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 ios-bootstrap-v2/backup/expected/compare.py conformance-runs/M1/ios-to-android/CONF-E/input-v2-with-ignored-v3-prefs.json conformance-runs/M1/ios-to-android/CONF-E/ios-export-v2-with-ignored-v3-prefs.json
+Portable facts match.
+exit 0
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 ios-bootstrap-v2/backup/expected/compare.py conformance-runs/M1/ios-to-android/CONF-E/input-v1-with-extensions.json conformance-runs/M1/ios-to-android/CONF-E/ios-export-v1-offset-instant.json
+Portable facts match.
+exit 0
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 ios-bootstrap-v2/backup/expected/compare.py ios-bootstrap-v2/backup/fixtures/valid-v3-parity.json conformance-runs/M1/ios-to-android/CONF-E/ios-export-generated-leading-zero.json
+Portable facts match.
+exit 0
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 ios-bootstrap-v2/backup/expected/compare.py ios-bootstrap-v2/backup/fixtures/valid-v3-parity.json conformance-runs/M1/ios-to-android/CONF-E/ios-export-generated-unsupported-artwork.json
+Portable facts match.
+exit 0
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 ios-bootstrap-v2/backup/expected/compare.py /private/tmp/bingee-m15a/generated/numeric-exact.json conformance-runs/M1/ios-to-android/CONF-E/ios-export-generated-numeric-exact.json
+Portable facts match.
+exit 0
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 ios-bootstrap-v2/backup/expected/compare.py /private/tmp/bingee-m15a/generated/genre-omitted-null-pair.json conformance-runs/M1/ios-to-android/CONF-E/ios-export-generated-genre-omitted-null-pair.json
+Portable facts match.
+exit 0
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 ios-bootstrap-v2/backup/expected/compare.py /private/tmp/bingee-m15a/generated/future-date-at-cutoff.json conformance-runs/M1/ios-to-android/CONF-E/ios-export-generated-future-date-at-cutoff.json
+Portable facts match.
+exit 0
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 ios-bootstrap-v2/backup/expected/compare.py /private/tmp/bingee-m15a/generated/unicode-precision.json conformance-runs/M1/ios-to-android/CONF-E/ios-export-generated-unicode-precision.json
+Portable facts match.
+exit 0
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 ios-bootstrap-v2/backup/expected/compare.py /private/tmp/bingee-m15a/generated/genre-id-max.json conformance-runs/M1/ios-to-android/CONF-E/ios-export-generated-genre-id-max.json
+Portable facts match.
+exit 0
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 ios-bootstrap-v2/backup/expected/compare.py /private/tmp/bingee-m15a/generated/numeric-id-max.json conformance-runs/M1/ios-to-android/CONF-E/ios-export-generated-numeric-id-max.json
+Portable facts match.
+exit 0
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 ios-bootstrap-v2/backup/expected/compare.py /private/tmp/bingee-m15a/generated/int32-max.json conformance-runs/M1/ios-to-android/CONF-E/ios-export-generated-int32-max.json
+Portable facts match.
+exit 0
+All vectors and controls match their recorded size and digest. Unknown-field vectors have the ordinary valid remainder.

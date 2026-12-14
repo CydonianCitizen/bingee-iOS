@@ -1,0 +1,45 @@
+Another instance of SwiftPM is already running using '/private/tmp/bingee-m15a/host2/.build', waiting until that process has finished execution...warning: $USER_DIR/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: $USER_DIR/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: $USER_DIR/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+[0/1] Planning build
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: x86_64-apple-macos14.0
+◇ Suite BackupConcurrencyAndLiveExportTests started.
+◇ Test liveExportIncludesAllEligibleFactsExcludesDisposableCacheAndPublishesAtomically() started.
+✔ Test liveExportIncludesAllEligibleFactsExcludesDisposableCacheAndPublishesAtomically() passed after 0.150 seconds.
+◇ Test concurrentReadersObserversExportsQueuedWritersAndOverlappingRestoresRemainConsistent() started.
+✔ Test concurrentReadersObserversExportsQueuedWritersAndOverlappingRestoresRemainConsistent() passed after 0.130 seconds.
+✔ Suite BackupConcurrencyAndLiveExportTests passed after 0.282 seconds.
+◇ Suite BackupCorpusAndBoundaryTests started.
+◇ Test executesComplete46CaseCorpusAgainstFixtureOutcomesAndAndroidReferences() started.
+✔ Test executesComplete46CaseCorpusAgainstFixtureOutcomesAndAndroidReferences() passed after 101.861 seconds.
+◇ Test genuineAndroidReferenceExportsRoundTripCleanlyAndPreserveAllPortableFacts() started.
+✔ Test genuineAndroidReferenceExportsRoundTripCleanlyAndPreserveAllPortableFacts() passed after 0.010 seconds.
+◇ Test largeValidLegacyV2InputAndLargeV3PerformanceMeasurements() started.
+[M1.3-METRICS] progress-at-limit (100k ep + 100k prog, 23370571 B): acquire=81.4ms, decode=10192.0ms, validate=6209.2ms, encode=4313.3ms, encodedBytes=30270571 | legacy-v2-150k (150k ep + 150k prog, 34017294 B): totalImport=23517.6ms | rssBefore=68MiB, rssAfter=226MiB, peakRSS=367MiB
+✔ Test largeValidLegacyV2InputAndLargeV3PerformanceMeasurements() passed after 45.733 seconds.
+✔ Suite BackupCorpusAndBoundaryTests passed after 147.609 seconds.
+◇ Suite BackupExportAndEligibilityTests started.
+◇ Test metadataOnlyPositiveSeriesRuntimeAndCombinedRetentionBlockLosslessExport() started.
+✔ Test metadataOnlyPositiveSeriesRuntimeAndCombinedRetentionBlockLosslessExport() passed after 0.002 seconds.
+◇ Test reconcilesWithM12PersistenceExportEligibilityInputs() started.
+✔ Test reconcilesWithM12PersistenceExportEligibilityInputs() passed after 0.001 seconds.
+◇ Test exportGraphExcludesDisposableCacheWhileProtectingRetainedMetadataOnly() started.
+✔ Test exportGraphExcludesDisposableCacheWhileProtectingRetainedMetadataOnly() passed after 0.002 seconds.
+◇ Test canonicalOrderingUsesLexicographicIDsAndPreservesGenreOrderAndAliases() started.
+✔ Test canonicalOrderingUsesLexicographicIDsAndPreservesGenreOrderAndAliases() passed after 0.009 seconds.
+◇ Test canonicalWriterEnforcesExactEncodedByteCeilingWithoutPartialOutput() started.
+✔ Test canonicalWriterEnforcesExactEncodedByteCeilingWithoutPartialOutput() passed after 34.047 seconds.
+◇ Test writerRejectsUnapprovedNonTMDBProviderLoss() started.
+✔ Test writerRejectsUnapprovedNonTMDBProviderLoss() passed after 0.001 seconds.
+✔ Suite BackupExportAndEligibilityTests passed after 34.065 seconds.
+◇ Suite BackupFaultInjectionAndRecoveryTests started.
+◇ Test preCommitFaultAtEveryStageRollsBackIdenticallyAndInvalidatesGeneration(_:) started.
+◇ Test case passing 1 argument failingStage → .afterAdmission to preCommitFaultAtEveryStageRollsBackIdenticallyAndInvalidatesGeneration(_:) started.
+◇ Test case passing 1 argument failingStage → .duringPortableCleanup to preCommitFaultAtEveryStageRollsBackIdenticallyAndInvalidatesGeneration(_:) started.
+◇ Test case passing 1 argument failingStage → .afterMediaInsertion to preCommitFaultAtEveryStageRollsBackIdenticallyAndInvalidatesGeneration(_:) started.
+◇ Test case passing 1 argument failingStage → .afterAliasInsertion to preCommitFaultAtEveryStageRollsBackIdenticallyAndInvalidatesGeneration(_:) started.
+◇ Test case passing 1 argument failingStage → .afterGenreInsertion to preCommitFaultAtEveryStageRollsBackIdenticallyAndInvalidatesGeneration(_:) started.
+◇ Test case passing 1 argument failingStage → .duringSeasonAndEpisodeInsertion to preCommitFaultAtEveryStageRollsBackIdenticallyAndInvalidatesGeneration(_:) started.
+◇ Test case passing 1 argument failingStage → .duringPersonalFactInsertion to preCommitFaultAtEv

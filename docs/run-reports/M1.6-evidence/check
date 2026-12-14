@@ -1,0 +1,27 @@
+ios-bootstrap-v2 77 []
+conformance-runs/M1/final-remediation/SWIFT_SOURCE_SHA256SUMS
+. 89 []
+conformance-runs/M1/final-remediation/SHA256SUMS
+conformance-runs/M1/final-remediation 9 []
+conformance-runs/M1/ios-to-android/SHA256SUMS
+conformance-runs/M1/ios-to-android 102 []
+conformance-runs/M1/ios-to-android/verification/SOURCE_SHA256SUMS
+. 186 ['Bingee/Data/Backup/BackupDiagnostics.swift', 'Bingee/Data/Backup/BackupGraphValidator.swift', 'Bingee/Data/Backup/BackupPreviewPresentation.swift', 'Bingee/Data/Backup/CanonicalBackupV3Encoder.swift', 'Bingee/Resources/Localizable.xcstrings', 'BingeeTests/Backup/BackupWireAndGraphValidationTests.swift', 'BingeeTests/Conformance/ConfEConfFAndParserDifferentialTests.swift', 'docs/adr/OWNER_DECISIONS.md']
+conformance-runs/M1/final-verification/SWIFT_SOURCE_SHA256SUMS
+. 89 ['Bingee/Data/Backup/BackupDiagnostics.swift', 'Bingee/Data/Backup/BackupGraphValidator.swift', 'Bingee/Data/Backup/BackupPreviewPresentation.swift', 'Bingee/Data/Backup/CanonicalBackupV3Encoder.swift', 'Bingee/Resources/Localizable.xcstrings', 'BingeeTests/Backup/BackupWireAndGraphValidationTests.swift', 'BingeeTests/Conformance/ConfEConfFAndParserDifferentialTests.swift', 'BingeeTests/Conformance/CorrectedAndroidReturnTests.swift']
+conformance-runs/M1/final-verification/SHA256SUMS
+conformance-runs/M1/final-verification 28 []
+/private/tmp/b16/m1-conformance-ios-to-android/ios-to-android/SHA256SUMS
+/private/tmp/b16/m1-conformance-ios-to-android/ios-to-android 102 []
+/private/tmp/b16/m1-conformance-android-to-ios/android-to-ios/SHA256SUMS
+/private/tmp/b16/m1-conformance-android-to-ios/android-to-ios 189 []
+/private/tmp/b16/m1-conformance-android-to-ios-corrected/android-to-ios-corrected/SHA256SUMS
+/private/tmp/b16/m1-conformance-android-to-ios-corrected/android-to-ios-corrected 167 []
+ios-bootstrap-v2/backup/reference/SHA256SUMS
+ios-bootstrap-v2/backup/reference 8 []
+conformance-runs/M1/m1-conformance-android-to-ios-corrected.zip.sha256
+conformance-runs/M1 1 []
+conformance-runs/M1/m1-conformance-android-to-ios.zip.sha256
+conformance-runs/M1 1 []
+conformance-runs/M1/m1-conformance-ios-to-android.zip.sha256
+conformance-runs/M1 1 []

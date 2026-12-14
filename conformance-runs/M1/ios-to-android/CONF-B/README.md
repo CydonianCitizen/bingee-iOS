@@ -1,0 +1,3 @@
+# CONF-B inputs
+
+Minimal contains distinct portable settings. Full includes independently persisted media, aliases and personal facts, rating inserts followed by a separately committed edit transaction, explicit coverage, Unicode, numeric boundaries and source-only disposable cache. The existing production Swift GRDB services seeded and exported both files without a backup reader in the source path. The current test host was macOS. The suite also restored each newly emitted export locally over sentinels. Both source and local receiver queried facts match `../expected/`. Pinned Android Room execution remains pending.

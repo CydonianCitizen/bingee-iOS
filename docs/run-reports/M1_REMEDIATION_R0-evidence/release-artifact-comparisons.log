@@ -1,0 +1,194 @@
+m1-conformance-ios-to-android.zip: f6e9190e36727f0fd036dda3ecd26c772c527020562eb95bdbdb5d24a1715855, 101 individual payload hashes match
+m1-conformance-android-to-ios-corrected.zip: 4ae3e336602ceaf9b08f961d01b854434280470db259c844c5d5c5e3eb2f5e76, 166 individual payload hashes match
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/reference/android-reference-minimal-v3.json /private/tmp/bingee-r0/artifacts-Release/CONF-A/conf-a-minimal-ios-reexport.json
+Portable facts match.
+exit 0
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/reference/android-reference-minimal-v3.json /private/tmp/bingee-r0/artifacts-Release/CONF-C/conf-c-android-origin-minimal-after-ios.json
+Portable facts match.
+exit 0
+CONF-A/minimal/inspectionAfterFirstRestore: direct SQLite portable facts, parent links, integrity, technical state and M1 release events match.
+CONF-A/minimal/inspectionAfterRepeatRestore: direct SQLite portable facts, parent links, integrity, technical state and M1 release events match.
+CONF-C/minimal: direct SQLite portable facts, parent links, integrity, technical state and M1 release events match.
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /var/folders/s_/1vf3fhy919z0ysd2vrg7vgbw0000gn/T/bingee-m15-remediation-verify-850hpq26/expected-minimal-comparison-envelope.json /private/tmp/bingee-r0/artifacts-Release/CONF-B/ios-origin-minimal-v3.json
+Portable facts match.
+exit 0
+iOS-origin/minimal/source: direct SQLite portable facts, parent links, integrity, technical state and M1 release events match.
+iOS-origin/minimal/local-receive: direct SQLite portable facts, parent links, integrity, technical state and M1 release events match.
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/reference/android-reference-full-v3.json /private/tmp/bingee-r0/artifacts-Release/CONF-A/conf-a-full-ios-reexport.json
+Portable facts match.
+exit 0
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/reference/android-reference-full-v3.json /private/tmp/bingee-r0/artifacts-Release/CONF-C/conf-c-android-origin-full-after-ios.json
+Portable facts match.
+exit 0
+CONF-A/full/inspectionAfterFirstRestore: direct SQLite portable facts, parent links, integrity, technical state and M1 release events match.
+CONF-A/full/inspectionAfterRepeatRestore: direct SQLite portable facts, parent links, integrity, technical state and M1 release events match.
+CONF-C/full: direct SQLite portable facts, parent links, integrity, technical state and M1 release events match.
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /var/folders/s_/1vf3fhy919z0ysd2vrg7vgbw0000gn/T/bingee-m15-remediation-verify-850hpq26/expected-full-comparison-envelope.json /private/tmp/bingee-r0/artifacts-Release/CONF-B/ios-origin-full-v3.json
+Portable facts match.
+exit 0
+iOS-origin/full/source: direct SQLite portable facts, parent links, integrity, technical state and M1 release events match.
+iOS-origin/full/local-receive: direct SQLite portable facts, parent links, integrity, technical state and M1 release events match.
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /private/tmp/bingee-r0/generated/leading-zero.json /private/tmp/bingee-r0/artifacts-Release/CONF-E/ios-export-generated-leading-zero.json
+Traceback (most recent call last):
+  File "/Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py", line 132, in <module>
+    sys.exit(main())
+  File "/Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py", line 123, in main
+    before = projection(args.before)
+  File "/Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py", line 99, in projection
+    row["mediaRef"] = aliases[(*ref, selected)]
+KeyError: ('TMDB', '001399', 'MOVIE')
+exit 1
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /private/tmp/bingee-r0/generated/unsupported-artwork.json /private/tmp/bingee-r0/artifacts-Release/CONF-E/ios-export-generated-unsupported-artwork.json
+--- before
++++ after
+@@ -199,7 +199,7 @@
+       "mediaType": "MOVIE",
+       "originalTitle": null,
+       "overview": null,
+-      "posterUrl": "https://artwork.invalid/poster.jpg",
++      "posterUrl": null,
+       "primaryRef": {
+         "externalId": "1399",
+         "source": "TMDB"
+exit 1
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/fixtures/valid-minimal.json /private/tmp/bingee-r0/artifacts-Release/CONF-E/ios-export-valid-minimal.json
+Portable facts match.
+exit 0
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/fixtures/valid-full.json /private/tmp/bingee-r0/artifacts-Release/CONF-E/ios-export-valid-full.json
+Portable facts match.
+exit 0
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/fixtures/valid-v2-parity.json /private/tmp/bingee-r0/artifacts-Release/CONF-E/ios-export-valid-v2-parity.json
+Portable facts match.
+exit 0
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /private/tmp/bingee-r0/artifacts-Release/CONF-E/input-v1-with-extensions.json /private/tmp/bingee-r0/artifacts-Release/CONF-E/ios-export-v1-with-extensions.json
+Portable facts match.
+exit 0
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /private/tmp/bingee-r0/artifacts-Release/CONF-E/input-v2-without-extensions.json /private/tmp/bingee-r0/artifacts-Release/CONF-E/ios-export-v2-without-extensions.json
+Portable facts match.
+exit 0
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /private/tmp/bingee-r0/artifacts-Release/CONF-E/input-v2-with-ignored-v3-prefs.json /private/tmp/bingee-r0/artifacts-Release/CONF-E/ios-export-v2-with-ignored-v3-prefs.json
+Portable facts match.
+exit 0
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /private/tmp/bingee-r0/artifacts-Release/CONF-E/input-v1-with-extensions.json /private/tmp/bingee-r0/artifacts-Release/CONF-E/ios-export-v1-offset-instant.json
+Portable facts match.
+exit 0
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/fixtures/valid-v3-parity.json /private/tmp/bingee-r0/artifacts-Release/CONF-E/ios-export-generated-leading-zero.json
+Portable facts match.
+exit 0
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/fixtures/valid-v3-parity.json /private/tmp/bingee-r0/artifacts-Release/CONF-E/ios-export-generated-unsupported-artwork.json
+Portable facts match.
+exit 0
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /private/tmp/bingee-r0/generated/numeric-exact.json /private/tmp/bingee-r0/artifacts-Release/CONF-E/ios-export-generated-numeric-exact.json
+Portable facts match.
+exit 0
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /private/tmp/bingee-r0/generated/genre-omitted-null-pair.json /private/tmp/bingee-r0/artifacts-Release/CONF-E/ios-export-generated-genre-omitted-null-pair.json
+Portable facts match.
+exit 0
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /private/tmp/bingee-r0/generated/future-date-at-cutoff.json /private/tmp/bingee-r0/artifacts-Release/CONF-E/ios-export-generated-future-date-at-cutoff.json
+Portable facts match.
+exit 0
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /private/tmp/bingee-r0/generated/unicode-precision.json /private/tmp/bingee-r0/artifacts-Release/CONF-E/ios-export-generated-unicode-precision.json
+Portable facts match.
+exit 0
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /private/tmp/bingee-r0/generated/genre-id-max.json /private/tmp/bingee-r0/artifacts-Release/CONF-E/ios-export-generated-genre-id-max.json
+Portable facts match.
+exit 0
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /private/tmp/bingee-r0/generated/numeric-id-max.json /private/tmp/bingee-r0/artifacts-Release/CONF-E/ios-export-generated-numeric-id-max.json
+Portable facts match.
+exit 0
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /private/tmp/bingee-r0/generated/int32-max.json /private/tmp/bingee-r0/artifacts-Release/CONF-E/ios-export-generated-int32-max.json
+Portable facts match.
+exit 0
+All vectors and controls match their recorded size and digest. Unknown-field vectors have the ordinary valid remainder.
+conf-a-minimal-ios-reexport.json: 603 bytes, SHA-256 7cbe42d74fba7ba97ff3cfc74146b7c729edb65a1d7f9be242c8b176c5cb88c4, identical
+ios-origin-minimal-v3.json: 605 bytes, SHA-256 c19ef5480e4d1fa651475c72b74999559420f7ec9897e6ff5ec94dd3fb89059e, identical
+conf-c-android-origin-minimal-after-ios.json: 603 bytes, SHA-256 7cbe42d74fba7ba97ff3cfc74146b7c729edb65a1d7f9be242c8b176c5cb88c4, identical
+conf-d-minimal-after-swift.json: 605 bytes, SHA-256 c19ef5480e4d1fa651475c72b74999559420f7ec9897e6ff5ec94dd3fb89059e, identical
+conf-d-minimal-after-swift.json: 605 bytes, SHA-256 c19ef5480e4d1fa651475c72b74999559420f7ec9897e6ff5ec94dd3fb89059e, identical
+CONF-D/minimal/first: direct SQLite portable facts, parent links, integrity, technical state and M1 release events match.
+CONF-D/minimal/reopened: direct SQLite portable facts, parent links, integrity, technical state and M1 release events match.
+CONF-D/minimal/repeated: direct SQLite portable facts, parent links, integrity, technical state and M1 release events match.
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /var/folders/s_/1vf3fhy919z0ysd2vrg7vgbw0000gn/T/bingee-m15-remediation-verify-850hpq26/android-minimal.json /private/tmp/bingee-r0/artifacts-Release/CONF-D/conf-d-minimal-after-swift.json
+Portable facts match.
+exit 0
+conf-a-full-ios-reexport.json: 5506 bytes, SHA-256 212d5f4b469650637e2483ed615a0b3190443defc14b090929799379ad16e2c2, identical
+ios-origin-full-v3.json: 7868 bytes, SHA-256 3669a17d593cf121e679f97238f52a610d699b12ba1b5c49bd3b5c89b2e715cf, identical
+conf-c-android-origin-full-after-ios.json: 5506 bytes, SHA-256 212d5f4b469650637e2483ed615a0b3190443defc14b090929799379ad16e2c2, identical
+conf-d-full-after-swift.json: 7868 bytes, SHA-256 3669a17d593cf121e679f97238f52a610d699b12ba1b5c49bd3b5c89b2e715cf, identical
+conf-d-full-after-swift.json: 7868 bytes, SHA-256 3669a17d593cf121e679f97238f52a610d699b12ba1b5c49bd3b5c89b2e715cf, identical
+CONF-D/full/first: direct SQLite portable facts, parent links, integrity, technical state and M1 release events match.
+CONF-D/full/reopened: direct SQLite portable facts, parent links, integrity, technical state and M1 release events match.
+CONF-D/full/repeated: direct SQLite portable facts, parent links, integrity, technical state and M1 release events match.
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /var/folders/s_/1vf3fhy919z0ysd2vrg7vgbw0000gn/T/bingee-m15-remediation-verify-850hpq26/android-full.json /private/tmp/bingee-r0/artifacts-Release/CONF-D/conf-d-full-after-swift.json
+Portable facts match.
+exit 0
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /var/folders/s_/1vf3fhy919z0ysd2vrg7vgbw0000gn/T/bingee-m15-remediation-verify-850hpq26/historical-cutoff-envelope.json /private/tmp/bingee-r0/artifacts-Release/CONF-E/ios-export-generated-future-date-at-cutoff.json
+Portable facts match.
+exit 0
+ios-export-generated-future-date-at-cutoff.json: 5506 bytes, SHA-256 7bb9f2882b6ffd6155243b734c7f6f7cb10f2df7bc3a8490c2fd993d65327927, identical
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /var/folders/s_/1vf3fhy919z0ysd2vrg7vgbw0000gn/T/bingee-m15-remediation-verify-850hpq26/e-future-date-at-cutoff-after-android.json /private/tmp/bingee-r0/artifacts-Release/CONF-E/ios-export-generated-future-date-at-cutoff.json
+Portable facts match.
+exit 0
+ios-export-generated-genre-id-max.json: 5523 bytes, SHA-256 37150121af58b8a300250a44009df7d8435cf6eab79e4b5cbe1147bdd08dc0ab, identical
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /var/folders/s_/1vf3fhy919z0ysd2vrg7vgbw0000gn/T/bingee-m15-remediation-verify-850hpq26/e-genre-id-max-after-android.json /private/tmp/bingee-r0/artifacts-Release/CONF-E/ios-export-generated-genre-id-max.json
+Portable facts match.
+exit 0
+ios-export-generated-genre-omitted-null-pair.json: 5506 bytes, SHA-256 212d5f4b469650637e2483ed615a0b3190443defc14b090929799379ad16e2c2, identical
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /var/folders/s_/1vf3fhy919z0ysd2vrg7vgbw0000gn/T/bingee-m15-remediation-verify-850hpq26/e-genre-omitted-null-pair-after-android.json /private/tmp/bingee-r0/artifacts-Release/CONF-E/ios-export-generated-genre-omitted-null-pair.json
+Portable facts match.
+exit 0
+ios-export-generated-int32-max.json: 5514 bytes, SHA-256 01ad6689a887cd7637a9e59c40b85d39ab14708b55933b12c2946e30ab4c9810, identical
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /var/folders/s_/1vf3fhy919z0ysd2vrg7vgbw0000gn/T/bingee-m15-remediation-verify-850hpq26/e-int32-max-after-android.json /private/tmp/bingee-r0/artifacts-Release/CONF-E/ios-export-generated-int32-max.json
+Portable facts match.
+exit 0
+ios-export-generated-leading-zero.json: 5506 bytes, SHA-256 212d5f4b469650637e2483ed615a0b3190443defc14b090929799379ad16e2c2, identical
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /var/folders/s_/1vf3fhy919z0ysd2vrg7vgbw0000gn/T/bingee-m15-remediation-verify-850hpq26/e-leading-zero-after-android.json /private/tmp/bingee-r0/artifacts-Release/CONF-E/ios-export-generated-leading-zero.json
+Portable facts match.
+exit 0
+ios-export-generated-numeric-exact.json: 5506 bytes, SHA-256 212d5f4b469650637e2483ed615a0b3190443defc14b090929799379ad16e2c2, identical
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /var/folders/s_/1vf3fhy919z0ysd2vrg7vgbw0000gn/T/bingee-m15-remediation-verify-850hpq26/e-numeric-exact-after-android.json /private/tmp/bingee-r0/artifacts-Release/CONF-E/ios-export-generated-numeric-exact.json
+Portable facts match.
+exit 0
+ios-export-generated-numeric-id-max.json: 5671 bytes, SHA-256 612b5afd2f073213b518360891edf1411d68deeac43fb4b4a623d7c286576779, identical
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /var/folders/s_/1vf3fhy919z0ysd2vrg7vgbw0000gn/T/bingee-m15-remediation-verify-850hpq26/e-numeric-id-max-after-android.json /private/tmp/bingee-r0/artifacts-Release/CONF-E/ios-export-generated-numeric-id-max.json
+Portable facts match.
+exit 0
+ios-export-generated-unicode-precision.json: 5508 bytes, SHA-256 a58dec368269b5752d01db2a20251cf79538e46ea4ce8ee329e50952c1e5709a, identical
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /var/folders/s_/1vf3fhy919z0ysd2vrg7vgbw0000gn/T/bingee-m15-remediation-verify-850hpq26/e-unicode-precision-after-android.json /private/tmp/bingee-r0/artifacts-Release/CONF-E/ios-export-generated-unicode-precision.json
+Portable facts match.
+exit 0
+ios-export-generated-unsupported-artwork.json: 5506 bytes, SHA-256 212d5f4b469650637e2483ed615a0b3190443defc14b090929799379ad16e2c2, identical
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /var/folders/s_/1vf3fhy919z0ysd2vrg7vgbw0000gn/T/bingee-m15-remediation-verify-850hpq26/e-unsupported-artwork-after-android.json /private/tmp/bingee-r0/artifacts-Release/CONF-E/ios-export-generated-unsupported-artwork.json
+Portable facts match.
+exit 0
+ios-export-v1-offset-instant.json: 2304 bytes, SHA-256 0085a4afd6856aa4e7340db2be9ca2e6820923a98a027f5891d35d95c4f992ce, identical
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /var/folders/s_/1vf3fhy919z0ysd2vrg7vgbw0000gn/T/bingee-m15-remediation-verify-850hpq26/e-input-v1-offset-instant-after-android.json /private/tmp/bingee-r0/artifacts-Release/CONF-E/ios-export-v1-offset-instant.json
+Portable facts match.
+exit 0
+ios-export-v1-with-extensions.json: 2304 bytes, SHA-256 0085a4afd6856aa4e7340db2be9ca2e6820923a98a027f5891d35d95c4f992ce, identical
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /var/folders/s_/1vf3fhy919z0ysd2vrg7vgbw0000gn/T/bingee-m15-remediation-verify-850hpq26/e-input-v1-with-extensions-after-android.json /private/tmp/bingee-r0/artifacts-Release/CONF-E/ios-export-v1-with-extensions.json
+Portable facts match.
+exit 0
+ios-export-v2-with-ignored-v3-prefs.json: 916 bytes, SHA-256 68cfefcf12fd84e7b1f10b1a6cc371619ecd3f377f35b2f1bc674dc7919c7cc1, identical
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /var/folders/s_/1vf3fhy919z0ysd2vrg7vgbw0000gn/T/bingee-m15-remediation-verify-850hpq26/e-input-v2-with-ignored-v3-prefs-after-android.json /private/tmp/bingee-r0/artifacts-Release/CONF-E/ios-export-v2-with-ignored-v3-prefs.json
+Portable facts match.
+exit 0
+ios-export-v2-without-extensions.json: 2073 bytes, SHA-256 9bb2aae289606cffbda307024efa071a3d7a3adce2c644f10853e80e9ac936a5, identical
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /var/folders/s_/1vf3fhy919z0ysd2vrg7vgbw0000gn/T/bingee-m15-remediation-verify-850hpq26/e-input-v2-without-extensions-after-android.json /private/tmp/bingee-r0/artifacts-Release/CONF-E/ios-export-v2-without-extensions.json
+Portable facts match.
+exit 0
+ios-export-valid-full.json: 2232 bytes, SHA-256 761ea971525e144435045b4174e8ecfdd44e49aaddab64d49393ac003f7da9e7, identical
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /var/folders/s_/1vf3fhy919z0ysd2vrg7vgbw0000gn/T/bingee-m15-remediation-verify-850hpq26/e-valid-full-after-android.json /private/tmp/bingee-r0/artifacts-Release/CONF-E/ios-export-valid-full.json
+Portable facts match.
+exit 0
+ios-export-valid-minimal.json: 613 bytes, SHA-256 43b64f782be92752cca139791f5402913133fdad195a118d7f723ca0b5eaa730, identical
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /var/folders/s_/1vf3fhy919z0ysd2vrg7vgbw0000gn/T/bingee-m15-remediation-verify-850hpq26/e-valid-minimal-after-android.json /private/tmp/bingee-r0/artifacts-Release/CONF-E/ios-export-valid-minimal.json
+Portable facts match.
+exit 0
+ios-export-valid-v2-parity.json: 5517 bytes, SHA-256 45172de3aabde2c74fb1d013e4be21883eb6ddda0b04e101aacbc74979ddd80f, identical
+/Applications/Xcode.app/Contents/Developer/usr/bin/python3 /Users/wsm/Documents/Projects/bingee-iOS/ios-bootstrap-v2/backup/expected/compare.py /var/folders/s_/1vf3fhy919z0ysd2vrg7vgbw0000gn/T/bingee-m15-remediation-verify-850hpq26/e-valid-v2-parity-after-android.json /private/tmp/bingee-r0/artifacts-Release/CONF-E/ios-export-valid-v2-parity.json
+Portable facts match.
+exit 0
+conf-f-ios-rejected-corpus-zero-mutation.json: 7623 bytes, SHA-256 7d1243dbced621565bfbc63479ffe3fc81a5198880344b06bcaa3b63471dbe43, identical
+swift-coherent-clock.json: 5506 bytes, SHA-256 1037ff6c3af03fe6fe020ceec3ff4fd6e664ab7be67fca935082f16f671be64f, identical
+Verified 20 Swift CONF-E database cases, 21 CONF-F zero-mutation cases, the safe retry, and canonical numeric bytes.

@@ -1,0 +1,12 @@
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: x86_64-apple-macos14.0
+◇ Suite AuditOnly started.
+◇ Test bytePreview() started.
+audit input 52254638
+audit preview true false
+audit result committed(Bingee.BackupRestoreCommitSummary(planID: 1850BDBB-5EC0-4CF2-9321-A95BCD55D8E7, sourceVersion: Bingee.PortableStore.ImportVersion.v3, exportedAt: Bingee.PortableInstant(epochSeconds: 1780358400, nanoseconds: 0), committedGeneration: 2, committedRevision: 1, counts: Bingee.PortableStore.PortableRecordCounts(media: 6250, seasons: 0, episodes: 0, library: 0, movieProgress: 0, seriesProgress: 0, abandonedSeries: 0, episodeProgress: 0, ratings: 0), favoriteCount: 6250, retainedRowCount: 0, reconstructedReleaseEventCount: 0, preferences: Bingee.PortablePreferences(theme: Bingee.PortablePreferences.Theme.dark, language: Bingee.PortablePreferences.Language.italian, hideEpisodeSpoilers: true, displayModes: Bingee.PortablePreferences.DisplayModes(watchedMovies: Bingee.PortablePreferences.DisplayMode.grid, watchedTvSeries: Bingee.PortablePreferences.DisplayMode.list, watchLaterMovies: Bingee.PortablePreferences.DisplayMode.list, watchLaterTvSeries: Bingee.PortablePreferences.DisplayMode.grid, favoritesMovies: Bingee.PortablePreferences.DisplayMode.grid, favoritesTvSeries: Bingee.PortablePreferences.DisplayMode.list), notificationLeadDays: Bingee.PortablePreferences.NotificationLeadDays.three, notifyMovieReleases: false, notifySeasonPremieres: true, notifyEpisodeAirings: true), exportEligibility: Bingee.BackupExportEligibility(blockingReasons: [], estimatedEncodedBytes: nil), wasCancelledAfterCommit: false))
+audit live [Bingee.BackupExportBlockingReason.encodedBytesExceedLimit(limit: 52428800, minimumObservedBytes: 52432021)]
+✔ Test bytePreview() passed after 302.861 seconds.
+✔ Suite AuditOnly passed after 302.863 seconds.
+✔ Test run with 1 test in 1 suite passed after 302.865 seconds.

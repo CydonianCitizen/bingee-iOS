@@ -1,0 +1,41 @@
+2026-12-12 07:33:35.551340-0800 Bingee[9095:98810] [logging] BUG IN CLIENT OF libsqlite3.dylib: database integrity compromised by API violation: vnode unlinked while in use: /Users/wsm/Library/Developer/CoreSimulator/Devices/F458F736-D693-4A0C-ADFA-A545F8A97362/data/Containers/Data/Application/5B4D6649-A81B2026-12-12 07:33:35.551472-0800 Bingee[9095:98801] [logging] BUG IN CLIENT OF libsqlite3.dylib: database integrity compromised by API violation: vnode unlinked while in use: /Users/wsm/Library/Developer/CoreSimulator/Devices/F458F736-D693-4A0C-ADFA-A545F8A97362/data/Containers/Data/Application/5B4D6649-A81B-4556-B13C-4984E3B49FFF/tmp/bingee-m12-C109092F-BE7A-4385-8631-E317E0401609/test.sqlite
+2026-12-12 07:33:35.551373-0800 Bingee[9095:98809] [logging] BUG IN CLIENT OF libsqlite3.dylib: database integrity compromised by API violation: vnode unlinked while in use: /Users/wsm/Library/Developer/CoreSimulator/Devices/F458F736-D693-4A0C-ADFA-A545F8A97362/data/Containers/Data/Application/5B4D6649-A81B-4556-B13C-4984E3B49FFF/tmp/bingee-m12-C109092F-BE7A-4385-8631-E317E0401609/test.sqlite-wal
+2026-12-12 07:33:35.551468-0800 Bingee[9095:99034] [logging] BUG IN CLIENT OF libsqlite3.dylib: database integrity compromised by API violation: vnode unlinked while in use: /Users/wsm/Library/Developer/CoreSimulator/Devices/F458F736-D693-4A0C-ADFA-A545F8A97362/data/Containers/Data/Application/5B4D6649-A81B-4556-B13C-4984E3B49FFF/tmp/bingee-m12-C109092F-BE7A-4385-8631-E317E0401609/test.sqlite-shm
+2026-12-12 07:33:35.551534-0800 Bingee[9095:99032] [logging] BUG IN CLIENT OF libsqlite3.dylib: database integrity compromised by API violation: vnode unlinked while in use: /Users/wsm/Library/Developer/CoreSimulator/Devices/F458F736-D693-4A0C-ADFA-A545F8A97362/data/Containers/Data/Application/5B4D6649-A81B-4556-B13C-4984E3B49FFF/tmp/bingee-m12-C109092F-BE7A-4385-8631-E317E0401609/test.sqlite
+2026-12-12 07:33:35.989523-0800 Binge✔ Suite BackupConcurrencyAndLiveExportTests passed after 1.506 seconds.
+✔ Suite BackupCorpusAndBoundaryTests passed after 315.329 seconds.
+✔ Suite BackupExportAndEligibilityTests passed after 50.355 seconds.
+✔ Suite BackupFaultInjectionAndRecoveryTests passed after 2.596 seconds.
+[M1.4-PERF] minimal-ref-v3: input=603B | acquire=0.5ms, decode=0.4ms, validate=0.1ms, restoreTx=7.7ms, extract=3.7ms, eligibility=2.3ms, export=6.0ms | exported=603B, db=4096B, wal=618032B | rss=161MiB, peakRSS=434MiB, footprint=29MiB
+[M1.4-PERF] full-ref-v3: input=5506B | acquire=0.8ms, decode=3.0ms, validate=1.4ms, restoreTx=11.2ms, extract=3.6ms, eligibility=3.8ms, export=6.4ms | exported=5506B, db=4096B, wal=622152B | rss=162MiB, peakRSS=434MiB, footprint=29MiB
+[M1.4-PERF] v3-100k-ep-100k-prog: input=22567546B | acquire=143.1ms, decode=15557.9ms, validate=9858.6ms, restoreTx=23353.0ms, extract=5928.1ms, eligibility=20503.2ms, export=17984.8ms | exported=29467805B, db=11423744B, wal=11898592B | rss=184MiB, peakRSS=434MiB, footprint=51MiB
+[M1.4-PERF] replace-over-100k-populated-db: restoreTx=4725.9ms | db=11423744B, wal=10448352B | rss=199MiB, peakRSS=434MiB, footprint=66MiB
+✘ Test operationalPerformanceAndMemoryVerificationAcrossMinimalFull100kLegacyAndNear50MiB() recorded an issue at BackupOperationalFixturesAndDifferentialTests.swift:423:6: Time limit was exceeded: 300.000 seconds
+✘ Test operationalPerformanceAndMemoryVerificationAcrossMinimalFull100kLegacyAndNear50MiB() failed after 320.042 seconds with 1 issue.
+✘ Suite BackupOperationalFixturesAndDifferentialTests failed after 321.695 seconds with 1 issue.
+✔ Suite BackupOperationalRestoreTests passed after 1.093 seconds.
+✔ Suite BackupWireAndGraphValidationTests passed after 0.110 seconds.
+✔ Suite BingeeBootstrapTests passed after 0.497 seconds.
+✔ Suite ConfAAndConfCConformanceTests passed after 1.004 seconds.
+◇ Test confEDatabaseLevelLegacyExtensionsTypedUntypedNoncanonicalAndImportOnly() started.
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+✔ Suite BackupOperationalRestoreTests passed after 1.339 seconds.
+✔ Suite BackupWireAndGraphValidationTests passed after 0.114 seconds.
+✔ Suite BingeeBootstrapTests passed after 0.436 seconds.
+✔ Suite ConfAAndConfCConformanceTests passed after 0.726 seconds.
+◇ Test confEDatabaseLevelLegacyExtensionsTypedUntypedNoncanonicalAndImportOnly() started.
+✔ Test confEDatabaseLevelLegacyExtensionsTypedUntypedNoncanonicalAndImportOnly() passed after 131.823 seconds.
+✔ Suite ConfEConfFAndParserDifferentialTests passed after 174.636 seconds.
+✔ Suite CorrectedAndroidReturnTests passed after 1.336 seconds.
+✔ Suite IOSOriginExportHarnessTests passed after 0.503 seconds.
+✔ Suite PersistenceTests passed after 2.505 seconds.
+2026-12-12 07:49:58.411170-0800 Bingee[9886:115521] [logging] BUG IN CLIENT OF libsqlite3.dylib: database integrity compromised by API violation: vnode unlinked while in use: /Users/wsm/Library/Developer/CoreSimulator/Devices/F458F736-D693-4A0C-ADFA-A545F8A97362/data/Containers/Data/Application/5B4D6649-A81B-4556-B13C-4984E3B49FFF/tmp/bingee-m12-ADC5705A-FB66-445F-B8A2-6192DA10DCE4/test.sqlite-shm
+✔ Suite PersistenceTransactionTests passed after 0.721 seconds.
+✔ Suite PortableDomainTests passed after 0.038 seconds.
+✔ Suite PortableRecordTests passed after 1.687 seconds.
+✔ Suite PortableTimeTests passed after 0.284 seconds.
+✔ Suite StrictJSONAndNumericTests passed after 0.526 seconds.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 69.797 (69.806) seconds
+	 Executed 2 tests, with 0 failures (0 unexpected) in 69.797 (69.811) seconds
+	 Executed 2 tests, with 0 failures (0 unexpected) in 69.797 (69.815) seconds
+** TEST FAILED **

@@ -1,0 +1,122 @@
+[
+  {
+    "androidOutcome" : "PENDING_M1_5B_CORPUS_PROBE",
+    "byteCount" : 757,
+    "defensiveBound" : "maxNestingDepth = 64 (65 nested arrays inside root object = depth 66)",
+    "file" : "diff-depth-65-unknown.json",
+    "kind" : "differential_vector",
+    "sha256" : "f1c8ab91d625bdcd602f3f08f30d0161b0427b8f96a844496988fa38c248732e",
+    "swiftDiagnosticCode" : "NESTING_DEPTH_EXCEEDED",
+    "swiftOutcome" : "MALFORMED_JSON"
+  },
+  {
+    "androidOutcome" : "PENDING_M1_5B_CORPUS_PROBE",
+    "byteCount" : 1928,
+    "defensiveBound" : "maxNumericTokenBytes = 1,024 (1,025-byte exact rating token 9.000...0)",
+    "file" : "diff-numeric-token-1025-exact.json",
+    "kind" : "differential_vector",
+    "sha256" : "d8ea0ce5b0a312be1dc887d9edc41d693d43f3ed5622e3a5c7249322e377af2a",
+    "swiftDiagnosticCode" : "NUMERIC_TOKEN_TOO_LONG",
+    "swiftOutcome" : "MALFORMED_JSON"
+  },
+  {
+    "androidOutcome" : "PENDING_M1_5B_CORPUS_PROBE",
+    "byteCount" : 8811,
+    "defensiveBound" : "maxObjectKeyUTF16Units = 8,192 (8,193-char unknown root key)",
+    "file" : "diff-unknown-key-8193.json",
+    "kind" : "differential_vector",
+    "sha256" : "4745e83189030933e683584eec45aa5706b4c3527d0fc79fb4ea3edb6cbf12be",
+    "swiftDiagnosticCode" : "OBJECT_KEY_TOO_LONG",
+    "swiftOutcome" : "MALFORMED_JSON"
+  },
+  {
+    "androidOutcome" : "PENDING_M1_5B_CORPUS_PROBE",
+    "byteCount" : 40473,
+    "defensiveBound" : "maxUnknownKeysPerObject = 4,096 (4,097 unknown root keys)",
+    "file" : "diff-unknown-keys-4097.json",
+    "kind" : "differential_vector",
+    "sha256" : "551f98e4d94c925ac3e516b7143e9d034605ec96d9f6ce4a1eae2528d772764c",
+    "swiftDiagnosticCode" : "TOO_MANY_UNKNOWN_KEYS",
+    "swiftOutcome" : "MALFORMED_JSON"
+  },
+  {
+    "androidOutcome" : "PENDING_M1_5B_CORPUS_PROBE",
+    "byteCount" : 2000631,
+    "defensiveBound" : "maxSkippedUnknownValues = 1,000,000 (1,000,001 zeros in unknown array)",
+    "file" : "diff-unknown-values-1000001.json",
+    "kind" : "differential_vector",
+    "sha256" : "9f8850fd1ec762422819035d3328fc829a408d1eee47de2539ce2f19463a10d0",
+    "swiftDiagnosticCode" : "TOKEN_COMPLEXITY_EXCEEDED",
+    "swiftOutcome" : "MALFORMED_JSON"
+  },
+  {
+    "androidOutcome" : "PENDING_M1_5B_CORPUS_PROBE",
+    "byteCount" : 613,
+    "defensiveBound" : "Ordinary canonical minimal v3 backup (zero unknown fields).",
+    "file" : "controls/control-ordinary-minimal-v3.json",
+    "kind" : "valid_control",
+    "sha256" : "43b64f782be92752cca139791f5402913133fdad195a118d7f723ca0b5eaa730",
+    "swiftDiagnosticCode" : "NONE",
+    "swiftOutcome" : "ACCEPTED"
+  },
+  {
+    "androidOutcome" : "PENDING_M1_5B_CORPUS_PROBE",
+    "byteCount" : 678,
+    "defensiveBound" : "Ordinary valid v3 backup with small unknown root object.",
+    "file" : "controls/control-ordinary-with-unknown-fields.json",
+    "kind" : "valid_control",
+    "sha256" : "271adcf6ab0ba135e2103d53f7414ea63405e8dd23103aa12e2f98206b624a32",
+    "swiftDiagnosticCode" : "NONE",
+    "swiftOutcome" : "ACCEPTED"
+  },
+  {
+    "androidOutcome" : "PENDING_M1_5B_CORPUS_PROBE",
+    "byteCount" : 753,
+    "defensiveBound" : "At-limit control: 63 nested arrays inside root object (total depth 64 == maxNestingDepth).",
+    "file" : "controls/control-depth-63-unknown.json",
+    "kind" : "valid_control",
+    "sha256" : "4f2a3d3e7cc685a90707470f3d3efce272b2b1d0324454aeed8ad6311b698582",
+    "swiftDiagnosticCode" : "NONE",
+    "swiftOutcome" : "ACCEPTED"
+  },
+  {
+    "androidOutcome" : "PENDING_M1_5B_CORPUS_PROBE",
+    "byteCount" : 1927,
+    "defensiveBound" : "At-limit control: 1,024-byte exact integer rating token (9.000...0 == maxNumericTokenBytes).",
+    "file" : "controls/control-numeric-token-1024-exact.json",
+    "kind" : "valid_control",
+    "sha256" : "bddbac7cfbba281804465629a8017204fa54981ba50b6a2857848a6e4c1726dd",
+    "swiftDiagnosticCode" : "NONE",
+    "swiftOutcome" : "ACCEPTED"
+  },
+  {
+    "androidOutcome" : "PENDING_M1_5B_CORPUS_PROBE",
+    "byteCount" : 8810,
+    "defensiveBound" : "At-limit control: 8,192-char unknown root key (== maxObjectKeyUTF16Units).",
+    "file" : "controls/control-unknown-key-8192.json",
+    "kind" : "valid_control",
+    "sha256" : "c15b90a906e2bd642b18ab681db1036e4502c873a0fd8ffb2c9f7d589d006b25",
+    "swiftDiagnosticCode" : "NONE",
+    "swiftOutcome" : "ACCEPTED"
+  },
+  {
+    "androidOutcome" : "PENDING_M1_5B_CORPUS_PROBE",
+    "byteCount" : 40463,
+    "defensiveBound" : "At-limit control: 4,096 unknown root keys (== maxUnknownKeysPerObject).",
+    "file" : "controls/control-unknown-keys-4096.json",
+    "kind" : "valid_control",
+    "sha256" : "5dbffd70d9f8eccde63b69713d89b8e7189b9b49cdad74395611b9a1d4b31af5",
+    "swiftDiagnosticCode" : "NONE",
+    "swiftOutcome" : "ACCEPTED"
+  },
+  {
+    "androidOutcome" : "PENDING_M1_5B_CORPUS_PROBE",
+    "byteCount" : 2629,
+    "defensiveBound" : "Within-limit control: 1,000 zeros inside unknown root array (well below maxSkippedUnknownValues = 1,000,000).",
+    "file" : "controls/control-unknown-values-1000.json",
+    "kind" : "valid_control",
+    "sha256" : "82845409cca840dab718745a6fccca827433c8bc71d52f6472c5a8a17d831338",
+    "swiftDiagnosticCode" : "NONE",
+    "swiftOutcome" : "ACCEPTED"
+  }
+]

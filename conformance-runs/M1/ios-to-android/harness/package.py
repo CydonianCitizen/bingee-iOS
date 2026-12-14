@@ -14,16 +14,22 @@ REQUIRED = {
     "CONF-C/conf-c-android-origin-full-after-ios.json",
     "CONF-A/conf-a-minimal-ios-verification.json", "CONF-A/conf-a-full-ios-verification.json",
     "CONF-D/README.md", "CONF-E/conf-e-ios-database-verification.json",
-    "CONF-F/conf-f-rejected-corpus-zero-mutation.json", "parser-differential/vectors.json",
+    "CONF-F/conf-f-ios-rejected-corpus-zero-mutation.json", "parser-differential/vectors.json",
     "expected/ios-origin-minimal-facts.json", "expected/ios-origin-full-facts.json",
     "verification/SOURCE_SHA256SUMS", "verification/comparisons.log",
-    "verification/native-test-summary.json",
+    "verification/native-test-summary.json", "harness/run-macos.sh", "harness/verify-artifacts.py",
+    "harness/run-compiled-macos.sh", "harness/swift-testing-loader.c", "harness/verify-interruption.py",
+    "verification/commands.log", "verification/host-regression.log", "verification/host-targeted.log",
+    "CONF-E/README.md", "CONF-F/README.md", "parser-differential/README.md",
 }
 
 
 def digest(path):
+    checksum = hashlib.sha256()
     with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            checksum.update(chunk)
+    return checksum.hexdigest()
 
 
 def inventory(root):
@@ -65,11 +71,13 @@ def build(root, archive_path):
     doc = {
         "milestone": "M1.5a",
         "androidRevision": "f204d8ec23f43b10d6500093676f83369b8bcaf2",
+        "androidReference": {"version": "1.3.1", "build": 12, "roomSchema": 9, "writer": 3, "readers": [1, 2, 3]},
+        "swiftArtifactRuntime": "macOS 26.7.3 x86_64",
         "iosGitHead": (root / "verification/git-head.txt").read_text().strip(),
         "iosSourceManifest": "verification/SOURCE_SHA256SUMS",
         "clock": {"export": "2026-06-02T00:00:00Z", "restore": "2026-06-02T12:00:00Z",
-                  "zone": "UTC", "localDate": "2026-06-02"},
-        "routes": {"CONF-A": "pass_scoped_native", "CONF-B": "android_pending",
+                  "zone": "UTC", "localDate": "2026-06-02", "locale": "en-US"},
+        "routes": {"CONF-A": "pass_scoped_m1_with_m14_ios_and_m15a_macos_evidence", "CONF-B": "android_pending",
                    "CONF-C": "ios_intermediate_verified_android_pending",
                    "CONF-D": "android_and_ios_return_pending",
                    "CONF-E": "ios_scoped_android_pending", "CONF-F": "ios_scoped_android_pending",

@@ -1,0 +1,24 @@
+3.51.0
+rejected update favorites set added_ns=1 CHECK constraint failed: (added_s IS NULL) = (added_ns IS NULL)
+rejected update ratings set updated_s=-2 CHECK constraint failed: (updated_s, updated_ns) >= (rated_s, rated_ns)
+rejected update media set kind='MOVIE' where id=1 media kind is immutable
+rejected update seasons set declared_count=0,is_known_empty=1 FOREIGN KEY constraint failed
+rejected update release_events set season_id=null CHECK constraint failed: (event_type = 'MOVIE_RELEASE' AND season_id IS NULL AND episode_id IS NULL) OR
+                (event_type = 'SEASON_PREMIERE' AND season_id IS NOT NULL AND episode_id IS NULL) OR
+                (event_type = 'EPISODE_AIRING' AND season_id IS NOT NULL AND episode_id IS NOT NULL)
+rejected update episodes set position=1.5 cannot store REAL value in INTEGER column episodes.position
+rejected update media_aliases set media_id=2 where kind='SERIES' FOREIGN KEY constraint failed
+rejected insert into media_genres values(1,0,x'61',null,2) CHECK constraint failed: (source IS NULL AND genre_id IS NULL) OR
+                   (source IS NOT NULL AND source = 'TMDB' AND genre_id IS NOT NULL AND genre_id > 0)
+favorites [(1, None, None)]
+ratings [(1, 10, -1, 999999999, 0, 0)]
+episode_viewing [(1, 0, 1)]
+retained_media [(1, 3, 'POSITIVE_SERIES_RUNTIME')]
+media [(1, 'SERIES', b'e\x00\xcc\x81', None, None, None, None, 45), (2, 'MOVIE', b'\xc3\xa9', None, None, None, None, None)]
+rollback identical
+episodes ['SCAN release_events']
+seasons ['SCAN release_events']
+media ['SCAN release_events']
+accepted update media set runtime_minutes=null []
+accepted delete from media_aliases []
+accepted update media set title=x'ff' []
