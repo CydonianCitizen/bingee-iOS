@@ -4,6 +4,11 @@ struct ShellNavigation: Equatable {
     enum Tab: Hashable { case home, search, personal }
     enum Route: Hashable {
         case settings
+        case settingsAppearance
+        case settingsNotifications
+        case settingsBackupRestore
+        case settingsPrivacyCredentials
+        case settingsAbout
         case collection(CollectionKind)
         case title(MediaReference, String)
         case episode(MediaReference, EpisodeReference, String, episodeCode: String)
@@ -27,12 +32,13 @@ struct RootTabView: View {
     let container: AppContainer
     @State private var navigation = ShellNavigation()
     @State private var observationFailed = false
+    @State private var completedRestoreSummary: BackupRestoreCommitSummary?
+    @State private var pendingRestoreSummaryTask: Task<Void, Never>?
 
     var body: some View {
         TabView(selection: $navigation.tab) {
             NavigationStack(path: $navigation.home) {
                 HomeView(store: container.tracking, credentialRepository: container.credentialRepository)
-                    .id(navigation.generation)
                     .navigationDestination(for: HomeRoute.self) { route in
                         switch route {
                         case .title(let reference, let title):
@@ -66,11 +72,42 @@ struct RootTabView: View {
                     store: container.tracking,
                     onOpenSearch: { navigation.tab = .search }
                 )
-                .id(navigation.generation)
                 .navigationDestination(for: ShellNavigation.Route.self) { route in
                     switch route {
                     case .settings:
-                        SettingsView(credentialRepository: container.credentialRepository)
+                        SettingsView(
+                            store: container.tracking,
+                            settingsStore: container.settingsStore,
+                            credentialRepository: container.credentialRepository
+                        )
+                    case .settingsAppearance:
+                        AppearanceSettingsView(
+                            store: container.tracking,
+                            settingsStore: container.settingsStore
+                        )
+                    case .settingsNotifications:
+                        NotificationSettingsView(
+                            store: container.tracking,
+                            settingsStore: container.settingsStore
+                        )
+                    case .settingsBackupRestore:
+                        BackupRestoreView(
+                            exportService: container.backupExportService,
+                            restoreService: container.backupRestoreService,
+                            trackingStore: container.tracking,
+                            onRestoreCommitted: { summary in
+                                pendingRestoreSummaryTask?.cancel()
+                                pendingRestoreSummaryTask = Task { @MainActor in
+                                    try? await Task.sleep(for: .milliseconds(550))
+                                    guard !Task.isCancelled else { return }
+                                    completedRestoreSummary = summary
+                                }
+                            }
+                        )
+                    case .settingsPrivacyCredentials:
+                        PrivacyAndCredentialsView(credentialRepository: container.credentialRepository)
+                    case .settingsAbout:
+                        AboutSettingsView()
                     case .collection(let kind):
                         CollectionDetailView(collection: kind, store: container.tracking)
                     case .title(let reference, let title):
@@ -98,6 +135,19 @@ struct RootTabView: View {
             }
             .tabItem { Label(L10n.tabYourBingee, systemImage: "person.crop.circle") }
             .tag(ShellNavigation.Tab.personal)
+        }
+        .sheet(isPresented: Binding(
+            get: { completedRestoreSummary != nil },
+            set: { if !$0 { completedRestoreSummary = nil } }
+        )) {
+            if let summary = completedRestoreSummary {
+                BackupRestoreResultSheet(summary: summary) {
+                    completedRestoreSummary = nil
+                }
+            }
+        }
+        .onDisappear {
+            pendingRestoreSummaryTask?.cancel()
         }
         .safeAreaInset(edge: .top) {
             if observationFailed { StatusMessage(error: "Unable to load your library.") }

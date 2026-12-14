@@ -164,6 +164,7 @@ struct HomeView: View {
                     guard !Task.isCancelled else { return }
                     if let previous = snapshot, previous.restoreGeneration != value.restoreGeneration {
                         action = nil
+                        all = false
                         clearFeedback()
                     }
                     snapshot = value

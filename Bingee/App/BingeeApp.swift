@@ -81,61 +81,109 @@ struct BingeeApp: App {
 
     @Environment(\.scenePhase) private var phase
     @State private var theme: PortablePreferences.Theme = .systemDefault
+    @State private var observedLanguage: PortablePreferences.Language?
+    @State private var localeOverride: Locale?
+
+    private var observationKey: Bool {
+        if case .ready = startupState { return true }
+        return false
+    }
 
     var body: some Scene {
         WindowGroup {
-            Group {
-                switch startupState {
-                case .ready(let container):
-                    if container.settingsStore.hasCompletedOnboarding {
-                        RootTabView(container: container)
-                    } else {
-                        OnboardingView(repository: container.credentialRepository) {
-                            container.settingsStore.hasCompletedOnboarding = true
-                        }
-                    }
-                #if DEBUG
-                case .preparing(let container):
-                    ProgressView().task {
-                        do {
-                            let args = ProcessInfo.processInfo.arguments
-                            if args.contains("-bingee-m33-fixture") {
-                                try await HomeFixture.seedM33(
-                                    container.database,
-                                    hideSpoilers: args.contains("-bingee-hide-spoilers")
-                                )
-                            } else {
-                                try await HomeFixture.seed(container.database)
+            contentView
+                .tint(BingeeStyle.accent)
+                .preferredColorScheme(preferredColorScheme ?? theme.scheme)
+                .modifier(OptionalLocaleModifier(locale: localeOverride))
+                .modifier(OptionalDynamicTypeModifier(size: textSizeOverride))
+                .task(id: observationKey) {
+                    guard case .ready(let container) = startupState else { return }
+                    do {
+                        for try await prefs in container.tracking.observePortablePreferences() {
+                            guard !Task.isCancelled else { return }
+                            theme = prefs.theme
+                            if let previous = observedLanguage {
+                                if previous != prefs.language {
+                                    localeOverride = prefs.language.locale
+                                }
+                            } else if prefs.language != .english {
+                                localeOverride = prefs.language.locale
                             }
-                            startupState = .ready(container)
-                        } catch { startupState = .failed }
+                            observedLanguage = prefs.language
+                        }
+                    } catch {
+                        theme = .systemDefault
                     }
-                #endif
-                case .failed:
-                    ContentUnavailableView(
-                        "Database Unavailable",
-                        systemImage: "exclamationmark.triangle",
-                        description: Text("Unable to load your library.")
-                    )
                 }
-            }
-            .tint(BingeeStyle.accent)
-            .preferredColorScheme(preferredColorScheme ?? theme.scheme)
-            .task {
-                guard case .ready(let container) = startupState else { return }
-                do {
-                    for try await value in container.database.themes() { theme = value }
-                } catch { theme = .systemDefault }
-            }
-            .onChange(of: phase, initial: true) {
-                if case .ready(let container) = startupState {
-                    ProjectionLifecycle.phaseChanged(phase, store: container.tracking)
+                .onChange(of: phase, initial: true) {
+                    if case .ready(let container) = startupState {
+                        ProjectionLifecycle.phaseChanged(phase, store: container.tracking)
+                    }
                 }
-            }
-            .onReceive(ProjectionLifecycle.changes(in: .default)) { _ in
-                if case .ready(let container) = startupState { container.tracking.refreshProjections() }
-            }
+                .onReceive(ProjectionLifecycle.changes(in: .default)) { _ in
+                    if case .ready(let container) = startupState { container.tracking.refreshProjections() }
+                }
         }
+    }
+
+    private var textSizeOverride: DynamicTypeSize? {
+        guard case .ready(let container) = startupState else { return nil }
+        return container.settingsStore.textSizePreference.dynamicTypeSizeOverride
+    }
+
+    @ViewBuilder
+    private var contentView: some View {
+        switch startupState {
+        case .ready(let container):
+            if container.settingsStore.hasCompletedOnboarding {
+                RootTabView(container: container)
+            } else {
+                OnboardingView(repository: container.credentialRepository) {
+                    container.settingsStore.hasCompletedOnboarding = true
+                }
+            }
+        #if DEBUG
+        case .preparing(let container):
+            ProgressView().task {
+                do {
+                    let args = ProcessInfo.processInfo.arguments
+                    if args.contains("-bingee-m33-fixture") {
+                        try await HomeFixture.seedM33(
+                            container.database,
+                            hideSpoilers: args.contains("-bingee-hide-spoilers")
+                        )
+                    } else {
+                        try await HomeFixture.seed(container.database)
+                    }
+                    startupState = .ready(container)
+                } catch { startupState = .failed }
+            }
+        #endif
+        case .failed:
+            ContentUnavailableView(
+                "Database Unavailable",
+                systemImage: "exclamationmark.triangle",
+                description: Text("Unable to load your library.")
+            )
+        }
+    }
+}
+
+private struct OptionalLocaleModifier: ViewModifier {
+    @Environment(\.locale) private var inheritedLocale
+    let locale: Locale?
+
+    func body(content: Content) -> some View {
+        content.environment(\.locale, locale ?? inheritedLocale)
+    }
+}
+
+private struct OptionalDynamicTypeModifier: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var inheritedSize
+    let size: DynamicTypeSize?
+
+    func body(content: Content) -> some View {
+        content.dynamicTypeSize(size ?? inheritedSize)
     }
 }
 
@@ -158,6 +206,15 @@ extension PortablePreferences.Theme {
         case .systemDefault: nil
         case .light: .light
         case .dark: .dark
+        }
+    }
+}
+
+extension PortablePreferences.Language {
+    var locale: Locale {
+        switch self {
+        case .english: Locale(identifier: "en")
+        case .italian: Locale(identifier: "it")
         }
     }
 }
