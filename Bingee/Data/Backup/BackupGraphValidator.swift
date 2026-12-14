@@ -831,32 +831,14 @@ enum BackupGraphValidator {
         mediaByQualifiedRef.reserveCapacity(graph.media.count)
         var nonTMDBBlockers: [BackupExportBlockingReason] = []
         var normalizations = BackupNormalizationSummary()
-        var normalizedMediaMetadata: [MediaItem.PortableMetadata] = []
-        normalizedMediaMetadata.reserveCapacity(graph.media.count)
 
-        // 1. Validate media identities, aliases, genres, artwork, and fact-kind consistency.
+        // 1. Validate media identity uniqueness and fact-kind consistency.
         for (i, item) in graph.media.enumerated() {
             if i.isMultiple(of: 256) { try Task.checkCancellation() }
             let basePath = "$.data.media[\(i)]"
             let kind = item.metadata.aliases.primary.kind
 
-            guard item.metadata.aliases.references.count <= BackupLimits.maxExternalRefsPerMedia else {
-                throw BackupFailure(
-                    category: .tooLarge,
-                    stage: .exportValidation,
-                    code: .tooManyExternalRefs,
-                    path: "\(basePath).externalRefs",
-                    detail: "externalRefs exceed maximum of \(BackupLimits.maxExternalRefsPerMedia)."
-                )
-            }
-
             for (rIdx, ref) in item.metadata.aliases.references.enumerated() {
-                if ref.identifier.provider != .tmdb {
-                    nonTMDBBlockers.append(.unsupportedExternalProvider(
-                        path: "\(basePath).externalRefs[\(rIdx)]",
-                        provider: ref.identifier.provider
-                    ))
-                }
                 if mediaByQualifiedRef[ref] != nil {
                     throw BackupFailure(
                         category: .conflictingReference,
@@ -868,6 +850,172 @@ enum BackupGraphValidator {
                 }
             }
 
+            if kind == .movie {
+                if item.facts.seriesCompletion != nil {
+                    throw exportValidationError(.mediaKindMismatch, path: basePath, detail: "Movie cannot have seriesCompletion.")
+                }
+                if item.facts.isAbandoned {
+                    throw exportValidationError(.mediaKindMismatch, path: basePath, detail: "Movie cannot be abandoned.")
+                }
+            } else {
+                if item.facts.movieViewing != nil {
+                    throw exportValidationError(.mediaKindMismatch, path: basePath, detail: "Series cannot have movieViewing.")
+                }
+                if item.facts.isAbandoned && item.facts.membership == nil {
+                    throw exportValidationError(.abandonedSeriesNotInLibrary, path: basePath, detail: "Abandoned series must belong to library.")
+                }
+            }
+
+            for ref in item.metadata.aliases.references {
+                mediaByQualifiedRef[ref] = i
+            }
+        }
+
+        // 2. Validate season identities and map them to parent media indices.
+        var seasonByRef: [SeasonReference: Int] = [:]
+        seasonByRef.reserveCapacity(graph.seasons.count)
+        var seasonParentMediaIndex: [Int] = []
+        seasonParentMediaIndex.reserveCapacity(graph.seasons.count)
+        var seasonPositionsByMedia: [Int: Set<Int32>] = [:]
+        var canonicalSeasonIdentities: [SeasonIdentity] = []
+        canonicalSeasonIdentities.reserveCapacity(graph.seasons.count)
+
+        for (i, season) in graph.seasons.enumerated() {
+            if i.isMultiple(of: 256) { try Task.checkCancellation() }
+            let basePath = "$.data.seasons[\(i)]"
+            guard seasonByRef[season.identity.reference] == nil else {
+                throw BackupFailure(
+                    category: .duplicateIdentity,
+                    stage: .exportValidation,
+                    code: .duplicateSeasonReference,
+                    path: "\(basePath).externalRef",
+                    detail: "Duplicate season reference."
+                )
+            }
+            guard let mediaIndex = mediaByQualifiedRef[season.identity.series] else {
+                throw BackupFailure(
+                    category: .missingReference,
+                    stage: .exportValidation,
+                    code: .missingMediaReference,
+                    path: "\(basePath).mediaRef",
+                    detail: "Season parent series not found in graph."
+                )
+            }
+            guard seasonPositionsByMedia[mediaIndex, default: []].insert(season.identity.number.value).inserted else {
+                throw BackupFailure(
+                    category: .duplicateIdentity,
+                    stage: .exportValidation,
+                    code: .duplicateSeasonPosition,
+                    path: "\(basePath).seasonNumber",
+                    detail: "Duplicate seasonNumber within series."
+                )
+            }
+            guard let canonicalIdentity = SeasonIdentity(
+                reference: season.identity.reference,
+                series: graph.media[mediaIndex].metadata.aliases.primary,
+                number: season.identity.number
+            ) else {
+                throw exportValidationError(.mediaKindMismatch, path: basePath, detail: "Season parent must be SERIES.")
+            }
+            seasonByRef[season.identity.reference] = i
+            seasonParentMediaIndex.append(mediaIndex)
+            canonicalSeasonIdentities.append(canonicalIdentity)
+        }
+
+        // 3. Validate episode identities and track watched episodes per media.
+        var episodeByRef: [EpisodeReference: Int] = [:]
+        episodeByRef.reserveCapacity(graph.episodes.count)
+        var episodeParentMediaIndex: [Int] = []
+        episodeParentMediaIndex.reserveCapacity(graph.episodes.count)
+        var episodePositionsBySeason = Array(repeating: Set<Int32>(), count: graph.seasons.count)
+        var mediaHasWatchedEpisode = Array(repeating: false, count: graph.media.count)
+
+        for (i, episode) in graph.episodes.enumerated() {
+            if i.isMultiple(of: 256) { try Task.checkCancellation() }
+            let basePath = "$.data.episodes[\(i)]"
+            guard episodeByRef[episode.identity.reference] == nil else {
+                throw BackupFailure(
+                    category: .duplicateIdentity,
+                    stage: .exportValidation,
+                    code: .duplicateEpisodeReference,
+                    path: "\(basePath).externalRef",
+                    detail: "Duplicate episode reference."
+                )
+            }
+            guard let seasonIndex = seasonByRef[episode.identity.season] else {
+                throw BackupFailure(
+                    category: .missingReference,
+                    stage: .exportValidation,
+                    code: .missingSeasonReference,
+                    path: "\(basePath).seasonRef",
+                    detail: "Episode parent season not found in graph."
+                )
+            }
+            if graph.seasons[seasonIndex].coverage.isKnownEmpty {
+                throw exportValidationError(
+                    .knownEmptySeasonHasEpisodes,
+                    path: "\(basePath).seasonRef",
+                    detail: "Season marked isKnownEmpty cannot contain episodes."
+                )
+            }
+            guard episodePositionsBySeason[seasonIndex].insert(episode.identity.number.value).inserted else {
+                throw BackupFailure(
+                    category: .duplicateIdentity,
+                    stage: .exportValidation,
+                    code: .duplicateEpisodePosition,
+                    path: "\(basePath).episodeNumber",
+                    detail: "Duplicate episodeNumber within season."
+                )
+            }
+
+            let parentMedia = seasonParentMediaIndex[seasonIndex]
+            if episode.viewing != nil {
+                mediaHasWatchedEpisode[parentMedia] = true
+            }
+            episodeByRef[episode.identity.reference] = i
+            episodeParentMediaIndex.append(parentMedia)
+        }
+
+        // 4. Exclude ordinary disposable cache BEFORE collecting export blockers, limits, and artwork normalizations.
+        var includeMedia = Array(repeating: false, count: graph.media.count)
+        var includedMedia: [ValidatedMediaEntry] = []
+        includedMedia.reserveCapacity(graph.media.count)
+
+        var favoriteCount = 0
+        var libraryCount = 0
+        var movieProgressCount = 0
+        var seriesProgressCount = 0
+        var abandonedSeriesCount = 0
+        var ratingsCount = 0
+
+        for (i, item) in graph.media.enumerated() {
+            if i.isMultiple(of: 256) { try Task.checkCancellation() }
+            let hasPersonal = hasAnyPersonalFact(item.facts, hasWatchedEpisode: mediaHasWatchedEpisode[i])
+            let hasProtectedMetadataOnly = item.retention?.reasons.contains(.metadataOnly) == true
+            let hasPositiveSeriesRuntime = item.metadata.aliases.primary.kind == .tvSeries && item.metadata.runtime != nil
+
+            // Ordinary disposable cache titles (no personal facts, not retained metadata-only, no series runtime)
+            // are excluded from export without blocking or normalizing.
+            guard hasPersonal || hasProtectedMetadataOnly || hasPositiveSeriesRuntime else {
+                continue
+            }
+
+            let basePath = "$.data.media[\(i)]"
+            guard item.metadata.aliases.references.count <= BackupLimits.maxExternalRefsPerMedia else {
+                throw BackupFailure(
+                    category: .tooLarge,
+                    stage: .exportValidation,
+                    code: .tooManyExternalRefs,
+                    path: "\(basePath).externalRefs",
+                    detail: "externalRefs exceed maximum of \(BackupLimits.maxExternalRefsPerMedia)."
+                )
+            }
+            for (rIdx, ref) in item.metadata.aliases.references.enumerated() where ref.identifier.provider != .tmdb {
+                nonTMDBBlockers.append(.unsupportedExternalProvider(
+                    path: "\(basePath).externalRefs[\(rIdx)]",
+                    provider: ref.identifier.provider
+                ))
+            }
             for (gIdx, genre) in item.metadata.genres.enumerated() {
                 if let identity = genre.identity, identity.provider != .tmdb {
                     nonTMDBBlockers.append(.unsupportedExternalProvider(
@@ -901,39 +1049,26 @@ enum BackupGraphValidator {
                 }
                 sanitizedMeta = rebuilt
             }
-            normalizedMediaMetadata.append(sanitizedMeta)
 
-            if kind == .movie {
-                if item.facts.seriesCompletion != nil {
-                    throw exportValidationError(.mediaKindMismatch, path: basePath, detail: "Movie cannot have seriesCompletion.")
-                }
-                if item.facts.isAbandoned {
-                    throw exportValidationError(.mediaKindMismatch, path: basePath, detail: "Movie cannot be abandoned.")
-                }
-            } else {
-                if item.facts.movieViewing != nil {
-                    throw exportValidationError(.mediaKindMismatch, path: basePath, detail: "Series cannot have movieViewing.")
-                }
-                if item.facts.isAbandoned && item.facts.membership == nil {
-                    throw exportValidationError(.abandonedSeriesNotInLibrary, path: basePath, detail: "Abandoned series must belong to library.")
-                }
-            }
+            includeMedia[i] = true
+            if item.facts.favorite != nil { favoriteCount += 1 }
+            if item.facts.membership != nil { libraryCount += 1 }
+            if item.facts.movieViewing != nil { movieProgressCount += 1 }
+            if item.facts.seriesCompletion != nil { seriesProgressCount += 1 }
+            if item.facts.isAbandoned { abandonedSeriesCount += 1 }
+            if item.facts.rating != nil { ratingsCount += 1 }
 
-            for ref in item.metadata.aliases.references {
-                mediaByQualifiedRef[ref] = i
-            }
+            includedMedia.append(ValidatedMediaEntry(
+                metadata: sanitizedMeta,
+                facts: item.facts,
+                retention: item.retention,
+                hasPersonalFacts: hasPersonal
+            ))
         }
 
-        // 2. Validate seasons and map them to parent media indices.
-        var seasonByRef: [SeasonReference: Int] = [:]
-        seasonByRef.reserveCapacity(graph.seasons.count)
-        var seasonParentMediaIndex: [Int] = []
-        seasonParentMediaIndex.reserveCapacity(graph.seasons.count)
-        var seasonPositionsByMedia: [Int: Set<Int32>] = [:]
-        var normalizedSeasons: [ValidatedSeasonEntry] = []
-        normalizedSeasons.reserveCapacity(graph.seasons.count)
-
-        for (i, season) in graph.seasons.enumerated() {
+        var includedSeasons: [ValidatedSeasonEntry] = []
+        includedSeasons.reserveCapacity(graph.seasons.count)
+        for (i, season) in graph.seasons.enumerated() where includeMedia[seasonParentMediaIndex[i]] {
             if i.isMultiple(of: 256) { try Task.checkCancellation() }
             let basePath = "$.data.seasons[\(i)]"
             if season.identity.reference.identifier.provider != .tmdb {
@@ -941,33 +1076,6 @@ enum BackupGraphValidator {
                     path: "\(basePath).externalRef",
                     provider: season.identity.reference.identifier.provider
                 ))
-            }
-            guard seasonByRef[season.identity.reference] == nil else {
-                throw BackupFailure(
-                    category: .duplicateIdentity,
-                    stage: .exportValidation,
-                    code: .duplicateSeasonReference,
-                    path: "\(basePath).externalRef",
-                    detail: "Duplicate season reference."
-                )
-            }
-            guard let mediaIndex = mediaByQualifiedRef[season.identity.series] else {
-                throw BackupFailure(
-                    category: .missingReference,
-                    stage: .exportValidation,
-                    code: .missingMediaReference,
-                    path: "\(basePath).mediaRef",
-                    detail: "Season parent series not found in graph."
-                )
-            }
-            guard seasonPositionsByMedia[mediaIndex, default: []].insert(season.identity.number.value).inserted else {
-                throw BackupFailure(
-                    category: .duplicateIdentity,
-                    stage: .exportValidation,
-                    code: .duplicateSeasonPosition,
-                    path: "\(basePath).seasonNumber",
-                    detail: "Duplicate seasonNumber within series."
-                )
             }
             try validateOptionalTextLimits(
                 first: season.metadata.name,
@@ -981,39 +1089,22 @@ enum BackupGraphValidator {
                 stage: .exportValidation,
                 normalizations: &normalizations
             )
-            let sanitizedSeasonMetadata = PortableStore.SeasonMetadata(
-                name: season.metadata.name,
-                overview: season.metadata.overview,
-                posterURL: sanitizedSeasonPoster,
-                airDate: season.metadata.airDate
-            )
-            guard let canonicalIdentity = SeasonIdentity(
-                reference: season.identity.reference,
-                series: graph.media[mediaIndex].metadata.aliases.primary,
-                number: season.identity.number
-            ) else {
-                throw exportValidationError(.mediaKindMismatch, path: basePath, detail: "Season parent must be SERIES.")
-            }
-            seasonByRef[season.identity.reference] = i
-            seasonParentMediaIndex.append(mediaIndex)
-            normalizedSeasons.append(ValidatedSeasonEntry(
-                identity: canonicalIdentity,
-                metadata: sanitizedSeasonMetadata,
+            includedSeasons.append(ValidatedSeasonEntry(
+                identity: canonicalSeasonIdentities[i],
+                metadata: PortableStore.SeasonMetadata(
+                    name: season.metadata.name,
+                    overview: season.metadata.overview,
+                    posterURL: sanitizedSeasonPoster,
+                    airDate: season.metadata.airDate
+                ),
                 coverage: season.coverage
             ))
         }
 
-        // 3. Validate episodes and track watched episodes per media.
-        var episodeByRef: [EpisodeReference: Int] = [:]
-        episodeByRef.reserveCapacity(graph.episodes.count)
-        var episodeParentMediaIndex: [Int] = []
-        episodeParentMediaIndex.reserveCapacity(graph.episodes.count)
-        var episodePositionsBySeason = Array(repeating: Set<Int32>(), count: graph.seasons.count)
-        var mediaHasWatchedEpisode = Array(repeating: false, count: graph.media.count)
-        var normalizedEpisodes: [ValidatedEpisodeEntry] = []
-        normalizedEpisodes.reserveCapacity(graph.episodes.count)
-
-        for (i, episode) in graph.episodes.enumerated() {
+        var includedEpisodes: [ValidatedEpisodeEntry] = []
+        includedEpisodes.reserveCapacity(graph.episodes.count)
+        var episodeProgressCount = 0
+        for (i, episode) in graph.episodes.enumerated() where includeMedia[episodeParentMediaIndex[i]] {
             if i.isMultiple(of: 256) { try Task.checkCancellation() }
             let basePath = "$.data.episodes[\(i)]"
             if episode.identity.reference.identifier.provider != .tmdb {
@@ -1021,40 +1112,6 @@ enum BackupGraphValidator {
                     path: "\(basePath).externalRef",
                     provider: episode.identity.reference.identifier.provider
                 ))
-            }
-            guard episodeByRef[episode.identity.reference] == nil else {
-                throw BackupFailure(
-                    category: .duplicateIdentity,
-                    stage: .exportValidation,
-                    code: .duplicateEpisodeReference,
-                    path: "\(basePath).externalRef",
-                    detail: "Duplicate episode reference."
-                )
-            }
-            guard let seasonIndex = seasonByRef[episode.identity.season] else {
-                throw BackupFailure(
-                    category: .missingReference,
-                    stage: .exportValidation,
-                    code: .missingSeasonReference,
-                    path: "\(basePath).seasonRef",
-                    detail: "Episode parent season not found in graph."
-                )
-            }
-            if normalizedSeasons[seasonIndex].coverage.isKnownEmpty {
-                throw exportValidationError(
-                    .knownEmptySeasonHasEpisodes,
-                    path: "\(basePath).seasonRef",
-                    detail: "Season marked isKnownEmpty cannot contain episodes."
-                )
-            }
-            guard episodePositionsBySeason[seasonIndex].insert(episode.identity.number.value).inserted else {
-                throw BackupFailure(
-                    category: .duplicateIdentity,
-                    stage: .exportValidation,
-                    code: .duplicateEpisodePosition,
-                    path: "\(basePath).episodeNumber",
-                    detail: "Duplicate episodeNumber within season."
-                )
             }
             guard episode.metadata.title.utf16Count <= BackupLimits.maxStringUTF16Units else {
                 throw exportValidationError(.stringTooLong, path: "\(basePath).title", detail: "Episode title exceeds 8,192 UTF-16 units.")
@@ -1071,94 +1128,29 @@ enum BackupGraphValidator {
                 stage: .exportValidation,
                 normalizations: &normalizations
             )
-            let sanitizedEpisodeMetadata = PortableStore.EpisodeMetadata(
-                title: episode.metadata.title,
-                overview: episode.metadata.overview,
-                airDate: episode.metadata.airDate,
-                runtime: episode.metadata.runtime,
-                stillURL: sanitizedStill
-            )
-
-            let parentMedia = seasonParentMediaIndex[seasonIndex]
-            if episode.viewing != nil {
-                mediaHasWatchedEpisode[parentMedia] = true
-            }
-            episodeByRef[episode.identity.reference] = i
-            episodeParentMediaIndex.append(parentMedia)
-            normalizedEpisodes.append(ValidatedEpisodeEntry(
+            if episode.viewing != nil { episodeProgressCount += 1 }
+            includedEpisodes.append(ValidatedEpisodeEntry(
                 identity: episode.identity,
-                metadata: sanitizedEpisodeMetadata,
+                metadata: PortableStore.EpisodeMetadata(
+                    title: episode.metadata.title,
+                    overview: episode.metadata.overview,
+                    airDate: episode.metadata.airDate,
+                    runtime: episode.metadata.runtime,
+                    stillURL: sanitizedStill
+                ),
                 viewing: episode.viewing
             ))
         }
 
-        // 4. Filter out ordinary disposable cache entries while preserving eligible titles AND protected retained entries.
-        var includeMedia = Array(repeating: false, count: graph.media.count)
-        var includedMedia: [ValidatedMediaEntry] = []
-        includedMedia.reserveCapacity(graph.media.count)
-
-        var favoriteCount = 0
-        var libraryCount = 0
-        var movieProgressCount = 0
-        var seriesProgressCount = 0
-        var abandonedSeriesCount = 0
-        var ratingsCount = 0
-
-        for (i, item) in graph.media.enumerated() {
-            if i.isMultiple(of: 256) { try Task.checkCancellation() }
-            let hasPersonal = hasAnyPersonalFact(item.facts, hasWatchedEpisode: mediaHasWatchedEpisode[i])
-            let hasProtectedMetadataOnly = item.retention?.reasons.contains(.metadataOnly) == true
-            let hasPositiveSeriesRuntime = item.metadata.aliases.primary.kind == .tvSeries && item.metadata.runtime != nil
-
-            // Ordinary disposable cache titles (no personal facts, not retained metadata-only, no series runtime)
-            // are excluded from export without blocking.
-            guard hasPersonal || hasProtectedMetadataOnly || hasPositiveSeriesRuntime else {
-                continue
-            }
-
-            includeMedia[i] = true
-            if item.facts.favorite != nil { favoriteCount += 1 }
-            if item.facts.membership != nil { libraryCount += 1 }
-            if item.facts.movieViewing != nil { movieProgressCount += 1 }
-            if item.facts.seriesCompletion != nil { seriesProgressCount += 1 }
-            if item.facts.isAbandoned { abandonedSeriesCount += 1 }
-            if item.facts.rating != nil { ratingsCount += 1 }
-
-            includedMedia.append(ValidatedMediaEntry(
-                metadata: normalizedMediaMetadata[i],
-                facts: item.facts,
-                retention: item.retention,
-                hasPersonalFacts: hasPersonal
-            ))
-        }
-
-        var includedSeasons: [ValidatedSeasonEntry] = []
-        includedSeasons.reserveCapacity(normalizedSeasons.count)
-        for (i, season) in normalizedSeasons.enumerated() where includeMedia[seasonParentMediaIndex[i]] {
-            if i.isMultiple(of: 256) { try Task.checkCancellation() }
-            includedSeasons.append(season)
-        }
-
-        var includedEpisodes: [ValidatedEpisodeEntry] = []
-        includedEpisodes.reserveCapacity(normalizedEpisodes.count)
-        var episodeProgressCount = 0
-        for (i, episode) in normalizedEpisodes.enumerated() where includeMedia[episodeParentMediaIndex[i]] {
-            if i.isMultiple(of: 256) { try Task.checkCancellation() }
-            if episode.viewing != nil { episodeProgressCount += 1 }
-            includedEpisodes.append(episode)
-        }
-
-        // Release temporary export-validation indexes, pre-filter buffers, and input graph before sorting and measurement.
+        // Release temporary export-validation indexes and input graph before sorting and measurement.
         mediaByQualifiedRef.removeAll(keepingCapacity: false)
         seasonByRef.removeAll(keepingCapacity: false)
         seasonParentMediaIndex.removeAll(keepingCapacity: false)
         seasonPositionsByMedia.removeAll(keepingCapacity: false)
+        canonicalSeasonIdentities.removeAll(keepingCapacity: false)
         episodeByRef.removeAll(keepingCapacity: false)
         episodeParentMediaIndex.removeAll(keepingCapacity: false)
         episodePositionsBySeason.removeAll(keepingCapacity: false)
-        normalizedMediaMetadata.removeAll(keepingCapacity: false)
-        normalizedSeasons.removeAll(keepingCapacity: false)
-        normalizedEpisodes.removeAll(keepingCapacity: false)
         includeMedia.removeAll(keepingCapacity: false)
         mediaHasWatchedEpisode.removeAll(keepingCapacity: false)
         _ = consume graph
