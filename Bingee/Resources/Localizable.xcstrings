@@ -177,6 +177,22 @@
         }
       }
     },
+    "backup.blocking.watched_date_cutoff" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some watched dates require an export time of %@ or later. Check your device clock and try again."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcune date di visione richiedono un orario di esportazione pari o successivo a %@. Controlla l’orologio del dispositivo e riprova."
+          }
+        }
+      }
+    },
     "backup.error.conflicting_reference" : {
       "localizations" : {
         "en" : {
@@ -273,6 +289,22 @@
         }
       }
     },
+    "backup.error.parser_limit_exceeded" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backup exceeds defensive parser safety limits for nesting depth, key length, or complexity."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il backup supera i limiti difensivi del parser per profondità, lunghezza delle chiavi o complessità."
+          }
+        }
+      }
+    },
     "backup.error.too_large" : {
       "localizations" : {
         "en" : {
@@ -353,6 +385,46 @@
         }
       }
     },
+    "backup.normalization.legacy_genre_identity_omitted" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld legacy genre entry omitted source and ID fields; null values were applied."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld legacy genre entries omitted source and ID fields; null values were applied."
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld voce genere legacy ometteva fonte e ID; sono stati applicati valori nulli."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld voci genere legacy omettevano fonte e ID; sono stati applicati valori nulli."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "backup.normalization.legacy_preferences_defaulted" : {
       "localizations" : {
         "en" : {
@@ -365,6 +437,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il backup legacy omette aspetto e modalità di visualizzazione; verranno applicati i valori predefiniti."
+          }
+        }
+      }
+    },
+    "backup.normalization.non_canonical_instant" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld equivalent timestamp format was normalized to UTC."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld equivalent timestamp formats were normalized to UTC."
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld formato equivalente di timestamp è stato normalizzato in UTC."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld formati equivalenti di timestamp sono stati normalizzati in UTC."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "backup.normalization.non_canonical_numeric" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld non-canonical integer value was normalized."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld non-canonical integer values were normalized."
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld valore intero non canonico è stato normalizzato."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld valori interi non canonici sono stati normalizzati."
+                }
+              }
+            }
           }
         }
       }

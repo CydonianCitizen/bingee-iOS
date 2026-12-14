@@ -72,35 +72,6 @@ enum PreparedImportPlanStatus: Equatable, Sendable {
     case failed
 }
 
-/// Sealed immutable import plan created from a single bounded read, strict parse, and semantic validation.
-/// Never retains an external file URL or byte stream; carries the originating database identity and write fence.
-struct PreparedBackupImportPlan: Equatable, Sendable {
-    let id: UUID
-    let databaseID: UUID
-    let capturedFence: WriteFence
-    let preview: BackupImportPreview
-
-    /// Sealed validated snapshot retained solely for the operational restore service.
-    let snapshot: ValidatedBackupSnapshot
-
-    init(
-        id: UUID = UUID(),
-        databaseID: UUID,
-        capturedFence: WriteFence,
-        snapshot: ValidatedBackupSnapshot
-    ) {
-        self.id = id
-        self.databaseID = databaseID
-        self.capturedFence = capturedFence
-        self.preview = snapshot.preview
-        self.snapshot = snapshot
-    }
-
-    var requiresImportOnlyConfirmation: Bool {
-        preview.requiresImportOnlyConfirmation
-    }
-}
-
 /// Explicit, plan-bound replacement confirmation token.
 /// Prevents accidental restore via a generic Boolean or unvalidated DTO and requires separate explicit
 /// acknowledgement of exact D-02 Option A blocking reasons when restoring an import-only backup.
@@ -166,6 +137,7 @@ struct BackupRestoreCommitSummary: Equatable, Sendable {
     let reconstructedReleaseEventCount: Int
     let preferences: PortablePreferences
     let exportEligibility: BackupExportEligibility
+    /// Cancellation observed after a successful commit. The request may have raced COMMIT.
     let wasCancelledAfterCommit: Bool
 }
 
@@ -344,7 +316,16 @@ enum ExportFileFaultStage: Hashable, Sendable {
 struct ExportFileFaultInjector: Sendable {
     let handler: @Sendable (ExportFileFaultStage, URL) throws -> Void
 
-    init(_ handler: @escaping @Sendable (ExportFileFaultStage, URL) throws -> Void) {
+    let onEncoding: (@Sendable () -> Void)?
+    let onPublished: (@Sendable () -> Void)?
+
+    init(
+        onEncoding: (@Sendable () -> Void)? = nil,
+        onPublished: (@Sendable () -> Void)? = nil,
+        _ handler: @escaping @Sendable (ExportFileFaultStage, URL) throws -> Void
+    ) {
+        self.onEncoding = onEncoding
+        self.onPublished = onPublished
         self.handler = handler
     }
 

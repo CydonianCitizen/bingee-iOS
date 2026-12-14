@@ -174,12 +174,16 @@ struct ConfEConfFAndParserDifferentialTests {
         ]
         for vectorName in boundaryVectors {
             let vectorBytes = try vectors.buildVector(named: vectorName)
+            let exportClock = vectorName == "future-date-at-cutoff"
+                ? try BackupWireDecoder.decode(vectorBytes).exportedAt
+                : ConformanceHarnessSupport.exportClock
             records.append(try await runExportableDatabaseCase(
                 id: "generated-\(vectorName)",
                 inputBytes: vectorBytes,
                 expectLegacyDefaults: false,
                 outputDir: confEDir,
-                outputFileName: "ios-export-generated-\(vectorName).json"
+                outputFileName: "ios-export-generated-\(vectorName).json",
+                exportClock: exportClock
             ) { sqlDB in
                 if vectorName == "unsupported-artwork" {
                     let rawMid = try PortableStore.resolveMedia(sqlDB, reference: try testMediaRef(.movie, 1399))
@@ -225,7 +229,7 @@ struct ConfEConfFAndParserDifferentialTests {
             inputBytes: legacyOverV3Bytes,
             expectedBlockerDescription: "episodesExceedV3Limit(100001)"
         ) { sqlDB, eligibility in
-            let episodeCount = try PortableStore.recordCounts(sqlDB).episodes
+            let episodeCount = try Int.fetchOne(sqlDB, sql: "SELECT count(*) FROM episodes")
             #expect(episodeCount == 100_001)
             #expect(eligibility.blockingReasons.contains(.episodesExceedV3Limit(actual: 100_001, limit: 100_000)))
         })
@@ -243,8 +247,9 @@ struct ConfEConfFAndParserDifferentialTests {
             inputBytes: legacyV1Over100k,
             expectedBlockerDescription: "episodesExceedV3Limit(100001)+episodeProgressExceedV3Limit(100001)"
         ) { sqlDB, eligibility in
-            let counts = try PortableStore.recordCounts(sqlDB)
-            #expect(counts.episodes == 100_001 && counts.episodeProgress == 100_001)
+            let episodes = try Int.fetchOne(sqlDB, sql: "SELECT count(*) FROM episodes")
+            let progress = try Int.fetchOne(sqlDB, sql: "SELECT count(*) FROM episode_viewing")
+            #expect(episodes == 100_001 && progress == 100_001)
             #expect(eligibility.blockingReasons.contains(.episodesExceedV3Limit(actual: 100_001, limit: 100_000)))
             #expect(eligibility.blockingReasons.contains(.episodeProgressExceedV3Limit(actual: 100_001, limit: 100_000)))
         })
@@ -260,8 +265,14 @@ struct ConfEConfFAndParserDifferentialTests {
             expectedBlockerDescription: "metadataOnlyMedia+positiveSeriesRuntime"
         ) { sqlDB, eligibility in
             #expect(eligibility.blockingReasons.count == 2)
-            let retainedCount = try PortableStore.retainedMedia(sqlDB).count
-            #expect(retainedCount == 2)
+            let retained = try String.fetchAll(sqlDB, sql: """
+                SELECT a.external_id || ':' || r.source_version || ':' || r.reason || ':' ||
+                       coalesce(CAST(m.runtime_minutes AS TEXT), 'NULL')
+                FROM retained_media r JOIN media m ON m.id = r.media_id
+                JOIN media_aliases a ON a.media_id = m.id
+                ORDER BY a.external_id
+                """)
+            #expect(retained == ["501:2:METADATA_ONLY:NULL", "502:2:POSITIVE_SERIES_RUNTIME:48"])
         })
 
         if let confEDir {
@@ -394,7 +405,7 @@ struct ConfEConfFAndParserDifferentialTests {
             try FileManager.default.createDirectory(at: controlsOutDir, withIntermediateDirectories: true)
         }
 
-        // Exact 5 unresolved M1.4 differential vectors (must match M1.4 SHA-256 hashes verbatim!).
+        // Preserve the five sealed M1.4 differential vectors and their SHA-256 hashes.
         let m14DifferentialSpecs: [(name: String, data: Data, expectedBytes: Int, expectedSHA256: String, limit: String, expectedCode: BackupDiagnosticCode)] = [
             (
                 "diff-depth-65-unknown.json",
@@ -500,6 +511,7 @@ struct ConfEConfFAndParserDifferentialTests {
                     Issue.record("Expected defensive rejection for \(spec.name)")
                 } catch BackupRestoreFailure.inputRejected(let failure) {
                     #expect(failure.category == .malformedJSON)
+                    #expect(failure.stage == .parse)
                     #expect(failure.code == spec.expectedCode)
                 }
 
@@ -577,6 +589,7 @@ struct ConfEConfFAndParserDifferentialTests {
         expectLegacyDefaults: Bool,
         outputDir: URL?,
         outputFileName: String,
+        exportClock: PortableInstant = ConformanceHarnessSupport.exportClock,
         verifyDB: @escaping @Sendable (Database) throws -> Void
     ) async throws -> ConfECaseRecord {
         try await ConformanceHarnessSupport.withIsolatedSQLiteDatabase(label: "conf-e-\(id)") { dbURL in
@@ -606,7 +619,7 @@ struct ConfEConfFAndParserDifferentialTests {
 
             let exportService = BackupExportService(
                 database: reopened,
-                clock: { ConformanceHarnessSupport.exportClock }
+                clock: { exportClock }
             )
             let exported = try await exportService.exportCanonicalV3()
             if let outputDir {
@@ -677,7 +690,7 @@ struct ConfEConfFAndParserDifferentialTests {
                 clock: { ConformanceHarnessSupport.exportClock }
             )
             let eligibility = try await exportService.evaluateExportEligibility()
-            #expect(eligibility.isImportOnly)
+            #expect(eligibility == plan.preview.exportEligibility)
             try await reopened.read { sqlDB in
                 try verifyDB(sqlDB, eligibility)
             }
@@ -685,7 +698,7 @@ struct ConfEConfFAndParserDifferentialTests {
                 _ = try await exportService.exportCanonicalV3()
                 Issue.record("Expected blocked export for \(id)")
             } catch BackupOperationalExportError.blocked(let blocked) {
-                #expect(blocked.isImportOnly)
+                #expect(blocked == eligibility)
             }
 
             return ConfECaseRecord(

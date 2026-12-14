@@ -24,7 +24,7 @@ struct PersistenceTests {
             #expect(items.last?.updatedAt.timeIntervalSince1970 == -0.25)
             #expect(items.last?.personalRating == 9)
             #expect(try await repo.fetchContinueWatching().map(\.id) == ["tv:1399"])
-            #expect(try await database.appliedMigrations() == ["v0_foundation_bootstrap", "v1_portable_persistence"])
+            #expect(try await database.appliedMigrations() == ["v0_foundation_bootstrap", "v1_portable_persistence", "v2_media_integrity", "v3_release_event_indexes"])
             let pair = try await database.read { db in
                 try Int64.fetchAll(db, sql: """
                     SELECT updated_s FROM foundation_media_items WHERE id='tv:1399'
@@ -41,7 +41,7 @@ struct PersistenceTests {
             ))
             // Repeated initialization preserves migrated rows and defaults.
             let reopened = try AppDatabase.makeDatabase(at: url)
-            #expect(try await reopened.appliedMigrations() == ["v0_foundation_bootstrap", "v1_portable_persistence"])
+            #expect(try await reopened.appliedMigrations() == ["v0_foundation_bootstrap", "v1_portable_persistence", "v2_media_integrity", "v3_release_event_indexes"])
             #expect(try await GRDBLibraryRepository(database: reopened).fetchAllItems().map(\.id) == ["opaque", "tv:1399"])
         }
     }
@@ -51,7 +51,7 @@ struct PersistenceTests {
             let database = try AppDatabase.makeDatabase(at: url)
             #expect(try await database.isForeignKeysEnabled())
             #expect(try await database.enforcesForeignKeyConstraints())
-            #expect(try await database.appliedMigrations() == ["v0_foundation_bootstrap", "v1_portable_persistence"])
+            #expect(try await database.appliedMigrations() == ["v0_foundation_bootstrap", "v1_portable_persistence", "v2_media_integrity", "v3_release_event_indexes"])
             let version = try await database.sqliteVersion()
             #expect(!version.isEmpty)
 
@@ -84,7 +84,10 @@ struct PersistenceTests {
                     "episodesByParent": "SELECT * FROM episodes WHERE season_id=1 ORDER BY position",
                     "episodeByRef": "SELECT * FROM episodes WHERE source='TMDB' AND external_id=1",
                     "orderedGenres": "SELECT * FROM media_genres WHERE media_id=1 ORDER BY position",
-                    "episodeChronology": "SELECT * FROM episode_viewing ORDER BY watched_s DESC, watched_ns DESC, episode_id DESC LIMIT 20"
+                    "episodeChronology": "SELECT * FROM episode_viewing ORDER BY watched_s DESC, watched_ns DESC, episode_id DESC LIMIT 20",
+                    "releaseEventsByMedia": "SELECT * FROM release_events WHERE media_id=1",
+                    "releaseEventsBySeason": "SELECT * FROM release_events WHERE season_id=1",
+                    "releaseEventsByEpisode": "SELECT * FROM release_events WHERE episode_id=1"
                 ]
                 var plans: [String: [String]] = [:]
                 for (name, sql) in queries {
@@ -95,7 +98,7 @@ struct PersistenceTests {
 
             let expectedTables = [
                 "abandoned_series", "episode_viewing", "episodes", "favorites", "foundation_media_items",
-                "library_membership", "media", "media_aliases", "media_genres", "movie_viewing",
+                "library_membership", "media", "media_aliases", "media_genres", "media_requirements", "movie_viewing",
                 "portable_preferences", "ratings", "release_events", "restore_state", "retained_media",
                 "season_cache_state", "seasons", "series_completion"
             ]
@@ -212,7 +215,7 @@ struct PersistenceTests {
         try await database.write { db in
             try db.execute(sql: """
                 INSERT INTO media (id,kind,title) VALUES (1,'MOVIE',X'41'), (2,'SERIES',X'42'), (3,'SERIES',X'43');
-                INSERT INTO media_aliases VALUES ('TMDB','MOVIE',42,1), ('TMDB','SERIES',42,2), ('TMDB','SERIES',43,2);
+                INSERT INTO media_aliases VALUES ('TMDB','MOVIE',42,1), ('TMDB','SERIES',42,2), ('TMDB','SERIES',43,2), ('TMDB','SERIES',44,3);
                 INSERT INTO library_membership VALUES (1,0,0);
                 INSERT INTO seasons (id,media_id,source,external_id,position,declared_count,is_known_empty)
                     VALUES (1,2,'TMDB',1,0,2,0), (2,2,'TMDB',2,1,0,1);

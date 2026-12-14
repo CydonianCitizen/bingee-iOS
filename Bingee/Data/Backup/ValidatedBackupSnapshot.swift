@@ -125,7 +125,7 @@ struct BackupImportPreview: Equatable, Sendable {
 
     /// True when D-02 Option A requires explicit user confirmation before committing an import-only backup.
     var requiresImportOnlyConfirmation: Bool {
-        !exportEligibility.isExportable
+        exportEligibility.isImportOnly
     }
 }
 

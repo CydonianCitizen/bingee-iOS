@@ -77,13 +77,13 @@ struct BackupExportAndEligibilityTests {
         let reasons = snapshot.exportEligibility.blockingReasons
         #expect(reasons.contains {
             if case .metadataOnlyMedia(let entries) = $0 {
-                return entries.map { $0.reference?.identifier.canonical.string } == ["10", "20"]
+                return entries.map { $0.reference.identifier.canonical.string } == ["10", "20"]
             }
             return false
         })
         #expect(reasons.contains {
             if case .positiveSeriesRuntime(let entries) = $0 {
-                return entries.map { $0.reference?.identifier.canonical.string } == ["20", "30"]
+                return entries.map { $0.reference.identifier.canonical.string } == ["20", "30"]
                     && entries.map(\.runtime.value) == [52, 44]
             }
             return false
@@ -91,40 +91,12 @@ struct BackupExportAndEligibilityTests {
 
         // Canonical v3 export MUST be blocked rather than silently truncating or stripping facts.
         do {
-            _ = try BackupCodec.exportCanonicalV3(snapshot)
+            _ = try BackupCodec.exportCanonicalV3(snapshot, exportedAt: snapshot.exportedAt)
             Issue.record("Expected BackupExportError.blocked for import-only snapshot")
         } catch BackupExportError.blocked(let eligibility) {
             #expect(eligibility.isImportOnly)
             #expect(eligibility.blockingReasons.count == 2)
         }
-    }
-
-    @Test func reconcilesWithM12PersistenceExportEligibilityInputs() throws {
-        let runtime = try #require(RuntimeMinutes(43))
-        let inputs = PortableStore.ExportEligibilityInputs(
-            metadataOnlyMedia: [.init(id: MediaLocalID(7), version: .v2, reason: .metadataOnly)],
-            positiveSeriesRuntimes: [.init(id: MediaLocalID(9), runtime: runtime, sourceVersion: .v3)],
-            recordCounts: PortableStore.PortableRecordCounts(
-                media: 2, seasons: 1, episodes: 100_001, library: 0, movieProgress: 0,
-                seriesProgress: 0, abandonedSeries: 0, episodeProgress: 100_002, ratings: 0
-            )
-        )
-        let verdict = BackupExportEligibilityEvaluator.evaluate(inputs: inputs)
-        #expect(!verdict.isExportable)
-        #expect(verdict.blockingReasons.contains(.episodesExceedV3Limit(actual: 100_001, limit: 100_000)))
-        #expect(verdict.blockingReasons.contains(.episodeProgressExceedV3Limit(actual: 100_002, limit: 100_000)))
-        #expect(verdict.blockingReasons.contains(.metadataOnlyMedia([.init(localID: MediaLocalID(7), sourceVersion: .v2)])))
-        #expect(verdict.blockingReasons.contains(.positiveSeriesRuntime([.init(localID: MediaLocalID(9), runtime: runtime, sourceVersion: .v3)])))
-
-        let cleanInputs = PortableStore.ExportEligibilityInputs(
-            metadataOnlyMedia: [],
-            positiveSeriesRuntimes: [],
-            recordCounts: PortableStore.PortableRecordCounts(
-                media: 10, seasons: 5, episodes: 100_000, library: 10, movieProgress: 5,
-                seriesProgress: 1, abandonedSeries: 1, episodeProgress: 100_000, ratings: 5
-            )
-        )
-        #expect(BackupExportEligibilityEvaluator.evaluate(inputs: cleanInputs).isExportable)
     }
 
     @Test func exportGraphExcludesDisposableCacheWhileProtectingRetainedMetadataOnly() throws {
@@ -272,7 +244,7 @@ struct BackupExportAndEligibilityTests {
         """
 
         let snap1 = try BackupCodec.importBackup(data: Data(unsortedJSON.utf8), context: context)
-        let encoded1 = try BackupCodec.exportCanonicalV3(snap1)
+        let encoded1 = try BackupCodec.exportCanonicalV3(snap1, exportedAt: snap1.exportedAt)
         let text1 = String(decoding: encoded1, as: UTF8.self)
 
         // Verify lexicographic media order: Series primary="1" < Movie "10" < Movie "2"!
@@ -306,9 +278,9 @@ struct BackupExportAndEligibilityTests {
 
         // Repeated decode -> validate -> encode cycles produce byte-identical output and zero semantic drift.
         let snap2 = try BackupCodec.importBackup(data: encoded1, context: context)
-        let encoded2 = try BackupCodec.exportCanonicalV3(snap2)
+        let encoded2 = try BackupCodec.exportCanonicalV3(snap2, exportedAt: snap2.exportedAt)
         let snap3 = try BackupCodec.importBackup(data: encoded2, context: context)
-        let encoded3 = try BackupCodec.exportCanonicalV3(snap3)
+        let encoded3 = try BackupCodec.exportCanonicalV3(snap3, exportedAt: snap3.exportedAt)
 
         #expect(encoded1 == encoded2)
         #expect(encoded2 == encoded3)
@@ -319,16 +291,16 @@ struct BackupExportAndEligibilityTests {
     @Test func canonicalWriterEnforcesExactEncodedByteCeilingWithoutPartialOutput() throws {
         let context = BackupTestJSON.defaultRestoreContext()
         let minimal = try BackupCodec.importBackup(data: BackupTestJSON.minimalV3(), context: context)
-        let exactBytes = try BackupCodec.exportCanonicalV3(minimal)
+        let exactBytes = try BackupCodec.exportCanonicalV3(minimal, exportedAt: minimal.exportedAt)
         let exactCount = exactBytes.count
 
         // Exact limit succeeds.
-        let atCeiling = try BackupCodec.exportCanonicalV3(minimal, maxEncodedBytes: exactCount)
+        let atCeiling = try BackupCodec.exportCanonicalV3(minimal, exportedAt: minimal.exportedAt, maxEncodedBytes: exactCount)
         #expect(atCeiling == exactBytes)
 
         // 1 byte below exact encoded length MUST block export cleanly.
         do {
-            _ = try BackupCodec.exportCanonicalV3(minimal, maxEncodedBytes: exactCount - 1)
+            _ = try BackupCodec.exportCanonicalV3(minimal, exportedAt: minimal.exportedAt, maxEncodedBytes: exactCount - 1)
             Issue.record("Expected encodedBytesExceedLimit when output exceeds maxEncodedBytes by 1 byte")
         } catch BackupExportError.blocked(let eligibility) {
             #expect(eligibility.blockingReasons.contains {
@@ -372,7 +344,7 @@ struct BackupExportAndEligibilityTests {
             return false
         })
         do {
-            _ = try BackupCodec.exportCanonicalV3(validatedHuge)
+            _ = try BackupCodec.exportCanonicalV3(validatedHuge, exportedAt: exportedAt)
             Issue.record("Expected real 50 MiB ceiling block")
         } catch BackupExportError.blocked(let eligibility) {
             #expect(eligibility.blockingReasons.contains {

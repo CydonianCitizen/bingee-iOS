@@ -55,7 +55,9 @@ struct AppDatabase: Sendable {
 
     private static let requiredMigrationIDs: Set<String> = [
         "v0_foundation_bootstrap",
-        PortableSchema.migration
+        PortableSchema.migration,
+        PortableSchema.integrityMigration,
+        PortableSchema.releaseEventIndexMigration
     ]
 
     private init(writer: any DatabaseWriter, lockFileURL: URL?) throws {
@@ -133,14 +135,22 @@ struct AppDatabase: Sendable {
     }
 
     func captureFence(checkLanguage: Bool = false, checkRevision: Bool = false) async throws -> WriteFence {
-        try await read { db in
-            let state = try WriteState.fetch(db)
+        var state = try await read(WriteState.fetch)
+        if !state.generation.isMultiple(of: 2) {
+            try await recoverForNewWork()
+            state = try await read(WriteState.fetch)
             guard state.generation.isMultiple(of: 2) else { throw PersistenceError.restoreActive }
-            return WriteFence(
-                generation: state.generation,
-                language: checkLanguage ? state.language : nil,
-                revision: checkRevision ? state.revision : nil
-            )
+        }
+        return WriteFence(
+            generation: state.generation,
+            language: checkLanguage ? state.language : nil,
+            revision: checkRevision ? state.revision : nil
+        )
+    }
+
+    private func recoverForNewWork() async throws {
+        if try await recoverAbandonedRestoreIfNeeded() == .activeRestoreOwnerDetected {
+            throw PersistenceError.restoreActive
         }
     }
 
@@ -168,9 +178,29 @@ struct AppDatabase: Sendable {
         expecting fence: WriteFence? = nil,
         _ updates: @escaping @Sendable (Database) throws -> Value
     ) async throws -> Value {
-        try await writer.write { db in
+        // A private precondition failure can only originate before updates runs.
+        // Recover outside the failed transaction and keep the original fence.
+        do {
+            return try await writeOnce(expecting: fence, updates)
+        } catch WritePrecondition.oddGeneration {
+            try await recoverForNewWork()
+            do {
+                return try await writeOnce(expecting: fence, updates)
+            } catch WritePrecondition.oddGeneration {
+                throw PersistenceError.restoreActive
+            }
+        }
+    }
+
+    private enum WritePrecondition: Error { case oddGeneration }
+
+    private func writeOnce<Value: Sendable>(
+        expecting fence: WriteFence?,
+        _ updates: @escaping @Sendable (Database) throws -> Value
+    ) async throws -> Value {
+        return try await writer.write { db in
             let state = try WriteState.fetch(db)
-            guard state.generation.isMultiple(of: 2) else { throw PersistenceError.restoreActive }
+            guard state.generation.isMultiple(of: 2) else { throw WritePrecondition.oddGeneration }
             guard state.revision < Int64.max else { throw PersistenceError.generationExhausted }
             try state.check(fence)
             let value = try updates(db)
@@ -327,10 +357,13 @@ struct AppDatabase: Sendable {
                 guard state.generation <= Int64.max - 2, state.revision < Int64.max else {
                     throw PersistenceError.generationExhausted
                 }
+                if isCancelled() { throw CancellationError() }
                 previous = state
                 try db.execute(sql: "UPDATE restore_state SET generation = generation + 1 WHERE singleton = 1")
                 return .commit
             }
+        } catch is CancellationError {
+            return .failure(.cancelledBeforeAdmission)
         } catch {
             return .failure(.failedBeforeAdmission(error))
         }
@@ -365,6 +398,8 @@ struct AppDatabase: Sendable {
                     UPDATE restore_state SET generation = generation + 1, revision = revision + 1
                     WHERE singleton = 1
                     """)
+                // Final cooperative handoff to GRDB COMMIT. From here SQLite decides the outcome.
+                if isCancelled() { throw CancellationError() }
                 return .commit
             }
             guard case .some(let committed) = value else {
@@ -474,6 +509,26 @@ struct AppDatabase: Sendable {
             try db.execute(sql: PortableSchema.sql)
             try GRDBLibraryRepository.migrateFoundationRows(db)
         }
+        migrator.registerMigration(PortableSchema.integrityMigration) { db in
+            // Do not infer missing identities, runtime provenance or which imported value to discard.
+            let inconsistent = try Bool.fetchOne(db, sql: """
+                SELECT EXISTS (
+                    SELECT 1 FROM media m
+                    WHERE NOT EXISTS (SELECT 1 FROM media_aliases a WHERE a.media_id = m.id)
+                       OR (m.kind = 'SERIES' AND m.runtime_minutes IS NOT NULL) <>
+                          EXISTS (SELECT 1 FROM retained_media r
+                                  WHERE r.media_id = m.id AND r.reason = 'POSITIVE_SERIES_RUNTIME')
+                    UNION ALL
+                    SELECT media_id FROM retained_media GROUP BY media_id
+                    HAVING min(source_version) <> max(source_version)
+                )
+                """)
+            guard inconsistent == false else { throw PersistenceError.inconsistentMediaRequiresReview }
+            try db.execute(sql: PortableSchema.integritySQL)
+        }
+        migrator.registerMigration(PortableSchema.releaseEventIndexMigration) { db in
+            try db.execute(sql: PortableSchema.releaseEventIndexSQL)
+        }
         return migrator
     }
 }
@@ -485,6 +540,7 @@ struct WriteFence: Equatable, Sendable {
 }
 
 enum PersistenceError: Error, Equatable {
+    case inconsistentMediaRequiresReview
     case invalidRecord
     case unsupportedProvider
     case missingParent

@@ -29,7 +29,7 @@ enum BackupPreviewPresenter {
         let locale = Locale(identifier: languageCode(for: language))
         let counts = preview.counts
 
-        let blockingDescriptions = preview.exportEligibility.blockingReasons.map {
+        let blockingDescriptions = preview.exportEligibility.importOnlyReasons.map {
             describeBlockingReason($0, bundle: locBundle, locale: locale)
         }
 
@@ -45,9 +45,24 @@ enum BackupPreviewPresenter {
                 formatCount("backup.normalization.tmdb_leading_zeros", norm.tmdbLeadingZerosCount, bundle: locBundle, locale: locale)
             )
         }
+        if norm.nonCanonicalNumericCount > 0 {
+            normalizationDescriptions.append(
+                formatCount("backup.normalization.non_canonical_numeric", norm.nonCanonicalNumericCount, bundle: locBundle, locale: locale)
+            )
+        }
+        if norm.nonCanonicalInstantCount > 0 {
+            normalizationDescriptions.append(
+                formatCount("backup.normalization.non_canonical_instant", norm.nonCanonicalInstantCount, bundle: locBundle, locale: locale)
+            )
+        }
         if norm.unsupportedArtworkStrippedCount > 0 {
             normalizationDescriptions.append(
                 formatCount("backup.normalization.unsupported_artwork_stripped", norm.unsupportedArtworkStrippedCount, bundle: locBundle, locale: locale)
+            )
+        }
+        if norm.legacyGenreIdentityOmittedCount > 0 {
+            normalizationDescriptions.append(
+                formatCount("backup.normalization.legacy_genre_identity_omitted", norm.legacyGenreIdentityOmittedCount, bundle: locBundle, locale: locale)
             )
         }
         if norm.unknownFieldsIgnoredCount > 0 {
@@ -84,6 +99,18 @@ enum BackupPreviewPresenter {
         let locBundle = localizedBundle(for: language, in: bundle)
         let locale = Locale(identifier: languageCode(for: language))
         return describeBlockingReason(reason, bundle: locBundle, locale: locale)
+    }
+
+    static func describeFailure(
+        _ failure: BackupFailure,
+        language: PortablePreferences.Language,
+        bundle: Bundle = .main
+    ) -> String {
+        if failure.code.isDefensiveParserLimit {
+            let locBundle = localizedBundle(for: language, in: bundle)
+            return localizedString("backup.error.parser_limit_exceeded", bundle: locBundle)
+        }
+        return describeErrorCategory(failure.category, language: language, bundle: bundle)
     }
 
     static func describeErrorCategory(
@@ -134,6 +161,9 @@ enum BackupPreviewPresenter {
             return formatCount("backup.blocking.metadata_only_media", entries.count, bundle: bundle, locale: locale)
         case .positiveSeriesRuntime(let entries):
             return formatCount("backup.blocking.positive_series_runtime", entries.count, bundle: bundle, locale: locale)
+        case .watchedDateCutoff(_, let earliestSafeExportAt):
+            let format = localizedString("backup.blocking.watched_date_cutoff", bundle: bundle)
+            return String(format: format, locale: locale, earliestSafeExportAt.iso8601)
         case .encodedBytesExceedLimit(let limit, let minimumObservedBytes):
             return formatTwoInts("backup.blocking.encoded_bytes_exceed_limit", limit, minimumObservedBytes, bundle: bundle, locale: locale)
         case .unsupportedExternalProvider:

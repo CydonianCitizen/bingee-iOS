@@ -13,7 +13,7 @@ enum BackupGraphValidator {
     static func validateImport(
         _ document: consuming BackupWireDocument,
         context: RestoreValidationContext,
-        checkEncodedByteLimit: Bool = true
+        maxEncodedBytes: Int = BackupLimits.maxEncodedBytes
     ) throws -> ValidatedBackupSnapshot {
         let exportedAt = document.exportedAt
         let version = document.schemaVersion
@@ -30,6 +30,7 @@ enum BackupGraphValidator {
         mediaByIdentifier.reserveCapacity(data.media.count)
 
         for (i, rawMedia) in data.media.enumerated() {
+            if i.isMultiple(of: 256) { try Task.checkCancellation() }
             let basePath = "$.data.media[\(i)]"
             guard rawMedia.title.isPortableLabel else {
                 throw validationError(.blankLabel, path: "\(basePath).title", detail: "Media title must be nonblank.")
@@ -283,6 +284,7 @@ enum BackupGraphValidator {
         var seasonPositionsByMedia: [Int: Set<Int32>] = [:]
 
         for (i, rawSeason) in data.seasons.enumerated() {
+            if i.isMultiple(of: 256) { try Task.checkCancellation() }
             let basePath = "$.data.seasons[\(i)]"
             let extID = try parseDeclaredTMDBIdentifier(
                 rawSeason.externalRef,
@@ -383,6 +385,7 @@ enum BackupGraphValidator {
         var episodePositionsBySeason = Array(repeating: Set<Int32>(), count: seasons.count)
 
         for (i, rawEpisode) in data.episodes.enumerated() {
+            if i.isMultiple(of: 256) { try Task.checkCancellation() }
             let extID = try parseDeclaredTMDBIdentifier(
                 rawEpisode.externalRef,
                 path: "$.data.episodes[\(i)].externalRef.externalId",
@@ -484,6 +487,7 @@ enum BackupGraphValidator {
 
         // 4. Validate personal facts keyed by RESOLVED media/episode identity (D-02 / D-03 early rejection).
         for (i, entry) in data.library.enumerated() {
+            if i.isMultiple(of: 256) { try Task.checkCancellation() }
             let mediaIndex = try resolveMedia(
                 entry.mediaRef,
                 expectedKind: entry.mediaType,
@@ -502,6 +506,7 @@ enum BackupGraphValidator {
         }
 
         for (i, entry) in data.movieProgress.enumerated() {
+            if i.isMultiple(of: 256) { try Task.checkCancellation() }
             let mediaIndex = try resolveMedia(
                 entry.mediaRef,
                 expectedKind: .movie,
@@ -537,6 +542,7 @@ enum BackupGraphValidator {
         }
 
         for (i, entry) in data.seriesProgress.enumerated() {
+            if i.isMultiple(of: 256) { try Task.checkCancellation() }
             let mediaIndex = try resolveMedia(
                 entry.mediaRef,
                 expectedKind: .tvSeries,
@@ -572,6 +578,7 @@ enum BackupGraphValidator {
         }
 
         for (i, entry) in data.abandonedSeries.enumerated() {
+            if i.isMultiple(of: 256) { try Task.checkCancellation() }
             let mediaIndex = try resolveMedia(
                 entry.mediaRef,
                 expectedKind: .tvSeries,
@@ -601,6 +608,7 @@ enum BackupGraphValidator {
         var mediaHasWatchedEpisode = Array(repeating: false, count: mediaMetadata.count)
 
         for (i, entry) in data.episodeProgress.enumerated() {
+            if i.isMultiple(of: 256) { try Task.checkCancellation() }
             guard let epExtID = try parseLookupTMDBIdentifier(
                 entry.episodeRef,
                 path: "$.data.episodeProgress[\(i)].episodeRef",
@@ -629,6 +637,7 @@ enum BackupGraphValidator {
         }
 
         for (i, entry) in data.ratings.enumerated() {
+            if i.isMultiple(of: 256) { try Task.checkCancellation() }
             let mediaIndex = try resolveMedia(
                 entry.mediaRef,
                 expectedKind: entry.mediaType,
@@ -694,6 +703,7 @@ enum BackupGraphValidator {
         var favoriteCount = 0
 
         for i in 0..<mediaMetadata.count {
+            if i.isMultiple(of: 256) { try Task.checkCancellation() }
             let meta = mediaMetadata[i]
             let facts = mediaFacts[i]
             if facts.favorite != nil { favoriteCount += 1 }
@@ -732,6 +742,7 @@ enum BackupGraphValidator {
         var validatedEpisodes: [ValidatedEpisodeEntry] = []
         validatedEpisodes.reserveCapacity(episodeIdentities.count)
         for i in 0..<episodeIdentities.count {
+            if i.isMultiple(of: 256) { try Task.checkCancellation() }
             validatedEpisodes.append(ValidatedEpisodeEntry(
                 identity: episodeIdentities[i],
                 metadata: episodeMetadataList[i],
@@ -778,14 +789,15 @@ enum BackupGraphValidator {
             return lhs.identity.reference < rhs.identity.reference
         }
 
-        let eligibility = BackupExportEligibilityEvaluator.evaluate(
+        let eligibility = try BackupExportEligibilityEvaluator.evaluate(
             media: validatedMedia,
             seasons: seasons,
             episodes: validatedEpisodes,
             preferences: preferences,
             counts: counts,
-            exportedAt: exportedAt,
-            checkEncodedByteLimit: checkEncodedByteLimit
+            exportedAt: context.restoreInstant,
+            enforceWatchedDateCutoff: false,
+            maxEncodedBytes: min(maxEncodedBytes, BackupLimits.maxEncodedBytes)
         )
 
         return ValidatedBackupSnapshot(
@@ -806,13 +818,13 @@ enum BackupGraphValidator {
     // MARK: - Export Graph Validation (Programmatic / Persistence Graph -> Validated Snapshot)
 
     /// Validates a domain graph for canonical v3 export.
-    /// - Skips restore-device UTC+14 future `watchedDate` policy per BACKUP-002.
+    /// - Computes export eligibility using the envelope clock per D-02.3, independently of the restore-device date policy.
     /// - Excludes ordinary disposable cache media (`!hasPersonalFacts && retention == nil`) along with
     ///   their seasons/episodes while keeping protected imported metadata-only media as D-02 blockers.
     static func validateForExport(
         _ graph: consuming PortableBackupGraph,
         exportedAt: PortableInstant,
-        checkEncodedByteLimit: Bool = true
+        maxEncodedBytes: Int = BackupLimits.maxEncodedBytes
     ) throws -> ValidatedBackupSnapshot {
         let preferences = graph.preferences
         var mediaByQualifiedRef: [MediaReference: Int] = [:]
@@ -824,6 +836,7 @@ enum BackupGraphValidator {
 
         // 1. Validate media identities, aliases, genres, artwork, and fact-kind consistency.
         for (i, item) in graph.media.enumerated() {
+            if i.isMultiple(of: 256) { try Task.checkCancellation() }
             let basePath = "$.data.media[\(i)]"
             let kind = item.metadata.aliases.primary.kind
 
@@ -921,6 +934,7 @@ enum BackupGraphValidator {
         normalizedSeasons.reserveCapacity(graph.seasons.count)
 
         for (i, season) in graph.seasons.enumerated() {
+            if i.isMultiple(of: 256) { try Task.checkCancellation() }
             let basePath = "$.data.seasons[\(i)]"
             if season.identity.reference.identifier.provider != .tmdb {
                 nonTMDBBlockers.append(.unsupportedExternalProvider(
@@ -1000,6 +1014,7 @@ enum BackupGraphValidator {
         normalizedEpisodes.reserveCapacity(graph.episodes.count)
 
         for (i, episode) in graph.episodes.enumerated() {
+            if i.isMultiple(of: 256) { try Task.checkCancellation() }
             let basePath = "$.data.episodes[\(i)]"
             if episode.identity.reference.identifier.provider != .tmdb {
                 nonTMDBBlockers.append(.unsupportedExternalProvider(
@@ -1090,6 +1105,7 @@ enum BackupGraphValidator {
         var ratingsCount = 0
 
         for (i, item) in graph.media.enumerated() {
+            if i.isMultiple(of: 256) { try Task.checkCancellation() }
             let hasPersonal = hasAnyPersonalFact(item.facts, hasWatchedEpisode: mediaHasWatchedEpisode[i])
             let hasProtectedMetadataOnly = item.retention?.reasons.contains(.metadataOnly) == true
             let hasPositiveSeriesRuntime = item.metadata.aliases.primary.kind == .tvSeries && item.metadata.runtime != nil
@@ -1119,6 +1135,7 @@ enum BackupGraphValidator {
         var includedSeasons: [ValidatedSeasonEntry] = []
         includedSeasons.reserveCapacity(normalizedSeasons.count)
         for (i, season) in normalizedSeasons.enumerated() where includeMedia[seasonParentMediaIndex[i]] {
+            if i.isMultiple(of: 256) { try Task.checkCancellation() }
             includedSeasons.append(season)
         }
 
@@ -1126,6 +1143,7 @@ enum BackupGraphValidator {
         includedEpisodes.reserveCapacity(normalizedEpisodes.count)
         var episodeProgressCount = 0
         for (i, episode) in normalizedEpisodes.enumerated() where includeMedia[episodeParentMediaIndex[i]] {
+            if i.isMultiple(of: 256) { try Task.checkCancellation() }
             if episode.viewing != nil { episodeProgressCount += 1 }
             includedEpisodes.append(episode)
         }
@@ -1178,7 +1196,7 @@ enum BackupGraphValidator {
             ratings: ratingsCount
         )
 
-        let eligibility = BackupExportEligibilityEvaluator.evaluate(
+        let eligibility = try BackupExportEligibilityEvaluator.evaluate(
             media: includedMedia,
             seasons: includedSeasons,
             episodes: includedEpisodes,
@@ -1186,7 +1204,7 @@ enum BackupGraphValidator {
             counts: counts,
             exportedAt: exportedAt,
             extraBlockers: nonTMDBBlockers,
-            checkEncodedByteLimit: checkEncodedByteLimit
+            maxEncodedBytes: min(maxEncodedBytes, BackupLimits.maxEncodedBytes)
         )
 
         return ValidatedBackupSnapshot(

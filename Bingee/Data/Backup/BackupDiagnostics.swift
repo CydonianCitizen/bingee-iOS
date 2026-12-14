@@ -100,6 +100,20 @@ enum BackupDiagnosticCode: String, Hashable, Sendable {
     // Export blocking
     case exportBlocked = "EXPORT_BLOCKED"
     case encodedBytesExceedLimit = "ENCODED_BYTES_EXCEED_LIMIT"
+
+    /// True for D-02.1 defensive parser resource limits, distinct from malformed JSON syntax.
+    var isDefensiveParserLimit: Bool {
+        switch self {
+        case .nestingDepthExceeded,
+             .tokenComplexityExceeded,
+             .numericTokenTooLong,
+             .objectKeyTooLong,
+             .tooManyUnknownKeys:
+            return true
+        default:
+            return false
+        }
+    }
 }
 
 /// Typed, non-sensitive diagnostic failure produced by the backup codec, validator, or writer.
@@ -202,48 +216,43 @@ enum PortableRecordCollection: String, CaseIterable, Hashable, Sendable {
 
 /// Per-entity detail for a metadata-only title blocking lossless v3 export.
 struct MetadataOnlyBlockingEntry: Hashable, Sendable {
-    let reference: MediaReference?
-    let localID: MediaLocalID?
+    let reference: MediaReference
     let sourceVersion: PortableStore.ImportVersion
 
     init(
-        reference: MediaReference? = nil,
-        localID: MediaLocalID? = nil,
+        reference: MediaReference,
         sourceVersion: PortableStore.ImportVersion
     ) {
         self.reference = reference
-        self.localID = localID
         self.sourceVersion = sourceVersion
     }
 }
 
 /// Per-entity detail for a series carrying positive runtime that canonical v3 cannot emit.
 struct PositiveSeriesRuntimeBlockingEntry: Hashable, Sendable {
-    let reference: MediaReference?
-    let localID: MediaLocalID?
+    let reference: MediaReference
     let runtime: RuntimeMinutes
     let sourceVersion: PortableStore.ImportVersion?
 
     init(
-        reference: MediaReference? = nil,
-        localID: MediaLocalID? = nil,
+        reference: MediaReference,
         runtime: RuntimeMinutes,
         sourceVersion: PortableStore.ImportVersion? = nil
     ) {
         self.reference = reference
-        self.localID = localID
         self.runtime = runtime
         self.sourceVersion = sourceVersion
     }
 }
 
-/// Typed D-02 Option A reasons a valid portable state cannot be losslessly exported as canonical v3.
+/// Typed reasons a valid portable state cannot be safely exported as canonical v3.
 enum BackupExportBlockingReason: Equatable, Sendable {
     case episodesExceedV3Limit(actual: Int, limit: Int)
     case episodeProgressExceedV3Limit(actual: Int, limit: Int)
     case recordCapExceeded(collection: PortableRecordCollection, actual: Int, limit: Int)
     case metadataOnlyMedia([MetadataOnlyBlockingEntry])
     case positiveSeriesRuntime([PositiveSeriesRuntimeBlockingEntry])
+    case watchedDateCutoff(exportedAt: PortableInstant, earliestSafeExportAt: PortableInstant)
     case encodedBytesExceedLimit(limit: Int, minimumObservedBytes: Int)
     case unsupportedExternalProvider(path: String, provider: ExternalProvider)
 }
@@ -259,7 +268,22 @@ struct BackupExportEligibility: Equatable, Sendable {
     }
 
     var isExportable: Bool { blockingReasons.isEmpty }
-    var isImportOnly: Bool { !blockingReasons.isEmpty }
+    var importOnlyReasons: [BackupExportBlockingReason] {
+        blockingReasons.filter { reason in
+            if case .watchedDateCutoff = reason { return false }
+            return true
+        }
+    }
+
+    var temporaryReasons: [BackupExportBlockingReason] {
+        blockingReasons.filter { reason in
+            if case .watchedDateCutoff = reason { return true }
+            return false
+        }
+    }
+
+    var isImportOnly: Bool { !importOnlyReasons.isEmpty }
+    var isTemporarilyBlocked: Bool { !temporaryReasons.isEmpty }
 }
 
 /// Error thrown by canonical v3 export when pre-encode validation fails or export is blocked.

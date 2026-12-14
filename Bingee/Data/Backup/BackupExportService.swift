@@ -20,7 +20,7 @@ struct BackupExportService: Sendable {
     ) {
         self.database = database
         self.clock = clock
-        self.maxEncodedBytes = maxEncodedBytes
+        self.maxEncodedBytes = min(maxEncodedBytes, BackupLimits.maxEncodedBytes)
         self.fileFaultInjector = nil
     }
 
@@ -33,7 +33,7 @@ struct BackupExportService: Sendable {
     ) {
         self.database = database
         self.clock = clock
-        self.maxEncodedBytes = maxEncodedBytes
+        self.maxEncodedBytes = min(maxEncodedBytes, BackupLimits.maxEncodedBytes)
         self.fileFaultInjector = fileFaultInjector
     }
 
@@ -51,28 +51,17 @@ struct BackupExportService: Sendable {
             throw BackupOperationalExportError.cancelled
         }
 
-        let snapshot: ValidatedBackupSnapshot
         do {
-            snapshot = try BackupGraphValidator.validateForExport(
+            return try BackupGraphValidator.validateForExport(
                 extracted.graph,
                 exportedAt: exportedAt,
-                checkEncodedByteLimit: false
-            )
+                maxEncodedBytes: maxEncodedBytes
+            ).exportEligibility
+        } catch is CancellationError {
+            throw BackupOperationalExportError.cancelled
         } catch let failure as BackupFailure {
             throw BackupOperationalExportError.invalidGraph(failure)
         }
-
-        return BackupExportEligibilityEvaluator.evaluate(
-            media: snapshot.media,
-            seasons: snapshot.seasons,
-            episodes: snapshot.episodes,
-            preferences: snapshot.preferences,
-            counts: snapshot.counts,
-            exportedAt: exportedAt,
-            extraBlockers: unsupportedProviderBlockers(from: snapshot.exportEligibility),
-            checkEncodedByteLimit: true,
-            maxEncodedBytes: maxEncodedBytes
-        )
     }
 
     // MARK: - Operational Live Export (Bytes)
@@ -84,40 +73,27 @@ struct BackupExportService: Sendable {
             throw BackupOperationalExportError.cancelled
         }
         let exportedAt = clock()
-        let (snapshot, generation, revision): (ValidatedBackupSnapshot, Int64, Int64) = try await {
+        let (bytes, snapshot, generation, revision): (Data, ValidatedBackupSnapshot, Int64, Int64) = try await {
             let extracted = try await readConsistentPortableSnapshot()
             if Task.isCancelled {
                 throw BackupOperationalExportError.cancelled
             }
-            let validated: ValidatedBackupSnapshot
             do {
-                validated = try BackupGraphValidator.validateForExport(
+                let encoded = try CanonicalBackupV3Encoder.encodeWithSnapshot(
                     extracted.graph,
                     exportedAt: exportedAt,
-                    checkEncodedByteLimit: false
+                    maxEncodedBytes: maxEncodedBytes,
+                    onEncoding: fileFaultInjector?.onEncoding
                 )
-            } catch let failure as BackupFailure {
+                return (encoded.data, encoded.snapshot, extracted.generation, extracted.revision)
+            } catch is CancellationError {
+                throw BackupOperationalExportError.cancelled
+            } catch BackupExportError.blocked(let eligibility) {
+                throw BackupOperationalExportError.blocked(eligibility)
+            } catch BackupExportError.invalidGraph(let failure) {
                 throw BackupOperationalExportError.invalidGraph(failure)
             }
-            return (validated, extracted.generation, extracted.revision)
         }()
-
-        if Task.isCancelled {
-            throw BackupOperationalExportError.cancelled
-        }
-
-        let bytes: Data
-        do {
-            bytes = try CanonicalBackupV3Encoder.encode(
-                snapshot,
-                exportedAt: exportedAt,
-                maxEncodedBytes: maxEncodedBytes
-            )
-        } catch BackupExportError.blocked(let eligibility) {
-            throw BackupOperationalExportError.blocked(eligibility)
-        } catch BackupExportError.invalidGraph(let failure) {
-            throw BackupOperationalExportError.invalidGraph(failure)
-        }
 
         if Task.isCancelled {
             throw BackupOperationalExportError.cancelled
@@ -211,6 +187,7 @@ struct BackupExportService: Sendable {
                 throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno))
             }
             published = true
+            fileFaultInjector?.onPublished?()
         } catch let exportError as BackupOperationalExportError {
             throw exportError
         } catch is CancellationError {
@@ -264,15 +241,6 @@ struct BackupExportService: Sendable {
             throw BackupOperationalExportError.cancelled
         } catch {
             throw BackupOperationalExportError.databaseReadFailed(BackupStorageErrorDetail(error: error))
-        }
-    }
-
-    private func unsupportedProviderBlockers(
-        from eligibility: BackupExportEligibility
-    ) -> [BackupExportBlockingReason] {
-        eligibility.blockingReasons.filter {
-            if case .unsupportedExternalProvider = $0 { return true }
-            return false
         }
     }
 

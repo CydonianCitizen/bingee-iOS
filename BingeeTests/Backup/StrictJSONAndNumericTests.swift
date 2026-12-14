@@ -136,7 +136,7 @@ struct StrictJSONAndNumericTests {
         try Data("CORRUPTED NOT JSON".utf8).write(to: fileURL)
         try FileManager.default.removeItem(at: fileURL)
 
-        let reencoded = try BackupCodec.exportCanonicalV3(snapshot)
+        let reencoded = try BackupCodec.exportCanonicalV3(snapshot, exportedAt: snapshot.exportedAt)
         let reparsed = try BackupCodec.importBackup(data: reencoded, context: context)
         #expect(reparsed == snapshot)
     }
@@ -532,5 +532,116 @@ enum BackupTestJSON {
         Data("""
         {"formatId":"bingee-backup","schemaVersion":3,"exportedAt":"2026-06-02T00:00:00Z"\(extraRootJSON),"data":{"media":[],"seasons":[],"episodes":[],"library":[],"movieProgress":[],"seriesProgress":[],"abandonedSeries":[],"episodeProgress":[],"ratings":[],"preferences":{"notificationLeadDays":3,"notifyMovieReleases":false,"notifySeasonPremieres":true,"notifyEpisodeAirings":true,"theme":"DARK","language":"ITALIAN","hideEpisodeSpoilers":true,"profileDisplayModes":{"watchedMovies":"GRID","watchedTvSeries":"LIST","watchLaterMovies":"LIST","watchLaterTvSeries":"GRID","favoritesMovies":"GRID","favoritesTvSeries":"LIST"}}}}
         """.utf8)
+    }
+}
+
+extension StrictJSONAndNumericTests {
+    @Test func wideSkippedObjectsRetainIndependentDecodedKeys() throws {
+        for width in [256, 512, 1024, 2048, 4096] {
+            let members = (0..<width).map { "\"key\($0)\":0" }.joined(separator: ",")
+            let count = 65536 / width
+            let array = Array(repeating: "{\(members)}", count: count).joined(separator: ",")
+            try StrictJSONReader.withReader(data: Data("[\(array)]".utf8)) { reader in
+                try reader.skipValue(path: "$.unknown")
+                #expect(reader.totalValues == 1 + count + 65536)
+            }
+        }
+
+        let prefix = (0..<4096).map { "\"key\($0)\":0" }.joined(separator: ",")
+        for (last, expected) in [(#""k\u0065y0""#, BackupDiagnosticCode.duplicateObjectMember),
+                                 (#""key4096""#, .tooManyUnknownKeys)] {
+            do {
+                try StrictJSONReader.withReader(data: Data("{\(prefix),\(last):0}".utf8)) {
+                    try $0.skipValue(path: "$.unknown")
+                }
+                Issue.record("Expected a rejected final member")
+            } catch let failure as BackupFailure {
+                #expect(failure.code == expected)
+                #expect(failure.path == "$.unknown")
+            }
+        }
+
+        var polls = 0
+        #expect(throws: CancellationError.self) {
+            try StrictJSONReader.withReader(data: Data("{\(prefix)}".utf8)) { reader in
+                try reader.skipValue(path: "$.unknown") {
+                    polls += 1
+                    if polls == 2 {
+                        throw CancellationError()
+                    }
+                }
+            }
+        }
+        #expect(polls == 2)
+    }
+
+    @Test func slicedMemorySourceRespectsIndicesAndRemainingLength() throws {
+        let slice = Data([0, 49, 50]).dropFirst()
+        #expect(slice.startIndex == 1)
+        var source = MemoryBackupByteSource(slice)
+        #expect(try source.readChunk(maxBytes: .min).isEmpty)
+        #expect(try source.readChunk(maxBytes: 0).isEmpty)
+        #expect(try source.readChunk(maxBytes: 1) == Data([49]))
+        #expect(try source.readChunk(maxBytes: .max) == Data([50]))
+        #expect(try source.readChunk(maxBytes: .max).isEmpty)
+        var empty = MemoryBackupByteSource(slice.dropFirst(2))
+        #expect(try empty.readChunk(maxBytes: 1).isEmpty)
+    }
+
+    @Test func slicedAndFileInputBoundaries() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: url) }
+        func check(_ input: Data, limit: Int, expected: BackupDiagnosticCode?) throws {
+            try input.write(to: url)
+            for file in [false, true] {
+                var source = MemoryBackupByteSource((Data([0]) + input).dropFirst())
+                do {
+                    let bytes = try file
+                        ? BackupInputReader.acquire(fileURL: url, maxBytes: limit, chunkSize: 1)
+                        : BackupInputReader.acquire(from: &source, maxBytes: limit, chunkSize: 1)
+                    #expect(bytes == input)
+                    try StrictJSONReader.withReader(data: bytes) { try $0.skipValue(path: "$") }
+                    #expect(expected == nil)
+                } catch let failure as BackupFailure {
+                    #expect(failure.code == expected)
+                }
+            }
+        }
+        try check(Data(), limit: 0, expected: .truncatedInput)
+        try check(Data([49]), limit: .max, expected: nil)
+        try check(Data([49]), limit: .min, expected: .byteLimitExceeded)
+        try check(Data("[1".utf8), limit: 2, expected: .truncatedInput)
+        try check(Data([0xF0, 0x9F, 0x98]), limit: 3, expected: .invalidUTF8Sequence)
+        try check(Data("\"😀\"".utf8), limit: 6, expected: nil)
+        try check(Data("\"😀\"".utf8), limit: 5, expected: .byteLimitExceeded)
+        var polls = 0
+        #expect(throws: CancellationError.self) {
+            _ = try BackupInputReader.acquire(fileURL: url, chunkSize: 1) {
+                polls += 1
+                return polls == 2
+            }
+        }
+    }
+
+    @Test func actualByteCeilingOnSlicedAndFileSources() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let bytes = Data(repeating: 32, count: 52_428_802).dropFirst()
+        let exact = bytes.dropLast()
+        try exact.write(to: url)
+        var source = MemoryBackupByteSource(exact)
+        #expect(try BackupInputReader.acquire(from: &source).count == 52_428_800)
+        #expect(try BackupInputReader.acquire(fileURL: url).count == 52_428_800)
+        try bytes.write(to: url)
+        for file in [false, true] {
+            var oversized = MemoryBackupByteSource(bytes)
+            do {
+                _ = try file ? BackupInputReader.acquire(fileURL: url) : BackupInputReader.acquire(from: &oversized)
+                Issue.record("Expected the sentinel byte to exceed the limit")
+            } catch let failure as BackupFailure {
+                #expect(failure.code == .byteLimitExceeded)
+                #expect(failure.stage == .acquisition)
+            }
+        }
     }
 }
