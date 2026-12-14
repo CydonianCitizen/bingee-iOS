@@ -313,6 +313,40 @@ struct StrictJSONAndNumericTests {
             #expect(failure.category == .malformedJSON)
             #expect(failure.code == .objectKeyTooLong)
         }
+
+        // Deferred $.data containing a media object with 12 known keys + 4,090 unknown keys (<= 4,096) stays accepted regardless of root key order.
+        let unknownMediaProps = (0..<4_090).map { "\"u\($0)\":0" }.joined(separator: ",")
+        let deferredDataWithWideMedia = Data("""
+        {"data":{"media":[{"primaryRef":{"source":"TMDB","externalId":"1"},"externalRefs":[{"source":"TMDB","externalId":"1"}],"mediaType":"MOVIE","title":"Wide","originalTitle":null,"overview":null,"posterUrl":null,"releaseDate":null,"isFavorite":true,"favoriteAddedAt":null,"runtimeMinutes":null,"genres":[],\(unknownMediaProps)}],"seasons":[],"episodes":[],"library":[],"movieProgress":[],"seriesProgress":[],"abandonedSeries":[],"episodeProgress":[],"ratings":[],"preferences":{"notificationLeadDays":1,"notifyMovieReleases":true,"notifySeasonPremieres":true,"notifyEpisodeAirings":true,"theme":"SYSTEM_DEFAULT","language":"ENGLISH","hideEpisodeSpoilers":false,"profileDisplayModes":{"watchedMovies":"LIST","watchedTvSeries":"LIST","watchLaterMovies":"LIST","watchLaterTvSeries":"LIST","favoritesMovies":"LIST","favoritesTvSeries":"LIST"}}},"formatId":"bingee-backup","schemaVersion":3,"exportedAt":"2026-06-02T00:00:00Z"}
+        """.utf8)
+        let wideSnapshot = try BackupCodec.importBackup(
+            data: deferredDataWithWideMedia,
+            context: BackupTestJSON.defaultRestoreContext()
+        )
+        #expect(wideSnapshot.counts.media == 1)
+        #expect(wideSnapshot.normalizations.unknownFieldsIgnoredCount == 4_090)
+
+        // Indexed episode and episodeProgress decode errors keep field-qualified paths.
+        let badEpisode = Data("""
+        {"formatId":"bingee-backup","schemaVersion":3,"exportedAt":"2026-06-02T00:00:00Z","data":{"media":[],"seasons":[],"episodes":[{"seasonRef":{"source":"TMDB","externalId":"1"},"externalRef":{"source":"TMDB","externalId":"2"},"episodeNumber":"bad","title":"Ep"}],"library":[],"movieProgress":[],"seriesProgress":[],"abandonedSeries":[],"episodeProgress":[],"ratings":[],"preferences":{"notificationLeadDays":1,"notifyMovieReleases":true,"notifySeasonPremieres":true,"notifyEpisodeAirings":true,"theme":"SYSTEM_DEFAULT","language":"ENGLISH","hideEpisodeSpoilers":false,"profileDisplayModes":{"watchedMovies":"LIST","watchedTvSeries":"LIST","watchLaterMovies":"LIST","watchLaterTvSeries":"LIST","favoritesMovies":"LIST","favoritesTvSeries":"LIST"}}}}
+        """.utf8)
+        do {
+            _ = try BackupCodec.importBackup(data: badEpisode, context: BackupTestJSON.defaultRestoreContext())
+            Issue.record("Expected invalid episodeNumber failure")
+        } catch let failure as BackupFailure {
+            #expect(failure.path == "$.data.episodes[0].episodeNumber")
+        }
+
+        let badEpisodeProgress = Data("""
+        {"formatId":"bingee-backup","schemaVersion":3,"exportedAt":"2026-06-02T00:00:00Z","data":{"media":[],"seasons":[],"episodes":[],"library":[],"movieProgress":[],"seriesProgress":[],"abandonedSeries":[],"episodeProgress":[{"episodeRef":{"source":"TMDB","externalId":"2"},"watchedAt":"not-an-instant"}],"ratings":[],"preferences":{"notificationLeadDays":1,"notifyMovieReleases":true,"notifySeasonPremieres":true,"notifyEpisodeAirings":true,"theme":"SYSTEM_DEFAULT","language":"ENGLISH","hideEpisodeSpoilers":false,"profileDisplayModes":{"watchedMovies":"LIST","watchedTvSeries":"LIST","watchLaterMovies":"LIST","watchLaterTvSeries":"LIST","favoritesMovies":"LIST","favoritesTvSeries":"LIST"}}}}
+        """.utf8)
+        do {
+            _ = try BackupCodec.importBackup(data: badEpisodeProgress, context: BackupTestJSON.defaultRestoreContext())
+            Issue.record("Expected invalid watchedAt failure")
+        } catch let failure as BackupFailure {
+            #expect(failure.code == .invalidTimestamp)
+            #expect(failure.path == "$.data.episodeProgress[0].watchedAt")
+        }
     }
 
     // MARK: - Exact Numeric Decoding (Section 5)

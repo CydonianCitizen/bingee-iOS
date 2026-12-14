@@ -532,7 +532,10 @@ struct StrictJSONReader {
                         detail: "Duplicate JSON object member inside nested object."
                     )
                 }
-                guard object.seenKeys.count < BackupLimits.maxUnknownKeysPerObject else {
+                let maxKeys = trackAsUnknown
+                    ? BackupLimits.maxUnknownKeysPerObject
+                    : BackupLimits.maxUnknownKeysPerObject + 12
+                guard object.seenKeys.count < maxKeys else {
                     throw BackupFailure(
                         category: .malformedJSON,
                         stage: .parse,

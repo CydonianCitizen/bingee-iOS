@@ -599,32 +599,32 @@ enum BackupWireDecoder {
             try reader.readObject(path: placeholderPath) { reader, key, tracker in
                 if key.equalsASCII("seasonRef") {
                     try tracker.markKnown(bit: 0, keyName: "seasonRef", objectPath: placeholderPath)
-                    seasonRef = try decodeRef(&reader, path: placeholderPath, normalizations: &normalizations)
+                    seasonRef = try decodeRef(&reader, path: "$.data.episodes.seasonRef", normalizations: &normalizations)
                 } else if key.equalsASCII("externalRef") {
                     try tracker.markKnown(bit: 1, keyName: "externalRef", objectPath: placeholderPath)
-                    externalRef = try decodeRef(&reader, path: placeholderPath, normalizations: &normalizations)
+                    externalRef = try decodeRef(&reader, path: "$.data.episodes.externalRef", normalizations: &normalizations)
                 } else if key.equalsASCII("episodeNumber") {
                     try tracker.markKnown(bit: 2, keyName: "episodeNumber", objectPath: placeholderPath)
-                    episodeNumber = recordInteger(try reader.readInt32(path: placeholderPath), normalizations: &normalizations)
+                    episodeNumber = recordInteger(try reader.readInt32(path: "$.data.episodes.episodeNumber"), normalizations: &normalizations)
                 } else if key.equalsASCII("title") {
                     try tracker.markKnown(bit: 3, keyName: "title", objectPath: placeholderPath)
-                    title = try reader.readString(maxUTF16Units: BackupLimits.maxStringUTF16Units, path: placeholderPath)
+                    title = try reader.readString(maxUTF16Units: BackupLimits.maxStringUTF16Units, path: "$.data.episodes.title")
                 } else if key.equalsASCII("overview") {
                     try tracker.markKnown(bit: 4, keyName: "overview", objectPath: placeholderPath)
-                    overview = try reader.readOptionalString(maxUTF16Units: BackupLimits.maxStringUTF16Units, path: placeholderPath)
+                    overview = try reader.readOptionalString(maxUTF16Units: BackupLimits.maxStringUTF16Units, path: "$.data.episodes.overview")
                 } else if key.equalsASCII("airDate") {
                     try tracker.markKnown(bit: 5, keyName: "airDate", objectPath: placeholderPath)
-                    if let raw = try reader.readOptionalString(maxUTF16Units: BackupLimits.maxStringUTF16Units, path: placeholderPath) {
-                        airDate = try parseCivilDate(raw, path: "$.data.episodes[\(index)].airDate")
+                    if let raw = try reader.readOptionalString(maxUTF16Units: BackupLimits.maxStringUTF16Units, path: "$.data.episodes.airDate") {
+                        airDate = try parseCivilDate(raw, path: "$.data.episodes.airDate")
                     }
                 } else if key.equalsASCII("runtimeMinutes") {
                     try tracker.markKnown(bit: 6, keyName: "runtimeMinutes", objectPath: placeholderPath)
-                    if let parsed = try reader.readOptionalInt32(path: placeholderPath) {
+                    if let parsed = try reader.readOptionalInt32(path: "$.data.episodes.runtimeMinutes") {
                         runtimeMinutes = recordInteger(parsed, normalizations: &normalizations)
                     }
                 } else if key.equalsASCII("stillUrl") {
                     try tracker.markKnown(bit: 7, keyName: "stillUrl", objectPath: placeholderPath)
-                    stillUrl = try reader.readOptionalString(maxUTF16Units: BackupLimits.maxStringUTF16Units, path: placeholderPath)
+                    stillUrl = try reader.readOptionalString(maxUTF16Units: BackupLimits.maxStringUTF16Units, path: "$.data.episodes.stillUrl")
                 } else {
                     try skipUnknownField(
                         &reader,
@@ -792,11 +792,11 @@ enum BackupWireDecoder {
             try reader.readObject(path: placeholderPath) { reader, key, tracker in
                 if key.equalsASCII("episodeRef") {
                     try tracker.markKnown(bit: 0, keyName: "episodeRef", objectPath: placeholderPath)
-                    episodeRef = try decodeRef(&reader, path: placeholderPath, normalizations: &normalizations)
+                    episodeRef = try decodeRef(&reader, path: "$.data.episodeProgress.episodeRef", normalizations: &normalizations)
                 } else if key.equalsASCII("watchedAt") {
                     try tracker.markKnown(bit: 1, keyName: "watchedAt", objectPath: placeholderPath)
-                    let raw = try reader.readString(maxUTF16Units: BackupLimits.maxStringUTF16Units, path: placeholderPath)
-                    watchedAt = try parseInstant(raw, path: placeholderPath, normalizations: &normalizations)
+                    let raw = try reader.readString(maxUTF16Units: BackupLimits.maxStringUTF16Units, path: "$.data.episodeProgress.watchedAt")
+                    watchedAt = try parseInstant(raw, path: "$.data.episodeProgress.watchedAt", normalizations: &normalizations)
                 } else {
                     try skipUnknownField(
                         &reader,
