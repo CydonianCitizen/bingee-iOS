@@ -160,6 +160,15 @@ struct BackupConcurrencyAndLiveExportTests {
             }
             #expect(try Data(contentsOf: destFile) == existingSentinelBytes)
             #expect(try FileManager.default.contentsOfDirectory(atPath: outDir.path) == ["bingee-backup.json"])
+
+            // Long valid filename (230 bytes, < NAME_MAX 255) must not fail with ENAMETOOLONG on temp file creation.
+            let longName = String(repeating: "a", count: 225) + ".json"
+            let longDestFile = outDir.appendingPathComponent(longName, isDirectory: false)
+            let longResult = try await exportService.exportCanonicalV3(to: longDestFile)
+            #expect(longResult.byteCount == exported.data.count)
+            #expect(try Data(contentsOf: longDestFile) == exported.data)
+            let filesAfterLong = try FileManager.default.contentsOfDirectory(atPath: outDir.path).sorted()
+            #expect(filesAfterLong == [longName, "bingee-backup.json"].sorted())
         }
     }
 
