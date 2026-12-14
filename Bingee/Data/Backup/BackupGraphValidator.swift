@@ -769,25 +769,7 @@ enum BackupGraphValidator {
         _ = consume document
 
         // Canonical deterministic ordering for immutable snapshot representation.
-        validatedMedia.sort { $0.metadata.aliases.primary < $1.metadata.aliases.primary }
-        seasons.sort { lhs, rhs in
-            if lhs.identity.series != rhs.identity.series {
-                return lhs.identity.series < rhs.identity.series
-            }
-            if lhs.identity.number != rhs.identity.number {
-                return lhs.identity.number < rhs.identity.number
-            }
-            return lhs.identity.reference < rhs.identity.reference
-        }
-        validatedEpisodes.sort { lhs, rhs in
-            if lhs.identity.season != rhs.identity.season {
-                return lhs.identity.season < rhs.identity.season
-            }
-            if lhs.identity.number != rhs.identity.number {
-                return lhs.identity.number < rhs.identity.number
-            }
-            return lhs.identity.reference < rhs.identity.reference
-        }
+        sortCanonicalEntries(media: &validatedMedia, seasons: &seasons, episodes: &validatedEpisodes)
 
         let eligibility = try BackupExportEligibilityEvaluator.evaluate(
             media: validatedMedia,
@@ -1155,25 +1137,7 @@ enum BackupGraphValidator {
         _ = consume graph
 
         // Canonical deterministic ordering.
-        includedMedia.sort { $0.metadata.aliases.primary < $1.metadata.aliases.primary }
-        includedSeasons.sort { lhs, rhs in
-            if lhs.identity.series != rhs.identity.series {
-                return lhs.identity.series < rhs.identity.series
-            }
-            if lhs.identity.number != rhs.identity.number {
-                return lhs.identity.number < rhs.identity.number
-            }
-            return lhs.identity.reference < rhs.identity.reference
-        }
-        includedEpisodes.sort { lhs, rhs in
-            if lhs.identity.season != rhs.identity.season {
-                return lhs.identity.season < rhs.identity.season
-            }
-            if lhs.identity.number != rhs.identity.number {
-                return lhs.identity.number < rhs.identity.number
-            }
-            return lhs.identity.reference < rhs.identity.reference
-        }
+        sortCanonicalEntries(media: &includedMedia, seasons: &includedSeasons, episodes: &includedEpisodes)
 
         let counts = PortableStore.PortableRecordCounts(
             media: includedMedia.count,
@@ -1215,6 +1179,32 @@ enum BackupGraphValidator {
     }
 
     // MARK: - Helpers
+
+    private static func sortCanonicalEntries(
+        media: inout [ValidatedMediaEntry],
+        seasons: inout [ValidatedSeasonEntry],
+        episodes: inout [ValidatedEpisodeEntry]
+    ) {
+        media.sort { $0.metadata.aliases.primary < $1.metadata.aliases.primary }
+        seasons.sort { lhs, rhs in
+            if lhs.identity.series != rhs.identity.series {
+                return lhs.identity.series < rhs.identity.series
+            }
+            if lhs.identity.number != rhs.identity.number {
+                return lhs.identity.number < rhs.identity.number
+            }
+            return lhs.identity.reference < rhs.identity.reference
+        }
+        episodes.sort { lhs, rhs in
+            if lhs.identity.season != rhs.identity.season {
+                return lhs.identity.season < rhs.identity.season
+            }
+            if lhs.identity.number != rhs.identity.number {
+                return lhs.identity.number < rhs.identity.number
+            }
+            return lhs.identity.reference < rhs.identity.reference
+        }
+    }
 
     private static func hasAnyPersonalFact(_ facts: PortableStore.MediaFacts, hasWatchedEpisode: Bool) -> Bool {
         facts.membership != nil
