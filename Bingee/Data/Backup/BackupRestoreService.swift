@@ -154,12 +154,13 @@ struct BackupRestoreService: Sendable {
 
         try validateConfirmation(confirmation, against: plan)
 
-        if Task.isCancelled {
-            return .cancelledBeforeAdmission
-        }
-
         if let claimFailure = await ledger.beginExecution(planID: plan.id, databaseID: database.instanceID) {
             throw claimFailure
+        }
+
+        if Task.isCancelled {
+            await ledger.markCancelled(planID: plan.id)
+            return .cancelledBeforeAdmission
         }
 
         do {
@@ -554,10 +555,35 @@ private actor ImportPlanLedger {
         var state: InternalState
     }
 
+    private static let maxRetainedTerminalEntries = 64
     private var entries: [UUID: Entry] = [:]
+    private var terminalOrder: [UUID] = []
 
     func register(plan: PreparedBackupImportPlan) {
         entries[plan.id] = Entry(databaseID: plan.databaseID, state: .ready)
+    }
+
+    private func transitionToTerminal(planID: UUID, state: InternalState) {
+        guard var entry = entries[planID] else { return }
+        let wasNonTerminal: Bool
+        switch entry.state {
+        case .ready, .inFlight:
+            wasNonTerminal = true
+        case .cancelled, .consumed, .superseded, .failed:
+            wasNonTerminal = false
+        }
+        entry.state = state
+        entries[planID] = entry
+        if wasNonTerminal {
+            terminalOrder.append(planID)
+            if terminalOrder.count > Self.maxRetainedTerminalEntries {
+                let overflow = terminalOrder.count - Self.maxRetainedTerminalEntries
+                for evictedID in terminalOrder.prefix(overflow) {
+                    entries.removeValue(forKey: evictedID)
+                }
+                terminalOrder.removeFirst(overflow)
+            }
+        }
     }
 
     func status(for planID: UUID) -> PreparedImportPlanStatus? {
@@ -577,7 +603,7 @@ private actor ImportPlanLedger {
     }
 
     func cancel(planID: UUID, databaseID: UUID) -> BackupRestoreFailure? {
-        guard var entry = entries[planID] else {
+        guard let entry = entries[planID] else {
             return .unknownPlan(planID)
         }
         guard entry.databaseID == databaseID else {
@@ -585,8 +611,7 @@ private actor ImportPlanLedger {
         }
         switch entry.state {
         case .ready:
-            entry.state = .cancelled
-            entries[planID] = entry
+            transitionToTerminal(planID: planID, state: .cancelled)
             return nil
         case .cancelled:
             return nil
@@ -635,26 +660,25 @@ private actor ImportPlanLedger {
     }
 
     func markCommitted(planID: UUID, databaseID: UUID) {
-        for (otherID, var otherEntry) in entries where otherEntry.databaseID == databaseID {
-            if otherID == planID {
-                otherEntry.state = .consumed
-                entries[otherID] = otherEntry
-            } else if case .ready = otherEntry.state {
-                otherEntry.state = .superseded(by: planID)
-                entries[otherID] = otherEntry
-            }
+        let affectedIDs = entries.compactMap { id, entry -> (UUID, Bool)? in
+            guard entry.databaseID == databaseID else { return nil }
+            if id == planID { return (id, true) }
+            if case .ready = entry.state { return (id, false) }
+            return nil
+        }
+        for (otherID, isCommittedPlan) in affectedIDs {
+            transitionToTerminal(
+                planID: otherID,
+                state: isCommittedPlan ? .consumed : .superseded(by: planID)
+            )
         }
     }
 
     func markCancelled(planID: UUID) {
-        guard var entry = entries[planID] else { return }
-        entry.state = .cancelled
-        entries[planID] = entry
+        transitionToTerminal(planID: planID, state: .cancelled)
     }
 
     func markFailed(planID: UUID) {
-        guard var entry = entries[planID] else { return }
-        entry.state = .failed
-        entries[planID] = entry
+        transitionToTerminal(planID: planID, state: .failed)
     }
 }

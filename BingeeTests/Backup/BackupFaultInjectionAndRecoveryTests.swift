@@ -265,6 +265,7 @@ struct BackupFaultInjectionAndRecoveryTests {
             }
             let preCancelOutcome = try await preCancelTask.value
             #expect(preCancelOutcome == .cancelledBeforeAdmission)
+            #expect(await plainService.planStatus(for: preCancelPlan.id) == .cancelled)
             #expect(try await database.read(BackupOperationalRestoreTests.fullDatabaseDump) == beforeDump)
             #expect(try await database.coordinationState().generation == beforeState.generation)
             #expect(try await database.coordinationState().revision == beforeState.revision)
