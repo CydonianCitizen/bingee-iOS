@@ -76,6 +76,8 @@ final class BingeeUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Continua offline"].waitForExistence(timeout: 8))
         app.buttons["Continua offline"].tap()
         XCTAssertTrue(app.navigationBars["bingee"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.otherElements["home.offline_badge"].waitForExistence(timeout: 5)
+            || app.staticTexts["Modalità offline · Solo libreria locale"].waitForExistence(timeout: 5))
         capture("Shell-light-it", app)
     }
 
@@ -83,30 +85,229 @@ final class BingeeUITests: XCTestCase {
     func testHomeOffline() {
         for appearance in ["light", "dark"] {
             let app = launchCleanOfflineApp(appearance: appearance, skipOnboarding: true, fixture: true)
-            let next = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "The Crossing")).firstMatch
             let mark = app.buttons["home.mark"].firstMatch
+            let next = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "The Crossing")).firstMatch
+            let seriesHeader = app.buttons["home.continue_watching.series"].firstMatch
+
             XCTAssertTrue(mark.waitForExistence(timeout: 15))
             XCTAssertTrue(next.waitForExistence(timeout: 5))
+            XCTAssertTrue(
+                app.otherElements["home.offline_badge"].exists
+                    || app.staticTexts["Offline mode · Local library only"].exists
+            )
             capture("Home-" + appearance, app)
+
             if appearance == "light" {
-                next.tap()
-                XCTAssertTrue(app.staticTexts["Details coming soon"].firstMatch.waitForExistence(timeout: 6))
+                // 1. Navigate to real Series Details from Home and back.
+                XCTAssertTrue(seriesHeader.waitForExistence(timeout: 5))
+                seriesHeader.tap()
+                XCTAssertTrue(app.buttons["details.favorite"].firstMatch.waitForExistence(timeout: 6))
                 app.navigationBars.buttons.firstMatch.tap()
                 XCTAssertTrue(mark.waitForExistence(timeout: 6))
+
+                // 2. Navigate to real Episode Details from Home and back.
+                next.tap()
+                XCTAssertTrue(app.buttons["episode_details.toggle_watched"].firstMatch.waitForExistence(timeout: 6))
+                app.navigationBars.buttons.firstMatch.tap()
+                XCTAssertTrue(mark.waitForExistence(timeout: 6))
+
+                // 3. Mark Next and verify conditional Undo toast + live shelf update.
                 mark.tap()
-                let undo = app.buttons["Undo"]
+                let undo = app.buttons["home.undo"].firstMatch
                 XCTAssertTrue(undo.waitForExistence(timeout: 8))
-                XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "First Snow"))
-                    .firstMatch.waitForExistence(timeout: 5))
+                XCTAssertTrue(
+                    app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "First Snow"))
+                        .firstMatch.waitForExistence(timeout: 5)
+                )
                 capture("Home-Undo", app)
+
+                // 4. Undo reverts to S1 E3 and dismiss clears feedback toast.
                 undo.tap()
                 XCTAssertTrue(next.waitForExistence(timeout: 8))
-                app.buttons["Dismiss"].firstMatch.tap()
-                app.segmentedControls.buttons["All"].tap()
-                XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Winter Letters"))
-                    .firstMatch.waitForExistence(timeout: 5))
+                XCTAssertTrue(app.staticTexts["Mark undone"].firstMatch.waitForExistence(timeout: 5))
+                let dismissBtn = app.buttons["home.dismiss_feedback"].firstMatch
+                if dismissBtn.waitForExistence(timeout: 3) {
+                    dismissBtn.tap()
+                }
+
+                // 5. Summary/All toggle expands 4th release ("Winter Letters").
+                let allSegment = app.segmentedControls.buttons["All"].firstMatch
+                XCTAssertTrue(allSegment.waitForExistence(timeout: 5))
+                allSegment.tap()
+                let fourthRelease = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Winter Letters")).firstMatch
+                if !fourthRelease.exists {
+                    app.scrollViews.firstMatch.swipeUp()
+                }
+                XCTAssertTrue(fourthRelease.waitForExistence(timeout: 5))
             }
             app.terminate()
+        }
+    }
+
+    @MainActor
+    func testM33DetailsSeasonsEpisodesAndYourBingee() {
+        for appearance in ["light", "dark"] {
+            let app = launchCleanOfflineApp(appearance: appearance, skipOnboarding: true, m33Fixture: true)
+
+            let yourBingeeTab = tabButton(in: app, named: "Your bingee")
+            XCTAssertTrue(yourBingeeTab.waitForExistence(timeout: 15))
+            yourBingeeTab.tap()
+
+            let watchedShortcut = app.buttons["your_bingee.shortcut.watched"].firstMatch
+            XCTAssertTrue(watchedShortcut.waitForExistence(timeout: 8))
+            capture("YourBingee-" + appearance, app)
+
+            // 1. Open Watched collection in List mode, switch to Grid mode, capture both, then open Movie Details.
+            watchedShortcut.tap()
+            let movieItem = app.buttons["collection.item.movie.5"].firstMatch
+            XCTAssertTrue(movieItem.waitForExistence(timeout: 8))
+            if appearance == "light" {
+                capture("Collection-List-" + appearance, app)
+            }
+
+            let displayToggle = app.buttons["collection.display_mode_toggle"].firstMatch
+            XCTAssertTrue(displayToggle.waitForExistence(timeout: 5))
+            displayToggle.tap()
+            XCTAssertTrue(app.buttons["collection.item.movie.5"].firstMatch.waitForExistence(timeout: 6))
+            capture("Collection-Grid-" + appearance, app)
+
+            // Open Movie Details ("The Glass Observatory")
+            app.buttons["collection.item.movie.5"].firstMatch.tap()
+            XCTAssertTrue(app.buttons["details.movie.toggle_watched"].firstMatch.waitForExistence(timeout: 8))
+            capture("MovieDetails-" + appearance, app)
+
+            if appearance == "light" {
+                // Verify rating sheet opens and cancels cleanly.
+                let ratingButton = app.buttons["details.rating"].firstMatch
+                XCTAssertTrue(ratingButton.waitForExistence(timeout: 5))
+                ratingButton.tap()
+                XCTAssertTrue(app.buttons["rating.save"].firstMatch.waitForExistence(timeout: 5))
+                app.buttons["rating.cancel"].firstMatch.tap()
+            }
+
+            // Return to Your Bingee -> open Northbound Series Details via Watching preview
+            app.navigationBars.buttons.firstMatch.tap()
+            XCTAssertTrue(app.buttons["collection.display_mode_toggle"].firstMatch.waitForExistence(timeout: 6))
+            app.navigationBars.buttons.firstMatch.tap()
+            XCTAssertTrue(watchedShortcut.waitForExistence(timeout: 6))
+
+            let northboundPreview = app.buttons["your_bingee.preview.tvSeries.1"].firstMatch
+            XCTAssertTrue(northboundPreview.waitForExistence(timeout: 6))
+            northboundPreview.tap()
+
+            let season1Header = app.buttons["details.season.header.1"].firstMatch
+            scrollUntilVisible(season1Header, in: app)
+            XCTAssertTrue(season1Header.waitForExistence(timeout: 6))
+            season1Header.tap()
+
+            let ep3Row = app.buttons["details.episode.row.1.3"].firstMatch
+            scrollUntilVisible(ep3Row, in: app)
+            XCTAssertTrue(ep3Row.waitForExistence(timeout: 6))
+            capture("SeriesDetails-Expanded-" + appearance, app)
+
+            // Open Episode Details for S1 E3 ("The Crossing") and return, verifying Season 1 remains expanded.
+            ep3Row.tap()
+            let toggleWatched = app.buttons["episode_details.toggle_watched"].firstMatch
+            XCTAssertTrue(toggleWatched.waitForExistence(timeout: 8))
+            capture("EpisodeDetails-" + appearance, app)
+
+            if appearance == "light" {
+                // Mark watched -> verify Edit viewing date appears -> undo via toast
+                toggleWatched.tap()
+                let editDateButton = app.buttons["episode_details.edit_date"].firstMatch
+                scrollUntilVisible(editDateButton, in: app)
+                XCTAssertTrue(editDateButton.waitForExistence(timeout: 6))
+                let undoBtn = app.buttons["episode_details.undo"].firstMatch
+                if undoBtn.waitForExistence(timeout: 5) {
+                    undoBtn.tap()
+                }
+            }
+
+            // Pop back to Series Details and verify Season 1 stayed expanded.
+            app.navigationBars.buttons.firstMatch.tap()
+            XCTAssertTrue(ep3Row.waitForExistence(timeout: 6))
+
+            if appearance == "light" {
+                // Verify Favorites includes out-of-library Midnight Harbor and History/Statistics show honest M5 destinations.
+                app.navigationBars.buttons.firstMatch.tap()
+                let favShortcut = app.buttons["your_bingee.shortcut.favorites"].firstMatch
+                scrollUntilVisible(favShortcut, in: app)
+                XCTAssertTrue(favShortcut.waitForExistence(timeout: 6))
+                favShortcut.tap()
+                XCTAssertTrue(app.buttons["collection.item.movie.7"].firstMatch.waitForExistence(timeout: 6))
+                app.navigationBars.buttons.firstMatch.tap()
+
+                let historyTile = app.buttons["your_bingee.history_tile"].firstMatch
+                scrollUntilVisible(historyTile, in: app)
+                XCTAssertTrue(historyTile.waitForExistence(timeout: 6))
+                historyTile.tap()
+                XCTAssertTrue(app.navigationBars["Viewing History"].waitForExistence(timeout: 6))
+                app.navigationBars.buttons.firstMatch.tap()
+
+                let statsTile = app.buttons["your_bingee.statistics_tile"].firstMatch
+                scrollUntilVisible(statsTile, in: app)
+                XCTAssertTrue(statsTile.waitForExistence(timeout: 6))
+                statsTile.tap()
+                XCTAssertTrue(app.navigationBars["Statistics"].waitForExistence(timeout: 6))
+            }
+
+            app.terminate()
+        }
+    }
+
+    @MainActor
+    func testM33SpoilersAndLargeDynamicType() {
+        let app = launchCleanOfflineApp(
+            appearance: "light",
+            skipOnboarding: true,
+            m33Fixture: true,
+            hideSpoilers: true,
+            contentSizeCategory: "UICTContentSizeCategoryAccessibilityXL"
+        )
+
+        let yourBingeeTab = tabButton(in: app, named: "Your bingee")
+        XCTAssertTrue(yourBingeeTab.waitForExistence(timeout: 15))
+        yourBingeeTab.tap()
+        XCTAssertTrue(app.buttons["your_bingee.shortcut.watched"].firstMatch.waitForExistence(timeout: 8))
+        capture("LargeType-YourBingee", app)
+
+        // Open Northbound and expand Season 1: watched E1 title visible, unwatched E3 title hidden!
+        let northboundPreview = app.buttons["your_bingee.preview.tvSeries.1"].firstMatch
+        XCTAssertTrue(northboundPreview.waitForExistence(timeout: 6))
+        northboundPreview.tap()
+
+        let season1Header = app.buttons["details.season.header.1"].firstMatch
+        scrollUntilVisible(season1Header, in: app)
+        XCTAssertTrue(season1Header.waitForExistence(timeout: 6))
+        season1Header.tap()
+
+        let ep3Row = app.buttons["details.episode.row.1.3"].firstMatch
+        scrollUntilVisible(ep3Row, in: app)
+        XCTAssertTrue(ep3Row.waitForExistence(timeout: 6))
+        XCTAssertFalse(ep3Row.label.contains("The Crossing"))
+        XCTAssertTrue(ep3Row.label.contains("Spoiler hidden"))
+        capture("LargeType-SeriesDetails-Spoilers", app)
+
+        // Open Episode Details for unwatched S1 E3: verify title and overview do not leak!
+        ep3Row.tap()
+        XCTAssertTrue(app.staticTexts["episode_details.spoiler_hidden_title"].firstMatch.waitForExistence(timeout: 8))
+        XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "The Crossing")).firstMatch.exists)
+        XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Dense fog")).firstMatch.exists)
+        capture("LargeType-EpisodeDetails-Spoilers", app)
+
+        app.terminate()
+    }
+
+    @MainActor
+    private func scrollUntilVisible(_ element: XCUIElement, in app: XCUIApplication, maxSwipes: Int = 5) {
+        let scrollView = app.scrollViews.firstMatch
+        for _ in 0..<maxSwipes {
+            if element.exists && element.isHittable { return }
+            if scrollView.exists {
+                scrollView.swipeUp()
+            } else {
+                app.swipeUp()
+            }
         }
     }
 
@@ -123,7 +324,11 @@ final class BingeeUITests: XCTestCase {
         language: String = "en",
         locale: String = "en_US",
         appearance: String = "light",
-        skipOnboarding: Bool = false, fixture: Bool = false
+        skipOnboarding: Bool = false,
+        fixture: Bool = false,
+        m33Fixture: Bool = false,
+        hideSpoilers: Bool = false,
+        contentSizeCategory: String? = nil
     ) -> XCUIApplication {
         let app = XCUIApplication()
         var args = [
@@ -137,6 +342,11 @@ final class BingeeUITests: XCTestCase {
             args.append("-bingee-skip-onboarding")
         }
         if fixture { args.append("-bingee-home-fixture") }
+        if m33Fixture { args.append("-bingee-m33-fixture") }
+        if hideSpoilers { args.append("-bingee-hide-spoilers") }
+        if let contentSizeCategory {
+            args.append(contentsOf: ["-UIPreferredContentSizeCategoryName", contentSizeCategory])
+        }
         app.launchArguments = args
         app.launch()
         return app
