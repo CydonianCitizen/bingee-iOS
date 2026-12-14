@@ -133,7 +133,7 @@ struct BackupExportService: Sendable {
         }
 
         let parentDirectory = destinationURL.deletingLastPathComponent()
-        let tempFileName = ".\(destinationURL.lastPathComponent).bingee-export-\(UUID().uuidString).tmp"
+        let tempFileName = ".bingee-export-\(UUID().uuidString).tmp"
         let tempURL = parentDirectory.appendingPathComponent(tempFileName, isDirectory: false)
 
         var published = false
