@@ -451,8 +451,29 @@ struct BackupRestoreService: Sendable {
             enforceWatchedDateCutoff: false,
             maxEncodedBytes: maxEncodedBytes
         )
-        guard current.importOnlyReasons == plan.preview.exportEligibility.importOnlyReasons else {
+        guard Self.matchesImportOnlyReasons(
+            current.importOnlyReasons,
+            plan.preview.exportEligibility.importOnlyReasons
+        ) else {
             throw BackupRestoreFailure.confirmationInvalid(.previewSnapshotMismatch)
+        }
+    }
+
+    private static func matchesImportOnlyReasons(
+        _ lhs: [BackupExportBlockingReason],
+        _ rhs: [BackupExportBlockingReason]
+    ) -> Bool {
+        normalizeByteLimitObservation(lhs) == normalizeByteLimitObservation(rhs)
+    }
+
+    private static func normalizeByteLimitObservation(
+        _ reasons: [BackupExportBlockingReason]
+    ) -> [BackupExportBlockingReason] {
+        reasons.map { reason in
+            if case .encodedBytesExceedLimit(let limit, _) = reason {
+                return .encodedBytesExceedLimit(limit: limit, minimumObservedBytes: 0)
+            }
+            return reason
         }
     }
 
