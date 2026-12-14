@@ -41,6 +41,40 @@ struct RestoreRecoveryR2Tests {
         #expect(result.didCommitDatabaseChanges)
     }
 
+    @Test func replaceAndApplyRestoreRecoverAbandonedOddGenerationDirectly() async throws {
+        let db = try AppDatabase.makeDatabase(inMemory: true)
+        try await db.write(BackupOperationalRestoreTests.seedAllSentinelTables)
+        let service = BackupRestoreService(database: db)
+        let stale = try await service.prepareImport(data: Self.input)
+        let failing = BackupRestoreService(database: db, faultInjector: RestoreFaultInjector { stage, _ in
+            if stage == .duringPortableCleanup || stage == .duringExitCleanup { throw Failure() }
+        })
+        let plan = try await failing.prepareImport(data: Self.input)
+        do {
+            _ = try await failing.applyRestore(plan: plan, confirmation: .confirmReplaceAllPortableData(for: plan))
+            Issue.record("Expected failed cleanup")
+        } catch BackupRestoreFailure.transactionRolledBackExitCleanupFailed {}
+        #expect(try await db.coordinationState().generation == 1)
+
+        // Calling applyRestore directly (without prior captureFence/write) recovers odd generation and rejects stale plan.
+        do {
+            _ = try await service.applyRestore(plan: stale, confirmation: .confirmReplaceAllPortableData(for: stale))
+            Issue.record("Stale plan committed")
+        } catch BackupRestoreFailure.stalePlan(.generationChanged(expected: 0)) {}
+        #expect(try await db.coordinationState().generation == 4)
+        #expect(await service.planStatus(for: stale.id) == .failed)
+
+        // Direct db.replace also recovers an abandoned odd generation without a prior captureFence/write.
+        let plan2 = try await failing.prepareImport(data: Self.input)
+        do {
+            _ = try await failing.applyRestore(plan: plan2, confirmation: .confirmReplaceAllPortableData(for: plan2))
+            Issue.record("Expected failed cleanup")
+        } catch BackupRestoreFailure.transactionRolledBackExitCleanupFailed {}
+        #expect(try await db.coordinationState().generation == 5)
+        try await db.replace { _ in }
+        #expect(try await db.coordinationState().generation == 8)
+    }
+
     @Test func survivingHandlesRecoverOnlyOnce() async throws {
         try await withDatabaseLocation { url in
             let a = try AppDatabase.makeDatabase(at: url)
