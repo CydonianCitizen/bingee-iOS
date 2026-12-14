@@ -1,4 +1,5 @@
 import Foundation
+import Security
 import Testing
 @testable import Bingee
 
@@ -17,6 +18,28 @@ struct BingeeBootstrapTests {
         }
         #expect(throws: BingeeError.invalidTokenFormat) {
             _ = try KeychainTokenStore.sanitizeAndValidateFormat("a.b.c with space")
+        }
+    }
+
+    @Test("KeychainTokenStore saves, updates in place, and deletes isolated credentials")
+    func keychainStoreUpdatesTokenInPlace() throws {
+        let store = KeychainTokenStore(
+            service: "com.cydoniancitizen.bingee.test.\(UUID().uuidString)",
+            account: "atomic-update-check"
+        )
+        defer { try? store.deleteToken() }
+
+        do {
+            try store.saveToken("first.payload.sig")
+            #expect(try store.readToken() == "first.payload.sig")
+
+            try store.saveToken("second.payload.sig")
+            #expect(try store.readToken() == "second.payload.sig")
+
+            try store.deleteToken()
+            #expect(try store.readToken() == nil)
+        } catch BingeeError.keychainFailure(errSecMissingEntitlement) {
+            // Host sandbox without Keychain entitlement cannot run live SecItem writes.
         }
     }
 
