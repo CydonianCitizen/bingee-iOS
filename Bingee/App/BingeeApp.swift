@@ -53,7 +53,7 @@ struct BingeeApp: App {
                 container = try AppContainer(inMemory: false)
             }
             #if DEBUG
-            if isRunningUITests && arguments.contains("-bingee-home-fixture") {
+            if isRunningUITests && (arguments.contains("-bingee-home-fixture") || arguments.contains("-bingee-m33-fixture")) {
                 _startupState = State(initialValue: .preparing(container))
                 return
             }
@@ -98,7 +98,15 @@ struct BingeeApp: App {
                 case .preparing(let container):
                     ProgressView().task {
                         do {
-                            try await HomeFixture.seed(container.database)
+                            let args = ProcessInfo.processInfo.arguments
+                            if args.contains("-bingee-m33-fixture") {
+                                try await HomeFixture.seedM33(
+                                    container.database,
+                                    hideSpoilers: args.contains("-bingee-hide-spoilers")
+                                )
+                            } else {
+                                try await HomeFixture.seed(container.database)
+                            }
                             startupState = .ready(container)
                         } catch { startupState = .failed }
                     }

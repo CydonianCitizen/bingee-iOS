@@ -111,6 +111,28 @@ extension PersonalTrackingStore {
         }
     }
 
+    /// Updates one or more of the six portable collection display modes inside a single fenced transaction,
+    /// preserving all unrelated preferences and avoiding a revision increment on no-op writes.
+    @discardableResult
+    func setCollectionDisplayModes(
+        _ updates: [(PortablePreferences.CollectionDisplayPreference, PortablePreferences.DisplayMode)],
+        expecting fence: WriteFence? = nil
+    ) async throws -> PortablePreferences.DisplayModes {
+        try await database.writeConditional(expecting: fence) { db in
+            let current = try PortableStore.preferences(db)
+            var updatedModes = current.displayModes
+            for (preference, mode) in updates {
+                updatedModes = updatedModes.updating(preference, to: mode)
+            }
+            if updatedModes == current.displayModes {
+                return (current.displayModes, false)
+            }
+            let updatedPrefs = current.updating(displayModes: updatedModes)
+            try PortableStore.setPreferences(db, updatedPrefs)
+            return (updatedModes, true)
+        }
+    }
+
     /// Updates one of the six portable collection display modes inside a fenced transaction,
     /// preserving all unrelated preferences and avoiding a revision increment on no-op writes.
     @discardableResult
@@ -119,16 +141,7 @@ extension PersonalTrackingStore {
         for preference: PortablePreferences.CollectionDisplayPreference,
         expecting fence: WriteFence? = nil
     ) async throws -> PortablePreferences.DisplayModes {
-        try await database.writeConditional(expecting: fence) { db in
-            let current = try PortableStore.preferences(db)
-            if current.displayModes[preference] == mode {
-                return (current.displayModes, false)
-            }
-            let updatedModes = current.displayModes.updating(preference, to: mode)
-            let updatedPrefs = current.updating(displayModes: updatedModes)
-            try PortableStore.setPreferences(db, updatedPrefs)
-            return (updatedModes, true)
-        }
+        try await setCollectionDisplayModes([(preference, mode)], expecting: fence)
     }
 
     // MARK: - M2.08: Continue Watching Projection & Atomic Mark-Next
@@ -446,7 +459,7 @@ extension PersonalTrackingStore {
             """
     }
 
-    private static func fetchCoordinationCoordinates(_ db: Database) throws -> (generation: Int64, revision: Int64) {
+    static func fetchCoordinationCoordinates(_ db: Database) throws -> (generation: Int64, revision: Int64) {
         guard let row = try Row.fetchOne(
             db,
             sql: "SELECT generation, revision FROM restore_state WHERE singleton = 1"
@@ -488,7 +501,7 @@ extension PersonalTrackingStore {
         return result
     }
 
-    private static func fetchCollectionsSnapshot(
+    static func fetchCollectionsSnapshot(
         _ db: Database,
         today: CivilDate
     ) throws -> CollectionsSnapshot {

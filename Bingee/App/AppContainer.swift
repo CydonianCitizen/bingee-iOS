@@ -16,7 +16,8 @@ final class AppContainer {
         let database = try AppDatabase.makeDatabase(inMemory: inMemory)
         self.database = database
         #if DEBUG
-        if inMemory && ProcessInfo.processInfo.arguments.contains("-bingee-home-fixture") {
+        let args = ProcessInfo.processInfo.arguments
+        if inMemory && (args.contains("-bingee-home-fixture") || args.contains("-bingee-m33-fixture")) {
             self.tracking = PersonalTrackingStore(database: database, clock: { HomeFixture.now },
                                                   timeZone: { HomeFixture.zone })
         } else {
