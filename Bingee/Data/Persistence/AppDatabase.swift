@@ -353,13 +353,24 @@ struct AppDatabase: Sendable {
         do {
             try db.inTransaction(.immediate) {
                 let state = try WriteState.fetch(db)
-                guard state.generation.isMultiple(of: 2) else { throw PersistenceError.restoreActive }
-                guard state.generation <= Int64.max - 2, state.revision < Int64.max else {
+                let wasAbandonedOdd = !state.generation.isMultiple(of: 2)
+                let requiredHeadroom: Int64 = wasAbandonedOdd ? 3 : 2
+                guard state.generation <= Int64.max - requiredHeadroom, state.revision < Int64.max else {
                     throw PersistenceError.generationExhausted
                 }
                 if isCancelled() { throw CancellationError() }
-                previous = state
-                try db.execute(sql: "UPDATE restore_state SET generation = generation + 1 WHERE singleton = 1")
+                if wasAbandonedOdd {
+                    // Ownership lock is already held; recover the abandoned odd generation and admit in one step.
+                    previous = WriteState(
+                        generation: state.generation + 1,
+                        revision: state.revision,
+                        language: state.language
+                    )
+                    try db.execute(sql: "UPDATE restore_state SET generation = generation + 2 WHERE singleton = 1")
+                } else {
+                    previous = state
+                    try db.execute(sql: "UPDATE restore_state SET generation = generation + 1 WHERE singleton = 1")
+                }
                 return .commit
             }
         } catch is CancellationError {
