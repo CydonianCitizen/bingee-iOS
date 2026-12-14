@@ -225,8 +225,8 @@ struct BingeeBootstrapTests {
         #expect(!prodIDs.contains(sentinelID))
 
         // Confirm AppContainer wires GRDBLibraryRepository (no active SwiftData path)
-        let usesGRDB = await MainActor.run {
-            AppContainer(inMemory: true).libraryRepository is GRDBLibraryRepository
+        let usesGRDB = try await MainActor.run {
+            try AppContainer(inMemory: true).libraryRepository is GRDBLibraryRepository
         }
         #expect(usesGRDB)
     }

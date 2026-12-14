@@ -7,14 +7,8 @@ final class AppContainer {
     let credentialRepository: any CredentialRepository
     let settingsStore: AppSettingsStore
 
-    init(inMemory: Bool = false, defaults: UserDefaults = .standard) {
-        let database: AppDatabase
-        do {
-            database = try AppDatabase.makeDatabase(inMemory: inMemory)
-        } catch {
-            fatalError("Failed to initialize Bingee GRDB database: \(error)")
-        }
-
+    init(inMemory: Bool = false, defaults: UserDefaults = .standard) throws {
+        let database = try AppDatabase.makeDatabase(inMemory: inMemory)
         self.database = database
         self.libraryRepository = GRDBLibraryRepository(database: database)
         self.credentialRepository = DefaultCredentialRepository()
