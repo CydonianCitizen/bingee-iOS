@@ -153,7 +153,7 @@ enum BackupWireDecoder {
                     try tracker.markKnown(bit: 1, keyName: "schemaVersion", objectPath: "$")
                     let parsed = try reader.readInt32(path: "$.schemaVersion")
                     if !parsed.isCanonicalIntegerSpelling {
-                        normalizations.record(.nonCanonicalNumericInteger(path: "$.schemaVersion"))
+                        normalizations.nonCanonicalNumericCount += 1
                     }
                     schemaVersionRaw = parsed.value
                 } else if key.equalsASCII("exportedAt") {
@@ -183,7 +183,7 @@ enum BackupWireDecoder {
                     let unknownKey = key.makeExactText()
                     try tracker.markUnknown(key: unknownKey, objectPath: "$")
                     try reader.skipValue(path: "$.\(unknownKey.string)")
-                    normalizations.record(.unknownFieldIgnored(path: "$.\(unknownKey.string)"))
+                    normalizations.unknownFieldsIgnoredCount += 1
                 }
             }
 
@@ -334,7 +334,7 @@ enum BackupWireDecoder {
                 let unknownKey = key.makeExactText()
                 try tracker.markUnknown(key: unknownKey, objectPath: "$.data")
                 try reader.skipValue(path: "$.data.\(unknownKey.string)")
-                normalizations.record(.unknownFieldIgnored(path: "$.data.\(unknownKey.string)"))
+                normalizations.unknownFieldsIgnoredCount += 1
             }
         }
 
@@ -431,7 +431,7 @@ enum BackupWireDecoder {
                 try tracker.markKnown(bit: 10, keyName: "runtimeMinutes", objectPath: basePath)
                 if let parsed = try reader.readOptionalInt32(path: "\(basePath).runtimeMinutes") {
                     if !parsed.isCanonicalIntegerSpelling {
-                        normalizations.record(.nonCanonicalNumericInteger(path: "\(basePath).runtimeMinutes"))
+                        normalizations.nonCanonicalNumericCount += 1
                     }
                     runtimeMinutes = parsed.value
                 }
@@ -450,7 +450,7 @@ enum BackupWireDecoder {
                 let unknownKey = key.makeExactText()
                 try tracker.markUnknown(key: unknownKey, objectPath: basePath)
                 try reader.skipValue(path: "\(basePath).\(unknownKey.string)")
-                normalizations.record(.unknownFieldIgnored(path: "\(basePath).\(unknownKey.string)"))
+                normalizations.unknownFieldsIgnoredCount += 1
             }
         }
 
@@ -511,7 +511,7 @@ enum BackupWireDecoder {
                 sawGenreId = true
                 if let parsed = try reader.readOptionalInt64(path: "\(path).genreId") {
                     if !parsed.isCanonicalIntegerSpelling {
-                        normalizations.record(.nonCanonicalNumericInteger(path: "\(path).genreId"))
+                        normalizations.nonCanonicalNumericCount += 1
                     }
                     genreId = parsed.value
                 }
@@ -519,13 +519,13 @@ enum BackupWireDecoder {
                 let unknownKey = key.makeExactText()
                 try tracker.markUnknown(key: unknownKey, objectPath: path)
                 try reader.skipValue(path: "\(path).\(unknownKey.string)")
-                normalizations.record(.unknownFieldIgnored(path: "\(path).\(unknownKey.string)"))
+                normalizations.unknownFieldsIgnoredCount += 1
             }
         }
 
         guard let name else { throw missingField("\(path).name") }
         if version != .v1 && (!sawSource || !sawGenreId) && source == nil && genreId == nil {
-            normalizations.record(.legacyGenreIdentityOmitted(path: path))
+            normalizations.legacyGenreIdentityOmittedCount += 1
         }
         return BackupWireGenre(name: name, source: source, genreId: genreId)
     }
@@ -559,7 +559,7 @@ enum BackupWireDecoder {
                 try tracker.markKnown(bit: 2, keyName: "seasonNumber", objectPath: basePath)
                 let parsed = try reader.readInt32(path: "\(basePath).seasonNumber")
                 if !parsed.isCanonicalIntegerSpelling {
-                    normalizations.record(.nonCanonicalNumericInteger(path: "\(basePath).seasonNumber"))
+                    normalizations.nonCanonicalNumericCount += 1
                 }
                 seasonNumber = parsed.value
             } else if key.equalsASCII("name") {
@@ -580,7 +580,7 @@ enum BackupWireDecoder {
                 try tracker.markKnown(bit: 7, keyName: "episodeCount", objectPath: basePath)
                 let parsed = try reader.readInt32(path: "\(basePath).episodeCount")
                 if !parsed.isCanonicalIntegerSpelling {
-                    normalizations.record(.nonCanonicalNumericInteger(path: "\(basePath).episodeCount"))
+                    normalizations.nonCanonicalNumericCount += 1
                 }
                 episodeCount = parsed.value
             } else if key.equalsASCII("isKnownEmpty") {
@@ -590,7 +590,7 @@ enum BackupWireDecoder {
                 let unknownKey = key.makeExactText()
                 try tracker.markUnknown(key: unknownKey, objectPath: basePath)
                 try reader.skipValue(path: "\(basePath).\(unknownKey.string)")
-                normalizations.record(.unknownFieldIgnored(path: "\(basePath).\(unknownKey.string)"))
+                normalizations.unknownFieldsIgnoredCount += 1
             }
         }
 
@@ -640,7 +640,7 @@ enum BackupWireDecoder {
                     try tracker.markKnown(bit: 2, keyName: "episodeNumber", objectPath: placeholderPath)
                     let parsed = try reader.readInt32(path: placeholderPath)
                     if !parsed.isCanonicalIntegerSpelling {
-                        normalizations.record(.nonCanonicalNumericInteger(path: "$.data.episodes[\(index)].episodeNumber"))
+                        normalizations.nonCanonicalNumericCount += 1
                     }
                     episodeNumber = parsed.value
                 } else if key.equalsASCII("title") {
@@ -658,7 +658,7 @@ enum BackupWireDecoder {
                     try tracker.markKnown(bit: 6, keyName: "runtimeMinutes", objectPath: placeholderPath)
                     if let parsed = try reader.readOptionalInt32(path: placeholderPath) {
                         if !parsed.isCanonicalIntegerSpelling {
-                            normalizations.record(.nonCanonicalNumericInteger(path: "$.data.episodes[\(index)].runtimeMinutes"))
+                            normalizations.nonCanonicalNumericCount += 1
                         }
                         runtimeMinutes = parsed.value
                     }
@@ -669,7 +669,7 @@ enum BackupWireDecoder {
                     let unknownKey = key.makeExactText()
                     try tracker.markUnknown(key: unknownKey, objectPath: placeholderPath)
                     try reader.skipValue(path: placeholderPath)
-                    normalizations.record(.unknownFieldIgnored(path: "$.data.episodes[\(index)].\(unknownKey.string)"))
+                    normalizations.unknownFieldsIgnoredCount += 1
                 }
             }
         } catch let failure as BackupFailure {
@@ -722,7 +722,7 @@ enum BackupWireDecoder {
                 let unknownKey = key.makeExactText()
                 try tracker.markUnknown(key: unknownKey, objectPath: basePath)
                 try reader.skipValue(path: "\(basePath).\(unknownKey.string)")
-                normalizations.record(.unknownFieldIgnored(path: "\(basePath).\(unknownKey.string)"))
+                normalizations.unknownFieldsIgnoredCount += 1
             }
         }
 
@@ -758,7 +758,7 @@ enum BackupWireDecoder {
                 let unknownKey = key.makeExactText()
                 try tracker.markUnknown(key: unknownKey, objectPath: basePath)
                 try reader.skipValue(path: "\(basePath).\(unknownKey.string)")
-                normalizations.record(.unknownFieldIgnored(path: "\(basePath).\(unknownKey.string)"))
+                normalizations.unknownFieldsIgnoredCount += 1
             }
         }
 
@@ -794,7 +794,7 @@ enum BackupWireDecoder {
                 let unknownKey = key.makeExactText()
                 try tracker.markUnknown(key: unknownKey, objectPath: basePath)
                 try reader.skipValue(path: "\(basePath).\(unknownKey.string)")
-                normalizations.record(.unknownFieldIgnored(path: "\(basePath).\(unknownKey.string)"))
+                normalizations.unknownFieldsIgnoredCount += 1
             }
         }
 
@@ -819,7 +819,7 @@ enum BackupWireDecoder {
                 let unknownKey = key.makeExactText()
                 try tracker.markUnknown(key: unknownKey, objectPath: basePath)
                 try reader.skipValue(path: "\(basePath).\(unknownKey.string)")
-                normalizations.record(.unknownFieldIgnored(path: "\(basePath).\(unknownKey.string)"))
+                normalizations.unknownFieldsIgnoredCount += 1
             }
         }
 
@@ -849,7 +849,7 @@ enum BackupWireDecoder {
                     let unknownKey = key.makeExactText()
                     try tracker.markUnknown(key: unknownKey, objectPath: placeholderPath)
                     try reader.skipValue(path: placeholderPath)
-                    normalizations.record(.unknownFieldIgnored(path: "$.data.episodeProgress[\(index)].\(unknownKey.string)"))
+                    normalizations.unknownFieldsIgnoredCount += 1
                 }
             }
         } catch let failure as BackupFailure {
@@ -881,7 +881,7 @@ enum BackupWireDecoder {
                 try tracker.markKnown(bit: 1, keyName: "rating", objectPath: basePath)
                 let parsed = try reader.readInt32(path: "\(basePath).rating")
                 if !parsed.isCanonicalIntegerSpelling {
-                    normalizations.record(.nonCanonicalNumericInteger(path: "\(basePath).rating"))
+                    normalizations.nonCanonicalNumericCount += 1
                 }
                 rating = parsed.value
             } else if key.equalsASCII("ratedAt") {
@@ -901,7 +901,7 @@ enum BackupWireDecoder {
                 let unknownKey = key.makeExactText()
                 try tracker.markUnknown(key: unknownKey, objectPath: basePath)
                 try reader.skipValue(path: "\(basePath).\(unknownKey.string)")
-                normalizations.record(.unknownFieldIgnored(path: "\(basePath).\(unknownKey.string)"))
+                normalizations.unknownFieldsIgnoredCount += 1
             }
         }
 
@@ -940,7 +940,7 @@ enum BackupWireDecoder {
                 try tracker.markKnown(bit: 0, keyName: "notificationLeadDays", objectPath: basePath)
                 let parsed = try reader.readInt32(path: "\(basePath).notificationLeadDays")
                 if !parsed.isCanonicalIntegerSpelling {
-                    normalizations.record(.nonCanonicalNumericInteger(path: "\(basePath).notificationLeadDays"))
+                    normalizations.nonCanonicalNumericCount += 1
                 }
                 notificationLeadDays = parsed.value
             } else if key.equalsASCII("notifyMovieReleases") {
@@ -971,7 +971,7 @@ enum BackupWireDecoder {
                 let unknownKey = key.makeExactText()
                 try tracker.markUnknown(key: unknownKey, objectPath: basePath)
                 try reader.skipValue(path: "\(basePath).\(unknownKey.string)")
-                normalizations.record(.unknownFieldIgnored(path: "\(basePath).\(unknownKey.string)"))
+                normalizations.unknownFieldsIgnoredCount += 1
             }
         }
 
@@ -996,7 +996,7 @@ enum BackupWireDecoder {
                 displayModes: displayModes
             )
         } else {
-            normalizations.record(.legacyPreferencesDefaulted(sourceVersion: version))
+            normalizations.legacyPreferencesDefaulted = true
             return BackupWirePreferences(
                 notificationLeadDays: notificationLeadDays,
                 notifyMovieReleases: notifyMovieReleases,
@@ -1045,7 +1045,7 @@ enum BackupWireDecoder {
                 let unknownKey = key.makeExactText()
                 try tracker.markUnknown(key: unknownKey, objectPath: basePath)
                 try reader.skipValue(path: "\(basePath).\(unknownKey.string)")
-                normalizations.record(.unknownFieldIgnored(path: "\(basePath).\(unknownKey.string)"))
+                normalizations.unknownFieldsIgnoredCount += 1
             }
         }
 
@@ -1088,7 +1088,7 @@ enum BackupWireDecoder {
                 let unknownKey = key.makeExactText()
                 try tracker.markUnknown(key: unknownKey, objectPath: path)
                 try reader.skipValue(path: path)
-                normalizations.record(.unknownFieldIgnored(path: "\(path).\(unknownKey.string)"))
+                normalizations.unknownFieldsIgnoredCount += 1
             }
         }
 
@@ -1148,7 +1148,7 @@ enum BackupWireDecoder {
             )
         }
         if raw != ExactText(instant.iso8601) {
-            normalizations.record(.nonCanonicalInstantSpelling(path: path))
+            normalizations.nonCanonicalInstantCount += 1
         }
         return instant
     }

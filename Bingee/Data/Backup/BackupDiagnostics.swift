@@ -22,7 +22,6 @@ enum BackupFailureStage: String, Hashable, Sendable {
     case decode = "DECODE"
     case validation = "VALIDATION"
     case exportValidation = "EXPORT_VALIDATION"
-    case encode = "ENCODE"
 }
 
 /// Machine-readable diagnostic codes kept independent of UI presentation copy.
@@ -97,10 +96,6 @@ enum BackupDiagnosticCode: String, Hashable, Sendable {
     case nonPositiveGenreID = "NON_POSITIVE_GENRE_ID"
     case unsupportedExternalProvider = "UNSUPPORTED_EXTERNAL_PROVIDER"
 
-    // Export blocking
-    case exportBlocked = "EXPORT_BLOCKED"
-    case encodedBytesExceedLimit = "ENCODED_BYTES_EXCEED_LIMIT"
-
     /// True for D-02.1 defensive parser resource limits, distinct from malformed JSON syntax.
     var isDefensiveParserLimit: Bool {
         switch self {
@@ -143,18 +138,7 @@ struct BackupFailure: Error, Equatable, Sendable, CustomStringConvertible {
     }
 }
 
-/// Authorized deterministic normalization applied while decoding/validating a noncanonical backup.
-enum BackupNormalizationNotice: Hashable, Sendable {
-    case tmdbLeadingZerosNormalized(path: String, canonical: ExternalIdentifier)
-    case nonCanonicalNumericInteger(path: String)
-    case nonCanonicalInstantSpelling(path: String)
-    case unsupportedArtworkStripped(path: String)
-    case legacyGenreIdentityOmitted(path: String)
-    case legacyPreferencesDefaulted(sourceVersion: PortableStore.ImportVersion)
-    case unknownFieldIgnored(path: String)
-}
-
-/// Bounded summary of authorized normalizations recorded during import decode and validation.
+/// Summary counts of authorized deterministic normalizations recorded during import decode and validation.
 struct BackupNormalizationSummary: Equatable, Sendable {
     var tmdbLeadingZerosCount = 0
     var nonCanonicalNumericCount = 0
@@ -163,8 +147,6 @@ struct BackupNormalizationSummary: Equatable, Sendable {
     var legacyGenreIdentityOmittedCount = 0
     var legacyPreferencesDefaulted = false
     var unknownFieldsIgnoredCount = 0
-    var notices: [BackupNormalizationNotice] = []
-    var truncatedNoticeCount = 0
 
     var hasAnyNormalization: Bool {
         tmdbLeadingZerosCount > 0 ||
@@ -174,30 +156,6 @@ struct BackupNormalizationSummary: Equatable, Sendable {
             legacyGenreIdentityOmittedCount > 0 ||
             legacyPreferencesDefaulted ||
             unknownFieldsIgnoredCount > 0
-    }
-
-    mutating func record(_ notice: BackupNormalizationNotice) {
-        switch notice {
-        case .tmdbLeadingZerosNormalized:
-            tmdbLeadingZerosCount += 1
-        case .nonCanonicalNumericInteger:
-            nonCanonicalNumericCount += 1
-        case .nonCanonicalInstantSpelling:
-            nonCanonicalInstantCount += 1
-        case .unsupportedArtworkStripped:
-            unsupportedArtworkStrippedCount += 1
-        case .legacyGenreIdentityOmitted:
-            legacyGenreIdentityOmittedCount += 1
-        case .legacyPreferencesDefaulted:
-            legacyPreferencesDefaulted = true
-        case .unknownFieldIgnored:
-            unknownFieldsIgnoredCount += 1
-        }
-        if notices.count < BackupLimits.maxDetailedNormalizationNotices {
-            notices.append(notice)
-        } else {
-            truncatedNoticeCount += 1
-        }
     }
 }
 

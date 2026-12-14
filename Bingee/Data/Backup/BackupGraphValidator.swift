@@ -1081,7 +1081,6 @@ enum BackupGraphValidator {
             try validateOptionalTextLimits(
                 first: season.metadata.name,
                 second: season.metadata.overview,
-                artwork: nil,
                 path: basePath
             )
             let sanitizedSeasonPoster = try evaluateArtworkURL(
@@ -1120,7 +1119,6 @@ enum BackupGraphValidator {
             try validateOptionalTextLimits(
                 first: episode.metadata.overview,
                 second: nil,
-                artwork: nil,
                 path: basePath
             )
             let sanitizedStill = try evaluateArtworkURL(
@@ -1253,7 +1251,7 @@ enum BackupGraphValidator {
             )
         }
         if spelling.literal != spelling.identifier.canonical {
-            normalizations.record(.tmdbLeadingZerosNormalized(path: path(), canonical: spelling.identifier))
+            normalizations.tmdbLeadingZerosCount += 1
         }
         return spelling.identifier
     }
@@ -1288,7 +1286,7 @@ enum BackupGraphValidator {
             return nil
         }
         if spelling.literal != spelling.identifier.canonical {
-            normalizations.record(.tmdbLeadingZerosNormalized(path: path(), canonical: spelling.identifier))
+            normalizations.tmdbLeadingZerosCount += 1
         }
         return spelling.identifier
     }
@@ -1305,7 +1303,7 @@ enum BackupGraphValidator {
         case .retained(let url):
             return url
         case .strippedUnsupported:
-            normalizations.record(.unsupportedArtworkStripped(path: path()))
+            normalizations.unsupportedArtworkStrippedCount += 1
             return nil
         case .oversized:
             throw BackupFailure(
@@ -1321,7 +1319,6 @@ enum BackupGraphValidator {
     private static func validateOptionalTextLimits(
         first: ExactText?,
         second: ExactText?,
-        artwork: ExactText?,
         path: String
     ) throws {
         if let first, first.utf16Count > BackupLimits.maxStringUTF16Units {
@@ -1329,9 +1326,6 @@ enum BackupGraphValidator {
         }
         if let second, second.utf16Count > BackupLimits.maxStringUTF16Units {
             throw exportValidationError(.stringTooLong, path: path, detail: "Text exceeds 8,192 UTF-16 code units.")
-        }
-        if let artwork, artwork.utf16Count > BackupLimits.maxURLUTF16Units {
-            throw exportValidationError(.urlTooLong, path: path, detail: "Artwork URL exceeds 2,048 UTF-16 code units.")
         }
     }
 
