@@ -8,6 +8,7 @@ struct PersistenceTests {
         try await withDatabaseLocation { url in
             do {
                 let old = try DatabasePool(path: url.path)
+                defer { try? old.close() }
                 try AppDatabase.migrator.migrate(old, upTo: "v0_foundation_bootstrap")
                 try await old.write { db in
                     try db.execute(sql: """
@@ -18,6 +19,7 @@ struct PersistenceTests {
                 }
             }
             let database = try AppDatabase.makeDatabase(at: url)
+            defer { try? database.close() }
             let repo = GRDBLibraryRepository(database: database)
             let items = try await repo.fetchAllItems()
             #expect(items.map(\.id) == ["opaque", "tv:1399"])
@@ -41,6 +43,7 @@ struct PersistenceTests {
             ))
             // Repeated initialization preserves migrated rows and defaults.
             let reopened = try AppDatabase.makeDatabase(at: url)
+            defer { try? reopened.close() }
             #expect(try await reopened.appliedMigrations() == ["v0_foundation_bootstrap", "v1_portable_persistence", "v2_media_integrity", "v3_release_event_indexes"])
             #expect(try await GRDBLibraryRepository(database: reopened).fetchAllItems().map(\.id) == ["opaque", "tv:1399"])
         }
@@ -49,6 +52,7 @@ struct PersistenceTests {
     @Test func freshDatabaseInitializesAllExpectedTablesAndIndexPlans() async throws {
         try await withDatabaseLocation { url in
             let database = try AppDatabase.makeDatabase(at: url)
+            defer { try? database.close() }
             #expect(try await database.isForeignKeysEnabled())
             #expect(try await database.enforcesForeignKeyConstraints())
             #expect(try await database.appliedMigrations() == ["v0_foundation_bootstrap", "v1_portable_persistence", "v2_media_integrity", "v3_release_event_indexes"])

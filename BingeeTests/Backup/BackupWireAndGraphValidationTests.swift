@@ -476,9 +476,9 @@ struct BackupWireAndGraphValidationTests {
             ],
             preferences: accepted.preferences
         )
-        let blocked = BackupExportEligibility(blockingReasons: [
+        let blocked = BackupExportEligibility(blockedBy:
             .watchedDateCutoff(exportedAt: cutoffInstant, earliestSafeExportAt: futureDate.utcPlus14Midnight)
-        ])
+        )
         #expect(throws: BackupExportError.blocked(blocked)) {
             try BackupCodec.exportCanonicalV3(futureGraph, exportedAt: cutoffInstant)
         }

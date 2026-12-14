@@ -1,0 +1,132 @@
+{
+  "fixture": "BingeeTests/Fixtures/M23/m23-collections-continue-watching-v3.json",
+  "suite": "M2.10-CONF-G-H-PREP",
+  "snapshots": [
+    {
+      "label": "day1_2026_06_15_utc",
+      "clock": "2026-06-15T12:00:00Z",
+      "timeZone": "UTC",
+      "evaluatedOn": "2026-06-15",
+      "collections": {
+        "watching": [
+          "SERIES:506",
+          "SERIES:505",
+          "SERIES:500"
+        ],
+        "watchLater": [
+          "SERIES:507",
+          "MOVIE:501"
+        ],
+        "watched": [
+          "SERIES:503",
+          "MOVIE:500"
+        ],
+        "favorites": [
+          "SERIES:504",
+          "MOVIE:500",
+          "SERIES:500",
+          "MOVIE:502"
+        ],
+        "abandoned": [
+          "SERIES:504"
+        ]
+      },
+      "progressFractions": {
+        "MOVIE:500": { "watched": 1, "total": 1 },
+        "SERIES:500": { "watched": 2, "total": 3 },
+        "MOVIE:501": { "watched": 0, "total": 1 },
+        "MOVIE:502": { "watched": 1, "total": 1 },
+        "SERIES:503": { "watched": 1, "total": 1 },
+        "SERIES:504": { "watched": 1, "total": 1 },
+        "SERIES:505": null,
+        "SERIES:506": { "watched": 2, "total": 3 },
+        "SERIES:507": { "watched": 0, "total": 2 }
+      },
+      "continueWatching": [
+        {
+          "seriesExternalId": "500",
+          "nextEpisodeExternalId": "50013",
+          "nextSeasonNumber": 1,
+          "nextEpisodeNumber": 3,
+          "lastWatchedEpisodeExternalId": "50012",
+          "lastWatchedAt": "2026-06-15T10:00:00.000000001Z"
+        },
+        {
+          "seriesExternalId": "506",
+          "nextEpisodeExternalId": "50611",
+          "nextSeasonNumber": 1,
+          "nextEpisodeNumber": 1,
+          "lastWatchedEpisodeExternalId": "50613",
+          "lastWatchedAt": "2026-06-15T10:00:00Z"
+        }
+      ],
+      "displayModes": {
+        "watchedMovies": "GRID",
+        "watchedTvSeries": "LIST",
+        "watchLaterMovies": "GRID",
+        "watchLaterTvSeries": "GRID",
+        "favoritesMovies": "LIST",
+        "favoritesTvSeries": "GRID"
+      }
+    },
+    {
+      "label": "day2_2026_06_16_utc_rollover_no_db_write",
+      "clock": "2026-06-16T00:00:01Z",
+      "timeZone": "UTC",
+      "evaluatedOn": "2026-06-16",
+      "collections": {
+        "watching": [
+          "SERIES:506",
+          "SERIES:505",
+          "SERIES:503",
+          "SERIES:500"
+        ],
+        "watchLater": [
+          "SERIES:507",
+          "MOVIE:501"
+        ],
+        "watched": [
+          "MOVIE:500"
+        ],
+        "favorites": [
+          "SERIES:504",
+          "MOVIE:500",
+          "SERIES:500",
+          "MOVIE:502"
+        ],
+        "abandoned": [
+          "SERIES:504"
+        ]
+      },
+      "progressFractions": {
+        "SERIES:503": { "watched": 1, "total": 2 }
+      },
+      "continueWatching": [
+        {
+          "seriesExternalId": "500",
+          "nextEpisodeExternalId": "50013",
+          "nextSeasonNumber": 1,
+          "nextEpisodeNumber": 3,
+          "lastWatchedEpisodeExternalId": "50012",
+          "lastWatchedAt": "2026-06-15T10:00:00.000000001Z"
+        },
+        {
+          "seriesExternalId": "506",
+          "nextEpisodeExternalId": "50611",
+          "nextSeasonNumber": 1,
+          "nextEpisodeNumber": 1,
+          "lastWatchedEpisodeExternalId": "50613",
+          "lastWatchedAt": "2026-06-15T10:00:00Z"
+        },
+        {
+          "seriesExternalId": "503",
+          "nextEpisodeExternalId": "50312",
+          "nextSeasonNumber": 1,
+          "nextEpisodeNumber": 2,
+          "lastWatchedEpisodeExternalId": "50311",
+          "lastWatchedAt": "2026-06-13T15:00:00Z"
+        }
+      ]
+    }
+  ]
+}

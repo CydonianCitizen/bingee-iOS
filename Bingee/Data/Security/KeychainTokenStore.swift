@@ -23,7 +23,12 @@ struct KeychainTokenStore: Sendable {
         // TMDB API Read Access Tokens are JWT Bearer tokens (three dot-separated base64url segments).
         let segments = trimmed.split(separator: ".", omittingEmptySubsequences: false)
         guard segments.count == 3,
-              segments.allSatisfy({ !$0.isEmpty && $0.utf8.allSatisfy(isBase64URLByte) })
+              segments.allSatisfy({ part in
+                  let content = part.prefix { $0 != "=" }
+                  let padding = part.dropFirst(content.count)
+                  return !content.isEmpty && content.utf8.allSatisfy(isBase64URLByte)
+                      && padding.count <= 2 && padding.allSatisfy { $0 == "=" }
+              })
         else {
             throw BingeeError.invalidTokenFormat
         }
@@ -36,13 +41,13 @@ struct KeychainTokenStore: Sendable {
             || (byte >= 0x30 && byte <= 0x39) // 0-9
             || byte == 0x2D // '-'
             || byte == 0x5F // '_'
-            || byte == 0x3D // '='
     }
 
     func readToken() throws -> String? {
         let query: [CFString: Any] = [
             kSecClass: kSecClassGenericPassword,
             kSecAttrService: service,
+            kSecAttrSynchronizable: false,
             kSecAttrAccount: account,
             kSecReturnData: true,
             kSecMatchLimit: kSecMatchLimitOne
@@ -69,6 +74,7 @@ struct KeychainTokenStore: Sendable {
         let baseQuery: [CFString: Any] = [
             kSecClass: kSecClassGenericPassword,
             kSecAttrService: service,
+            kSecAttrSynchronizable: false,
             kSecAttrAccount: account
         ]
         let attributesToUpdate: [CFString: Any] = [
@@ -99,6 +105,7 @@ struct KeychainTokenStore: Sendable {
         let query: [CFString: Any] = [
             kSecClass: kSecClassGenericPassword,
             kSecAttrService: service,
+            kSecAttrSynchronizable: false,
             kSecAttrAccount: account
         ]
         let status = SecItemDelete(query as CFDictionary)

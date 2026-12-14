@@ -25,6 +25,7 @@ struct BackupFaultInjectionAndRecoveryTests {
     func preCommitFaultAtEveryStageRollsBackIdenticallyAndInvalidatesGeneration(_ failingStage: RestoreFaultStage) async throws {
         try await withDatabaseLocation { dbURL in
             let database = try AppDatabase.makeDatabase(at: dbURL)
+            defer { try? database.close() }
             try await database.write(BackupOperationalRestoreTests.seedAllSentinelTables)
             let beforeDump = try await database.read(BackupOperationalRestoreTests.fullDatabaseDump)
             let beforeState = try await database.coordinationState()
@@ -79,6 +80,7 @@ struct BackupFaultInjectionAndRecoveryTests {
             }
 
             let reopened = try AppDatabase.makeDatabase(at: dbURL)
+            defer { try? reopened.close() }
             #expect(reopened.initialRecoveryOutcome == .clean)
             #expect(try await reopened.read(BackupOperationalRestoreTests.fullDatabaseDump) == beforeDump)
             #expect(try await reopened.coordinationState().generation == beforeState.generation + 2)
@@ -88,6 +90,7 @@ struct BackupFaultInjectionAndRecoveryTests {
     @Test func genuineSQLiteConstraintAndDeferredForeignKeyFailuresRollBackAtomically() async throws {
         try await withDatabaseLocation { dbURL in
             let database = try AppDatabase.makeDatabase(at: dbURL)
+            defer { try? database.close() }
             try await database.write(BackupOperationalRestoreTests.seedAllSentinelTables)
             let beforeDump = try await database.read(BackupOperationalRestoreTests.fullDatabaseDump)
             let beforeState = try await database.coordinationState()
@@ -157,6 +160,7 @@ struct BackupFaultInjectionAndRecoveryTests {
     @Test func postCommitFailureReportsCommittedDataWithoutCompensatingRollback() async throws {
         try await withDatabaseLocation { dbURL in
             let database = try AppDatabase.makeDatabase(at: dbURL)
+            defer { try? database.close() }
             try await database.write(BackupOperationalRestoreTests.seedAllSentinelTables)
             let beforeState = try await database.coordinationState()
 
@@ -188,6 +192,7 @@ struct BackupFaultInjectionAndRecoveryTests {
 
             // Verify committed replacement data persisted durably across reopen (never rolled back or compensated).
             let reopened = try AppDatabase.makeDatabase(at: dbURL)
+            defer { try? reopened.close() }
             #expect(reopened.initialRecoveryOutcome == .clean)
             try await reopened.read { db in
                 let counts = try PortableStore.recordCounts(db)
@@ -203,6 +208,7 @@ struct BackupFaultInjectionAndRecoveryTests {
     @Test func reproduciblePreCommitStorageFailureLeavesDatabaseUnchanged() async throws {
         try await withDatabaseLocation { dbURL in
             let database = try AppDatabase.makeDatabase(at: dbURL)
+            defer { try? database.close() }
             try await database.write(BackupOperationalRestoreTests.seedAllSentinelTables)
             let beforeDump = try await database.read(BackupOperationalRestoreTests.fullDatabaseDump)
             let beforeState = try await database.coordinationState()
@@ -244,6 +250,7 @@ struct BackupFaultInjectionAndRecoveryTests {
     @Test(.timeLimit(.minutes(1))) func cancellationSemanticsBeforeAdmissionMidTransactionAndAfterCommit() async throws {
         try await withDatabaseLocation { dbURL in
             let database = try AppDatabase.makeDatabase(at: dbURL)
+            defer { try? database.close() }
             try await database.write(BackupOperationalRestoreTests.seedAllSentinelTables)
             let beforeDump = try await database.read(BackupOperationalRestoreTests.fullDatabaseDump)
             let beforeState = try await database.coordinationState()
@@ -339,6 +346,7 @@ struct BackupFaultInjectionAndRecoveryTests {
     @Test(.timeLimit(.minutes(1))) func activeRestoreOwnerProtectsOddGenerationWhileAbandonedOddGenerationRecoversOnReopen() async throws {
         try await withDatabaseLocation { dbURL in
             let ownerDB = try AppDatabase.makeDatabase(at: dbURL)
+            defer { try? ownerDB.close() }
             try await ownerDB.write(BackupOperationalRestoreTests.seedAllSentinelTables)
             let beforeDump = try await ownerDB.read(BackupOperationalRestoreTests.fullDatabaseDump)
 
@@ -367,6 +375,7 @@ struct BackupFaultInjectionAndRecoveryTests {
             // Another AppDatabase instance opening the same SQLite file MUST detect the live owner
             // and MUST NOT clear or advance the odd generation!
             let observerDB = try AppDatabase.makeDatabase(at: dbURL)
+            defer { try? observerDB.close() }
             #expect(observerDB.initialRecoveryOutcome == .activeRestoreOwnerDetected)
             #expect(try await observerDB.coordinationState().generation == 1)
             #expect(try await observerDB.recoverAbandonedRestoreIfNeeded() == .activeRestoreOwnerDetected)
@@ -419,6 +428,7 @@ struct BackupFaultInjectionAndRecoveryTests {
 
             // Process-equivalent reopen detects abandoned odd generation (no live lock owner!) and recovers 3 -> 4 safely.
             let recoveredDB = try AppDatabase.makeDatabase(at: dbURL)
+            defer { try? recoveredDB.close() }
             #expect(recoveredDB.initialRecoveryOutcome == .recoveredAbandonedGeneration(to: 4))
             #expect(try await recoveredDB.coordinationState().generation == 4)
             #expect(try await recoveredDB.read(BackupOperationalRestoreTests.fullDatabaseDump) == committedDump)
@@ -452,15 +462,18 @@ struct BackupFaultInjectionAndRecoveryTests {
             switch mode {
             case "seed":
                 let db = try AppDatabase.makeDatabase(at: url)
+                defer { try? db.close() }
                 try await db.write(BackupOperationalRestoreTests.seedAllSentinelTables)
                 #expect(try await db.coordinationState().generation == 0)
             case "verify-active-owner":
                 let db = try AppDatabase.makeDatabase(at: url)
+                defer { try? db.close() }
                 #expect(db.initialRecoveryOutcome == .activeRestoreOwnerDetected)
                 #expect(try await db.coordinationState().generation == 1)
                 #expect(try await db.read(PortableStore.recordCounts).media == 2)
             case "verify-after-sigkill":
                 let db = try AppDatabase.makeDatabase(at: url)
+                defer { try? db.close() }
                 #expect(db.initialRecoveryOutcome == .recoveredAbandonedGeneration(to: 2))
                 #expect(try await db.coordinationState().generation == 2)
                 try await db.read { db in
@@ -483,15 +496,18 @@ struct BackupFaultInjectionAndRecoveryTests {
         try await withDatabaseLocation { dbURL in
             do {
                 let initial = try AppDatabase.makeDatabase(at: dbURL)
+                defer { try? initial.close() }
                 try await initial.write(BackupOperationalRestoreTests.seedAllSentinelTables)
             }
             do {
                 let crashedWriter = try DatabasePool(path: dbURL.path)
+                defer { try? crashedWriter.close() }
                 try await crashedWriter.write { db in
                     try db.execute(sql: "UPDATE restore_state SET generation = 5")
                 }
             }
             let reopened = try AppDatabase.makeDatabase(at: dbURL)
+            defer { try? reopened.close() }
             #expect(reopened.initialRecoveryOutcome == .recoveredAbandonedGeneration(to: 6))
             #expect(try await reopened.coordinationState().generation == 6)
             #expect(try await reopened.read(PortableStore.recordCounts).media == 2)

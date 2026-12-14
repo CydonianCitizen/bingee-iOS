@@ -28,18 +28,15 @@ struct CorrectedAndroidReturnTests {
 
             let keychain = KeychainTokenStore(service: suiteName, account: "synthetic-conformance-token")
             let token = "syntheticHeader.confD.syntheticSig"
-            let keychainStatus: String
-            do {
-                try keychain.saveToken(token)
-                keychainStatus = "verified"
-            } catch BingeeError.keychainFailure(errSecMissingEntitlement) {
-                keychainStatus = "missingEntitlement"
-            }
-            defer { if keychainStatus == "verified" { try? keychain.deleteToken() } }
+            try keychain.saveToken(token)
+            defer { try? keychain.deleteToken() }
+            #expect(try keychain.readToken() == token)
+            let keychainStatus = "verified"
 
             let first: ConformanceHarnessSupport.RawSQLiteInspection
             do {
                 let db = try AppDatabase.makeDatabase(at: dbURL)
+                defer { try? db.close() }
                 try await db.write(BackupOperationalRestoreTests.seedAllSentinelTables)
                 let before = try await db.read(ConformanceHarnessSupport.inspectRawSQLite)
                 let sentinelTables = before.tableCounts.filter { $0.value > 0 }
@@ -54,6 +51,7 @@ struct CorrectedAndroidReturnTests {
             }
 
             let db = try AppDatabase.makeDatabase(at: dbURL)
+            defer { try? db.close() }
             #expect(db.initialRecoveryOutcome == .clean)
             let reopened = try await db.read(ConformanceHarnessSupport.inspectRawSQLite)
             #expect(reopened == first)
@@ -77,9 +75,7 @@ struct CorrectedAndroidReturnTests {
             #expect(onboarding)
             #expect(defaults.double(forKey: "bingee.device.font_scale") == 1.35)
             #expect(defaults.bool(forKey: "bingee.device.local_notifications_enabled"))
-            if keychainStatus == "verified" {
-                #expect(try keychain.readToken() == token)
-            }
+            #expect(try keychain.readToken() == token)
 
             if let output {
                 let evidence = ReturnEvidence(
@@ -135,6 +131,7 @@ struct CorrectedAndroidReturnTests {
         let cutoff = try #require(PortableInstant(iso8601: "2026-06-02T10:00:00Z"))
         try await ConformanceHarnessSupport.withIsolatedSQLiteDatabase(label: "cutoff-source") { sourceURL in
             let db = try AppDatabase.makeDatabase(at: sourceURL)
+            defer { try? db.close() }
             try await restore(from: coherent, database: db)
             let before = try await db.read(BackupOperationalRestoreTests.fullDatabaseDump)
             let clock = OSAllocatedUnfairLock(initialState: ConformanceHarnessSupport.restoreClock)
@@ -173,6 +170,7 @@ struct CorrectedAndroidReturnTests {
 
             try await ConformanceHarnessSupport.withIsolatedSQLiteDatabase(label: "cutoff-receiver") { destURL in
                 let dest = try AppDatabase.makeDatabase(at: destURL)
+                defer { try? dest.close() }
                 try await dest.write(BackupOperationalRestoreTests.seedAllSentinelTables)
                 let service = receiver(dest)
                 let before = try await dest.read(BackupOperationalRestoreTests.fullDatabaseDump)

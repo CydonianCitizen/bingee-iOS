@@ -3,6 +3,30 @@ import Foundation
 import GRDB
 import os
 
+/// Result of a consistent live GRDB snapshot export encoded to canonical compact UTF-8 v3 JSON.
+struct BackupExportResult: Equatable, Sendable {
+    fileprivate let encodedData: Data
+    var data: Data { encodedData }
+    let exportedAt: PortableInstant
+    let counts: PortableStore.PortableRecordCounts
+    let favoriteCount: Int
+    let preferences: PortablePreferences
+    let snapshotGeneration: Int64
+    let snapshotRevision: Int64
+}
+
+/// Result of atomically publishing a canonical v3 backup to a destination file URL.
+struct BackupFileExportResult: Equatable, Sendable {
+    let destinationURL: URL
+    fileprivate let publishedByteCount: Int
+    var byteCount: Int { publishedByteCount }
+    let exportedAt: PortableInstant
+    let counts: PortableStore.PortableRecordCounts
+    let favoriteCount: Int
+    let snapshotGeneration: Int64
+    let snapshotRevision: Int64
+}
+
 /// Operational headless live backup export service backed by single-snapshot GRDB reads
 /// and the canonical compact UTF-8 v3 encoder.
 /// Independent of SwiftUI, network access, credentials, and document pickers.
@@ -100,7 +124,7 @@ struct BackupExportService: Sendable {
         }
 
         return BackupExportResult(
-            data: bytes,
+            encodedData: bytes,
             exportedAt: exportedAt,
             counts: snapshot.counts,
             favoriteCount: snapshot.favoriteCount,
@@ -198,7 +222,7 @@ struct BackupExportService: Sendable {
 
         return BackupFileExportResult(
             destinationURL: destinationURL,
-            byteCount: exported.data.count,
+            publishedByteCount: exported.data.count,
             exportedAt: exported.exportedAt,
             counts: exported.counts,
             favoriteCount: exported.favoriteCount,

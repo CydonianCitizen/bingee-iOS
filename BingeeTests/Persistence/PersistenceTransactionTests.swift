@@ -8,6 +8,7 @@ struct PersistenceTransactionTests {
     @Test(.timeLimit(.minutes(1))) func poolReadsKeepOneSnapshotAcrossWriterCommit() async throws {
         try await withDatabaseLocation { url in
             let database = try AppDatabase.makeDatabase(at: url)
+            defer { try? database.close() }
             #expect(try await database.isForeignKeysEnabled())
             #expect(try await database.enforcesForeignKeyConstraints())
             let gate = TransactionGate()
@@ -35,8 +36,10 @@ struct PersistenceTransactionTests {
     @Test(.timeLimit(.minutes(1))) func observationSeesOnlyCommittedSnapshotsAfterRollback() async throws {
         try await withDatabaseLocation { url in
             let database = try AppDatabase.makeDatabase(at: url)
-            var observation = database.observe(Self.view).makeAsyncIterator()
-            #expect(try await observation.next() == .init(media: 0, language: .english))
+            defer { try? database.close() }
+            var observation: AsyncValueObservation<ObservedView>.Iterator? = database.observe(Self.view).makeAsyncIterator()
+            defer { observation = nil }
+            #expect(try await observation?.next() == .init(media: 0, language: .english))
 
             let before = try await database.read(Self.snapshot)
             let retention = try #require(PortableStore.ImportRetention(sourceVersion: .v2, reasons: [.metadataOnly]))
@@ -65,18 +68,21 @@ struct PersistenceTransactionTests {
                 _ = try PortableStore.insertMedia(db, metadata: testMetadata([testMediaRef(.movie, 2)]))
                 _ = try PortableStore.insertMedia(db, metadata: testMetadata([testMediaRef(.movie, 3)]))
             }
-            #expect(try await observation.next() == .init(media: 2, language: .english))
+            #expect(try await observation?.next() == .init(media: 2, language: .english))
+            observation = nil
         }
     }
 
     @Test(.timeLimit(.minutes(1))) func failedAndSuccessfulReplacementInvalidateDelayedAndQueuedWrites() async throws {
         try await withDatabaseLocation { url in
             let database = try AppDatabase.makeDatabase(at: url)
+            defer { try? database.close() }
             try await database.write(Self.seedReplacement)
             let before = try await database.read(Self.snapshot)
             let original = try await database.captureFence(checkLanguage: true, checkRevision: true)
-            var observation = database.observe(Self.view).makeAsyncIterator()
-            #expect(try await observation.next() == .init(media: 1, language: .english))
+            var observation: AsyncValueObservation<ObservedView>.Iterator? = database.observe(Self.view).makeAsyncIterator()
+            defer { observation = nil }
+            #expect(try await observation?.next() == .init(media: 1, language: .english))
 
             let retention = try #require(PortableStore.ImportRetention(sourceVersion: .v3, reasons: [.metadataOnly]))
             let gate = TransactionGate()
@@ -101,10 +107,19 @@ struct PersistenceTransactionTests {
             await #expect(throws: PersistenceError.restoreActive) { _ = try await database.captureFence() }
             await #expect(throws: PersistenceError.restoreActive) { try await database.replace { _ in } }
 
-            // Queue a stale writer concurrently while the failing replace still holds the writer.
+            // Deterministically prove the stale writer is enqueued on GRDB's writer queue before releasing the barrier.
+            let failedReplaceEnqueue = AsyncStream<Void>.makeStream()
             let queuedDuringFailedReplace = Task {
-                try await database.write(expecting: original) { _ in throw Injection.unexpectedWrite }
+                try await database.write(
+                    expecting: original,
+                    onEnqueued: {
+                        failedReplaceEnqueue.continuation.yield(())
+                        failedReplaceEnqueue.continuation.finish()
+                    }
+                ) { _ in throw Injection.unexpectedWrite }
             }
+            var failedEnqueueIt = failedReplaceEnqueue.stream.makeAsyncIterator()
+            _ = await failedEnqueueIt.next()
             gate.release()
             await #expect(throws: DatabaseError.self) { try await failedRestore.value }
             await #expect(throws: PersistenceError.staleGeneration) { try await queuedDuringFailedReplace.value }
@@ -135,9 +150,18 @@ struct PersistenceTransactionTests {
                 }
                 await commitGate.wait()
                 defer { commitGate.release() }
+                let commitEnqueue = AsyncStream<Void>.makeStream()
                 let queuedDuringCommit = Task {
-                    try await database.write(expecting: fence) { _ in throw Injection.unexpectedWrite }
+                    try await database.write(
+                        expecting: fence,
+                        onEnqueued: {
+                            commitEnqueue.continuation.yield(())
+                            commitEnqueue.continuation.finish()
+                        }
+                    ) { _ in throw Injection.unexpectedWrite }
                 }
+                var commitEnqueueIt = commitEnqueue.stream.makeAsyncIterator()
+                _ = await commitEnqueueIt.next()
                 commitGate.release()
                 try await replacing.value
                 await #expect(throws: PersistenceError.staleGeneration) { try await queuedDuringCommit.value }
@@ -162,14 +186,17 @@ struct PersistenceTransactionTests {
                 }
             }
             // Observer sees committed post-replace state and never saw the rolled-back (1, .italian) attempt.
-            #expect(try await observation.next() == .init(media: 2, language: .italian))
+            #expect(try await observation?.next() == .init(media: 2, language: .italian))
+            observation = nil
 
             let onboarding = try await MainActor.run {
                 let defaults = try #require(UserDefaults(suiteName: suite))
                 return AppSettingsStore(defaults: defaults).hasCompletedOnboarding
             }
             #expect(onboarding)
+            try database.close()
             let reopened = try AppDatabase.makeDatabase(at: url)
+            defer { try? reopened.close() }
             #expect(try await reopened.captureFence().generation == original.generation + 6)
         }
     }
@@ -177,11 +204,12 @@ struct PersistenceTransactionTests {
     @Test(.timeLimit(.minutes(1))) func languageAndRevisionAreComparedInsideTheMutation() async throws {
         try await withDatabaseLocation { url in
             let database = try AppDatabase.makeDatabase(at: url)
+            defer { try? database.close() }
             let language = try await database.captureFence(checkLanguage: true)
             let revision = try await database.captureFence(checkRevision: true)
 
             // Hold the writer before committing preference/revision changes so readers still see the old state
-            // while the queued stale writers wait on the writer queue and must be rejected inside their transactions.
+            // while both stale writers are proven enqueued on GRDB's serial writer queue behind prefWriter.
             let gate = TransactionGate()
             let prefWriter = Task {
                 try await database.write { db in
@@ -193,18 +221,23 @@ struct PersistenceTransactionTests {
             defer { gate.release() }
             #expect(try await database.read(PortableStore.preferences).language == .english)
 
-            let started = AsyncStream<Void>.makeStream()
+            let enqueued = AsyncStream<Void>.makeStream()
             let staleLanguageWriter = Task {
-                started.continuation.yield(())
-                try await database.write(expecting: language) { _ in throw Injection.unexpectedWrite }
+                try await database.write(
+                    expecting: language,
+                    onEnqueued: { enqueued.continuation.yield(()) }
+                ) { _ in throw Injection.unexpectedWrite }
             }
             let staleRevisionWriter = Task {
-                started.continuation.yield(())
-                try await database.write(expecting: revision) { _ in throw Injection.unexpectedWrite }
+                try await database.write(
+                    expecting: revision,
+                    onEnqueued: { enqueued.continuation.yield(()) }
+                ) { _ in throw Injection.unexpectedWrite }
             }
-            var startedIterator = started.stream.makeAsyncIterator()
-            _ = await startedIterator.next()
-            _ = await startedIterator.next()
+            var enqueuedIterator = enqueued.stream.makeAsyncIterator()
+            _ = await enqueuedIterator.next()
+            _ = await enqueuedIterator.next()
+            enqueued.continuation.finish()
             gate.release()
 
             try await prefWriter.value
@@ -222,15 +255,18 @@ struct PersistenceTransactionTests {
         try await withDatabaseLocation { url in
             do {
                 let database = try AppDatabase.makeDatabase(at: url)
+                defer { try? database.close() }
                 try await database.write(Self.seedReplacement)
             }
             do {
                 let previousProcess = try DatabasePool(path: url.path)
+                defer { try? previousProcess.close() }
                 try await previousProcess.write { db in
                     try db.execute(sql: "UPDATE restore_state SET generation=1")
                 }
             }
             let reopened = try AppDatabase.makeDatabase(at: url)
+            defer { try? reopened.close() }
             #expect(try await reopened.captureFence().generation == 2)
             #expect(try await reopened.read(Self.view) == .init(media: 1, language: .english))
             #expect(try await reopened.read(PortableStore.retainedMedia).count == 2)

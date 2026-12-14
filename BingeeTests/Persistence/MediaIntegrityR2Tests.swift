@@ -7,15 +7,18 @@ struct MediaIntegrityR2Tests {
     @Test func upgradePreservesImportedFactsUntilExplicitReplacement() async throws {
         try await withDatabaseLocation { url in
             let old = try DatabaseQueue(path: url.path)
+            defer { try? old.close() }
             try AppDatabase.migrator.migrate(old, upTo: PortableSchema.migration)
             try await old.write(BackupOperationalRestoreTests.seedAllSentinelTables)
             let before = try await old.read(BackupOperationalRestoreTests.fullDatabaseDump)
             let db = try AppDatabase.makeDatabase(at: url)
+            defer { try? db.close() }
             var upgraded = try await db.read(BackupOperationalRestoreTests.fullDatabaseDump)
             #expect(upgraded.removeValue(forKey: "media_requirements") == ["10|9001|NULL", "20|9001|'POSITIVE_SERIES_RUNTIME'"])
             #expect(upgraded == before)
             #expect(try await db.write(PortableStore.pruneDisposableCacheMedia) == 0)
             let reopened = try AppDatabase.makeDatabase(at: url)
+            defer { try? reopened.close() }
             #expect(try await reopened.read { try Row.fetchAll($0, sql: "PRAGMA foreign_key_check").isEmpty })
             let exporter = BackupExportService(database: reopened)
             #expect(try await !exporter.evaluateExportEligibility().isExportable)
@@ -48,6 +51,7 @@ struct MediaIntegrityR2Tests {
     func ambiguousUpgradeRollsBack(_ damage: String) async throws {
         try await withDatabaseLocation { url in
             let old = try DatabaseQueue(path: url.path)
+            defer { try? old.close() }
             try AppDatabase.migrator.migrate(old, upTo: PortableSchema.migration)
             try await old.write { db in
                 try BackupOperationalRestoreTests.seedAllSentinelTables(db)
