@@ -1,19 +1,585 @@
 import SwiftUI
 
+// MARK: - M3.09 Native Settings Index
+
 struct SettingsView: View {
+    let store: PersonalTrackingStore
+    let settingsStore: AppSettingsStore
     let credentialRepository: any CredentialRepository
+
+    @State private var preferences: PortablePreferences?
+    @State private var isTokenConfigured = false
+
+    private var appVersionLabel: String {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
+        return "\(version) (\(build))"
+    }
 
     var body: some View {
         Form {
-            Section("TMDB") {
-                CredentialEditor(repository: credentialRepository)
+            Section("Preferences") {
+                NavigationLink(value: ShellNavigation.Route.settingsAppearance) {
+                    settingsRow(
+                        title: "Appearance & Language",
+                        subtitle: appearanceSubtitle,
+                        systemImage: "paintbrush"
+                    )
+                }
+                .accessibilityIdentifier("settings.row.appearance")
+
+                NavigationLink(value: ShellNavigation.Route.settingsNotifications) {
+                    settingsRow(
+                        title: "Notifications",
+                        subtitle: settingsStore.localNotificationsEnabled
+                            ? "Enabled on this device · Delivery in M6"
+                            : "Configuration only · Delivery in M6",
+                        systemImage: "bell"
+                    )
+                }
+                .accessibilityIdentifier("settings.row.notifications")
+            }
+
+            Section("Data & Portability") {
+                NavigationLink(value: ShellNavigation.Route.settingsBackupRestore) {
+                    settingsRow(
+                        title: "Backup & Restore",
+                        subtitle: "Export canonical v3 JSON or restore from Files",
+                        systemImage: "arrow.triangle.2.circlepath.doc.on.clipboard"
+                    )
+                }
+                .accessibilityIdentifier("settings.row.backup")
+            }
+
+            Section("Privacy & TMDB") {
+                NavigationLink(value: ShellNavigation.Route.settingsPrivacyCredentials) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Label("Privacy & Credentials", systemImage: "lock.shield")
+                            .font(.body)
+                            .foregroundStyle(.primary)
+                        Text(isTokenConfigured ? L10n.settingsTMDBConfigured : L10n.settingsTMDBNotConfigured)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 2)
+                }
+                .accessibilityIdentifier("settings.row.privacy_credentials")
+            }
+
+            Section("About") {
+                NavigationLink(value: ShellNavigation.Route.settingsAbout) {
+                    HStack {
+                        Label("About Bingee", systemImage: "info.circle")
+                            .foregroundStyle(.primary)
+                        Spacer()
+                        Text(verbatim: appVersionLabel)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .accessibilityIdentifier("settings.row.about")
             }
         }
         .scrollContentBackground(.hidden)
         .background(BingeeStyle.canvas)
         .navigationTitle(L10n.settingsTitle)
+        .onAppear {
+            refreshTokenStatus()
+        }
+        .task {
+            do {
+                for try await value in store.observePortablePreferences() {
+                    guard !Task.isCancelled else { return }
+                    preferences = value
+                }
+            } catch {
+                // Keep UI responsive with defaults if observation fails.
+            }
+        }
+    }
+
+    private var appearanceSubtitle: LocalizedStringKey {
+        guard let preferences else { return "Theme, language, spoilers and layouts" }
+        switch (preferences.theme, preferences.language) {
+        case (.systemDefault, .english): return "System · English"
+        case (.systemDefault, .italian): return "System · Italiano"
+        case (.light, .english): return "Light · English"
+        case (.light, .italian): return "Light · Italiano"
+        case (.dark, .english): return "Dark · English"
+        case (.dark, .italian): return "Dark · Italiano"
+        }
+    }
+
+    private func settingsRow(
+        title: LocalizedStringKey,
+        subtitle: LocalizedStringKey,
+        systemImage: String
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Label(title, systemImage: systemImage)
+                .font(.body)
+                .foregroundStyle(.primary)
+            Text(subtitle)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.vertical, 2)
+    }
+
+    private func refreshTokenStatus() {
+        isTokenConfigured = (try? credentialRepository.readToken()) != nil
     }
 }
+
+// MARK: - Appearance & Language Settings
+
+struct AppearanceSettingsView: View {
+    let store: PersonalTrackingStore
+    @Bindable var settingsStore: AppSettingsStore
+
+    @State private var preferences: PortablePreferences?
+    @State private var isMutating = false
+    @State private var errorMessage: LocalizedStringKey?
+
+    var body: some View {
+        Form {
+            if let preferences {
+                Section {
+                    Picker("Theme", selection: themeBinding(preferences)) {
+                        Text("System").tag(PortablePreferences.Theme.systemDefault)
+                        Text("Light").tag(PortablePreferences.Theme.light)
+                        Text("Dark").tag(PortablePreferences.Theme.dark)
+                    }
+                    .disabled(isMutating)
+                    .accessibilityIdentifier("settings.appearance.theme")
+
+                    Picker("Language", selection: languageBinding(preferences)) {
+                        Text("English").tag(PortablePreferences.Language.english)
+                        Text("Italiano").tag(PortablePreferences.Language.italian)
+                    }
+                    .disabled(isMutating)
+                    .accessibilityIdentifier("settings.appearance.language")
+
+                    Toggle("Hide episode spoilers", isOn: spoilerBinding(preferences))
+                        .tint(BingeeStyle.accent)
+                        .disabled(isMutating)
+                        .accessibilityIdentifier("settings.appearance.spoilers")
+                } header: {
+                    Text("Portable preferences")
+                } footer: {
+                    Text("Theme, language, spoiler protection, and the six collection layout modes are saved in SQLite and included in portable backups.")
+                }
+
+                Section {
+                    Picker("Text size", selection: $settingsStore.textSizePreference) {
+                        ForEach(AppTextSizePreference.allCases, id: \.self) { size in
+                            Text(size.localizedTitle).tag(size)
+                        }
+                    }
+                    .accessibilityIdentifier("settings.appearance.text_size")
+                } header: {
+                    Text("Accessibility (this device)")
+                } footer: {
+                    Text("Follows iOS Dynamic Type by default. Text size stays on this device and is never exported in portable backups.")
+                }
+
+                Section {
+                    displayModePicker("Watched Movies", preference: .watchedMovies, modes: preferences.displayModes)
+                    displayModePicker("Watched TV Series", preference: .watchedTvSeries, modes: preferences.displayModes)
+                    displayModePicker("Watch Later Movies", preference: .watchLaterMovies, modes: preferences.displayModes)
+                    displayModePicker("Watch Later TV Series", preference: .watchLaterTvSeries, modes: preferences.displayModes)
+                    displayModePicker("Favorite Movies", preference: .favoritesMovies, modes: preferences.displayModes)
+                    displayModePicker("Favorite TV Series", preference: .favoritesTvSeries, modes: preferences.displayModes)
+                } header: {
+                    Text("Collection layouts")
+                } footer: {
+                    Text("Each of these six list/grid settings is stored independently and preserved across portable backup restore.")
+                }
+            } else {
+                Section {
+                    StatusMessage(error: nil)
+                }
+            }
+
+            if let errorMessage {
+                Section {
+                    StatusMessage(error: errorMessage)
+                }
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(BingeeStyle.canvas)
+        .navigationTitle("Appearance & Language")
+        .navigationBarTitleDisplayMode(.inline)
+        .task {
+            do {
+                for try await value in store.observePortablePreferences() {
+                    guard !Task.isCancelled else { return }
+                    preferences = value
+                }
+            } catch {
+                if !Task.isCancelled {
+                    errorMessage = "Unable to load preferences."
+                }
+            }
+        }
+    }
+
+    private func themeBinding(_ current: PortablePreferences) -> Binding<PortablePreferences.Theme> {
+        Binding(
+            get: { current.theme },
+            set: { newValue in
+                guard newValue != current.theme else { return }
+                mutate { _ = try await store.setTheme(newValue) }
+            }
+        )
+    }
+
+    private func languageBinding(_ current: PortablePreferences) -> Binding<PortablePreferences.Language> {
+        Binding(
+            get: { current.language },
+            set: { newValue in
+                guard newValue != current.language else { return }
+                mutate { _ = try await store.setLanguage(newValue) }
+            }
+        )
+    }
+
+    private func spoilerBinding(_ current: PortablePreferences) -> Binding<Bool> {
+        Binding(
+            get: { current.hideEpisodeSpoilers },
+            set: { newValue in
+                guard newValue != current.hideEpisodeSpoilers else { return }
+                mutate { _ = try await store.setHideEpisodeSpoilers(newValue) }
+            }
+        )
+    }
+
+    private func displayModePicker(
+        _ title: LocalizedStringKey,
+        preference: PortablePreferences.CollectionDisplayPreference,
+        modes: PortablePreferences.DisplayModes
+    ) -> some View {
+        Picker(
+            title,
+            selection: Binding<PortablePreferences.DisplayMode>(
+                get: { modes[preference] },
+                set: { newMode in
+                    guard newMode != modes[preference] else { return }
+                    mutate { _ = try await store.setCollectionDisplayMode(newMode, for: preference) }
+                }
+            )
+        ) {
+            Text("List").tag(PortablePreferences.DisplayMode.list)
+            Text("Grid").tag(PortablePreferences.DisplayMode.grid)
+        }
+        .disabled(isMutating)
+        .accessibilityIdentifier("settings.appearance.display.\(preference.rawValue)")
+    }
+
+    private func mutate(_ work: @escaping () async throws -> Void) {
+        errorMessage = nil
+        Task {
+            isMutating = true
+            defer { isMutating = false }
+            do {
+                try await work()
+            } catch {
+                if !Task.isCancelled {
+                    errorMessage = PersonalTrackingErrorPresentation.message(for: error)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Notification Preferences (Configuration Only · Delivery in M6)
+
+struct NotificationSettingsView: View {
+    let store: PersonalTrackingStore
+    @Bindable var settingsStore: AppSettingsStore
+
+    @State private var preferences: PortablePreferences?
+    @State private var isMutating = false
+    @State private var errorMessage: LocalizedStringKey?
+
+    var body: some View {
+        Form {
+            Section {
+                HStack(alignment: .top, spacing: 12) {
+                    Image(systemName: "bell.badge.waveform")
+                        .font(.title3)
+                        .foregroundStyle(BingeeStyle.accent)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Configuration only (M6 delivery)")
+                            .font(.subheadline.weight(.semibold))
+                        Text("Your preferences are saved now and included in portable backups where applicable. System notification permissions, background refresh, and alert delivery will arrive in M6.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+
+            Section {
+                Toggle("Enable release notifications on this device", isOn: $settingsStore.localNotificationsEnabled)
+                    .tint(BingeeStyle.accent)
+                    .accessibilityIdentifier("settings.notifications.local_enable")
+            } header: {
+                Text("This device")
+            } footer: {
+                Text("This device-local switch is stored outside your portable backup.")
+            }
+
+            if let preferences {
+                Section {
+                    Toggle("Movie releases", isOn: Binding(
+                        get: { preferences.notifyMovieReleases },
+                        set: { value in
+                            mutate { _ = try await store.setNotificationPreferences(movieReleases: value) }
+                        }
+                    ))
+                    .tint(BingeeStyle.accent)
+                    .disabled(isMutating)
+                    .accessibilityIdentifier("settings.notifications.movies")
+
+                    Toggle("Season premieres", isOn: Binding(
+                        get: { preferences.notifySeasonPremieres },
+                        set: { value in
+                            mutate { _ = try await store.setNotificationPreferences(seasonPremieres: value) }
+                        }
+                    ))
+                    .tint(BingeeStyle.accent)
+                    .disabled(isMutating)
+                    .accessibilityIdentifier("settings.notifications.seasons")
+
+                    Toggle("Episode airings", isOn: Binding(
+                        get: { preferences.notifyEpisodeAirings },
+                        set: { value in
+                            mutate { _ = try await store.setNotificationPreferences(episodeAirings: value) }
+                        }
+                    ))
+                    .tint(BingeeStyle.accent)
+                    .disabled(isMutating)
+                    .accessibilityIdentifier("settings.notifications.episodes")
+
+                    Picker("Lead time", selection: Binding(
+                        get: { preferences.notificationLeadDays },
+                        set: { value in
+                            mutate { _ = try await store.setNotificationPreferences(leadDays: value) }
+                        }
+                    )) {
+                        Text("Same day (0 days)").tag(PortablePreferences.NotificationLeadDays.sameDay)
+                        Text("1 day before").tag(PortablePreferences.NotificationLeadDays.one)
+                        Text("3 days before").tag(PortablePreferences.NotificationLeadDays.three)
+                        Text("7 days before").tag(PortablePreferences.NotificationLeadDays.seven)
+                    }
+                    .disabled(isMutating)
+                    .accessibilityIdentifier("settings.notifications.lead_days")
+                } header: {
+                    Text("Portable categories & lead time")
+                } footer: {
+                    Text("Category and lead-time choices travel with portable backups.")
+                }
+            } else {
+                Section {
+                    StatusMessage(error: nil)
+                }
+            }
+
+            if let errorMessage {
+                Section {
+                    StatusMessage(error: errorMessage)
+                }
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(BingeeStyle.canvas)
+        .navigationTitle("Notifications")
+        .navigationBarTitleDisplayMode(.inline)
+        .task {
+            do {
+                for try await value in store.observePortablePreferences() {
+                    guard !Task.isCancelled else { return }
+                    preferences = value
+                }
+            } catch {
+                if !Task.isCancelled {
+                    errorMessage = "Unable to load preferences."
+                }
+            }
+        }
+    }
+
+    private func mutate(_ work: @escaping () async throws -> Void) {
+        errorMessage = nil
+        Task {
+            isMutating = true
+            defer { isMutating = false }
+            do {
+                try await work()
+            } catch {
+                if !Task.isCancelled {
+                    errorMessage = PersonalTrackingErrorPresentation.message(for: error)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Privacy & TMDB Credentials
+
+struct PrivacyAndCredentialsView: View {
+    let credentialRepository: any CredentialRepository
+
+    var body: some View {
+        Form {
+            Section("TMDB Credentials") {
+                CredentialEditor(repository: credentialRepository)
+            }
+
+            Section("Local Storage & Privacy") {
+                privacyRow(
+                    title: "Offline-first local storage",
+                    detail: "Your library, watch progress, personal ratings, favorites, and portable preferences are stored locally on this device in an app-private SQLite database.",
+                    systemImage: "internaldrive"
+                )
+                privacyRow(
+                    title: "No accounts or tracking",
+                    detail: "Bingee has no account system, proprietary cloud sync, analytics, or advertising SDKs.",
+                    systemImage: "hand.raised.shield"
+                )
+                privacyRow(
+                    title: "Keychain isolation",
+                    detail: "Your TMDB API Read Access Token is stored exclusively in the iOS Keychain on this device and is never included in portable backups.",
+                    systemImage: "key.fill"
+                )
+                privacyRow(
+                    title: "Network usage",
+                    detail: "Network requests are sent only to TMDB when you validate a token or fetch metadata (M4). All local screens work offline without credentials.",
+                    systemImage: "network"
+                )
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(BingeeStyle.canvas)
+        .navigationTitle("Privacy & Credentials")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func privacyRow(
+        title: LocalizedStringKey,
+        detail: LocalizedStringKey,
+        systemImage: String
+    ) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: systemImage)
+                .foregroundStyle(BingeeStyle.accent)
+                .frame(width: 24)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                Text(detail)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.vertical, 2)
+    }
+}
+
+// MARK: - About & Attribution
+
+struct AboutSettingsView: View {
+    private var versionText: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"
+    }
+
+    private var buildText: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
+    }
+
+    var body: some View {
+        Form {
+            Section {
+                VStack(spacing: 12) {
+                    Image("BingeeLogo")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 80, height: 80)
+                        .accessibilityLabel(Text(L10n.appName))
+
+                    Text(L10n.appName)
+                        .font(.title2.bold())
+
+                    Text("Offline-first personal movie and TV series tracker")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+
+                LabeledContent("Version", value: versionText)
+                LabeledContent("Build", value: buildText)
+            }
+
+            Section("TMDB Attribution") {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("This product uses the TMDB API but is not endorsed or certified by TMDB.")
+                        .font(.subheadline)
+                        .foregroundStyle(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("Metadata and approved artwork URLs follow TMDB API terms when online metadata features are enabled.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.vertical, 2)
+            }
+
+            Section("Third-Party Notices") {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(verbatim: "GRDB.swift 7.12.0")
+                        .font(.subheadline.weight(.semibold))
+                    Text("MIT License · Copyright © Gwendal Roué. Provides local SQLite persistence and reactive observation.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.vertical, 2)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Reference materials & licensing status")
+                        .font(.subheadline.weight(.semibold))
+                    Text("Reference specifications and assets from the Android Bingee project are licensed under Apache 2.0. Final iOS distribution licensing and release channel decisions remain pending owner approval (D-05).")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.vertical, 2)
+            }
+
+            Section("Privacy") {
+                Text("All personal tracking data stays locally on your device. Backups are exported and imported only when you explicitly choose a file in Files or the system share sheet.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(BingeeStyle.canvas)
+        .navigationTitle("About Bingee")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+// MARK: - Shared TMDB Credential Editor (Reused by Onboarding & Privacy/Credentials)
 
 struct CredentialEditor: View {
     let repository: any CredentialRepository
