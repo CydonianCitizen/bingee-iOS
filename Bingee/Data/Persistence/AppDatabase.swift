@@ -440,62 +440,6 @@ struct AppDatabase: Sendable {
         }
     }
 
-    func isForeignKeysEnabled() async throws -> Bool {
-        let readEnabled = try await writer.read { db in
-            try Bool.fetchOne(db, sql: "PRAGMA foreign_keys") ?? false
-        }
-        let writeEnabled = try await writer.write { db in
-            try Bool.fetchOne(db, sql: "PRAGMA foreign_keys") ?? false
-        }
-        return readEnabled && writeEnabled
-    }
-
-    func sqliteVersion() async throws -> String {
-        try await writer.read { db in
-            try String.fetchOne(db, sql: "SELECT sqlite_version()") ?? "unknown"
-        }
-    }
-
-    func appliedMigrations() async throws -> [String] {
-        try await writer.read { db in
-            try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations ORDER BY identifier")
-        }
-    }
-
-    func tableExists(_ tableName: String) async throws -> Bool {
-        try await writer.read { db in
-            try Bool.fetchOne(
-                db,
-                sql: "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?)",
-                arguments: [tableName]
-            ) ?? false
-        }
-    }
-
-    func enforcesForeignKeyConstraints() async throws -> Bool {
-        try await writer.write { db in
-            var rejectedOrphanInsert = false
-            try db.inSavepoint {
-                try db.execute(sql: """
-                    CREATE TEMP TABLE fk_smoke_parent (id INTEGER PRIMARY KEY);
-                    CREATE TEMP TABLE fk_smoke_child (
-                        id INTEGER PRIMARY KEY,
-                        parent_id INTEGER NOT NULL REFERENCES fk_smoke_parent(id)
-                    );
-                    """)
-                do {
-                    try db.execute(sql: "INSERT INTO fk_smoke_child (id, parent_id) VALUES (1, 999)")
-                } catch let error as DatabaseError
-                    where error.extendedResultCode == .SQLITE_CONSTRAINT_FOREIGNKEY
-                {
-                    rejectedOrphanInsert = true
-                }
-                return .rollback
-            }
-            return rejectedOrphanInsert
-        }
-    }
-
     private static func makeConfiguration() -> Configuration {
         var configuration = Configuration()
         configuration.foreignKeysEnabled = true
