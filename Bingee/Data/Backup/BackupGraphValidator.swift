@@ -824,7 +824,8 @@ enum BackupGraphValidator {
     static func validateForExport(
         _ graph: consuming PortableBackupGraph,
         exportedAt: PortableInstant,
-        maxEncodedBytes: Int = BackupLimits.maxEncodedBytes
+        maxEncodedBytes: Int = BackupLimits.maxEncodedBytes,
+        measureByteLimit: Bool = true
     ) throws -> ValidatedBackupSnapshot {
         let preferences = graph.preferences
         var mediaByQualifiedRef: [MediaReference: Int] = [:]
@@ -1196,7 +1197,8 @@ enum BackupGraphValidator {
             counts: counts,
             exportedAt: exportedAt,
             extraBlockers: nonTMDBBlockers,
-            maxEncodedBytes: min(maxEncodedBytes, BackupLimits.maxEncodedBytes)
+            maxEncodedBytes: min(maxEncodedBytes, BackupLimits.maxEncodedBytes),
+            measureByteLimit: measureByteLimit
         )
 
         return ValidatedBackupSnapshot(
