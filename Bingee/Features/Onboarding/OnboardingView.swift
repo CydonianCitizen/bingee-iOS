@@ -1,40 +1,25 @@
 import SwiftUI
 
 struct OnboardingView: View {
-    let onContinueOffline: () -> Void
+    let repository: any CredentialRepository
+    let finish: () -> Void
 
     var body: some View {
-        VStack(spacing: 24) {
-            Spacer()
-
-            Image(systemName: "film.stack")
-                .font(.system(size: 56))
-                .foregroundStyle(.tint)
-                .accessibilityHidden(true)
-
-            VStack(spacing: 8) {
-                Text(L10n.onboardingTitle)
-                    .font(.largeTitle.bold())
-                    .multilineTextAlignment(.center)
-
-                Text(L10n.onboardingSubtitle)
-                    .font(.body)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
+        ScrollView {
+            VStack(spacing: BingeeStyle.gap) {
+                Image("BingeeLogo").renderingMode(.original).resizable().scaledToFit()
+                    .frame(height: 112)
+                    .accessibilityHidden(true)
+                Text(L10n.onboardingTitle).font(BingeeStyle.heading)
+                    .accessibilityAddTraits(.isHeader)
+                Text(L10n.onboardingSubtitle).multilineTextAlignment(.center)
+                CredentialEditor(repository: repository, completed: finish)
+                    .padding().background(.background, in: RoundedRectangle(cornerRadius: 20))
             }
-            .padding(.horizontal)
-
-            Spacer()
-
-            Button(action: onContinueOffline) {
-                Text(L10n.onboardingContinueOffline)
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .accessibilityIdentifier("onboarding.continue_offline")
-            .padding(.horizontal)
+            .padding(24).frame(maxWidth: 520)
+            .frame(maxWidth: .infinity)
         }
-        .padding(.vertical, 32)
+        .scrollDismissesKeyboard(.interactively)
+        .background(BingeeStyle.canvas)
     }
 }

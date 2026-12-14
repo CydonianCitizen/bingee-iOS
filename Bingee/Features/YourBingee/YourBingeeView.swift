@@ -1,27 +1,16 @@
 import SwiftUI
 
 struct YourBingeeView: View {
-    let credentialRepository: any CredentialRepository
-
     var body: some View {
-        NavigationStack {
-            EmptyStateCardView(
-                systemImage: "person.crop.rectangle.stack",
-                title: L10n.yourBingeeTitle,
-                message: L10n.yourBingeeEmptySubtitle
-            )
+        EmptyStateCardView(systemImage: "person.crop.rectangle.stack", title: L10n.yourBingeeTitle,
+                           message: L10n.yourBingeeEmptySubtitle)
+            .background(BingeeStyle.canvas)
             .navigationTitle(L10n.yourBingeeTitle)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink {
-                        SettingsView(credentialRepository: credentialRepository)
-                    } label: {
-                        Image(systemName: "gearshape")
-                    }
-                    .accessibilityLabel(L10n.settingsTitle)
-                    .accessibilityIdentifier("your_bingee.settings_button")
+                NavigationLink(value: ShellNavigation.Route.settings) {
+                    Label(L10n.settingsTitle, systemImage: "gearshape")
                 }
+                .accessibilityIdentifier("your_bingee.settings_button")
             }
-        }
     }
 }

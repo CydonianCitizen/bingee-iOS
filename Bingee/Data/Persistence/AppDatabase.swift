@@ -10,6 +10,14 @@ enum RestoreRecoveryOutcome: Equatable, Sendable {
     case activeRestoreOwnerDetected
 }
 
+/// Committed write result and post-commit coordination coordinates returned by `AppDatabase.writeConditionalDetailed`.
+struct CommittedWrite<Value: Sendable>: Sendable {
+    let value: Value
+    let didMutate: Bool
+    let generation: Int64
+    let revision: Int64
+}
+
 /// Committed result metadata returned by `AppDatabase.replaceDetailed`.
 struct ReplaceExecutionSummary<Value: Sendable>: Sendable {
     let value: Value
@@ -97,7 +105,12 @@ struct AppDatabase: Sendable {
             withIntermediateDirectories: true
         )
         let pool = try DatabasePool(path: databaseURL.path, configuration: makeConfiguration())
-        return try AppDatabase(writer: pool, lockFileURL: restoreLockURL(for: databaseURL))
+        do {
+            return try AppDatabase(writer: pool, lockFileURL: restoreLockURL(for: databaseURL))
+        } catch {
+            try? pool.close()
+            throw error
+        }
     }
 
     static func makeDatabase(
@@ -106,11 +119,21 @@ struct AppDatabase: Sendable {
     ) throws -> AppDatabase {
         if inMemory {
             let queue = try DatabaseQueue(configuration: makeConfiguration())
-            return try AppDatabase(writer: queue, lockFileURL: nil)
+            do {
+                return try AppDatabase(writer: queue, lockFileURL: nil)
+            } catch {
+                try? queue.close()
+                throw error
+            }
         }
 
         let databaseURL = try defaultDatabaseURL(fileManager: fileManager)
         return try makeDatabase(at: databaseURL, fileManager: fileManager)
+    }
+
+    /// Synchronously drains in-flight database operations and closes all underlying SQLite connections.
+    func close() throws {
+        try writer.close()
     }
 
     func read<Value: Sendable>(
@@ -123,6 +146,74 @@ struct AppDatabase: Sendable {
         _ fetch: @escaping @Sendable (Database) throws -> Value
     ) -> AsyncValueObservation<Value> {
         ValueObservation.tracking(fetch).values(in: writer)
+    }
+
+    func observeDistinct<Value: Equatable & Sendable>(
+        _ fetch: @escaping @Sendable (Database) throws -> Value
+    ) -> AsyncValueObservation<Value> {
+        ValueObservation.tracking(fetch).removeDuplicates().values(in: writer)
+    }
+
+    /// Observes a coherent database snapshot and deterministically re-evaluates on `refreshHub.notify()`
+    /// (for example on local civil-day rollover or timezone changes with zero DB mutations).
+    func observeRefreshable<Value: Equatable & Sendable>(
+        refreshHub: ProjectionRefreshHub,
+        shouldEmit: @escaping @Sendable (_ candidate: Value, _ previous: Value?) -> Bool = { $0 != $1 },
+        _ fetch: @escaping @Sendable (Database) throws -> Value
+    ) -> RefreshableObservation<Value> {
+        let writer = self.writer
+        return RefreshableObservation { onError, onChange in
+            let state = OSAllocatedUnfairLock<Value?>(initialState: nil)
+            let deliveryQueue = DispatchQueue(label: "com.cydoniancitizen.bingee.projection-observation")
+
+            let deliver: @Sendable (Value) -> Void = { candidate in
+                let accepted = state.withLock { previous -> Bool in
+                    guard shouldEmit(candidate, previous) else { return false }
+                    previous = candidate
+                    return true
+                }
+                if accepted {
+                    onChange(candidate)
+                }
+            }
+
+            let dbCancellable = ValueObservation.tracking(fetch).start(
+                in: writer,
+                scheduling: .async(onQueue: deliveryQueue),
+                onError: onError,
+                onChange: deliver
+            )
+
+            let refreshToken = refreshHub.register {
+                writer.asyncRead { dbResult in
+                    let fetched: Result<Value, any Error>
+                    switch dbResult {
+                    case .success(let db):
+                        do {
+                            fetched = .success(try fetch(db))
+                        } catch {
+                            fetched = .failure(error)
+                        }
+                    case .failure(let error):
+                        fetched = .failure(error)
+                    }
+                    deliveryQueue.async {
+                        switch fetched {
+                        case .success(let value):
+                            deliver(value)
+                        case .failure(let error):
+                            onError(error)
+                        }
+                    }
+                }
+            }
+
+            return RefreshableObservationCancelHandle(
+                dbCancellable: dbCancellable,
+                refreshHub: refreshHub,
+                refreshToken: refreshToken
+            )
+        }
     }
 
     func captureFence(checkLanguage: Bool = false, checkRevision: Bool = false) async throws -> WriteFence {
@@ -169,14 +260,43 @@ struct AppDatabase: Sendable {
         expecting fence: WriteFence? = nil,
         _ updates: @escaping @Sendable (Database) throws -> Value
     ) async throws -> Value {
+        try await write(expecting: fence, onEnqueued: nil, updates)
+    }
+
+    func write<Value: Sendable>(
+        expecting fence: WriteFence? = nil,
+        onEnqueued: (@Sendable () -> Void)?,
+        _ updates: @escaping @Sendable (Database) throws -> Value
+    ) async throws -> Value {
+        try await writeConditional(expecting: fence, onEnqueued: onEnqueued) { db in
+            (try updates(db), true)
+        }
+    }
+
+    /// Runs a fenced write transaction and advances `restore_state.revision` only when `didMutate` is true.
+    func writeConditional<Value: Sendable>(
+        expecting fence: WriteFence? = nil,
+        onEnqueued: (@Sendable () -> Void)? = nil,
+        _ updates: @escaping @Sendable (Database) throws -> (value: Value, didMutate: Bool)
+    ) async throws -> Value {
+        try await writeConditionalDetailed(expecting: fence, onEnqueued: onEnqueued, updates).value
+    }
+
+    /// Runs a fenced write transaction, advances `restore_state.revision` only when `didMutate` is true,
+    /// and returns the exact post-commit `(generation, revision)` alongside the result.
+    func writeConditionalDetailed<Value: Sendable>(
+        expecting fence: WriteFence? = nil,
+        onEnqueued: (@Sendable () -> Void)? = nil,
+        _ updates: @escaping @Sendable (Database) throws -> (value: Value, didMutate: Bool)
+    ) async throws -> CommittedWrite<Value> {
         // A private precondition failure can only originate before updates runs.
         // Recover outside the failed transaction and keep the original fence.
         do {
-            return try await writeOnce(expecting: fence, updates)
+            return try await writeOnce(expecting: fence, onEnqueued: onEnqueued, updates)
         } catch WritePrecondition.oddGeneration {
             try await recoverForNewWork()
             do {
-                return try await writeOnce(expecting: fence, updates)
+                return try await writeOnce(expecting: fence, onEnqueued: nil, updates)
             } catch WritePrecondition.oddGeneration {
                 throw PersistenceError.restoreActive
             }
@@ -187,16 +307,37 @@ struct AppDatabase: Sendable {
 
     private func writeOnce<Value: Sendable>(
         expecting fence: WriteFence?,
-        _ updates: @escaping @Sendable (Database) throws -> Value
-    ) async throws -> Value {
-        return try await writer.write { db in
+        onEnqueued: (@Sendable () -> Void)?,
+        _ updates: @escaping @Sendable (Database) throws -> (value: Value, didMutate: Bool)
+    ) async throws -> CommittedWrite<Value> {
+        let transaction: @Sendable (Database) throws -> CommittedWrite<Value> = { db in
             let state = try WriteState.fetch(db)
             guard state.generation.isMultiple(of: 2) else { throw WritePrecondition.oddGeneration }
             guard state.revision < Int64.max else { throw PersistenceError.generationExhausted }
             try state.check(fence)
-            let value = try updates(db)
-            try db.execute(sql: "UPDATE restore_state SET revision = revision + 1 WHERE singleton = 1")
-            return value
+            let outcome = try updates(db)
+            let committedRevision: Int64
+            if outcome.didMutate {
+                try db.execute(sql: "UPDATE restore_state SET revision = revision + 1 WHERE singleton = 1")
+                committedRevision = state.revision + 1
+            } else {
+                committedRevision = state.revision
+            }
+            return CommittedWrite(
+                value: outcome.value,
+                didMutate: outcome.didMutate,
+                generation: state.generation,
+                revision: committedRevision
+            )
+        }
+        guard let onEnqueued else {
+            return try await writer.write(transaction)
+        }
+        return try await withCheckedThrowingContinuation { continuation in
+            writer.asyncWrite(transaction, completion: { _, result in
+                continuation.resume(with: result)
+            })
+            onEnqueued()
         }
     }
 
@@ -537,6 +678,123 @@ private actor RestoreAdmission {
     }
 }
 
+/// Deterministic, timer-free invalidation hub allowing callers to re-evaluate time-dependent projections
+/// (e.g. civil-day rollover or timezone changes) without any database mutation or OS background service.
+final class ProjectionRefreshHub: Sendable {
+    private let listeners = OSAllocatedUnfairLock<[UUID: @Sendable () -> Void]>(initialState: [:])
+
+    init() {}
+
+    func register(_ handler: @escaping @Sendable () -> Void) -> UUID {
+        let id = UUID()
+        listeners.withLock { $0[id] = handler }
+        return id
+    }
+
+    func unregister(_ id: UUID) {
+        _ = listeners.withLock { $0.removeValue(forKey: id) }
+    }
+
+    func notify() {
+        let current = listeners.withLock { Array($0.values) }
+        for handler in current {
+            handler()
+        }
+    }
+}
+
+private final class RefreshableObservationCancelHandle: Sendable {
+    private struct State {
+        var dbCancellable: AnyDatabaseCancellable?
+        var refreshToken: UUID?
+    }
+
+    private let refreshHub: ProjectionRefreshHub
+    private let state: OSAllocatedUnfairLock<State>
+
+    init(
+        dbCancellable: AnyDatabaseCancellable,
+        refreshHub: ProjectionRefreshHub,
+        refreshToken: UUID
+    ) {
+        self.refreshHub = refreshHub
+        self.state = OSAllocatedUnfairLock(initialState: State(
+            dbCancellable: dbCancellable,
+            refreshToken: refreshToken
+        ))
+    }
+
+    deinit {
+        cancel()
+    }
+
+    func cancel() {
+        let extracted = state.withLock { s -> (AnyDatabaseCancellable?, UUID?) in
+            let pair = (s.dbCancellable, s.refreshToken)
+            s.dbCancellable = nil
+            s.refreshToken = nil
+            return pair
+        }
+        if let token = extracted.1 {
+            refreshHub.unregister(token)
+        }
+        extracted.0?.cancel()
+    }
+}
+
+/// Sendable `AsyncSequence` combining GRDB `ValueObservation` with deterministic `ProjectionRefreshHub` invalidations.
+/// Synchronously cancels underlying GRDB subscriptions when its iterator is released or cancelled.
+struct RefreshableObservation<Element: Sendable>: AsyncSequence, Sendable {
+    fileprivate typealias Start = @Sendable (
+        _ onError: @escaping @Sendable (any Error) -> Void,
+        _ onChange: @escaping @Sendable (Element) -> Void
+    ) -> RefreshableObservationCancelHandle
+
+    private let start: Start
+
+    fileprivate init(start: @escaping Start) {
+        self.start = start
+    }
+
+    func makeAsyncIterator() -> Iterator {
+        var handle: RefreshableObservationCancelHandle?
+        let stream = AsyncThrowingStream<Element, any Error> { continuation in
+            handle = start(
+                { error in
+                    continuation.finish(throwing: error)
+                },
+                { element in
+                    continuation.yield(element)
+                }
+            )
+            continuation.onTermination = { @Sendable [weak handle] _ in
+                handle?.cancel()
+            }
+        }
+        guard let handle else {
+            fatalError("Expected RefreshableObservation to start synchronously")
+        }
+        return Iterator(iterator: stream.makeAsyncIterator(), handle: handle)
+    }
+
+    struct Iterator: AsyncIteratorProtocol {
+        private var iterator: AsyncThrowingStream<Element, any Error>.AsyncIterator
+        private let handle: RefreshableObservationCancelHandle
+
+        fileprivate init(
+            iterator: AsyncThrowingStream<Element, any Error>.AsyncIterator,
+            handle: RefreshableObservationCancelHandle
+        ) {
+            self.iterator = iterator
+            self.handle = handle
+        }
+
+        mutating func next() async throws -> Element? {
+            try await iterator.next()
+        }
+    }
+}
+
 /// Kernel-managed per-open-file-description advisory lock (`O_EXLOCK | O_NONBLOCK`, backed by BSD `flock`)
 /// coordinating restore ownership across multiple `AppDatabase` handles and process lifetimes.
 /// Automatically released by Darwin when the owning process terminates abnormally (including `SIGKILL`).
@@ -576,5 +834,15 @@ private final class RestoreOwnershipLock {
         guard fd >= 0 else { return }
         _ = Darwin.close(fd)
         fd = -1
+    }
+}
+
+extension AppDatabase {
+    func restoreGenerations() -> AsyncValueObservation<Int64> {
+        observeDistinct { try WriteState.fetch($0).generation }
+    }
+
+    func themes() -> AsyncValueObservation<PortablePreferences.Theme> {
+        observeDistinct { try PortableStore.preferences($0).theme }
     }
 }

@@ -1,0 +1,47 @@
+docs/run-reports/M1_FINAL_INDEPENDENT_VERIFICATION-evidence/SealProbe.swift:10:20: error: value of type 'BackupGraphValidator.PreparedExportGraph' has no member 'seal'
+ 8 |   let g = PortableBackupGraph(media:[], preferences:p)
+ 9 |   let prepared = try BackupGraphValidator.prepareExportGraph(g, exportedAt:t)
+10 |   let v = prepared.seal(exportEligibility:.init(blockingReasons:[])).exportEligibility
+   |                    `- error: value of type 'BackupGraphValidator.PreparedExportGraph' has no member 'seal'
+11 |   let measured = try BackupGraphValidator.validateForExport(g, exportedAt:t)
+12 |   let bytes = try CanonicalBackupV3Encoder.encodeWithSnapshot(g, exportedAt:t).data
+
+docs/run-reports/M1_FINAL_INDEPENDENT_VERIFICATION-evidence/SealProbe.swift:10:44: error: cannot infer contextual base in reference to member 'init'
+ 8 |   let g = PortableBackupGraph(media:[], preferences:p)
+ 9 |   let prepared = try BackupGraphValidator.prepareExportGraph(g, exportedAt:t)
+10 |   let v = prepared.seal(exportEligibility:.init(blockingReasons:[])).exportEligibility
+   |                                            `- error: cannot infer contextual base in reference to member 'init'
+11 |   let measured = try BackupGraphValidator.validateForExport(g, exportedAt:t)
+12 |   let bytes = try CanonicalBackupV3Encoder.encodeWithSnapshot(g, exportedAt:t).data
+
+docs/run-reports/M1_FINAL_INDEPENDENT_VERIFICATION-evidence/SealProbe.swift:26:25: error: value of type 'BackupGraphValidator.PreparedExportGraph' has no member 'seal'
+24 |   let g = PortableBackupGraph(media:[.init(metadata:m,retention:.init(sourceVersion:.v2,reasons:[.metadataOnly]))],preferences:p)
+25 |   let prepared = try BackupGraphValidator.prepareExportGraph(g,exportedAt:t)
+26 |   let manual = prepared.seal(exportEligibility:.init(blockingReasons:[]))
+   |                         `- error: value of type 'BackupGraphValidator.PreparedExportGraph' has no member 'seal'
+27 |   let real = try BackupGraphValidator.validateForExport(g,exportedAt:t)
+28 |   print("retained manual",manual.exportEligibility.isExportable,manual.exportEligibility.estimatedEncodedBytes as Any,"real",real.exportEligibility)
+
+docs/run-reports/M1_FINAL_INDEPENDENT_VERIFICATION-evidence/SealProbe.swift:26:49: error: cannot infer contextual base in reference to member 'init'
+24 |   let g = PortableBackupGraph(media:[.init(metadata:m,retention:.init(sourceVersion:.v2,reasons:[.metadataOnly]))],preferences:p)
+25 |   let prepared = try BackupGraphValidator.prepareExportGraph(g,exportedAt:t)
+26 |   let manual = prepared.seal(exportEligibility:.init(blockingReasons:[]))
+   |                                                 `- error: cannot infer contextual base in reference to member 'init'
+27 |   let real = try BackupGraphValidator.validateForExport(g,exportedAt:t)
+28 |   print("retained manual",manual.exportEligibility.isExportable,manual.exportEligibility.estimatedEncodedBytes as Any,"real",real.exportEligibility)
+
+docs/run-reports/M1_FINAL_INDEPENDENT_VERIFICATION-evidence/SealProbe.swift:41:25: error: value of type 'BackupGraphValidator.PreparedExportGraph' has no member 'seal'
+39 |   let prepared = try BackupGraphValidator.prepareExportGraph(g,exportedAt:t)
+40 |   print("provider blockers",prepared.nonTMDBBlockers)
+41 |   let manual = prepared.seal(exportEligibility:.init(blockingReasons:[]))
+   |                         `- error: value of type 'BackupGraphValidator.PreparedExportGraph' has no member 'seal'
+42 |   do { _ = try BackupCodec.exportCanonicalV3(g,exportedAt:t); print("graph accepted") } catch {print("graph",error)}
+43 |   do { let bytes = try BackupCodec.exportCanonicalV3(manual,exportedAt:t); print("manual provider writer",bytes.count,String(decoding:bytes,as:UTF8.self)) } catch {print("manual provider writer",error)}
+
+docs/run-reports/M1_FINAL_INDEPENDENT_VERIFICATION-evidence/SealProbe.swift:41:49: error: cannot infer contextual base in reference to member 'init'
+39 |   let prepared = try BackupGraphValidator.prepareExportGraph(g,exportedAt:t)
+40 |   print("provider blockers",prepared.nonTMDBBlockers)
+41 |   let manual = prepared.seal(exportEligibility:.init(blockingReasons:[]))
+   |                                                 `- error: cannot infer contextual base in reference to member 'init'
+42 |   do { _ = try BackupCodec.exportCanonicalV3(g,exportedAt:t); print("graph accepted") } catch {print("graph",error)}
+43 |   do { let bytes = try BackupCodec.exportCanonicalV3(manual,exportedAt:t); print("manual provider writer",bytes.count,String(decoding:bytes,as:UTF8.self)) } catch {print("manual provider writer",error)}

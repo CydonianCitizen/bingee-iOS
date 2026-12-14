@@ -202,6 +202,16 @@ struct ConfEConfFAndParserDifferentialTests {
                     let mid = try #require(rawMid)
                     let watchedDate = try PortableStore.mediaFacts(sqlDB, id: mid)?.movieViewing?.watchedDate
                     #expect(watchedDate == CivilDate(iso8601: "2026-06-03"))
+                } else if vectorName == "leading-zero" {
+                    let rawMid = try PortableStore.resolveMedia(sqlDB, reference: try testMediaRef(.movie, 1399))
+                    #expect(rawMid != nil)
+                } else if vectorName == "numeric-id-max" {
+                    let rawMid = try PortableStore.resolveMedia(sqlDB, reference: try testMediaRef(.movie, Int64.max))
+                    #expect(rawMid != nil)
+                } else if vectorName == "int32-max" {
+                    let rawMid = try PortableStore.resolveMedia(sqlDB, reference: try testMediaRef(.movie, 1399))
+                    let mid = try #require(rawMid)
+                    #expect(try PortableStore.media(sqlDB, id: mid)?.runtime?.value == Int32.max)
                 }
             })
         }
@@ -302,6 +312,7 @@ struct ConfEConfFAndParserDifferentialTests {
 
         try await ConformanceHarnessSupport.withIsolatedSQLiteDatabase(label: "conf-f-zero-mutation") { dbURL in
             let db = try AppDatabase.makeDatabase(at: dbURL)
+            defer { try? db.close() }
             try await db.write(BackupOperationalRestoreTests.seedAllSentinelTables)
 
             let suiteName = "Bingee-ConfF-DeviceLocal-\(UUID().uuidString)"
@@ -492,6 +503,7 @@ struct ConfEConfFAndParserDifferentialTests {
 
         try await ConformanceHarnessSupport.withIsolatedSQLiteDatabase(label: "parser-diff") { dbURL in
             let db = try AppDatabase.makeDatabase(at: dbURL)
+            defer { try? db.close() }
             try await db.write(BackupOperationalRestoreTests.seedAllSentinelTables)
             let beforeDump = try await db.read(BackupOperationalRestoreTests.fullDatabaseDump)
             let restore = BackupRestoreService(
@@ -593,27 +605,32 @@ struct ConfEConfFAndParserDifferentialTests {
         verifyDB: @escaping @Sendable (Database) throws -> Void
     ) async throws -> ConfECaseRecord {
         try await ConformanceHarnessSupport.withIsolatedSQLiteDatabase(label: "conf-e-\(id)") { dbURL in
-            let db = try AppDatabase.makeDatabase(at: dbURL)
-            try await db.write(BackupOperationalRestoreTests.seedAllSentinelTables)
+            let plan: PreparedBackupImportPlan
+            do {
+                let db = try AppDatabase.makeDatabase(at: dbURL)
+                defer { try? db.close() }
+                try await db.write(BackupOperationalRestoreTests.seedAllSentinelTables)
 
-            let restore = BackupRestoreService(
-                database: db,
-                clock: { ConformanceHarnessSupport.restoreClock },
-                timeZone: { ConformanceHarnessSupport.utcTimeZone }
-            )
-            let plan = try await restore.prepareImport(data: inputBytes)
-            #expect(!plan.requiresImportOnlyConfirmation, "Expected exportable case for \(id)")
-            #expect(plan.preview.normalizations.legacyPreferencesDefaulted == expectLegacyDefaults, "Legacy default mismatch on \(id)")
+                let restore = BackupRestoreService(
+                    database: db,
+                    clock: { ConformanceHarnessSupport.restoreClock },
+                    timeZone: { ConformanceHarnessSupport.utcTimeZone }
+                )
+                plan = try await restore.prepareImport(data: inputBytes)
+                #expect(!plan.requiresImportOnlyConfirmation, "Expected exportable case for \(id)")
+                #expect(plan.preview.normalizations.legacyPreferencesDefaulted == expectLegacyDefaults, "Legacy default mismatch on \(id)")
 
-            let outcome = try await restore.applyRestore(
-                plan: plan,
-                confirmation: .confirmReplaceAllPortableData(for: plan)
-            )
-            #expect(outcome.didCommitDatabaseChanges)
-            try await db.read(verifyDB)
+                let outcome = try await restore.applyRestore(
+                    plan: plan,
+                    confirmation: .confirmReplaceAllPortableData(for: plan)
+                )
+                #expect(outcome.didCommitDatabaseChanges)
+                try await db.read(verifyDB)
+            }
 
             // Reopen from disk to prove durability before export.
             let reopened = try AppDatabase.makeDatabase(at: dbURL)
+            defer { try? reopened.close() }
             #expect(reopened.initialRecoveryOutcome == .clean)
             try await reopened.read(verifyDB)
 
@@ -622,6 +639,31 @@ struct ConfEConfFAndParserDifferentialTests {
                 clock: { exportClock }
             )
             let exported = try await exportService.exportCanonicalV3()
+
+            // Unconditional in-process semantic, canonical-wire, and round-trip verification (independent of BINGEE_CONFORMANCE_OUT_DIR).
+            let wireDoc = try BackupWireDecoder.decode(exported.data)
+            #expect(wireDoc.schemaVersion == .v3, "Expected canonical v3 wire output for \(id)")
+            #expect(wireDoc.exportedAt == exportClock, "Expected exact export clock in wire output for \(id)")
+            let expectedCanonicalBytes = try BackupCodec.exportCanonicalV3(plan.snapshot, exportedAt: exportClock)
+            #expect(exported.data == expectedCanonicalBytes, "Live DB export diverged from canonical snapshot export for \(id)")
+
+            let reimportContext = RestoreValidationContext.make(
+                restoreInstant: max(ConformanceHarnessSupport.restoreClock, exportClock),
+                timeZone: ConformanceHarnessSupport.utcTimeZone
+            )
+            let reimported = try BackupCodec.importBackup(data: exported.data, context: reimportContext)
+            #expect(reimported.sourceVersion == .v3, "Expected v3 on reimport for \(id)")
+            #expect(reimported.exportedAt == exportClock, "Expected preserved exportClock for \(id)")
+            #expect(!reimported.normalizations.hasAnyNormalization, "Exported v3 output was noncanonical for \(id): \(reimported.normalizations)")
+            #expect(reimported.exportEligibility.isExportable, "Exported v3 output was not re-exportable for \(id)")
+            #expect(reimported.media == plan.snapshot.media, "Portable media facts drifted for \(id)")
+            #expect(reimported.seasons == plan.snapshot.seasons, "Portable season facts drifted for \(id)")
+            #expect(reimported.episodes == plan.snapshot.episodes, "Portable episode facts drifted for \(id)")
+            #expect(reimported.preferences == plan.snapshot.preferences, "Portable preferences drifted for \(id)")
+            #expect(reimported.counts == plan.snapshot.counts, "Portable counts drifted for \(id)")
+            #expect(reimported.favoriteCount == plan.snapshot.favoriteCount, "Favorite count drifted for \(id)")
+            #expect(try BackupCodec.exportCanonicalV3(reimported, exportedAt: exportClock) == exported.data, "Second canonical cycle drifted for \(id)")
+
             if let outputDir {
                 try exported.data.write(to: outputDir.appendingPathComponent(outputFileName), options: .atomic)
             }
@@ -647,43 +689,48 @@ struct ConfEConfFAndParserDifferentialTests {
         verifyDB: @escaping @Sendable (Database, BackupExportEligibility) throws -> Void
     ) async throws -> ConfECaseRecord {
         try await ConformanceHarnessSupport.withIsolatedSQLiteDatabase(label: "conf-e-\(id)") { dbURL in
-            let db = try AppDatabase.makeDatabase(at: dbURL)
-            try await db.write(BackupOperationalRestoreTests.seedAllSentinelTables)
+            let plan: PreparedBackupImportPlan
+            do {
+                let db = try AppDatabase.makeDatabase(at: dbURL)
+                defer { try? db.close() }
+                try await db.write(BackupOperationalRestoreTests.seedAllSentinelTables)
 
-            let restore = BackupRestoreService(
-                database: db,
-                clock: { ConformanceHarnessSupport.restoreClock },
-                timeZone: { ConformanceHarnessSupport.utcTimeZone }
-            )
-            let plan = try await restore.prepareImport(data: inputBytes)
-            #expect(plan.requiresImportOnlyConfirmation, "Expected import-only confirmation for \(id)")
-            let beforeDump = try await db.read(BackupOperationalRestoreTests.fullDatabaseDump)
-            let beforeState = try await db.coordinationState()
+                let restore = BackupRestoreService(
+                    database: db,
+                    clock: { ConformanceHarnessSupport.restoreClock },
+                    timeZone: { ConformanceHarnessSupport.utcTimeZone }
+                )
+                plan = try await restore.prepareImport(data: inputBytes)
+                #expect(plan.requiresImportOnlyConfirmation, "Expected import-only confirmation for \(id)")
+                let beforeDump = try await db.read(BackupOperationalRestoreTests.fullDatabaseDump)
+                let beforeState = try await db.coordinationState()
 
-            // Standard confirmation without import-only acknowledgement MUST fail before mutating DB.
-            await #expect(throws: BackupRestoreFailure.confirmationInvalid(
-                .importOnlyAcknowledgmentRequired(plan.preview.exportEligibility.blockingReasons)
-            )) {
-                _ = try await restore.applyRestore(
+                // Standard confirmation without import-only acknowledgement MUST fail before mutating DB.
+                await #expect(throws: BackupRestoreFailure.confirmationInvalid(
+                    .importOnlyAcknowledgmentRequired(plan.preview.exportEligibility.blockingReasons)
+                )) {
+                    _ = try await restore.applyRestore(
+                        plan: plan,
+                        confirmation: .confirmReplaceAllPortableData(for: plan)
+                    )
+                }
+                #expect(try await db.read(BackupOperationalRestoreTests.fullDatabaseDump) == beforeDump)
+                #expect(try await db.coordinationState() == beforeState)
+
+                // Explicit import-only confirmation succeeds.
+                let outcome = try await restore.applyRestore(
                     plan: plan,
-                    confirmation: .confirmReplaceAllPortableData(for: plan)
+                    confirmation: .confirmReplaceAllPortableDataAllowingImportOnly(
+                        for: plan,
+                        acknowledgingReasons: plan.preview.exportEligibility.blockingReasons
+                    )
                 )
+                #expect(outcome.didCommitDatabaseChanges)
             }
-            #expect(try await db.read(BackupOperationalRestoreTests.fullDatabaseDump) == beforeDump)
-            #expect(try await db.coordinationState() == beforeState)
-
-            // Explicit import-only confirmation succeeds.
-            let outcome = try await restore.applyRestore(
-                plan: plan,
-                confirmation: .confirmReplaceAllPortableDataAllowingImportOnly(
-                    for: plan,
-                    acknowledgingReasons: plan.preview.exportEligibility.blockingReasons
-                )
-            )
-            #expect(outcome.didCommitDatabaseChanges)
 
             // Reopen from disk and verify durable retention & dynamic export blocking.
             let reopened = try AppDatabase.makeDatabase(at: dbURL)
+            defer { try? reopened.close() }
             #expect(reopened.initialRecoveryOutcome == .clean)
             let exportService = BackupExportService(
                 database: reopened,

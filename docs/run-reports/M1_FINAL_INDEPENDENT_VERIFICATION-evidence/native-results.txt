@@ -1,0 +1,134 @@
+Debug-Bingee raw sha256 fcd904e59633a6ccab20fb1ec4360a4696aba21f00c67d60a65f804d470baa3f
+vnode-unlinked / invalidated-open / warnings [0, 0, 1]
+** CLEAN SUCCEEDED **
+-module-name BingeeWidgets -Onone -target x86_64-apple-ios17.0-simulator -enable-testing -swift-version 6 -OutputFileMap
+-module-name BingeeWidgets -Onone -target x86_64-apple-ios17.0-simulator -enable-testing -swift-version 6 -OutputFileMap
+-module-name BingeeWidgets -Onone -target x86_64-apple-ios17.0-simulator -enable-testing -swift-version 6 -OutputFileMap
+-module-name Bingee -Onone -target x86_64-apple-ios17.0-simulator -enable-testing -swift-version 6 -OutputFileMap
+-module-name Bingee -Onone -target x86_64-apple-ios17.0-simulator -enable-testing -swift-version 6 -OutputFileMap
+-module-name Bingee -Onone -target x86_64-apple-ios17.0-simulator -enable-testing -swift-version 6 -OutputFileMap
+2026-12-14 13:29:38.653 appintentsmetadataprocessor[18070:221605] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+** BUILD SUCCEEDED **
+Debug-BingeeWidgets raw sha256 f0e7adaf700bf93e50b69da7e3d69ea52a4f371307c43dde6052788904feeed1
+vnode-unlinked / invalidated-open / warnings [0, 0, 1]
+** CLEAN SUCCEEDED **
+-module-name BingeeWidgets -Onone -target x86_64-apple-ios17.0-simulator -enable-testing -swift-version 6 -OutputFileMap
+-module-name BingeeWidgets -Onone -target x86_64-apple-ios17.0-simulator -enable-testing -swift-version 6 -OutputFileMap
+-module-name Bingee -Onone -target x86_64-apple-ios17.0-simulator -enable-testing -swift-version 6 -OutputFileMap
+-module-name BingeeWidgets -Onone -target x86_64-apple-ios17.0-simulator -enable-testing -swift-version 6 -OutputFileMap
+-module-name Bingee -Onone -target x86_64-apple-ios17.0-simulator -enable-testing -swift-version 6 -OutputFileMap
+-module-name Bingee -Onone -target x86_64-apple-ios17.0-simulator -enable-testing -swift-version 6 -OutputFileMap
+2026-12-14 13:28:12.734 appintentsmetadataprocessor[17592:217815] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+** BUILD SUCCEEDED **
+Debug-compile raw sha256 0eed550552742fbdecbc4245d087069026c084340ad2e57442461eb57a0cb350
+vnode-unlinked / invalidated-open / warnings [0, 0, 3]
+-module-name BingeeTests -Onone -target x86_64-apple-ios17.0-simulator -enable-testing -swift-version 6 -OutputFileMap
+-module-name BingeeUITests -Onone -target x86_64-apple-ios17.0-simulator -enable-testing -swift-version 6 -OutputFileMap
+2026-12-14 13:29:56.143 appintentsmetadataprocessor[18160:222173] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+-module-name BingeeTests -Onone -target x86_64-apple-ios17.0-simulator -enable-testing -swift-version 6 -OutputFileMap
+-module-name BingeeUITests -Onone -target x86_64-apple-ios17.0-simulator -enable-testing -swift-version 6 -OutputFileMap
+-module-name BingeeUITests -Onone -target x86_64-apple-ios17.0-simulator -enable-testing -swift-version 6 -OutputFileMap
+-module-name BingeeTests -Onone -target x86_64-apple-ios17.0-simulator -enable-testing -swift-version 6 -OutputFileMap
+2026-12-14 13:31:19.811 appintentsmetadataprocessor[18318:223820] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+2026-12-14 13:31:22.699 appintentsmetadataprocessor[18330:223911] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+** TEST BUILD SUCCEEDED **
+Debug-expanded1 raw sha256 facd77e2f9dcc4a6c9b9c45be29287d1b0828d04f419ab1ee28d596b978a18f3
+vnode-unlinked / invalidated-open / warnings [0, 0, 0]
+declarations 35 executions passed 119 failed 0 skipped 0 expected failures 0
+Debug-expanded2 raw sha256 4d5af027035ec8989133568a69b6a07191d792af3622e4047243c421ce5400d1
+vnode-unlinked / invalidated-open / warnings [0, 0, 0]
+declarations 35 executions passed 119 failed 0 skipped 0 expected failures 0
+Debug-expanded3 raw sha256 f72f25ade06ead65505cb02af72dbc0223751e6bb0f03c4e20d77eb8b1e8a9cb
+vnode-unlinked / invalidated-open / warnings [0, 0, 0]
+declarations 35 executions passed 119 failed 0 skipped 0 expected failures 0
+Debug-focus1 raw sha256 ea62548c10fb30d58da1bfa2bdcd37a5a4725288944085fa539d8badb3989c7d
+vnode-unlinked / invalidated-open / warnings [0, 0, 0]
+declarations 10 executions passed 10 failed 0 skipped 0 expected failures 0
+Debug-focus2 raw sha256 639332dc2c499f725c255f29cfa841353c16a3bd3f9cbab4a82b995bd86396b4
+vnode-unlinked / invalidated-open / warnings [0, 0, 0]
+declarations 10 executions passed 10 failed 0 skipped 0 expected failures 0
+Debug-focus3 raw sha256 828585ac0c16bcadbb9307b19e0f5581a77be14fbf420a5107beb41f4c1ea037
+vnode-unlinked / invalidated-open / warnings [0, 0, 0]
+declarations 10 executions passed 10 failed 0 skipped 0 expected failures 0
+Debug-ipad raw sha256 3c52228c6b33b295616107c18fc384e4b0dfe6e11e6ce68ea49417c706becb64
+vnode-unlinked / invalidated-open / warnings [0, 0, 0]
+declarations 2 executions passed 2 failed 0 skipped 0 expected failures 0
+Debug raw sha256 a6bf73f0d3160d07fcb1f1184b061ee13f00893a1bab61b2c1cce526b003da1d
+vnode-unlinked / invalidated-open / warnings [0, 0, 0]
+declarations 120 executions passed 301 failed 0 skipped 0 expected failures 0
+Release-Bingee raw sha256 f7e23bba38ce034ae9a5218475bd0a553a1d0e24e0a73f2135c88e8246e84767
+vnode-unlinked / invalidated-open / warnings [0, 0, 1]
+** CLEAN SUCCEEDED **
+-module-name BingeeWidgets -O -whole-module-optimization -target x86_64-apple-ios17.0-simulator -swift-version 6 -OutputFileMap
+-module-name BingeeWidgets -O -whole-module-optimization -target x86_64-apple-ios17.0-simulator -swift-version 6 -OutputFileMap
+-module-name BingeeWidgets -O -whole-module-optimization -target x86_64-apple-ios17.0-simulator -swift-version 6 -OutputFileMap
+-module-name Bingee -O -whole-module-optimization -target x86_64-apple-ios17.0-simulator -swift-version 6 -OutputFileMap
+-module-name Bingee -O -whole-module-optimization -target x86_64-apple-ios17.0-simulator -swift-version 6 -OutputFileMap
+-module-name Bingee -O -whole-module-optimization -target x86_64-apple-ios17.0-simulator -swift-version 6 -OutputFileMap
+2026-12-14 13:50:01.421 appintentsmetadataprocessor[20437:252211] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+** BUILD SUCCEEDED **
+Release-BingeeWidgets raw sha256 ea2be667297c8ae58e32f1b88f73342659b4bd0682a0d331c652b0ef612a697a
+vnode-unlinked / invalidated-open / warnings [0, 0, 1]
+** CLEAN SUCCEEDED **
+-module-name BingeeWidgets -O -whole-module-optimization -target x86_64-apple-ios17.0-simulator -swift-version 6 -OutputFileMap
+-module-name BingeeWidgets -O -whole-module-optimization -target x86_64-apple-ios17.0-simulator -swift-version 6 -OutputFileMap
+-module-name BingeeWidgets -O -whole-module-optimization -target x86_64-apple-ios17.0-simulator -swift-version 6 -OutputFileMap
+-module-name Bingee -O -whole-module-optimization -target x86_64-apple-ios17.0-simulator -swift-version 6 -OutputFileMap
+-module-name Bingee -O -whole-module-optimization -target x86_64-apple-ios17.0-simulator -swift-version 6 -OutputFileMap
+-module-name Bingee -O -whole-module-optimization -target x86_64-apple-ios17.0-simulator -swift-version 6 -OutputFileMap
+2026-12-14 13:48:02.962 appintentsmetadataprocessor[20281:250314] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+** BUILD SUCCEEDED **
+Release-alone raw sha256 5029358d01e1775a6b50cb5586ecbb4300dcb88bfaed00cf16a5e3dbc691c54c
+vnode-unlinked / invalidated-open / warnings [0, 0, 0]
+declarations 1 executions passed 10 failed 0 skipped 0 expected failures 0
+Release-compile raw sha256 11435c64f3f5c22d02d05823483d81f3b0bca9f1763e11da82945236f9198d38
+vnode-unlinked / invalidated-open / warnings [0, 0, 3]
+-module-name BingeeWidgets -O -whole-module-optimization -target x86_64-apple-ios17.0-simulator -enable-testing -swift-version 6 -OutputFileMap
+-module-name BingeeWidgets -O -whole-module-optimization -target x86_64-apple-ios17.0-simulator -enable-testing -swift-version 6 -OutputFileMap
+-module-name BingeeWidgets -O -whole-module-optimization -target x86_64-apple-ios17.0-simulator -enable-testing -swift-version 6 -OutputFileMap
+-module-name Bingee -O -whole-module-optimization -target x86_64-apple-ios17.0-simulator -enable-testing -swift-version 6 -OutputFileMap
+-module-name Bingee -O -whole-module-optimization -target x86_64-apple-ios17.0-simulator -enable-testing -swift-version 6 -OutputFileMap
+-module-name Bingee -O -whole-module-optimization -target x86_64-apple-ios17.0-simulator -enable-testing -swift-version 6 -OutputFileMap
+-module-name BingeeTests -O -whole-module-optimization -target x86_64-apple-ios17.0-simulator -enable-testing -swift-version 6 -OutputFileMap
+-module-name BingeeUITests -O -whole-module-optimization -target x86_64-apple-ios17.0-simulator -enable-testing -swift-version 6 -OutputFileMap
+2026-12-14 13:52:35.433 appintentsmetadataprocessor[20633:254802] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+-module-name BingeeTests -O -whole-module-optimization -target x86_64-apple-ios17.0-simulator -enable-testing -swift-version 6 -OutputFileMap
+-module-name BingeeUITests -O -whole-module-optimization -target x86_64-apple-ios17.0-simulator -enable-testing -swift-version 6 -OutputFileMap
+-module-name BingeeUITests -O -whole-module-optimization -target x86_64-apple-ios17.0-simulator -enable-testing -swift-version 6 -OutputFileMap
+-module-name BingeeTests -O -whole-module-optimization -target x86_64-apple-ios17.0-simulator -enable-testing -swift-version 6 -OutputFileMap
+2026-12-14 13:54:55.669 appintentsmetadataprocessor[20811:257265] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+2026-12-14 13:54:58.550 appintentsmetadataprocessor[20822:257339] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+** TEST BUILD SUCCEEDED **
+Release-expanded1 raw sha256 9c8628ff83cc46dea11dfb86af6bd998304fddd66291e13419a309e85e410427
+vnode-unlinked / invalidated-open / warnings [0, 0, 0]
+declarations 35 executions passed 119 failed 0 skipped 0 expected failures 0
+Release-expanded2 raw sha256 318b990508bcdeb9aa33cdccd592ffd1cfc822bc720b6ea072b5e7801cdfa004
+vnode-unlinked / invalidated-open / warnings [0, 0, 0]
+declarations 35 executions passed 119 failed 0 skipped 0 expected failures 0
+Release-expanded3 raw sha256 dc10bc4b0a1fb64d1bbe298cd9b1049d981c42cba0017f25c695c1ebabb80dd0
+vnode-unlinked / invalidated-open / warnings [0, 0, 0]
+declarations 35 executions passed 119 failed 0 skipped 0 expected failures 0
+Release-focus1 raw sha256 88b240e1554f4b28f4e96a3c85b3c870db47166e175314f1074f3b557ac6348d
+vnode-unlinked / invalidated-open / warnings [0, 0, 0]
+declarations 10 executions passed 10 failed 0 skipped 0 expected failures 0
+Release-focus2 raw sha256 d1a5e4ba1a167f1694934a6a781821f153821b3fe2595f669fe2ef960b3cb829
+vnode-unlinked / invalidated-open / warnings [0, 0, 0]
+declarations 10 executions passed 10 failed 0 skipped 0 expected failures 0
+Release-focus3 raw sha256 ebb5f1c56ddd56176c5add0f7185a19e953185efcc25875b489d36e37ba3f34a
+vnode-unlinked / invalidated-open / warnings [0, 0, 0]
+declarations 10 executions passed 10 failed 0 skipped 0 expected failures 0
+Release-retry raw sha256 919475dbcba883fd18c65d979d4fd97f149ba6b82438a39487d10e9a05611537
+vnode-unlinked / invalidated-open / warnings [0, 0, 0]
+declarations 120 executions passed 301 failed 0 skipped 0 expected failures 0
+Release-tmdb raw sha256 f8d78dc717095c39b9c5d2dd1c4abccd4f3f26af4d12b8b8bbdb9dd917b84fe1
+vnode-unlinked / invalidated-open / warnings [0, 0, 0]
+declarations 3 executions passed 29 failed 1 skipped 0 expected failures 0
+Release raw sha256 38b7561802344170798c30cba2374b9062c1f0efc0120a56b878975058957aa2
+vnode-unlinked / invalidated-open / warnings [0, 0, 0]
+declarations 120 executions passed 300 failed 1 skipped 0 expected failures 0
+ipad raw sha256 c75bf2f3eeb8aa987216060ff7496209ab27b0fffab0640e5ac1593ab2d2ee58
+vnode-unlinked / invalidated-open / warnings [0, 0, 0]
+declarations 2 executions passed 2 failed 0 skipped 0 expected failures 0
+no-output raw sha256 94161bb8b77627676f968b21829f025424a803c5d6e9d6782e351366f223ef27
+vnode-unlinked / invalidated-open / warnings [0, 0, 0]
+declarations 118 executions passed 299 failed 0 skipped 0 expected failures 0

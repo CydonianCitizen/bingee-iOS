@@ -1,0 +1,65 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project Bingee.xcodeproj -configuration Release -derivedDataPath /private/tmp/final.f88ck9/dd-Release -clonedSourcePackagesDirPath /private/tmp/final.f88ck9/Packages -disableAutomaticPackageResolution -skipPackageUpdates -jobs 4 -scheme Bingee -parallel-testing-enabled NO -testLanguage en -testRegion US ENABLE_TESTABILITY=YES -destination id=EFA51C14-905F-4339-8D43-D3E4C129B624 -resultBundlePath /private/tmp/final.f88ck9/Release-focus1.xcresult "-only-testing:BingeeTests/PersistenceTransactionTests" "-only-testing:BingeeTests/BackupConcurrencyAndLiveExportTests" "-only-testing:BingeeTests/TMDBClientTests" "-only-testing:BingeeTests/BingeeTests" test-without-building
+
+Build settings from command line:
+    ENABLE_TESTABILITY = YES
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  GRDB: https://github.com/groue/GRDB.swift.git @ 7.12.0
+
+Writing result bundle at path:
+	/private/tmp/final.f88ck9/Release-focus1.xcresult
+
+2026-12-14 05:58:10.096777-0800 Bingee[21156:264075] [xpc] unable to create XPCSession for service "com.apple.uiintelligencesupport.agent": The operation couldn’t be completed. (XPC.XPCRichError error 1.); underlying error: Underlying connection was invalidated. Reason: Connection init failed at lookup with error 3 - No such process
+Test Suite 'Selected tests' started at 2026-12-14 05:58:10.710.
+Test Suite 'BingeeTests.xctest' started at 2026-12-14 05:58:10.711.
+Test Suite 'BingeeTests.xctest' passed at 2026-12-14 05:58:10.712.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'Selected tests' passed at 2026-12-14 05:58:10.712.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.002) seconds
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: x86_64-apple-ios13.0-simulator
+◇ Suite BackupConcurrencyAndLiveExportTests started.
+◇ Test liveExportIncludesAllEligibleFactsExcludesDisposableCacheAndPublishesAtomically() started.
+✔ Test liveExportIncludesAllEligibleFactsExcludesDisposableCacheAndPublishesAtomically() passed after 0.087 seconds.
+◇ Test concurrentReadersObserversExportsQueuedWritersAndOverlappingRestoresRemainConsistent() started.
+✔ Test concurrentReadersObserversExportsQueuedWritersAndOverlappingRestoresRemainConsistent() passed after 0.142 seconds.
+✔ Suite BackupConcurrencyAndLiveExportTests passed after 0.236 seconds.
+◇ Suite PersistenceTransactionTests started.
+◇ Test poolReadsKeepOneSnapshotAcrossWriterCommit() started.
+✔ Test poolReadsKeepOneSnapshotAcrossWriterCommit() passed after 0.046 seconds.
+◇ Test observationSeesOnlyCommittedSnapshotsAfterRollback() started.
+✔ Test observationSeesOnlyCommittedSnapshotsAfterRollback() passed after 0.053 seconds.
+◇ Test failedAndSuccessfulReplacementInvalidateDelayedAndQueuedWrites() started.
+✔ Test failedAndSuccessfulReplacementInvalidateDelayedAndQueuedWrites() passed after 0.109 seconds.
+◇ Test languageAndRevisionAreComparedInsideTheMutation() started.
+✔ Test languageAndRevisionAreComparedInsideTheMutation() passed after 0.052 seconds.
+◇ Test reopenRecoversAnInterruptedAdmissionWithoutTouchingFacts() started.
+✔ Test reopenRecoversAnInterruptedAdmissionWithoutTouchingFacts() passed after 0.094 seconds.
+✔ Suite PersistenceTransactionTests passed after 0.358 seconds.
+◇ Suite TMDBClientTests started.
+◇ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() started.
+✔ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() passed after 0.019 seconds.
+◇ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() started.
+2026-12-14 05:58:11.350636-0800 Bingee[21156:264084] [Default] Task <A2A22A11-3816-42C7-8151-105B81E64F30>.<1> finished with error [-1009] Error Domain=NSURLErrorDomain Code=-1009 "(null)" UserInfo={_NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <A2A22A11-3816-42C7-8151-105B81E64F30>.<1>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <A2A22A11-3816-42C7-8151-105B81E64F30>.<1>}
+✔ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() passed after 0.016 seconds.
+◇ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() started.
+✔ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() passed after 0.025 seconds.
+✔ Suite TMDBClientTests passed after 0.062 seconds.
+✔ Test run with 10 tests in 3 suites passed after 0.658 seconds.
+2026-12-14 13:58:11.711 xcodebuild[21143:263537] [MT] IDETestOperationsObserverDebug: 7.526 elapsed -- Testing started completed.
+2026-12-14 13:58:11.711 xcodebuild[21143:263537] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-14 13:58:11.711 xcodebuild[21143:263537] [MT] IDETestOperationsObserverDebug: 7.526 sec, +7.526 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/final.f88ck9/Release-focus1.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

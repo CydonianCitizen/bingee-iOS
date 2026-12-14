@@ -1,0 +1,214 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project Bingee.xcodeproj -configuration Debug -derivedDataPath /private/tmp/final.f88ck9/dd-Debug -clonedSourcePackagesDirPath /private/tmp/final.f88ck9/Packages -disableAutomaticPackageResolution -skipPackageUpdates -jobs 4 -scheme Bingee -parallel-testing-enabled NO -testLanguage en -testRegion US ENABLE_TESTABILITY=YES -destination id=EFA51C14-905F-4339-8D43-D3E4C129B624 -resultBundlePath /private/tmp/final.f88ck9/Debug-expanded2.xcresult "-only-testing:BingeeTests/BingeeBootstrapTests" "-only-testing:BingeeTests/TMDBClientTests" "-only-testing:BingeeTests/PersistenceTransactionTests" "-only-testing:BingeeTests/PersistenceTests" "-only-testing:BingeeTests/BackupConcurrencyAndLiveExportTests" "-only-testing:BingeeTests/BackupOperationalRestoreTests" "-only-testing:BingeeTests/CorrectedAndroidReturnTests" "-only-testing:BingeeTests/ConfAAndConfCConformanceTests" "-only-testing:BingeeTests/IOSOriginExportHarnessTests" test-without-building
+
+Build settings from command line:
+    ENABLE_TESTABILITY = YES
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  GRDB: https://github.com/groue/GRDB.swift.git @ 7.12.0
+
+Writing result bundle at path:
+	/private/tmp/final.f88ck9/Debug-expanded2.xcresult
+
+2026-12-14 05:42:08.442614-0800 Bingee[19535:238844] [xpc] unable to create XPCSession for service "com.apple.uiintelligencesupport.agent": The operation couldn’t be completed. (XPC.XPCRichError error 1.); underlying error: Underlying connection was invalidated. Reason: Connection init failed at lookup with error 3 - No such process
+Test Suite 'Selected tests' started at 2026-12-14 05:42:09.304.
+Test Suite 'BingeeTests.xctest' started at 2026-12-14 05:42:09.306.
+Test Suite 'BingeeTests.xctest' passed at 2026-12-14 05:42:09.306.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'Selected tests' passed at 2026-12-14 05:42:09.307.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.003) seconds
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: x86_64-apple-ios13.0-simulator
+◇ Suite BackupConcurrencyAndLiveExportTests started.
+◇ Test liveExportIncludesAllEligibleFactsExcludesDisposableCacheAndPublishesAtomically() started.
+✔ Test liveExportIncludesAllEligibleFactsExcludesDisposableCacheAndPublishesAtomically() passed after 0.115 seconds.
+◇ Test concurrentReadersObserversExportsQueuedWritersAndOverlappingRestoresRemainConsistent() started.
+✔ Test concurrentReadersObserversExportsQueuedWritersAndOverlappingRestoresRemainConsistent() passed after 0.180 seconds.
+✔ Suite BackupConcurrencyAndLiveExportTests passed after 0.301 seconds.
+◇ Suite BackupOperationalRestoreTests started.
+◇ Test preparesOnceIgnoresSubsequentExternalFileMutationAndCancelLeavesDatabaseUntouched() started.
+✔ Test preparesOnceIgnoresSubsequentExternalFileMutationAndCancelLeavesDatabaseUntouched() passed after 0.085 seconds.
+◇ Test confirmationSafetyWrongDatabaseStaleMutationAndSimultaneousPreviewSessions() started.
+✔ Test confirmationSafetyWrongDatabaseStaleMutationAndSimultaneousPreviewSessions() passed after 0.211 seconds.
+◇ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() started.
+✔ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() passed after 0.025 seconds.
+◇ Test replacementClearsAllPortableAndTechnicalSentinelsWhilePreservingDeviceLocalStateAndCredentials() started.
+✔ Test replacementClearsAllPortableAndTechnicalSentinelsWhilePreservingDeviceLocalStateAndCredentials() passed after 0.076 seconds.
+◇ Test reconstructsAliasSafeReleaseEventsPreservesCoverageWithoutFabricatingFreshness() started.
+✔ Test reconstructsAliasSafeReleaseEventsPreservesCoverageWithoutFabricatingFreshness() passed after 0.032 seconds.
+◇ Test importOnlyFactsSurviveReopenMigrationCacheCleanupMutationsAndFailedRestore() started.
+✔ Test importOnlyFactsSurviveReopenMigrationCacheCleanupMutationsAndFailedRestore() passed after 0.136 seconds.
+✔ Suite BackupOperationalRestoreTests passed after 0.570 seconds.
+◇ Suite BingeeBootstrapTests started.
+◇ Test "Token sanitizer trims whitespace and validates 3-segment JWT Bearer structure" started.
+✔ Test "Token sanitizer trims whitespace and validates 3-segment JWT Bearer structure" passed after 0.006 seconds.
+◇ Test "KeychainTokenStore saves, updates in place, and deletes isolated credentials" started.
+✔ Test "KeychainTokenStore saves, updates in place, and deletes isolated credentials" passed after 0.023 seconds.
+◇ Test "InMemoryLibraryRepository filters continue watching deterministically" started.
+✔ Test "InMemoryLibraryRepository filters continue watching deterministically" passed after 0.001 seconds.
+◇ Test "GRDBLibraryRepository enables foreign keys and persists, filters, and deletes items in memory" started.
+✔ Test "GRDBLibraryRepository enables foreign keys and persists, filters, and deletes items in memory" passed after 0.017 seconds.
+◇ Test "Isolated temporary SQLite database initializes, enforces foreign keys, reopens, and survives repeated init" started.
+✔ Test "Isolated temporary SQLite database initializes, enforces foreign keys, reopens, and survives repeated init" passed after 0.078 seconds.
+◇ Test "Temporary test databases stay isolated from each other and from the default production path" started.
+✔ Test "Temporary test databases stay isolated from each other and from the default production path" passed after 0.100 seconds.
+✔ Suite BingeeBootstrapTests passed after 0.229 seconds.
+◇ Suite ConfAAndConfCConformanceTests started.
+◇ Test confAAndroidReferencesRestoreOverSentinelsVerifyFactsReopenRepeatAndReexport() started.
+✔ Test confAAndroidReferencesRestoreOverSentinelsVerifyFactsReopenRepeatAndReexport() passed after 0.254 seconds.
+◇ Test confCGenerateAndroidOriginAfterIOSIntermediateArtifactsFromCleanGRDB() started.
+✔ Test confCGenerateAndroidOriginAfterIOSIntermediateArtifactsFromCleanGRDB() passed after 0.125 seconds.
+✔ Suite ConfAAndConfCConformanceTests passed after 0.380 seconds.
+◇ Suite CorrectedAndroidReturnTests started.
+◇ Test confDReturnsThroughProductionRestoreAndExport(profile:inputHash:) started.
+◇ Test case passing 2 arguments profile → "minimal", inputHash → "c19ef5480e4d1fa651475c72b74999559420f7ec9897e6ff5ec94dd3fb89059e" to confDReturnsThroughProductionRestoreAndExport(profile:inputHash:) started.
+​◇ Test case passing 2 arguments profile → "full", inputHash → "3669a17d593cf121e679f97238f52a610d699b12ba1b5c49bd3b5c89b2e715cf" to confDReturnsThroughProductionRestoreAndExport(profile:inputHash:) started.
+​✔ Test confDReturnsThroughProductionRestoreAndExport(profile:inputHash:) with 2 test cases passed after 0.262 seconds.
+◇ Test episodeTitleWhitespaceIsStoredAndExportedExactlyButNullIsRejected() started.
+✔ Test episodeTitleWhitespaceIsStoredAndExportedExactlyButNullIsRejected() passed after 0.055 seconds.
+◇ Test clockRollbackBlocksPublicationAndRecoveryReproducesCoherentWriterBytes() started.
+✔ Test clockRollbackBlocksPublicationAndRecoveryReproducesCoherentWriterBytes() passed after 0.210 seconds.
+◇ Test exportCutoffUsesLatestWatchedDateAndActualTimestamp(movieDay:seriesDay:expectedCutoff:) started.
+◇ Test case passing 3 arguments movieDay → "2026-06-03", seriesDay → "2026-06-01", expectedCutoff → "2026-06-02T10:00:00Z" to exportCutoffUsesLatestWatchedDateAndActualTimestamp(movieDay:seriesDay:expectedCutoff:) started.
+​◇ Test case passing 3 arguments movieDay → "2026-06-01", seriesDay → "2026-06-03", expectedCutoff → "2026-06-02T10:00:00Z" to exportCutoffUsesLatestWatchedDateAndActualTimestamp(movieDay:seriesDay:expectedCutoff:) started.
+​◇ Test case passing 3 arguments movieDay → "2026-06-03", seriesDay → "2026-06-04", expectedCutoff → "2026-06-03T10:00:00Z" to exportCutoffUsesLatestWatchedDateAndActualTimestamp(movieDay:seriesDay:expectedCutoff:) started.
+​✔ Test exportCutoffUsesLatestWatchedDateAndActualTimestamp(movieDay:seriesDay:expectedCutoff:) with 3 test cases passed after 0.156 seconds.
+◇ Test absentWatchedDatesLeavePersonalInstantsUntouchedEvenAfterClockRollback() started.
+✔ Test absentWatchedDatesLeavePersonalInstantsUntouchedEvenAfterClockRollback() passed after 0.030 seconds.
+◇ Test parserDiagnosticsAndLongIntegralControlExport() started.
+✔ Test parserDiagnosticsAndLongIntegralControlExport() passed after 0.027 seconds.
+✔ Suite CorrectedAndroidReturnTests passed after 0.744 seconds.
+◇ Suite IOSOriginExportHarnessTests started.
+◇ Test generateAndVerifyGenuineIOSOriginMinimalExport() started.
+✔ Test generateAndVerifyGenuineIOSOriginMinimalExport() passed after 0.156 seconds.
+◇ Test generateAndVerifyGenuineIOSOriginFullExport() started.
+✔ Test generateAndVerifyGenuineIOSOriginFullExport() passed after 0.375 seconds.
+✔ Suite IOSOriginExportHarnessTests passed after 0.532 seconds.
+◇ Suite PersistenceTests started.
+◇ Test migratesTheActualV0DatabaseAndPreservesShellRows() started.
+✔ Test migratesTheActualV0DatabaseAndPreservesShellRows() passed after 0.113 seconds.
+◇ Test freshDatabaseInitializesAllExpectedTablesAndIndexPlans() started.
+✔ Test freshDatabaseInitializesAllExpectedTablesAndIndexPlans() passed after 0.055 seconds.
+◇ Test rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO media (id,kind,title) VALUES (0,'MOVIE',X'41')" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO media (id,kind,title) VALUES (-1,'MOVIE',X'41')" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO media (kind,title) VALUES ('PODCAST',X'41')" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO media (kind,title) VALUES ('MOVIE',X'')" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO media (kind,title) VALUES ('MOVIE','plain-text-not-blob')" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "UPDATE media SET kind='SERIES' WHERE id=1" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "UPDATE media SET runtime_minutes=0 WHERE id=1" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "UPDATE media SET runtime_minutes=2147483648 WHERE id=1" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "UPDATE media SET runtime_minutes=1.5 WHERE id=1" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "UPDATE media SET release_day=-365243219163 WHERE id=1" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "UPDATE media SET release_day=365241780472 WHERE id=1" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO media_aliases VALUES ('TMDB','MOVIE',42,1)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO media_aliases VALUES ('TMDB','MOVIE',43,2)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO media_aliases VALUES ('IMDB','MOVIE',44,1)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO media_aliases VALUES ('TMDB','MOVIE',9223372036854775808,1)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO media_aliases VALUES ('TMDB','SERIES',0,2)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO media_aliases VALUES ('TMDB','SERIES','not-an-int',2)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO media_genres VALUES (1,0,X'41',NULL,1)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO media_genres VALUES (1,0,X'41','TMDB',NULL)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO media_genres VALUES (1,0,X'41','IMDB',1)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO media_genres VALUES (1,0,X'41','TMDB',0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO media_genres VALUES (1,0,X'41','TMDB',9223372036854776000)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO media_genres VALUES (1,-1,X'41',NULL,NULL)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO media_genres VALUES (1,100,X'41',NULL,NULL)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO media_genres VALUES (1,0,X'',NULL,NULL)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO library_membership VALUES (NULL,0,0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO favorites VALUES (1,NULL,0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO favorites VALUES (1,0,NULL)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO favorites VALUES (1,0,999999999.5)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO favorites VALUES (1,31556889864403200,0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO favorites VALUES (1,-31557014167219201,0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO ratings VALUES (1,0,0,0,0,0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO ratings VALUES (1,11,0,0,0,0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO ratings VALUES (1,9,0,1,0,0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO ratings VALUES (1,9,0,1000000000,1,0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO ratings VALUES (1,9,0,-1,0,0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO movie_viewing (media_id,watched_s,watched_ns) VALUES (2,0,0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO series_completion (media_id,completed_s,completed_ns) VALUES (1,0,0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO abandoned_series (media_id) VALUES (1)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO abandoned_series (media_id) VALUES (2)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO seasons (media_id,source,external_id,position) VALUES (1,'TMDB',4,0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO seasons (media_id,source,external_id,position) VALUES (2,'TMDB',4,0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO seasons (media_id,source,external_id,position) VALUES (2,'TMDB',1,4)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO seasons (media_id,source,external_id,position) VALUES (2,'IMDB',4,4)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO seasons (media_id,source,external_id,position) VALUES (2,'TMDB',4,-1)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO seasons (media_id,source,external_id,position) VALUES (2,'TMDB',4,2147483648)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO seasons (media_id,source,external_id,position,declared_count) VALUES (2,'TMDB',4,4,-1)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO seasons (media_id,source,external_id,position,declared_count) VALUES (2,'TMDB',4,4,2147483648)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO seasons (media_id,source,external_id,position,is_known_empty) VALUES (2,'TMDB',4,4,1)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO seasons (media_id,source,external_id,position,declared_count,is_known_empty) VALUES (2,'TMDB',4,4,1,1)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "UPDATE seasons SET media_id=3 WHERE id=1" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "UPDATE seasons SET declared_count=0,is_known_empty=1 WHERE id=1" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO episodes (season_id,source,external_id,position,title) VALUES (1,'TMDB',4,1,X'')" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO episodes (season_id,source,external_id,position,title) VALUES (2,'TMDB',4,1,X'')" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO episodes (season_id,source,external_id,position,title) VALUES (999,'TMDB',4,1,X'')" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO episodes (season_id,source,external_id,position,title) VALUES (1,'TMDB',1,3,X'')" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO episodes (season_id,source,external_id,position,title) VALUES (1,'IMDB',4,3,X'')" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO episodes (season_id,source,external_id,position,title) VALUES (1,'TMDB',4,0,X'')" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO episodes (season_id,source,external_id,position,title) VALUES (1,'TMDB',4,2147483648,X'')" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO episodes (season_id,source,external_id,position,title,runtime_minutes) VALUES (1,'TMDB',4,3,X'',0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO episodes (season_id,source,external_id,position,title,runtime_minutes) VALUES (1,'TMDB',4,3,X'',2147483648)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "UPDATE episodes SET season_id=2 WHERE id=1" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO retained_media VALUES (1,0,'METADATA_ONLY')" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO retained_media VALUES (1,4,'METADATA_ONLY')" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO retained_media VALUES (1,2,'UNKNOWN_REASON')" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO retained_media VALUES (1,2,'POSITIVE_SERIES_RUNTIME')" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO retained_media VALUES (2,2,'POSITIVE_SERIES_RUNTIME')" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO release_events (media_id,season_id,episode_id,event_type,event_day) VALUES (2,NULL,NULL,'MOVIE_RELEASE',0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO release_events (media_id,season_id,episode_id,event_type,event_day) VALUES (1,1,NULL,'MOVIE_RELEASE',0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO release_events (media_id,season_id,episode_id,event_type,event_day) VALUES (1,1,NULL,'SEASON_PREMIERE',0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO release_events (media_id,season_id,episode_id,event_type,event_day) VALUES (2,NULL,NULL,'SEASON_PREMIERE',0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO release_events (media_id,season_id,episode_id,event_type,event_day) VALUES (3,1,NULL,'SEASON_PREMIERE',0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO release_events (media_id,season_id,episode_id,event_type,event_day) VALUES (2,2,1,'EPISODE_AIRING',0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO release_events (media_id,season_id,episode_id,event_type,event_day) VALUES (2,NULL,1,'EPISODE_AIRING',0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO release_events (media_id,season_id,episode_id,event_type,event_day) VALUES (1,NULL,NULL,'MOVIE_RELEASE',10)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "UPDATE portable_preferences SET theme=NULL" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "UPDATE portable_preferences SET lead_days=2" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "UPDATE portable_preferences SET watch_later_movies='TABLE'" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "UPDATE portable_preferences SET language='FRENCH'" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "UPDATE portable_preferences SET notify_episodes=2" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "DELETE FROM portable_preferences" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "DELETE FROM restore_state" to rejectsInvalidDirectSQL(_:) started.
+​✔ Test rejectsInvalidDirectSQL(_:) with 82 test cases passed after 1.487 seconds.
+✔ Suite PersistenceTests passed after 1.657 seconds.
+◇ Suite PersistenceTransactionTests started.
+◇ Test poolReadsKeepOneSnapshotAcrossWriterCommit() started.
+✔ Test poolReadsKeepOneSnapshotAcrossWriterCommit() passed after 0.061 seconds.
+◇ Test observationSeesOnlyCommittedSnapshotsAfterRollback() started.
+✔ Test observationSeesOnlyCommittedSnapshotsAfterRollback() passed after 0.066 seconds.
+◇ Test failedAndSuccessfulReplacementInvalidateDelayedAndQueuedWrites() started.
+✔ Test failedAndSuccessfulReplacementInvalidateDelayedAndQueuedWrites() passed after 0.106 seconds.
+◇ Test languageAndRevisionAreComparedInsideTheMutation() started.
+✔ Test languageAndRevisionAreComparedInsideTheMutation() passed after 0.052 seconds.
+◇ Test reopenRecoversAnInterruptedAdmissionWithoutTouchingFacts() started.
+✔ Test reopenRecoversAnInterruptedAdmissionWithoutTouchingFacts() passed after 0.092 seconds.
+✔ Suite PersistenceTransactionTests passed after 0.380 seconds.
+◇ Suite TMDBClientTests started.
+◇ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() started.
+✔ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() passed after 0.012 seconds.
+◇ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() started.
+2026-12-14 05:42:14.141865-0800 Bingee[19535:238843] [Default] Task <9FCED876-DCCD-40C4-91B3-0138240E7F5B>.<1> finished with error [-1009] Error Domain=NSURLErrorDomain Code=-1009 "(null)" UserInfo={_NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <9FCED876-DCCD-40C4-91B3-0138240E7F5B>.<1>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <9FCED876-DCCD-40C4-91B3-0138240E7F5B>.<1>}
+✔ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() passed after 0.017 seconds.
+◇ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() started.
+✔ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() passed after 0.024 seconds.
+✔ Suite TMDBClientTests passed after 0.055 seconds.
+✔ Test run with 35 tests in 9 suites passed after 4.855 seconds.
+2026-12-14 13:42:14.520 xcodebuild[19531:238482] [MT] IDETestOperationsObserverDebug: 11.994 elapsed -- Testing started completed.
+2026-12-14 13:42:14.520 xcodebuild[19531:238482] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-14 13:42:14.520 xcodebuild[19531:238482] [MT] IDETestOperationsObserverDebug: 11.994 sec, +11.994 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/final.f88ck9/Debug-expanded2.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

@@ -384,22 +384,25 @@ struct BackupExportAndEligibilityTests {
     @Test func excludedDisposableCacheDoesNotBlockOrFailExport() throws {
         let exportedAt = try #require(PortableInstant(iso8601: "2026-06-02T00:00:00Z"))
         let trackedRef = MediaReference(kind: .movie, identifier: ExternalIdentifier(provider: .tmdb, literal: "10")!)
+        let trackedAliases = try #require(MediaAliases([trackedRef]))
         let trackedMeta = try #require(MediaItem.PortableMetadata(
-            aliases: try #require(MediaAliases([trackedRef])),
+            aliases: trackedAliases,
             title: ExactText("Tracked")
         ))
         let disposableSeriesRef = MediaReference(kind: .tvSeries, identifier: ExternalIdentifier(provider: .imdb, literal: "tt0944947")!)
+        let disposableSeriesAliases = try #require(MediaAliases([disposableSeriesRef]))
         let disposableSeriesMeta = try #require(MediaItem.PortableMetadata(
-            aliases: try #require(MediaAliases([disposableSeriesRef])),
+            aliases: disposableSeriesAliases,
             title: ExactText("Disposable Non-TMDB"),
             posterURL: ExactText("https://example.com/non-tmdb.jpg")
         ))
         let disposableSeasonRef = SeasonReference(identifier: ExternalIdentifier(provider: .imdb, literal: "s1")!)
+        let disposableSeasonNumber = try #require(SeasonNumber(1))
         let disposableSeason = PortableBackupGraph.SeasonInput(
             identity: try #require(SeasonIdentity(
                 reference: disposableSeasonRef,
                 series: disposableSeriesRef,
-                number: try #require(SeasonNumber(1))
+                number: disposableSeasonNumber
             )),
             coverage: try #require(SeasonCoverage(declaredEpisodeCount: 1))
         )

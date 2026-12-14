@@ -30,24 +30,35 @@ struct BingeeBootstrapTests {
 
     @Test("KeychainTokenStore saves, updates in place, and deletes isolated credentials")
     func keychainStoreUpdatesTokenInPlace() throws {
-        let store = KeychainTokenStore(
+        let primaryStore = KeychainTokenStore(
             service: "com.cydoniancitizen.bingee.test.\(UUID().uuidString)",
             account: "atomic-update-check"
         )
-        defer { try? store.deleteToken() }
-
-        do {
-            try store.saveToken("first.payload.sig")
-            #expect(try store.readToken() == "first.payload.sig")
-
-            try store.saveToken("second.payload.sig")
-            #expect(try store.readToken() == "second.payload.sig")
-
-            try store.deleteToken()
-            #expect(try store.readToken() == nil)
-        } catch BingeeError.keychainFailure(errSecMissingEntitlement) {
-            // Host sandbox without Keychain entitlement cannot run live SecItem writes.
+        let siblingStore = KeychainTokenStore(
+            service: "com.cydoniancitizen.bingee.test.\(UUID().uuidString)",
+            account: "atomic-update-sibling"
+        )
+        defer {
+            try? primaryStore.deleteToken()
+            try? siblingStore.deleteToken()
         }
+
+        try primaryStore.saveToken("first.payload.sig")
+        try siblingStore.saveToken("sibling.payload.sig")
+        #expect(try primaryStore.readToken() == "first.payload.sig")
+        #expect(try siblingStore.readToken() == "sibling.payload.sig")
+
+        try primaryStore.saveToken("second.payload.sig")
+        #expect(try primaryStore.readToken() == "second.payload.sig")
+        #expect(try siblingStore.readToken() == "sibling.payload.sig")
+
+        // Deleting primary test credential removes only its own isolated namespace.
+        try primaryStore.deleteToken()
+        #expect(try primaryStore.readToken() == nil)
+        #expect(try siblingStore.readToken() == "sibling.payload.sig")
+
+        try siblingStore.deleteToken()
+        #expect(try siblingStore.readToken() == nil)
     }
 
     @Test("InMemoryLibraryRepository filters continue watching deterministically")
@@ -149,6 +160,7 @@ struct BingeeBootstrapTests {
         // 1. Creation, migration, FK enforcement, and initial writes
         do {
             let db = try AppDatabase.makeDatabase(at: databaseURL, fileManager: fileManager)
+            defer { try? db.close() }
             #expect(fileManager.fileExists(atPath: databaseURL.path))
             #expect(try await db.appliedMigrations() == ["v0_foundation_bootstrap", "v1_portable_persistence", "v2_media_integrity", "v3_release_event_indexes"])
             #expect(try await db.tableExists("foundation_media_items"))
@@ -165,6 +177,7 @@ struct BingeeBootstrapTests {
         // 2. Reopen and verify persistence across close/reopen
         do {
             let reopened = try AppDatabase.makeDatabase(at: databaseURL, fileManager: fileManager)
+            defer { try? reopened.close() }
             #expect(try await reopened.appliedMigrations() == ["v0_foundation_bootstrap", "v1_portable_persistence", "v2_media_integrity", "v3_release_event_indexes"])
             #expect(try await reopened.isForeignKeysEnabled())
             #expect(try await reopened.enforcesForeignKeyConstraints())
@@ -177,6 +190,7 @@ struct BingeeBootstrapTests {
 
             // 3. Repeated initialization against the same database must not destroy data
             let reinitialized = try AppDatabase.makeDatabase(at: databaseURL, fileManager: fileManager)
+            defer { try? reinitialized.close() }
             let repoAfterReinit = GRDBLibraryRepository(database: reinitialized)
             #expect(try await repoAfterReinit.fetchAllItems().map(\.id) == ["tv:202", "movie:101"])
 
@@ -186,6 +200,7 @@ struct BingeeBootstrapTests {
 
         // 4. Final reopen confirms mutation persisted
         let finalDB = try AppDatabase.makeDatabase(at: databaseURL, fileManager: fileManager)
+        defer { try? finalDB.close() }
         let finalItems = try await GRDBLibraryRepository(database: finalDB).fetchAllItems()
         #expect(finalItems.map(\.id) == ["tv:202"])
     }
@@ -197,14 +212,19 @@ struct BingeeBootstrapTests {
             .appendingPathComponent("bingee-isolation-\(UUID().uuidString)", isDirectory: true)
         defer { try? fileManager.removeItem(at: tempDir) }
 
-        let dbA = try AppDatabase.makeDatabase(
-            at: tempDir.appendingPathComponent("a.sqlite", isDirectory: false),
-            fileManager: fileManager
-        )
-        let dbB = try AppDatabase.makeDatabase(
-            at: tempDir.appendingPathComponent("b.sqlite", isDirectory: false),
-            fileManager: fileManager
-        )
+        let productionURL = try AppDatabase.defaultDatabaseURL(fileManager: fileManager)
+        let productionExistedBefore = fileManager.fileExists(atPath: productionURL.path)
+        let productionModDateBefore = (try? fileManager.attributesOfItem(atPath: productionURL.path)[.modificationDate]) as? Date
+
+        let dbAURL = tempDir.appendingPathComponent("a.sqlite", isDirectory: false)
+        let dbBURL = tempDir.appendingPathComponent("b.sqlite", isDirectory: false)
+        #expect(dbAURL.standardizedFileURL != productionURL.standardizedFileURL)
+        #expect(dbBURL.standardizedFileURL != productionURL.standardizedFileURL)
+
+        let dbA = try AppDatabase.makeDatabase(at: dbAURL, fileManager: fileManager)
+        defer { try? dbA.close() }
+        let dbB = try AppDatabase.makeDatabase(at: dbBURL, fileManager: fileManager)
+        defer { try? dbB.close() }
 
         let sentinelID = "sentinel:\(UUID().uuidString)"
         let sentinel = MediaItem(
@@ -219,15 +239,35 @@ struct BingeeBootstrapTests {
         #expect(try await GRDBLibraryRepository(database: dbA).fetchAllItems().map(\.id) == [sentinelID])
         #expect(try await GRDBLibraryRepository(database: dbB).fetchAllItems().isEmpty)
 
-        // Read-only check against production default DB verifies test sentinel never leaked there
-        let prodDB = try AppDatabase.makeDatabase(inMemory: false, fileManager: fileManager)
-        let prodIDs = try await GRDBLibraryRepository(database: prodDB).fetchAllItems().map(\.id)
-        #expect(!prodIDs.contains(sentinelID))
+        // Verify isolated test databases never created or modified the default production database file.
+        #expect(fileManager.fileExists(atPath: productionURL.path) == productionExistedBefore)
+        if productionExistedBefore {
+            let productionModDateAfter = (try? fileManager.attributesOfItem(atPath: productionURL.path)[.modificationDate]) as? Date
+            #expect(productionModDateAfter == productionModDateBefore)
+        }
 
-        // Confirm AppContainer wires GRDBLibraryRepository (no active SwiftData path)
-        let usesGRDB = try await MainActor.run {
-            try AppContainer(inMemory: true).libraryRepository is GRDBLibraryRepository
+        // Confirm AppContainer wires GRDBLibraryRepository with isolated defaults & credentials (never touching production stores).
+        let isolatedSuite = "com.cydoniancitizen.bingee.test.container.\(UUID().uuidString)"
+        let isolatedDefaults = try #require(UserDefaults(suiteName: isolatedSuite))
+        defer { isolatedDefaults.removePersistentDomain(forName: isolatedSuite) }
+        let isolatedKeychain = KeychainTokenStore(service: isolatedSuite, account: "container-token")
+        defer { try? isolatedKeychain.deleteToken() }
+
+        let (usesGRDB, onboardingInitiallyFalse, tokenInitiallyNil) = try await MainActor.run {
+            let isolatedDefaults = try #require(UserDefaults(suiteName: isolatedSuite))
+            let container = try AppContainer(
+                inMemory: true,
+                defaults: isolatedDefaults,
+                credentialRepository: DefaultCredentialRepository(tokenStore: isolatedKeychain)
+            )
+            return (
+                container.libraryRepository is GRDBLibraryRepository,
+                !container.settingsStore.hasCompletedOnboarding,
+                try container.credentialRepository.readToken() == nil
+            )
         }
         #expect(usesGRDB)
+        #expect(onboardingInitiallyFalse)
+        #expect(tokenInitiallyNil)
     }
 }

@@ -1,0 +1,402 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project Bingee.xcodeproj -configuration Release -derivedDataPath /tmp/bingeeR5/diagnostic -clonedSourcePackagesDirPath /tmp/bingeeR5/Packages -disableAutomaticPackageResolution -skipPackageUpdates -jobs 4 -scheme Bingee -parallel-testing-enabled NO -testLanguage en -testRegion US ENABLE_TESTABILITY=YES -destination id=EFA51C14-905F-4339-8D43-D3E4C129B624 -resultBundlePath /tmp/bingeeR5/trace-tmdb.xcresult "-only-testing:BingeeTests/TMDBClientTests" -test-iterations 10 test
+Test Suite 'Selected tests' started at 2026-12-14 06:35:45.014.
+Test Suite 'BingeeTests.xctest' started at 2026-12-14 06:35:45.015.
+Test Suite 'BingeeTests.xctest' passed at 2026-12-14 06:35:45.016.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-14 06:35:45.017.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.003) seconds
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: x86_64-apple-ios13.0-simulator
+◇ Iteration 1 started.
+◇ Suite TMDBClientTests started.
+◇ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() started.
+start api.themoviedb.org 1
+start api.themoviedb.org 2
+start api.themoviedb.org 3
+start api.themoviedb.org 4
+✔ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() passed after 0.023 seconds.
+◇ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() started.
+start cancel.invalid 1
+2026-12-14 06:35:45.064851-0800 Bingee[26005:319583] [Default] Task <1D2061CB-79B0-4AEF-B51E-8EC53CB489E7>.<1> finished with error [-1009] Error Domain=NSURLErrorDomain Code=-1009 "(null)" UserInfo={_NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <1D2061CB-79B0-4AEF-B51E-8EC53CB489E7>.<1>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <1D2061CB-79B0-4AEF-B51E-8EC53CB489E7>.<1>}
+start cancel.invalid 2
+starting preCancelled
+start cancel.invalid 3✔ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() passed after 0.023 seconds.
+
+◇ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() started.
+start api.themoviedb.org 1
+401 handler api.themoviedb.org task /3/authentication
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-sibling Update -25300
+security tmdb-client-sibling Add 0
+start api.themoviedb.org 1
+security tmdb-client-test Update -25300
+security tmdb-client-test Add 0
+security tmdb-client-test CopyMatching 0
+security tmdb-client-test CopyMatching 0
+security tmdb-client-test Delete 0
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-sibling CopyMatching 0
+security tmdb-client-sibling Delete 0
+security tmdb-client-test Delete -25300
+✔ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() passed after 0.092 seconds.
+✔ Suite TMDBClientTests passed after 0.145 seconds.
+◇ Iteration 1 ended after 0.145 seconds.
+◇ Iteration 2 started.
+◇ Suite TMDBClientTests started.
+◇ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() started.
+start api.themoviedb.org 1
+start api.themoviedb.org 2
+start api.themoviedb.org 3
+start api.themoviedb.org 4
+✔ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() passed after 0.004 seconds.
+◇ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() started.
+start cancel.invalid 1
+2026-12-14 06:35:45.185536-0800 Bingee[26005:319577] [Default] Task <B2F9CB64-8DBB-4FCE-A17E-F6B36A10CF52>.<1> finished with error [-1009] Error Domain=NSURLErrorDomain Code=-1009 "(null)" UserInfo={_NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <B2F9CB64-8DBB-4FCE-A17E-F6B36A10CF52>.<1>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <B2F9CB64-8DBB-4FCE-A17E-F6B36A10CF52>.<1>}
+start cancel.invalid 2
+starting preCancelled
+✔ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() passed after 0.003 seconds.
+start cancel.invalid 3
+◇ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() started.
+start api.themoviedb.org 1
+401 handler api.themoviedb.org task /3/authentication
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-sibling Update -25300
+security tmdb-client-sibling Add 0
+start api.themoviedb.org 1
+security tmdb-client-test Update -25300
+security tmdb-client-test Add 0
+security tmdb-client-test CopyMatching 0
+security tmdb-client-test CopyMatching 0
+security tmdb-client-test Delete 0
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-sibling CopyMatching 0
+security tmdb-client-sibling Delete 0
+security tmdb-client-test Delete -25300
+✔ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() passed after 0.021 seconds.
+✔ Suite TMDBClientTests passed after 0.030 seconds.
+◇ Iteration 2 ended after 0.030 seconds.
+◇ Iteration 3 started.
+◇ Suite TMDBClientTests started.
+◇ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() started.
+start api.themoviedb.org 1
+start api.themoviedb.org 2
+start api.themoviedb.org 3
+start api.themoviedb.org 4
+✔ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() passed after 0.004 seconds.
+◇ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() started.
+start cancel.invalid 1
+2026-12-14 06:35:45.215838-0800 Bingee[26005:319578] [Default] Task <D840175F-9586-4F8A-A190-676041F64C45>.<1> finished with error [-1009] Error Domain=NSURLErrorDomain Code=-1009 "(null)" UserInfo={_NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <D840175F-9586-4F8A-A190-676041F64C45>.<1>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <D840175F-9586-4F8A-A190-676041F64C45>.<1>}
+start cancel.invalid 2
+starting preCancelled
+start cancel.invalid 3
+✔ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() passed after 0.003 seconds.
+◇ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() started.
+start api.themoviedb.org 1
+401 handler api.themoviedb.org task /3/authentication
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-sibling Update -25300
+security tmdb-client-sibling Add 0
+start api.themoviedb.org 1
+security tmdb-client-test Update -25300
+security tmdb-client-test Add 0
+security tmdb-client-test CopyMatching 0
+security tmdb-client-test CopyMatching 0
+security tmdb-client-test Delete 0
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-sibling CopyMatching 0
+security tmdb-client-sibling Delete 0
+security tmdb-client-test Delete -25300
+✔ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() passed after 0.020 seconds.
+✔ Suite TMDBClientTests passed after 0.029 seconds.
+◇ Iteration 3 ended after 0.029 seconds.
+◇ Iteration 4 started.
+◇ Suite TMDBClientTests started.
+◇ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() started.
+start api.themoviedb.org 1
+start api.themoviedb.org 2
+start api.themoviedb.org 3
+start api.themoviedb.org 4
+✔ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() passed after 0.004 seconds.
+◇ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() started.
+start cancel.invalid 1
+2026-12-14 06:35:45.246142-0800 Bingee[26005:319582] [Default] Task <D3B636CB-F8A1-4215-ABDB-6B9B01B1376A>.<1> finished with error [-1009] Error Domain=NSURLErrorDomain Code=-1009 "(null)" UserInfo={_NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <D3B636CB-F8A1-4215-ABDB-6B9B01B1376A>.<1>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <D3B636CB-F8A1-4215-ABDB-6B9B01B1376A>.<1>}
+start cancel.invalid 2
+starting preCancelled
+start cancel.invalid 3
+✔ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() passed after 0.003 seconds.
+◇ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() started.
+start api.themoviedb.org 1
+401 handler api.themoviedb.org task /3/authentication
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-sibling Update -25300
+security tmdb-client-sibling Add 0
+start api.themoviedb.org 1
+security tmdb-client-test Update -25300
+security tmdb-client-test Add 0
+security tmdb-client-test CopyMatching 0
+security tmdb-client-test CopyMatching 0
+security tmdb-client-test Delete 0
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-sibling CopyMatching 0
+security tmdb-client-sibling Delete 0
+security tmdb-client-test Delete -25300
+✔ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() passed after 0.022 seconds.
+✔ Suite TMDBClientTests passed after 0.031 seconds.
+◇ Iteration 4 ended after 0.031 seconds.
+◇ Iteration 5 started.
+◇ Suite TMDBClientTests started.
+◇ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() started.
+start api.themoviedb.org 1
+start api.themoviedb.org 2
+start api.themoviedb.org 3
+start api.themoviedb.org 4
+✔ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() passed after 0.017 seconds.
+◇ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() started.
+start cancel.invalid 1
+2026-12-14 06:35:45.290626-0800 Bingee[26005:319580] [Default] Task <63E58BCD-05EF-4D01-8DBC-0DBD81553919>.<1> finished with error [-1009] Error Domain=NSURLErrorDomain Code=-1009 "(null)" UserInfo={_NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <63E58BCD-05EF-4D01-8DBC-0DBD81553919>.<1>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <63E58BCD-05EF-4D01-8DBC-0DBD81553919>.<1>}
+start cancel.invalid 2
+starting preCancelled
+start cancel.invalid 3
+✔ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() passed after 0.003 seconds.
+◇ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() started.
+start api.themoviedb.org 1
+401 handler api.themoviedb.org task /3/authentication
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-sibling Update -25300
+security tmdb-client-sibling Add 0
+start api.themoviedb.org 1
+security tmdb-client-test Update -25300
+security tmdb-client-test Add 0
+security tmdb-client-test CopyMatching 0
+security tmdb-client-test CopyMatching 0
+security tmdb-client-test Delete 0
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-sibling CopyMatching 0
+security tmdb-client-sibling Delete 0
+security tmdb-client-test Delete -25300
+✔ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() passed after 0.026 seconds.
+✔ Suite TMDBClientTests passed after 0.047 seconds.
+◇ Iteration 5 ended after 0.048 seconds.
+◇ Iteration 6 started.
+◇ Suite TMDBClientTests started.
+◇ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() started.
+start api.themoviedb.org 1
+start api.themoviedb.org 2
+start api.themoviedb.org 3
+start api.themoviedb.org 4
+✔ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() passed after 0.003 seconds.
+◇ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() started.
+start cancel.invalid 1
+2026-12-14 06:35:45.324663-0800 Bingee[26005:319577] [Default] Task <B49E9EE5-9CFC-4078-86EB-80B035C3ABFA>.<1> finished with error [-1009] Error Domain=NSURLErrorDomain Code=-1009 "(null)" UserInfo={_NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <B49E9EE5-9CFC-4078-86EB-80B035C3ABFA>.<1>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <B49E9EE5-9CFC-4078-86EB-80B035C3ABFA>.<1>}
+start cancel.invalid 2
+starting preCancelled
+start cancel.invalid 3
+✔ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() passed after 0.002 seconds.
+◇ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() started.
+start api.themoviedb.org 1
+401 handler api.themoviedb.org task /3/authentication
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-sibling Update -25300
+security tmdb-client-sibling Add 0
+start api.themoviedb.org 1
+security tmdb-client-test Update -25300
+security tmdb-client-test Add 0
+security tmdb-client-test CopyMatching 0
+security tmdb-client-test CopyMatching 0
+security tmdb-client-test Delete 0
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-sibling CopyMatching 0
+security tmdb-client-sibling Delete 0
+security tmdb-client-test Delete -25300
+✔ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() passed after 0.025 seconds.
+✔ Suite TMDBClientTests passed after 0.032 seconds.
+◇ Iteration 6 ended after 0.032 seconds.
+◇ Iteration 7 started.
+◇ Suite TMDBClientTests started.
+◇ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() started.
+start api.themoviedb.org 1
+start api.themoviedb.org 2
+start api.themoviedb.org 3
+start api.themoviedb.org 4
+✔ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() passed after 0.003 seconds.
+◇ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() started.
+start cancel.invalid 1
+2026-12-14 06:35:45.357955-0800 Bingee[26005:319577] [Default] Task <C2D4B5A3-7FB6-4E30-AC6D-373B1B1EE3E0>.<1> finished with error [-1009] Error Domain=NSURLErrorDomain Code=-1009 "(null)" UserInfo={_NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <C2D4B5A3-7FB6-4E30-AC6D-373B1B1EE3E0>.<1>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <C2D4B5A3-7FB6-4E30-AC6D-373B1B1EE3E0>.<1>}
+start cancel.invalid 2
+starting preCancelled
+start cancel.invalid 3
+✔ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() passed after 0.003 seconds.
+◇ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() started.
+start api.themoviedb.org 1
+401 handler api.themoviedb.org task /3/authentication
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-sibling Update -25300
+security tmdb-client-sibling Add 0
+start api.themoviedb.org 1
+security tmdb-client-test Update -25300
+security tmdb-client-test Add 0
+security tmdb-client-test CopyMatching 0
+security tmdb-client-test CopyMatching 0
+security tmdb-client-test Delete 0
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-sibling CopyMatching 0
+security tmdb-client-sibling Delete 0
+security tmdb-client-test Delete -25300
+✔ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() passed after 0.022 seconds.
+✔ Suite TMDBClientTests passed after 0.030 seconds.
+◇ Iteration 7 ended after 0.030 seconds.
+◇ Iteration 8 started.
+◇ Suite TMDBClientTests started.
+◇ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() started.
+start api.themoviedb.org 1
+start api.themoviedb.org 2
+start api.themoviedb.org 3
+start api.themoviedb.org 4
+✔ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() passed after 0.003 seconds.
+◇ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() started.
+start cancel.invalid 1
+2026-12-14 06:35:45.388335-0800 Bingee[26005:319574] [Default] Task <1F5341AF-01C8-4D75-B790-9EED0D3B97CA>.<1> finished with error [-1009] Error Domain=NSURLErrorDomain Code=-1009 "(null)" UserInfo={_NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <1F5341AF-01C8-4D75-B790-9EED0D3B97CA>.<1>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <1F5341AF-01C8-4D75-B790-9EED0D3B97CA>.<1>}
+start cancel.invalid 2
+starting preCancelled
+start cancel.invalid 3
+✔ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() passed after 0.002 seconds.
+◇ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() started.
+start api.themoviedb.org 1
+401 handler api.themoviedb.org task /3/authentication
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-sibling Update -25300
+security tmdb-client-sibling Add 0
+start api.themoviedb.org 1
+security tmdb-client-test Update -25300
+security tmdb-client-test Add 0
+security tmdb-client-test CopyMatching 0
+security tmdb-client-test CopyMatching 0
+security tmdb-client-test Delete 0
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-sibling CopyMatching 0
+security tmdb-client-sibling Delete 0
+security tmdb-client-test Delete -25300
+✔ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() passed after 0.022 seconds.
+✔ Suite TMDBClientTests passed after 0.030 seconds.
+◇ Iteration 8 ended after 0.030 seconds.
+◇ Iteration 9 started.
+◇ Suite TMDBClientTests started.
+◇ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() started.
+start api.themoviedb.org 1
+start api.themoviedb.org 2
+start api.themoviedb.org 3
+start api.themoviedb.org 4
+✔ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() passed after 0.003 seconds.
+◇ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() started.
+start cancel.invalid 1
+2026-12-14 06:35:45.419414-0800 Bingee[26005:319582] [Default] Task <3C9C25FC-F439-43FB-9645-AAD777669528>.<1> finished with error [-1009] Error Domain=NSURLErrorDomain Code=-1009 "(null)" UserInfo={_NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <3C9C25FC-F439-43FB-9645-AAD777669528>.<1>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <3C9C25FC-F439-43FB-9645-AAD777669528>.<1>}
+start cancel.invalid 2
+starting preCancelled
+start cancel.invalid 3
+✔ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() passed after 0.006 seconds.
+◇ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() started.
+start api.themoviedb.org 1
+401 handler api.themoviedb.org task /3/authentication
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-sibling Update -25300
+security tmdb-client-sibling Add 0
+start api.themoviedb.org 1
+security tmdb-client-test Update -25300
+security tmdb-client-test Add 0
+security tmdb-client-test CopyMatching 0
+security tmdb-client-test CopyMatching 0
+security tmdb-client-test Delete 0
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-sibling CopyMatching 0
+security tmdb-client-sibling Delete 0
+security tmdb-client-test Delete -25300
+✔ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() passed after 0.024 seconds.
+✔ Suite TMDBClientTests passed after 0.035 seconds.
+◇ Iteration 9 ended after 0.036 seconds.
+◇ Iteration 10 started.
+◇ Suite TMDBClientTests started.
+◇ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() started.
+start api.themoviedb.org 1
+start api.themoviedb.org 2
+start api.themoviedb.org 3
+start api.themoviedb.org 4
+✔ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() passed after 0.003 seconds.
+◇ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() started.
+start cancel.invalid 1
+2026-12-14 06:35:45.455350-0800 Bingee[26005:319578] [Default] Task <D3C35E90-B0FF-4322-B08E-699D3C95EC32>.<1> finished with error [-1009] Error Domain=NSURLErrorDomain Code=-1009 "(null)" UserInfo={_NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <D3C35E90-B0FF-4322-B08E-699D3C95EC32>.<1>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <D3C35E90-B0FF-4322-B08E-699D3C95EC32>.<1>}
+start cancel.invalid 2
+starting preCancelled
+start cancel.invalid 3
+✔ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() passed after 0.003 seconds.
+◇ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() started.
+start api.themoviedb.org 1
+401 handler api.themoviedb.org task /3/authentication
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-sibling Update -25300
+security tmdb-client-sibling Add 0
+start api.themoviedb.org 1
+security tmdb-client-test Update -25300
+security tmdb-client-test Add 0
+security tmdb-client-test CopyMatching 0
+security tmdb-client-test CopyMatching 0
+security tmdb-client-test Delete 0
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-test CopyMatching -25300
+security tmdb-client-sibling CopyMatching 0
+security tmdb-client-sibling Delete 0
+security tmdb-client-test Delete -25300
+✔ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() passed after 0.022 seconds.
+✔ Suite TMDBClientTests passed after 0.030 seconds.
+◇ Iteration 10 ended after 0.030 seconds.
+✔ Test run with 30 tests in 10 suites passed after 0.447 seconds.
+2026-12-14 14:35:45.805 xcodebuild[23506:300687] [MT] IDETestOperationsObserverDebug: 8.257 elapsed -- Testing started completed.
+2026-12-14 14:35:45.805 xcodebuild[23506:300687] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-14 14:35:45.805 xcodebuild[23506:300687] [MT] IDETestOperationsObserverDebug: 8.257 sec, +8.257 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/bingeeR5/trace-tmdb.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started

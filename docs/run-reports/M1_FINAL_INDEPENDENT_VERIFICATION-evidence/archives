@@ -1,0 +1,6 @@
+521 tar entries verified
+m1-conformance-android-to-ios.zip: 3e5e6f9cb0adf726d86c09f0a12102ab6f19f8ff7edddb7b5d06a05635f9fb23, 188 individual payload hashes match
+[]
+m1-conformance-android-to-ios-corrected.zip: 4ae3e336602ceaf9b08f961d01b854434280470db259c844c5d5c5e3eb2f5e76, 166 individual payload hashes match
+['source/reference.patch']
+m1-conformance-ios-to-android.zip: f6e9190e36727f0fd036dda3ecd26c772c527020562eb95bdbdb5d24a1715855, 101 individual payload hashes match

@@ -1,0 +1,43 @@
+3.51.0
+rejected update favorites set added_ns=1 CHECK constraint failed: (added_s IS NULL) = (added_ns IS NULL)
+rejected update ratings set updated_s=-2 CHECK constraint failed: (updated_s, updated_ns) >= (rated_s, rated_ns)
+rejected update media set kind='MOVIE' where id=1 media kind is immutable
+rejected update seasons set declared_count=0,is_known_empty=1 FOREIGN KEY constraint failed
+rejected update release_events set season_id=null CHECK constraint failed: (event_type = 'MOVIE_RELEASE' AND season_id IS NULL AND episode_id IS NULL) OR
+                (event_type = 'SEASON_PREMIERE' AND season_id IS NOT NULL AND episode_id IS NULL) OR
+                (event_type = 'EPISODE_AIRING' AND season_id IS NOT NULL AND episode_id IS NOT NULL)
+rejected update episodes set position=1.5 cannot store REAL value in INTEGER column episodes.position
+rejected update media_aliases set media_id=2 where kind='SERIES' alias identity and ownership are immutable
+rejected insert into media_genres values(1,0,x'61',null,2) CHECK constraint failed: (source IS NULL AND genre_id IS NULL) OR
+                   (source IS NOT NULL AND source = 'TMDB' AND genre_id IS NOT NULL AND genre_id > 0)
+favorites [(1, None, None)]
+ratings [(1, 10, -1, 999999999, 0, 0)]
+episode_viewing [(1, 0, 1)]
+retained_media [(1, 3, 'POSITIVE_SERIES_RUNTIME')]
+media [(1, 'SERIES', b'e\x00\xcc\x81', None, None, None, None, 45), (2, 'MOVIE', b'\xc3\xa9', None, None, None, None, None)]
+rollback identical
+episodes ['SEARCH release_events USING COVERING INDEX release_events_episode (episode_id=?)']
+seasons ['SEARCH release_events USING COVERING INDEX release_events_season (season_id=?)']
+media ['SEARCH release_events USING INDEX release_events_media (media_id=?)']
+rejected update media set runtime_minutes=null series runtime is import-only
+rejected update media set runtime_minutes=55 where id=1 series runtime is import-only
+rejected update media set runtime_minutes=55 where id=3 series runtime is import-only
+rejected delete from media_aliases FOREIGN KEY constraint failed
+rejected update media_aliases set media_id=3 where media_id=1 alias identity and ownership are immutable
+rejected update media_aliases set kind='MOVIE' where media_id=1 alias identity and ownership are immutable
+rejected insert into media(kind,title) values('MOVIE',x'41') FOREIGN KEY constraint failed
+rejected insert into media(kind,title,runtime_minutes) values('SERIES',x'41',45);insert into media_aliases values('TMDB','SERIES',8,4) FOREIGN KEY constraint failed
+rejected insert into retained_media values(1,1,'METADATA_ONLY') inconsistent import source
+rejected delete from retained_media where media_id=1 delete the owning media to remove import retention
+rejected delete from retained_media where media_id=3 delete the owning media to remove import retention
+rejected update retained_media set reason='METADATA_ONLY' where media_id=1 import retention is immutable
+rejected update retained_media set media_id=2 where media_id=3 import retention is immutable
+rejected update episodes set season_id=2 episode parent is immutable
+rejected update seasons set media_id=3 season parent is immutable
+rejected update release_events set media_id=3 release event parent mismatch
+rejected update seasons set position=-1 CHECK constraint failed: position BETWEEN 0 AND 2147483647
+rejected update episodes set position=0 CHECK constraint failed: position BETWEEN 1 AND 2147483647
+rejected update seasons set declared_count=null,is_known_empty=1 CHECK constraint failed: is_known_empty = 0 OR (declared_count IS NOT NULL AND declared_count = 0)
+rejected delete from media_requirements media requires identity
+rejected insert or replace into media_requirements values(1,9223372036854775807,null) media requirements already exist
+compound alias replacement, identity, cascade and integrity passed

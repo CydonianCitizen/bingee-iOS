@@ -1,0 +1,61 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "x86_64",
+        "deviceId" : "94A513A1-186A-461E-8421-D3126E503F89",
+        "deviceName" : "iPad (A16)",
+        "modelName" : "iPad (A16)",
+        "osBuildNumber" : "23F77",
+        "osVersion" : "26.5",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 4,
+      "passedTests" : 296,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "Bingee · Built with macOS 26.7.3",
+  "expectedFailures" : 0,
+  "failedTests" : 1,
+  "finishTime" : 1797259247.174,
+  "passedTests" : 2,
+  "result" : "Failed",
+  "skippedTests" : 0,
+  "startTime" : 1797258972.275,
+  "statistics" : [
+    {
+      "subtitle" : "300 test runs",
+      "title" : "1 configuration ran with test repetitions"
+    }
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "Expectation failed: (hitCount.withLock { $0 } → 2) == 1",
+      "targetName" : "BingeeTests",
+      "testIdentifier" : 3,
+      "testIdentifierString" : "TMDBClientTests/defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving()",
+      "testIdentifierURL" : "test://com.apple.xcode/Bingee/BingeeTests/TMDBClientTests/defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving()",
+      "testName" : "defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving()"
+    }
+  ],
+  "title" : "Test - Bingee",
+  "topInsights" : [
+    {
+      "category" : "Common Failures",
+      "impact" : "100% of failures",
+      "text" : "4 runs of 1 test failed with Expectation failed: (hitCount.withLock { $0 } → 2) == 1"
+    },
+    {
+      "category" : "Longest Test Runs",
+      "impact" : "26% of duration",
+      "text" : "9 longest test runs with outlier durations exceeding 0.13s (three standard deviations)"
+    }
+  ],
+  "totalTestCount" : 3
+}

@@ -1,0 +1,295 @@
+◇ Test run started.
+◇ Suite BackupConcurrencyAndLiveExportTests started.
+◇ Test liveExportIncludesAllEligibleFactsExcludesDisposableCacheAndPublishesAtomically() started.
+✔ Test liveExportIncludesAllEligibleFactsExcludesDisposableCacheAndPublishesAtomically() passed after 0.077 seconds.
+◇ Test concurrentReadersObserversExportsQueuedWritersAndOverlappingRestoresRemainConsistent() started.
+✔ Test concurrentReadersObserversExportsQueuedWritersAndOverlappingRestoresRemainConsistent() passed after 0.098 seconds.
+✔ Suite BackupConcurrencyAndLiveExportTests passed after 0.181 seconds.
+◇ Suite BackupCorpusAndBoundaryTests started.
+◇ Test executesComplete46CaseCorpusAgainstFixtureOutcomesAndAndroidReferences() started.
+✔ Test executesComplete46CaseCorpusAgainstFixtureOutcomesAndAndroidReferences() passed after 6.617 seconds.
+◇ Test genuineAndroidReferenceExportsRoundTripCleanlyAndPreserveAllPortableFacts() started.
+✔ Test genuineAndroidReferenceExportsRoundTripCleanlyAndPreserveAllPortableFacts() passed after 0.001 seconds.
+◇ Test largeValidLegacyV2InputAndLargeV3PerformanceMeasurements() started.
+✔ Test largeValidLegacyV2InputAndLargeV3PerformanceMeasurements() passed after 3.284 seconds.
+✔ Suite BackupCorpusAndBoundaryTests passed after 9.905 seconds.
+◇ Suite BackupExportAndEligibilityTests started.
+◇ Test metadataOnlyPositiveSeriesRuntimeAndCombinedRetentionBlockLosslessExport() started.
+✔ Test metadataOnlyPositiveSeriesRuntimeAndCombinedRetentionBlockLosslessExport() passed after 0.001 seconds.
+◇ Test exportGraphExcludesDisposableCacheWhileProtectingRetainedMetadataOnly() started.
+✔ Test exportGraphExcludesDisposableCacheWhileProtectingRetainedMetadataOnly() passed after 0.001 seconds.
+◇ Test canonicalOrderingUsesLexicographicIDsAndPreservesGenreOrderAndAliases() started.
+✔ Test canonicalOrderingUsesLexicographicIDsAndPreservesGenreOrderAndAliases() passed after 0.001 seconds.
+◇ Test canonicalWriterEnforcesExactEncodedByteCeilingWithoutPartialOutput() started.
+✔ Test canonicalWriterEnforcesExactEncodedByteCeilingWithoutPartialOutput() passed after 0.275 seconds.
+◇ Test writerRejectsUnapprovedNonTMDBProviderLoss() started.
+✔ Test writerRejectsUnapprovedNonTMDBProviderLoss() passed after 0.001 seconds.
+◇ Test excludedDisposableCacheDoesNotBlockOrFailExport() started.
+✔ Test excludedDisposableCacheDoesNotBlockOrFailExport() passed after 0.001 seconds.
+✔ Suite BackupExportAndEligibilityTests passed after 0.280 seconds.
+◇ Suite BackupFaultInjectionAndRecoveryTests started.
+◇ Test preCommitFaultAtEveryStageRollsBackIdenticallyAndInvalidatesGeneration(_:) started.
+◇ Test case passing 1 argument failingStage → .afterAdmission to preCommitFaultAtEveryStageRollsBackIdenticallyAndInvalidatesGeneration(_:) started.
+◇ Test genuineSQLiteConstraintAndDeferredForeignKeyFailuresRollBackAtomically() started.
+✔ Test genuineSQLiteConstraintAndDeferredForeignKeyFailuresRollBackAtomically() passed after 0.052 seconds.
+◇ Test postCommitFailureReportsCommittedDataWithoutCompensatingRollback() started.
+✔ Test postCommitFailureReportsCommittedDataWithoutCompensatingRollback() passed after 0.040 seconds.
+◇ Test reproduciblePreCommitStorageFailureLeavesDatabaseUnchanged() started.
+✔ Test reproduciblePreCommitStorageFailureLeavesDatabaseUnchanged() passed after 0.042 seconds.
+◇ Test cancellationSemanticsBeforeAdmissionMidTransactionAndAfterCommit() started.
+✔ Test cancellationSemanticsBeforeAdmissionMidTransactionAndAfterCommit() passed after 0.054 seconds.
+◇ Test activeRestoreOwnerProtectsOddGenerationWhileAbandonedOddGenerationRecoversOnReopen() started.
+✔ Test activeRestoreOwnerProtectsOddGenerationWhileAbandonedOddGenerationRecoversOnReopen() passed after 0.056 seconds.
+◇ Test externalOrSimulatedInterruptedProcessRecoveryVerification() started.
+✔ Test externalOrSimulatedInterruptedProcessRecoveryVerification() passed after 0.062 seconds.
+✔ Suite BackupFaultInjectionAndRecoveryTests passed after 0.856 seconds.
+◇ Suite BackupImportAcknowledgementTests started.
+◇ Test originalIA01VectorRequiresAcknowledgementAndPreservesAllFacts() started.
+IA-01 input=52254638 v3 media=6250 favorites=6250 canonical=52992138 preview=BackupExportEligibility(blockingReasons: [Bingee.BackupExportBlockingReason.encodedBytesExceedLimit(limit: 52428800, minimumObservedBytes: 52432014)], estimatedEncodedBytes: nil) ordinary=rejected snapshot=unchanged explicit=committed live=blocked
+✔ Test originalIA01VectorRequiresAcknowledgementAndPreservesAllFacts() passed after 2.965 seconds.
+◇ Test protocolCeilingIsInclusive(extraByte:) started.
+◇ Test case passing 1 argument extraByte → 0 to protocolCeilingIsInclusive(extraByte:) started.
+IA-01 boundary input=51691300 canonical=52428800 limit=52428800 eligibility=BackupExportEligibility(blockingReasons: [], estimatedEncodedBytes: Optional(52428800))
+IA-01 boundary input=51691301 canonical=52428801 limit=52428800 eligibility=BackupExportEligibility(blockingReasons: [Bingee.BackupExportBlockingReason.encodedBytesExceedLimit(limit: 52428800, minimumObservedBytes: 52428801)], estimatedEncodedBytes: nil)
+◇ Test configuredCeilingAndClockWidthChangesRequireFreshConfirmation() started.
+✔ Test configuredCeilingAndClockWidthChangesRequireFreshConfirmation() passed after 0.024 seconds.
+◇ Test acknowledgedOverLimitPlanCommitsAcrossClockWidthChanges() started.
+✔ Test acknowledgedOverLimitPlanCommitsAcrossClockWidthChanges() passed after 0.010 seconds.
+✔ Suite BackupImportAcknowledgementTests passed after 6.519 seconds.
+◇ Suite BackupOperationalFixturesAndDifferentialTests started.
+◇ Test genuineAndroidReferenceMinimalAndFullRestoreOverSentinelsAndReexportViaGRDB() started.
+✔ Test genuineAndroidReferenceMinimalAndFullRestoreOverSentinelsAndReexportViaGRDB() passed after 0.100 seconds.
+◇ Test operationalRestoreAndExportHandlesLegacyNoncanonicalUnicodePrecisionAndMalformedZeroMutation() started.
+✔ Test operationalRestoreAndExportHandlesLegacyNoncanonicalUnicodePrecisionAndMalformedZeroMutation() passed after 0.069 seconds.
+◇ Test defensiveParserLimitDifferentialVectorsEmitAndVerifySwiftBehavior() started.
+✔ Test defensiveParserLimitDifferentialVectorsEmitAndVerifySwiftBehavior() passed after 0.133 seconds.
+◇ Test operationalPerformanceAndMemoryVerificationAcrossMinimalFull100kLegacyAndNear50MiB() started.
+[M1.4-PERF] minimal-ref-v3: input=603B | acquire=0.3ms, decode=0.0ms, validate=0.0ms, restoreTx=4.7ms, extract=0.8ms, eligibility=0.8ms, export=2.2ms | exported=603B, db=4096B, wal=737512B | rss=222MiB, peakRSS=427MiB, footprint=30MiB
+[M1.4-PERF] full-ref-v3: input=5506B | acquire=0.3ms, decode=0.2ms, validate=0.1ms, restoreTx=5.6ms, extract=1.0ms, eligibility=0.9ms, export=2.0ms | exported=5506B, db=4096B, wal=741632B | rss=222MiB, peakRSS=427MiB, footprint=30MiB
+[M1.4-PERF] v3-100k-ep-100k-prog: input=22567546B | acquire=33.8ms, decode=371.9ms, validate=364.5ms, restoreTx=1338.2ms, extract=192.1ms, eligibility=551.3ms, export=885.5ms | exported=29467805B, db=11452416B, wal=12018072B | rss=245MiB, peakRSS=427MiB, footprint=51MiB
+[M1.4-PERF] replace-over-100k-populated-db: restoreTx=895.6ms | db=11452416B, wal=10473072B | rss=259MiB, peakRSS=427MiB, footprint=66MiB
+[M1.4-PERF] legacy-v2-120k-ep-120k-prog: input=27147294B | acquire=41.4ms, decode=422.9ms, validate=404.3ms, restoreTx=1731.2ms, extract=222.3ms, eligibility=610.3ms, export=blockedms | exported=0B, db=13778944B, wal=14358232B | rss=250MiB, peakRSS=427MiB, footprint=57MiB
+[M1.4-PERF] near-50mib-v3: input=47925291B | acquire=73.1ms, decode=121.6ms, validate=100.8ms, restoreTx=1829.4ms, extract=89.8ms, eligibility=178.8ms, export=345.3ms | exported=48537291B, db=50307072B, wal=51100392B | rss=279MiB, peakRSS=427MiB, footprint=78MiB
+✔ Test operationalPerformanceAndMemoryVerificationAcrossMinimalFull100kLegacyAndNear50MiB() passed after 15.953 seconds.
+✔ Suite BackupOperationalFixturesAndDifferentialTests passed after 16.257 seconds.
+◇ Suite BackupOperationalRestoreTests started.
+◇ Test preparesOnceIgnoresSubsequentExternalFileMutationAndCancelLeavesDatabaseUntouched() started.
+✔ Test preparesOnceIgnoresSubsequentExternalFileMutationAndCancelLeavesDatabaseUntouched() passed after 0.114 seconds.
+◇ Test confirmationSafetyWrongDatabaseStaleMutationAndSimultaneousPreviewSessions() started.
+✔ Test confirmationSafetyWrongDatabaseStaleMutationAndSimultaneousPreviewSessions() passed after 0.082 seconds.
+◇ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() started.
+✔ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() passed after 0.011 seconds.
+◇ Test replacementClearsAllPortableAndTechnicalSentinelsWhilePreservingDeviceLocalStateAndCredentials() started.
+✔ Test replacementClearsAllPortableAndTechnicalSentinelsWhilePreservingDeviceLocalStateAndCredentials() passed after 0.051 seconds.
+◇ Test reconstructsAliasSafeReleaseEventsPreservesCoverageWithoutFabricatingFreshness() started.
+✔ Test reconstructsAliasSafeReleaseEventsPreservesCoverageWithoutFabricatingFreshness() passed after 0.014 seconds.
+◇ Test importOnlyFactsSurviveReopenMigrationCacheCleanupMutationsAndFailedRestore() started.
+✔ Test importOnlyFactsSurviveReopenMigrationCacheCleanupMutationsAndFailedRestore() passed after 0.083 seconds.
+✔ Suite BackupOperationalRestoreTests passed after 0.359 seconds.
+◇ Suite BackupWireAndGraphValidationTests started.
+◇ Test envelopeOrderVersionDispatchAndExplicitNullVsOmission() started.
+✔ Test envelopeOrderVersionDispatchAndExplicitNullVsOmission() passed after 0.001 seconds.
+◇ Test legacyPreferenceExtensionsIgnoredInV1V2AndRequiredInV3() started.
+✔ Test legacyPreferenceExtensionsIgnoredInV1V2AndRequiredInV3() passed after 0.001 seconds.
+◇ Test utf16StringLimitsNonblankChecksEmptyEpisodeTitlesAndGenrePairs() started.
+✔ Test utf16StringLimitsNonblankChecksEmptyEpisodeTitlesAndGenrePairs() passed after 0.003 seconds.
+◇ Test identityGraphAliasResolutionCollisionsAndAbandonment() started.
+✔ Test identityGraphAliasResolutionCollisionsAndAbandonment() passed after 0.002 seconds.
+◇ Test utcPlus14CutoffPreservesCivilDatesAcrossRestoreAndExport() started.
+✔ Test utcPlus14CutoffPreservesCivilDatesAcrossRestoreAndExport() passed after 0.011 seconds.
+◇ Test tmdbArtworkAllowlistExactValidationAndNormalization() started.
+✔ Test tmdbArtworkAllowlistExactValidationAndNormalization() passed after 0.001 seconds.
+✔ Suite BackupWireAndGraphValidationTests passed after 0.020 seconds.
+◇ Suite BingeeBootstrapTests started.
+◇ Test "Token sanitizer trims whitespace and validates 3-segment JWT Bearer structure" started.
+✔ Test "Token sanitizer trims whitespace and validates 3-segment JWT Bearer structure" passed after 0.005 seconds.
+◇ Test "KeychainTokenStore saves, updates in place, and deletes isolated credentials" started.
+✔ Test "KeychainTokenStore saves, updates in place, and deletes isolated credentials" passed after 0.019 seconds.
+◇ Test "InMemoryLibraryRepository filters continue watching deterministically" started.
+✔ Test "InMemoryLibraryRepository filters continue watching deterministically" passed after 0.001 seconds.
+◇ Test "GRDBLibraryRepository enables foreign keys and persists, filters, and deletes items in memory" started.
+✔ Test "GRDBLibraryRepository enables foreign keys and persists, filters, and deletes items in memory" passed after 0.010 seconds.
+◇ Test "Isolated temporary SQLite database initializes, enforces foreign keys, reopens, and survives repeated init" started.
+✔ Test "Isolated temporary SQLite database initializes, enforces foreign keys, reopens, and survives repeated init" passed after 0.052 seconds.
+◇ Test "Temporary test databases stay isolated from each other and from the default production path" started.
+✔ Test "Temporary test databases stay isolated from each other and from the default production path" passed after 0.065 seconds.
+✔ Suite BingeeBootstrapTests passed after 0.155 seconds.
+◇ Suite ConfAAndConfCConformanceTests started.
+◇ Test confAAndroidReferencesRestoreOverSentinelsVerifyFactsReopenRepeatAndReexport() started.
+✔ Test confAAndroidReferencesRestoreOverSentinelsVerifyFactsReopenRepeatAndReexport() passed after 0.143 seconds.
+◇ Test confCGenerateAndroidOriginAfterIOSIntermediateArtifactsFromCleanGRDB() started.
+✔ Test confCGenerateAndroidOriginAfterIOSIntermediateArtifactsFromCleanGRDB() passed after 0.072 seconds.
+✔ Suite ConfAAndConfCConformanceTests passed after 0.216 seconds.
+◇ Suite ConfEConfFAndParserDifferentialTests started.
+◇ Test confEDatabaseLevelLegacyExtensionsTypedUntypedNoncanonicalAndImportOnly() started.
+✔ Test confEDatabaseLevelLegacyExtensionsTypedUntypedNoncanonicalAndImportOnly() passed after 6.660 seconds.
+◇ Test confFDatabaseLevelAllRejectedCorpusInputsCauseZeroMutation() started.
+✔ Test confFDatabaseLevelAllRejectedCorpusInputsCauseZeroMutation() passed after 1.619 seconds.
+◇ Test parserDifferentialVectorsAndValidControlsVerification() started.
+✔ Test parserDifferentialVectorsAndValidControlsVerification() passed after 0.346 seconds.
+✔ Suite ConfEConfFAndParserDifferentialTests passed after 8.626 seconds.
+◇ Suite CorrectedAndroidReturnTests started.
+◇ Test confDReturnsThroughProductionRestoreAndExport(profile:inputHash:) started.
+◇ Test case passing 2 arguments profile → "minimal", inputHash → "c19ef5480e4d1fa651475c72b74999559420f7ec9897e6ff5ec94dd3fb89059e" to confDReturnsThroughProductionRestoreAndExport(profile:inputHash:) started.
+◇ Test episodeTitleWhitespaceIsStoredAndExportedExactlyButNullIsRejected() started.
+✔ Test episodeTitleWhitespaceIsStoredAndExportedExactlyButNullIsRejected() passed after 0.018 seconds.
+◇ Test clockRollbackBlocksPublicationAndRecoveryReproducesCoherentWriterBytes() started.
+✔ Test clockRollbackBlocksPublicationAndRecoveryReproducesCoherentWriterBytes() passed after 0.173 seconds.
+◇ Test exportCutoffUsesLatestWatchedDateAndActualTimestamp(movieDay:seriesDay:expectedCutoff:) started.
+◇ Test case passing 3 arguments movieDay → "2026-06-03", seriesDay → "2026-06-01", expectedCutoff → "2026-06-02T10:00:00Z" to exportCutoffUsesLatestWatchedDateAndActualTimestamp(movieDay:seriesDay:expectedCutoff:) started.
+◇ Test absentWatchedDatesLeavePersonalInstantsUntouchedEvenAfterClockRollback() started.
+✔ Test absentWatchedDatesLeavePersonalInstantsUntouchedEvenAfterClockRollback() passed after 0.011 seconds.
+◇ Test parserDiagnosticsAndLongIntegralControlExport() started.
+✔ Test parserDiagnosticsAndLongIntegralControlExport() passed after 0.012 seconds.
+✔ Suite CorrectedAndroidReturnTests passed after 0.459 seconds.
+◇ Suite ExportEligibilityAndCodecR3Tests started.
+◇ Test liveEligibilityExcludesDisposableCacheAtMediaRecordCapBoundary() started.
+✔ Test liveEligibilityExcludesDisposableCacheAtMediaRecordCapBoundary() passed after 2.174 seconds.
+◇ Test liveEligibilityCoversSimultaneousBlockersExactByteBoundsAndClockRecovery() started.
+✔ Test liveEligibilityCoversSimultaneousBlockersExactByteBoundsAndClockRecovery() passed after 2.208 seconds.
+◇ Test directCodecUsesExplicitExportTimestampAndForwardsClampedLimits() started.
+✔ Test directCodecUsesExplicitExportTimestampAndForwardsClampedLimits() passed after 0.126 seconds.
+◇ Test presenterLocalizesAllSevenNormalizationsAllEightBlockersAndDiagnosticDistinctions() started.
+✔ Test presenterLocalizesAllSevenNormalizationsAllEightBlockersAndDiagnosticDistinctions() passed after 0.008 seconds.
+✔ Suite ExportEligibilityAndCodecR3Tests passed after 4.519 seconds.
+◇ Suite IOSOriginExportHarnessTests started.
+◇ Test generateAndVerifyGenuineIOSOriginMinimalExport() started.
+✔ Test generateAndVerifyGenuineIOSOriginMinimalExport() passed after 0.191 seconds.
+◇ Test generateAndVerifyGenuineIOSOriginFullExport() started.
+✔ Test generateAndVerifyGenuineIOSOriginFullExport() passed after 0.195 seconds.
+✔ Suite IOSOriginExportHarnessTests passed after 0.387 seconds.
+◇ Suite MediaIntegrityR2Tests started.
+◇ Test upgradePreservesImportedFactsUntilExplicitReplacement() started.
+✔ Test upgradePreservesImportedFactsUntilExplicitReplacement() passed after 0.261 seconds.
+◇ Test ambiguousUpgradeRollsBack(_:) started.
+◇ Test case passing 1 argument damage → "DELETE FROM media_aliases WHERE media_id=20" to ambiguousUpgradeRollsBack(_:) started.
+◇ Test runtimeAndIdentityGuards() started.
+✔ Test runtimeAndIdentityGuards() passed after 0.056 seconds.
+✔ Suite MediaIntegrityR2Tests passed after 1.215 seconds.
+◇ Suite PersistenceTests started.
+◇ Test migratesTheActualV0DatabaseAndPreservesShellRows() started.
+✔ Test migratesTheActualV0DatabaseAndPreservesShellRows() passed after 0.250 seconds.
+◇ Test freshDatabaseInitializesAllExpectedTablesAndIndexPlans() started.
+✔ Test freshDatabaseInitializesAllExpectedTablesAndIndexPlans() passed after 0.056 seconds.
+◇ Test rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO media (id,kind,title) VALUES (0,'MOVIE',X'41')" to rejectsInvalidDirectSQL(_:) started.
+✔ Suite PersistenceTests passed after 1.062 seconds.
+◇ Suite PersistenceTransactionTests started.
+◇ Test poolReadsKeepOneSnapshotAcrossWriterCommit() started.
+✔ Test poolReadsKeepOneSnapshotAcrossWriterCommit() passed after 0.064 seconds.
+◇ Test observationSeesOnlyCommittedSnapshotsAfterRollback() started.
+✔ Test observationSeesOnlyCommittedSnapshotsAfterRollback() passed after 0.066 seconds.
+◇ Test failedAndSuccessfulReplacementInvalidateDelayedAndQueuedWrites() started.
+✔ Test failedAndSuccessfulReplacementInvalidateDelayedAndQueuedWrites() passed after 0.105 seconds.
+◇ Test languageAndRevisionAreComparedInsideTheMutation() started.
+✔ Test languageAndRevisionAreComparedInsideTheMutation() passed after 0.059 seconds.
+◇ Test reopenRecoversAnInterruptedAdmissionWithoutTouchingFacts() started.
+✔ Test reopenRecoversAnInterruptedAdmissionWithoutTouchingFacts() passed after 0.223 seconds.
+✔ Suite PersistenceTransactionTests passed after 0.521 seconds.
+◇ Suite PortableDomainTests started.
+◇ Test rejectsInvalidTMDBIdentifier(_:) started.
+◇ Test case passing 1 argument literal → "" to rejectsInvalidTMDBIdentifier(_:) started.
+◇ Test normalizedIdentityCollisionsAndWireSpelling() started.
+✔ Test normalizedIdentityCollisionsAndWireSpelling() passed after 0.001 seconds.
+◇ Test providerNamespacesAndDeterministicAliases() started.
+✔ Test providerNamespacesAndDeterministicAliases() passed after 0.001 seconds.
+◇ Test parentAndPositionNamespaces() started.
+✔ Test parentAndPositionNamespaces() passed after 0.001 seconds.
+◇ Test exactUnicodeEqualityHashingAndLengths() started.
+✔ Test exactUnicodeEqualityHashingAndLengths() passed after 0.001 seconds.
+◇ Test exactNumericDomainBoundaries() started.
+✔ Test exactNumericDomainBoundaries() passed after 0.001 seconds.
+◇ Test distinctPersonalFactsAndImportOnlyMetadata() started.
+✔ Test distinctPersonalFactsAndImportOnlyMetadata() passed after 0.001 seconds.
+◇ Test episodeCoverageEvidence() started.
+✔ Test episodeCoverageEvidence() passed after 0.001 seconds.
+◇ Test portablePreferenceChoices() started.
+✔ Test portablePreferenceChoices() passed after 0.001 seconds.
+✔ Suite PortableDomainTests passed after 0.006 seconds.
+◇ Suite PortableRecordTests started.
+◇ Test exactInstantsCivilDaysUnicodeAndInt64BoundariesSurviveStorageAndSorting() started.
+✔ Test exactInstantsCivilDaysUnicodeAndInt64BoundariesSurviveStorageAndSorting() passed after 0.019 seconds.
+◇ Test aliasesResolveOncePerTypeAndIndependentNamespacesCoexist() started.
+✔ Test aliasesResolveOncePerTypeAndIndependentNamespacesCoexist() passed after 0.021 seconds.
+◇ Test membershipRemovalKeepsIndependentFactsSpecialsAndFutureDates() started.
+✔ Test membershipRemovalKeepsIndependentFactsSpecialsAndFutureDates() passed after 0.009 seconds.
+◇ Test coverageRequiresExplicitEmptyEvidenceAndChecksAtCommit() started.
+✔ Test coverageRequiresExplicitEmptyEvidenceAndChecksAtCommit() passed after 0.010 seconds.
+◇ Test retentionDistinguishesCacheSurvivesReopenMigrationAndResolvesDynamically() started.
+✔ Test retentionDistinguishesCacheSurvivesReopenMigrationAndResolvesDynamically() passed after 2.062 seconds.
+✔ Suite PortableRecordTests passed after 2.125 seconds.
+◇ Suite PortableTimeTests started.
+◇ Test instantParsing(_:) started.
+◇ Test case passing 1 argument vector → InstantVector(input: "1970-01-01T00:00:00Z", seconds: 0, nanos: 0, canonical: "1970-01-01T00:00:00Z") to instantParsing(_:) started.
+◇ Test rejectsInvalidInstant(_:) started.
+◇ Test case passing 1 argument input → "1970-01-01T00:00Z" to rejectsInvalidInstant(_:) started.
+◇ Test normalizationAndCheckedArithmetic() started.
+✔ Test normalizationAndCheckedArithmetic() passed after 0.001 seconds.
+◇ Test exactChronologicalOrderAndHashing() started.
+✔ Test exactChronologicalOrderAndHashing() passed after 0.001 seconds.
+◇ Test civilDates(_:) started.
+◇ Test case passing 1 argument vector → DateVector(input: "-999999999-01-01", epochDay: -365243219162, canonical: "-999999999-01-01") to civilDates(_:) started.
+◇ Test rejectsInvalidCivilDate(_:) started.
+◇ Test case passing 1 argument input → "1900-02-29" to rejectsInvalidCivilDate(_:) started.
+◇ Test civilDateArithmeticAndCutoff() started.
+✔ Test civilDateArithmeticAndCutoff() passed after 0.001 seconds.
+◇ Test watchedDateRestorePolicyUsesBothInclusiveLimits() started.
+✔ Test watchedDateRestorePolicyUsesBothInclusiveLimits() passed after 0.001 seconds.
+◇ Test seededRoundTripsAndComparableOrder() started.
+✔ Test seededRoundTripsAndComparableOrder() passed after 0.003 seconds.
+✔ Suite PortableTimeTests passed after 0.135 seconds.
+◇ Suite ReleaseEventIndexR3Tests started.
+◇ Test freshInstallHasNonpartialReleaseEventIndexesAndIndexedCascadePlans() started.
+✔ Test freshInstallHasNonpartialReleaseEventIndexesAndIndexedCascadePlans() passed after 0.100 seconds.
+◇ Test upgradesFromV2V1AndV0PreserveAllFactsRetentionPruneAndRestore() started.
+✔ Test upgradesFromV2V1AndV0PreserveAllFactsRetentionPruneAndRestore() passed after 0.695 seconds.
+◇ Test partialEpisodeCascadeDeleteUsesIndexAndPreservesRemainingEvents() started.
+✔ Test partialEpisodeCascadeDeleteUsesIndexAndPreservesRemainingEvents() passed after 0.025 seconds.
+✔ Suite ReleaseEventIndexR3Tests passed after 0.821 seconds.
+◇ Suite RestoreRecoveryR2Tests started.
+◇ Test failedCleanupRecoversOnSameQueueWithoutReplay() started.
+✔ Test failedCleanupRecoversOnSameQueueWithoutReplay() passed after 0.019 seconds.
+◇ Test replaceAndApplyRestoreRecoverAbandonedOddGenerationDirectly() started.
+✔ Test replaceAndApplyRestoreRecoverAbandonedOddGenerationDirectly() passed after 0.011 seconds.
+◇ Test survivingHandlesRecoverOnlyOnce() started.
+✔ Test survivingHandlesRecoverOnlyOnce() passed after 0.110 seconds.
+◇ Test cancellationThroughCommitHandoff(_:) started.
+◇ Test case passing 1 argument point → .afterAdmission to cancellationThroughCommitHandoff(_:) started.
+◇ Test exportCancellation(_:) started.
+◇ Test case passing 1 argument point → .encoding to exportCancellation(_:) started.
+◇ Test preparationCancellation() started.
+✔ Test preparationCancellation() passed after 0.012 seconds.
+✔ Suite RestoreRecoveryR2Tests passed after 0.343 seconds.
+◇ Suite StrictJSONAndNumericTests started.
+◇ Test boundedAcquisitionEnforcesExactByteCeilingAndDistinguishesUnreadable() started.
+✔ Test boundedAcquisitionEnforcesExactByteCeilingAndDistinguishesUnreadable() passed after 0.002 seconds.
+◇ Test acquisitionSupportsCancellationAndSnapshotDoesNotRereadMutableFile() started.
+✔ Test acquisitionSupportsCancellationAndSnapshotDoesNotRereadMutableFile() passed after 0.002 seconds.
+◇ Test rejectsMalformedUTF8Sequences(_:) started.
+◇ Test case passing 1 argument badBytes → [255] to rejectsMalformedUTF8Sequences(_:) started.
+◇ Test duplicateKeyDetectionEscapedKeysAndScalarDistinctUnicodeKeys() started.
+✔ Test duplicateKeyDetectionEscapedKeysAndScalarDistinctUnicodeKeys() passed after 0.001 seconds.
+◇ Test strictJSONSurrogatesEscapesTrailingDataAndHostileComplexity() started.
+✔ Test strictJSONSurrogatesEscapesTrailingDataAndHostileComplexity() passed after 0.007 seconds.
+◇ Test exactIntegerConversionRegressionVectors() started.
+✔ Test exactIntegerConversionRegressionVectors() passed after 0.001 seconds.
+◇ Test exactNumericFormsAcrossEveryPortableIntegerFieldAndSemanticVsStructureDistinction() started.
+✔ Test exactNumericFormsAcrossEveryPortableIntegerFieldAndSemanticVsStructureDistinction() passed after 0.001 seconds.
+◇ Test wideSkippedObjectsRetainIndependentDecodedKeys() started.
+✔ Test wideSkippedObjectsRetainIndependentDecodedKeys() passed after 0.177 seconds.
+◇ Test slicedMemorySourceRespectsIndicesAndRemainingLength() started.
+✔ Test slicedMemorySourceRespectsIndicesAndRemainingLength() passed after 0.001 seconds.
+◇ Test slicedAndFileInputBoundaries() started.
+✔ Test slicedAndFileInputBoundaries() passed after 0.005 seconds.
+◇ Test actualByteCeilingOnSlicedAndFileSources() started.
+✔ Test actualByteCeilingOnSlicedAndFileSources() passed after 0.670 seconds.
+✔ Suite StrictJSONAndNumericTests passed after 0.881 seconds.
+◇ Suite TMDBClientTests started.
+◇ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() started.
+✔ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() passed after 0.013 seconds.
+◇ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() started.
+✔ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() passed after 0.009 seconds.
+◇ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() started.
+✔ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() passed after 0.019 seconds.
+✔ Suite TMDBClientTests passed after 0.044 seconds.
+✔ Test run with 118 tests in 24 suites passed after 55.907 seconds.

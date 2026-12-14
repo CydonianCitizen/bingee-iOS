@@ -1,0 +1,14 @@
+
+
+MOVIE:3001,SERIES:3001
+MOVIE:3001,SERIES:3003
+SERIES:3002
+series 3001 watched true true 2/2
+season 0 complete 1 1/1 0/0
+season 1 complete 4 2/2 1/2
+season 2 knownEmpty 0 0/0 0/0
+season 3 knownEmpty 0 0/0 0/0
+series 3002 abandoned true true 1/1
+season 1 complete 1 1/1 0/0
+series 3003 - false false 1/1
+season 1 partial 1 1/1 0/0

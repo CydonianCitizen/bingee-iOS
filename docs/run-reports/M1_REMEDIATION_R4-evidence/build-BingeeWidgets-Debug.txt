@@ -1,0 +1,2 @@
+BingeeWidgets Debug: BUILD SUCCEEDED | swift_warnings=0
+2026-12-14 04:15:02.960 appintentsmetadataprocessor[11648:131943] warning: Metadata extraction skipped. No AppIntents.framework dependency found.

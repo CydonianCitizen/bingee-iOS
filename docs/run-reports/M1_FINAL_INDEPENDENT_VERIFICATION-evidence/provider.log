@@ -1,0 +1,33 @@
+warning: 'mac': found 5 file(s) which are unhandled; explicitly declare them as resources or exclude from the target
+    /private/tmp/final.f88ck9/mac/BingeeTests/Conformance/Fixtures/M15/e-future-date-at-cutoff-clocks-coherent-clock.json
+    /private/tmp/final.f88ck9/mac/BingeeTests/Conformance/Fixtures/M15/conf-d-ios-origin-minimal-after-android.json
+    /private/tmp/final.f88ck9/mac/BingeeTests/Conformance/Fixtures/M15/conf-d-ios-origin-full-after-android.json
+    /private/tmp/final.f88ck9/mac/BingeeTests/Conformance/Fixtures/M15/control-numeric-token-1024-exact.json
+    /private/tmp/final.f88ck9/mac/BingeeTests/Conformance/Fixtures/M15/e-future-date-at-cutoff-clocks-original-clock.json
+[0/1] Planning build
+Building for debugging...
+[0/3] Write sources
+[1/3] Write swift-version--58304C5D6DBC2206.txt
+[3/5] Emitting module BingeeTests
+[4/5] Compiling BingeeTests SealProbe.swift
+[4/6] Write Objects.LinkFileList
+[5/6] Linking BingeeConformancePackageTests
+Build complete! (16.82s)
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: x86_64-apple-macos14.0
+◇ Suite SealProbe started.
+◇ Test unmeasured() started.
+manual seal true nil real BackupExportEligibility(blockingReasons: [], estimatedEncodedBytes: Optional(613)) bytes 613 tight BackupExportEligibility(blockingReasons: [Bingee.BackupExportBlockingReason.encodedBytesExceedLimit(limit: 612, minimumObservedBytes: 613)], estimatedEncodedBytes: nil)
+✔ Test unmeasured() passed after 0.001 seconds.
+◇ Test retained() started.
+retained manual true nil real BackupExportEligibility(blockingReasons: [Bingee.BackupExportBlockingReason.metadataOnlyMedia([Bingee.MetadataOnlyBlockingEntry(reference: Bingee.MediaReference(kind: Bingee.MediaKind.movie, identifier: Bingee.ExternalIdentifier(provider: Bingee.ExternalProvider.tmdb, canonical: Bingee.ExactText(string: "42"))), sourceVersion: Bingee.PortableStore.ImportVersion.v2)])], estimatedEncodedBytes: Optional(905))
+manual writer blocked(Bingee.BackupExportEligibility(blockingReasons: [Bingee.BackupExportBlockingReason.metadataOnlyMedia([Bingee.MetadataOnlyBlockingEntry(reference: Bingee.MediaReference(kind: Bingee.MediaKind.movie, identifier: Bingee.ExternalIdentifier(provider: Bingee.ExternalProvider.tmdb, canonical: Bingee.ExactText(string: "42"))), sourceVersion: Bingee.PortableStore.ImportVersion.v2)])], estimatedEncodedBytes: Optional(905)))
+✔ Test retained() passed after 0.001 seconds.
+◇ Test unsupported() started.
+provider blockers [Bingee.BackupExportBlockingReason.unsupportedExternalProvider(path: "$.data.media[0].externalRefs[0]", provider: Bingee.ExternalProvider.imdb)]
+graph blocked(Bingee.BackupExportEligibility(blockingReasons: [Bingee.BackupExportBlockingReason.unsupportedExternalProvider(path: "$.data.media[0].externalRefs[0]", provider: Bingee.ExternalProvider.imdb)], estimatedEncodedBytes: Optional(936)))
+manual provider writer 936 {"formatId":"bingee-backup","schemaVersion":3,"exportedAt":"2026-06-02T00:00:00Z","data":{"media":[{"primaryRef":{"source":"IMDB","externalId":"tt0133093"},"externalRefs":[{"source":"IMDB","externalId":"tt0133093"}],"mediaType":"MOVIE","title":"Synthetic","originalTitle":null,"overview":null,"posterUrl":null,"releaseDate":null,"isFavorite":true,"favoriteAddedAt":"2026-06-02T00:00:00Z","runtimeMinutes":null,"genres":[]}],"seasons":[],"episodes":[],"library":[],"movieProgress":[],"seriesProgress":[],"abandonedSeries":[],"episodeProgress":[],"ratings":[],"preferences":{"notificationLeadDays":1,"notifyMovieReleases":true,"notifySeasonPremieres":true,"notifyEpisodeAirings":true,"theme":"SYSTEM_DEFAULT","language":"ENGLISH","hideEpisodeSpoilers":false,"profileDisplayModes":{"watchedMovies":"LIST","watchedTvSeries":"LIST","watchLaterMovies":"LIST","watchLaterTvSeries":"LIST","favoritesMovies":"LIST","favoritesTvSeries":"LIST"}}}}
+✔ Test unsupported() passed after 0.001 seconds.
+✔ Suite SealProbe passed after 0.005 seconds.
+✔ Test run with 3 tests in 1 suite passed after 0.005 seconds.

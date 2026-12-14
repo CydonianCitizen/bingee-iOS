@@ -1,0 +1,236 @@
+Bingee/Data/Backup/BackupExportService.swift:106:                let encoded = try CanonicalBackupV3Encoder.encodeWithSnapshot(
+Bingee/Data/Backup/BackupExportService.swift:126:        return BackupExportResult(
+Bingee/Data/Backup/BackupExportService.swift:223:        return BackupFileExportResult(
+Bingee/Data/Backup/BackupExportService.swift:79:            return try BackupGraphValidator.validateForExport(
+Bingee/Data/Backup/BackupGraphValidator.swift:1078:            includedMedia.append(ValidatedMediaEntry(
+Bingee/Data/Backup/BackupGraphValidator.swift:1108:            includedSeasons.append(ValidatedSeasonEntry(
+Bingee/Data/Backup/BackupGraphValidator.swift:1147:            includedEpisodes.append(ValidatedEpisodeEntry(
+Bingee/Data/Backup/BackupGraphValidator.swift:1188:        return PreparedExportGraph(
+Bingee/Data/Backup/BackupGraphValidator.swift:359:            seasons.append(ValidatedSeasonEntry(
+Bingee/Data/Backup/BackupGraphValidator.swift:716:            validatedMedia.append(ValidatedMediaEntry(
+Bingee/Data/Backup/BackupGraphValidator.swift:741:            validatedEpisodes.append(ValidatedEpisodeEntry(
+Bingee/Data/Backup/BackupGraphValidator.swift:769:        let prepared = PreparedExportGraph(
+Bingee/Data/Backup/BackupGraphValidator.swift:782:        return try prepared.measuredSnapshot(maxEncodedBytes: maxEncodedBytes)
+Bingee/Data/Backup/BackupGraphValidator.swift:789:    struct PreparedExportGraph: Equatable, Sendable {
+Bingee/Data/Backup/BackupGraphValidator.swift:838:        let prepared = try prepareExportGraph(graph, exportedAt: exportedAt)
+Bingee/Data/Backup/BackupGraphValidator.swift:839:        return try prepared.measuredSnapshot(maxEncodedBytes: maxEncodedBytes)
+Bingee/Data/Backup/BackupGraphValidator.swift:842:    static func prepareExportGraph(
+Bingee/Data/Backup/BackupGraphValidator.swift:845:    ) throws -> PreparedExportGraph {
+Bingee/Data/Backup/BackupGraphValidator.swift:8:    static func validateImport(
+Bingee/Data/Backup/BackupGraphValidator.swift:9:        _ document: consuming BackupWireDocument,
+Bingee/Data/Backup/BackupOperationalModels.swift:116:        acknowledgingReasons blockingReasons: [BackupExportBlockingReason]
+Bingee/Data/Backup/BackupOperationalModels.swift:120:            importOnlyAcknowledgment: ImportOnlyAcknowledgment(blockingReasons: blockingReasons)
+Bingee/Data/Backup/BackupOperationalModels.swift:84:        let blockingReasons: [BackupExportBlockingReason]
+Bingee/Data/Backup/BackupRestoreService.swift:426:        let plan = PreparedBackupImportPlan(
+Bingee/Data/Backup/BackupRestoreService.swift:440:        let cutoff = BackupExportEligibilityEvaluator.earliestSafeExportAt(for: snapshot.media)
+Bingee/Data/Backup/BackupRestoreService.swift:445:        let current = try snapshot.reassess(at: now, maxEncodedBytes: maxEncodedBytes)
+Bingee/Data/Backup/BackupWireDecoder.swift:141:    ) throws -> BackupWireDocument {
+Bingee/Data/Backup/BackupWireDecoder.swift:236:            return BackupWireDocument(
+Bingee/Data/Backup/BackupWireDecoder.swift:5:struct BackupWireDocument: Equatable, Sendable {
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:119:            let earliestSafeExportAt = BackupExportEligibilityEvaluator.earliestSafeExportAt(for: graph.media)
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:11:        self.init(blockingReasons: [first] + others, estimatedEncodedBytes: nil)
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:134:            switch try CanonicalBackupV3Encoder.measureEncodedBytes(
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:14:    fileprivate init(blockingReasons: [BackupExportBlockingReason], estimatedEncodedBytes: Int?) {
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:153:            return BackupExportEligibility(
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:154:                blockingReasons: blockers,
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:222:        try encodePrepared(snapshot.graph, exportedAt: exportedAt, maxEncodedBytes: maxEncodedBytes,
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:234:        let prepared: BackupGraphValidator.PreparedExportGraph
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:236:            prepared = try BackupGraphValidator.prepareExportGraph(graph, exportedAt: exportedAt)
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:240:        let data = try encodePrepared(prepared, exportedAt: exportedAt, maxEncodedBytes: effectiveMaxEncodedBytes,
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:242:        let eligibility = BackupExportEligibility(blockingReasons: [], estimatedEncodedBytes: data.count)
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:243:        return (data, ValidatedBackupSnapshot(graph: prepared, exportEligibility: eligibility))
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:259:    private static func encodePrepared(
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:260:        _ graph: BackupGraphValidator.PreparedExportGraph,
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:267:        let evaluation = BackupExportEligibilityEvaluator.NonByteEvaluation(graph, at: exportedAt)
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:282:            try writeCanonicalV3(
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:292:            let blocked = BackupExportEligibility(
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:293:                blockingReasons: [.encodedBytesExceedLimit(limit: maxEncodedBytes, minimumObservedBytes: observed)],
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:301:    fileprivate static func measureEncodedBytes(
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:311:            try writeCanonicalV3(
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:327:    private static func writeCanonicalV3<Sink: BackupByteSink>(
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:40:    fileprivate let graph: BackupGraphValidator.PreparedExportGraph
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:55:        try BackupExportEligibilityEvaluator.NonByteEvaluation(graph, at: instant).measured(maxEncodedBytes: maxEncodedBytes)
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:59:        BackupImportPreview(
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:71:extension BackupGraphValidator.PreparedExportGraph {
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:73:        let evaluation = BackupExportEligibilityEvaluator.NonByteEvaluation(self, at: assessmentInstant)
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:74:        return try ValidatedBackupSnapshot(
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:783:        let wire: BackupWireDocument = try {
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:785:            return try BackupWireDecoder.decode(acquired)
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:787:        return try BackupGraphValidator.validateImport(
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:7:    let blockingReasons: [BackupExportBlockingReason]
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:802:        let wire: BackupWireDocument = try {
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:809:            return try BackupWireDecoder.decode(acquired)
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:811:        return try BackupGraphValidator.validateImport(
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:81:enum BackupExportEligibilityEvaluator {
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:825:        let wire: BackupWireDocument = try await {
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:82:    fileprivate struct NonByteEvaluation {
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:832:            return try BackupWireDecoder.decode(acquired)
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:835:        return try BackupGraphValidator.validateImport(
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:83:        let graph: BackupGraphValidator.PreparedExportGraph
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:850:        let wire: BackupWireDocument = try {
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:857:            return try BackupWireDecoder.decode(acquired)
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:859:        return try BackupGraphValidator.validateImport(
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:871:        try BackupGraphValidator.validateForExport(
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:883:        try CanonicalBackupV3Encoder.encode(
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:88:        init(_ graph: BackupGraphValidator.PreparedExportGraph, at exportedAt: PortableInstant) {
+Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:895:        try CanonicalBackupV3Encoder.encode(
+BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:121:            let fileResult = try await exportService.exportCanonicalV3(to: destFile)
+BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:143:                _ = try await failingPublisher.exportCanonicalV3(to: destFile)
+BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:158:                _ = try await blockedPublisher.exportCanonicalV3(to: destFile)
+BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:172:            let longResult = try await exportService.exportCanonicalV3(to: longDestFile)
+BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:297:            let midExportEligibility = try await exportService.evaluateExportEligibility()
+BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:330:            let postExport = try await exportService.exportCanonicalV3()
+BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:380:            let afterMutationExport = try await exportService.exportCanonicalV3()
+BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:95:            let eligibility = try await exportService.evaluateExportEligibility()
+BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift:98:            let exported = try await exportService.exportCanonicalV3()
+BingeeTests/Backup/BackupCorpusAndBoundaryTests.swift:143:        let minimalReencoded = try BackupCodec.exportCanonicalV3(minimalSnap, exportedAt: minimalSnap.exportedAt)
+BingeeTests/Backup/BackupCorpusAndBoundaryTests.swift:144:        let fullReencoded = try BackupCodec.exportCanonicalV3(fullSnap, exportedAt: fullSnap.exportedAt)
+BingeeTests/Backup/BackupCorpusAndBoundaryTests.swift:165:        let wire = try BackupWireDecoder.decode(acquired)
+BingeeTests/Backup/BackupCorpusAndBoundaryTests.swift:167:        let snap = try BackupGraphValidator.validateImport(wire, context: context)
+BingeeTests/Backup/BackupCorpusAndBoundaryTests.swift:169:        let encoded = try BackupCodec.exportCanonicalV3(snap, exportedAt: snap.exportedAt)
+BingeeTests/Backup/BackupCorpusAndBoundaryTests.swift:192:            _ = try BackupCodec.exportCanonicalV3(legacySnap, exportedAt: legacySnap.exportedAt)
+BingeeTests/Backup/BackupCorpusAndBoundaryTests.swift:86:                        _ = try BackupCodec.exportCanonicalV3(snapshot, exportedAt: snapshot.exportedAt)
+BingeeTests/Backup/BackupCorpusAndBoundaryTests.swift:90:                    let canonicalV3 = try BackupCodec.exportCanonicalV3(snapshot, exportedAt: snapshot.exportedAt)
+BingeeTests/Backup/BackupCorpusAndBoundaryTests.swift:95:                    let reencoded = try BackupCodec.exportCanonicalV3(reimported, exportedAt: reimported.exportedAt)
+BingeeTests/Backup/BackupExportAndEligibilityTests.swift:148:        let bytes = try BackupCodec.exportCanonicalV3(exportableGraph, exportedAt: exportedAt)
+BingeeTests/Backup/BackupExportAndEligibilityTests.swift:167:            _ = try BackupCodec.exportCanonicalV3(blockedGraph, exportedAt: exportedAt)
+BingeeTests/Backup/BackupExportAndEligibilityTests.swift:247:        let encoded1 = try BackupCodec.exportCanonicalV3(snap1, exportedAt: snap1.exportedAt)
+BingeeTests/Backup/BackupExportAndEligibilityTests.swift:281:        let encoded2 = try BackupCodec.exportCanonicalV3(snap2, exportedAt: snap2.exportedAt)
+BingeeTests/Backup/BackupExportAndEligibilityTests.swift:283:        let encoded3 = try BackupCodec.exportCanonicalV3(snap3, exportedAt: snap3.exportedAt)
+BingeeTests/Backup/BackupExportAndEligibilityTests.swift:294:        let exactBytes = try BackupCodec.exportCanonicalV3(minimal, exportedAt: minimal.exportedAt)
+BingeeTests/Backup/BackupExportAndEligibilityTests.swift:298:        let atCeiling = try BackupCodec.exportCanonicalV3(minimal, exportedAt: minimal.exportedAt, maxEncodedBytes: exactCount)
+BingeeTests/Backup/BackupExportAndEligibilityTests.swift:303:            _ = try BackupCodec.exportCanonicalV3(minimal, exportedAt: minimal.exportedAt, maxEncodedBytes: exactCount - 1)
+BingeeTests/Backup/BackupExportAndEligibilityTests.swift:338:        let validatedHuge = try BackupCodec.validateForExport(hugeGraph, exportedAt: exportedAt)
+BingeeTests/Backup/BackupExportAndEligibilityTests.swift:347:            _ = try BackupCodec.exportCanonicalV3(validatedHuge, exportedAt: exportedAt)
+BingeeTests/Backup/BackupExportAndEligibilityTests.swift:372:            _ = try BackupCodec.exportCanonicalV3(graph, exportedAt: exportedAt)
+BingeeTests/Backup/BackupExportAndEligibilityTests.swift:433:        let validated = try BackupCodec.validateForExport(graph, exportedAt: exportedAt)
+BingeeTests/Backup/BackupExportAndEligibilityTests.swift:437:        let encoded = try BackupCodec.exportCanonicalV3(graph, exportedAt: exportedAt)
+BingeeTests/Backup/BackupExportAndEligibilityTests.swift:94:            _ = try BackupCodec.exportCanonicalV3(snapshot, exportedAt: snapshot.exportedAt)
+BingeeTests/Backup/BackupImportAcknowledgementTests.swift:123:            #expect(try await exporter.evaluateExportEligibility() == expected)
+BingeeTests/Backup/BackupImportAcknowledgementTests.swift:125:                try await exporter.exportCanonicalV3(to: destination)
+BingeeTests/Backup/BackupImportAcknowledgementTests.swift:153:                let export = try await exporter.exportCanonicalV3()
+BingeeTests/Backup/BackupImportAcknowledgementTests.swift:155:                #expect(try await exporter.evaluateExportEligibility() == plan.preview.exportEligibility)
+BingeeTests/Backup/BackupImportAcknowledgementTests.swift:202:        #expect(try await exporter.evaluateExportEligibility() == restricted.preview.exportEligibility)
+BingeeTests/Backup/BackupImportAcknowledgementTests.swift:204:            try await exporter.exportCanonicalV3()
+BingeeTests/Backup/BackupImportAcknowledgementTests.swift:50:            let expected = BackupExportEligibility(blockedBy:
+BingeeTests/Backup/BackupOperationalFixturesAndDifferentialTests.swift:193:                let exported = try await exportService.exportCanonicalV3()
+BingeeTests/Backup/BackupOperationalFixturesAndDifferentialTests.swift:231:            let exported = try await export.exportCanonicalV3()
+BingeeTests/Backup/BackupOperationalFixturesAndDifferentialTests.swift:235:            let expectedCanonical = try BackupCodec.exportCanonicalV3(plan.snapshot, exportedAt: Self.referenceClock)
+BingeeTests/Backup/BackupOperationalFixturesAndDifferentialTests.swift:343:        let exportedNorm = try await export.exportCanonicalV3()
+BingeeTests/Backup/BackupOperationalFixturesAndDifferentialTests.swift:347:        let secondExport = try await export.exportCanonicalV3()
+BingeeTests/Backup/BackupOperationalFixturesAndDifferentialTests.swift:469:                    let wire: BackupWireDocument
+BingeeTests/Backup/BackupOperationalFixturesAndDifferentialTests.swift:474:                        wire = try BackupWireDecoder.decode(acquired)
+BingeeTests/Backup/BackupOperationalFixturesAndDifferentialTests.swift:477:                    let validated = try BackupGraphValidator.validateImport(wire, context: context)
+BingeeTests/Backup/BackupOperationalFixturesAndDifferentialTests.swift:526:                let eligibility = try await exportService.evaluateExportEligibility()
+BingeeTests/Backup/BackupOperationalFixturesAndDifferentialTests.swift:536:                    let fileExport = try await exportService.exportCanonicalV3(to: exportDest)
+BingeeTests/Backup/BackupOperationalFixturesAndDifferentialTests.swift:74:            let exported = try await exportService.exportCanonicalV3()
+BingeeTests/Backup/BackupOperationalRestoreTests.swift:550:                let liveEligibility = try await reopenedExport.evaluateExportEligibility()
+BingeeTests/Backup/BackupOperationalRestoreTests.swift:562:                    _ = try await reopenedExport.exportCanonicalV3()
+BingeeTests/Backup/BackupOperationalRestoreTests.swift:578:            let afterFactEligibility = try await reopenedExport.evaluateExportEligibility()
+BingeeTests/Backup/BackupOperationalRestoreTests.swift:590:            let afterRemovalEligibility = try await reopenedExport.evaluateExportEligibility()
+BingeeTests/Backup/BackupOperationalRestoreTests.swift:599:            let tightEligibility = try await tightExport.evaluateExportEligibility()
+BingeeTests/Backup/BackupWireAndGraphValidationTests.swift:479:        let blocked = BackupExportEligibility(blockedBy:
+BingeeTests/Backup/BackupWireAndGraphValidationTests.swift:483:            try BackupCodec.exportCanonicalV3(futureGraph, exportedAt: cutoffInstant)
+BingeeTests/Backup/BackupWireAndGraphValidationTests.swift:485:        let exportBytes = try BackupCodec.exportCanonicalV3(futureGraph, exportedAt: futureDate.utcPlus14Midnight)
+BingeeTests/Backup/ExportBoundaryR5Tests.swift:14:        let prepared = try BackupGraphValidator.prepareExportGraph(graph, exportedAt: t)
+BingeeTests/Backup/ExportBoundaryR5Tests.swift:15:        let snapshot = try prepared.measuredSnapshot(maxEncodedBytes: 613)
+BingeeTests/Backup/ExportBoundaryR5Tests.swift:19:        let encoded = try CanonicalBackupV3Encoder.encodeWithSnapshot(graph, exportedAt: t, maxEncodedBytes: 613)
+BingeeTests/Backup/ExportBoundaryR5Tests.swift:22:        #expect(try BackupCodec.exportCanonicalV3(snapshot, exportedAt: t) == encoded.data)
+BingeeTests/Backup/ExportBoundaryR5Tests.swift:23:        let tight = try prepared.measuredSnapshot(maxEncodedBytes: 612)
+BingeeTests/Backup/ExportBoundaryR5Tests.swift:26:            try CanonicalBackupV3Encoder.encode(snapshot, exportedAt: t, maxEncodedBytes: 612)
+BingeeTests/Backup/ExportBoundaryR5Tests.swift:29:        let bytes = try BackupCodec.exportCanonicalV3(snapshot, exportedAt: later)
+BingeeTests/Backup/ExportBoundaryR5Tests.swift:31:        #expect(try snapshot.reassess(at: later, maxEncodedBytes: bytes.count).estimatedEncodedBytes == bytes.count)
+BingeeTests/Backup/ExportBoundaryR5Tests.swift:33:            try BackupCodec.exportCanonicalV3(snapshot, exportedAt: later, maxEncodedBytes: 613)
+BingeeTests/Backup/ExportBoundaryR5Tests.swift:40:        let protected = try BackupCodec.validateForExport(retained, exportedAt: t)
+BingeeTests/Backup/ExportBoundaryR5Tests.swift:44:            try BackupCodec.exportCanonicalV3(protected, exportedAt: t)
+BingeeTests/Backup/ExportBoundaryR5Tests.swift:55:            let snapshot = try BackupCodec.validateForExport(graph, exportedAt: t)
+BingeeTests/Backup/ExportBoundaryR5Tests.swift:62:            #expect(throws: error) { try BackupCodec.exportCanonicalV3(graph, exportedAt: t) }
+BingeeTests/Backup/ExportBoundaryR5Tests.swift:63:            #expect(throws: error) { try BackupCodec.exportCanonicalV3(snapshot, exportedAt: t) }
+BingeeTests/Backup/ExportBoundaryR5Tests.swift:64:            #expect(throws: error) { try CanonicalBackupV3Encoder.encode(graph, exportedAt: t) }
+BingeeTests/Backup/ExportBoundaryR5Tests.swift:65:            #expect(throws: error) { try CanonicalBackupV3Encoder.encode(snapshot, exportedAt: t) }
+BingeeTests/Backup/ExportBoundaryR5Tests.swift:66:            #expect(throws: error) { try CanonicalBackupV3Encoder.encodeWithSnapshot(graph, exportedAt: t) }
+BingeeTests/Backup/ExportBoundaryR5Tests.swift:67:            let combined = try snapshot.reassess(at: t, maxEncodedBytes: 1)
+BingeeTests/Backup/ExportBoundaryR5Tests.swift:70:                try BackupCodec.exportCanonicalV3(snapshot, exportedAt: t, maxEncodedBytes: 1)
+BingeeTests/Backup/ExportBoundaryR5Tests.swift:80:            _ = try BackupCodec.validateForExport(graph, exportedAt: t)
+BingeeTests/Backup/ExportBoundaryR5Tests.swift:85:                try BackupCodec.exportCanonicalV3(graph, exportedAt: t)
+BingeeTests/Backup/ExportBoundaryR5Tests.swift:88:                try CanonicalBackupV3Encoder.encodeWithSnapshot(graph, exportedAt: t)
+BingeeTests/Backup/ExportEligibilityAndCodecR3Tests.swift:121:            _ = try await tightExporter.exportCanonicalV3()
+BingeeTests/Backup/ExportEligibilityAndCodecR3Tests.swift:126:        let afterClockOnly = try await tightExporter.evaluateExportEligibility()
+BingeeTests/Backup/ExportEligibilityAndCodecR3Tests.swift:133:            _ = try await tightExporter.exportCanonicalV3()
+BingeeTests/Backup/ExportEligibilityAndCodecR3Tests.swift:142:        let tempOnly = try await normalExporter.evaluateExportEligibility()
+BingeeTests/Backup/ExportEligibilityAndCodecR3Tests.swift:148:        let recovered = try await normalExporter.evaluateExportEligibility()
+BingeeTests/Backup/ExportEligibilityAndCodecR3Tests.swift:150:        let exactOutput = try await normalExporter.exportCanonicalV3()
+BingeeTests/Backup/ExportEligibilityAndCodecR3Tests.swift:156:        let exactVerdict = try await exactCeilingExporter.evaluateExportEligibility()
+BingeeTests/Backup/ExportEligibilityAndCodecR3Tests.swift:158:        #expect(try await exactCeilingExporter.exportCanonicalV3().data == exactOutput.data)
+BingeeTests/Backup/ExportEligibilityAndCodecR3Tests.swift:161:        let oneBelowVerdict = try await oneBelowExporter.evaluateExportEligibility()
+BingeeTests/Backup/ExportEligibilityAndCodecR3Tests.swift:166:            _ = try await oneBelowExporter.exportCanonicalV3()
+BingeeTests/Backup/ExportEligibilityAndCodecR3Tests.swift:171:        let combinedSmall = try await combinedSmallExporter.evaluateExportEligibility()
+BingeeTests/Backup/ExportEligibilityAndCodecR3Tests.swift:178:            _ = try await combinedSmallExporter.exportCanonicalV3()
+BingeeTests/Backup/ExportEligibilityAndCodecR3Tests.swift:202:        let atCutoffBytes = try BackupCodec.exportCanonicalV3(snapshot, exportedAt: cutoff)
+BingeeTests/Backup/ExportEligibilityAndCodecR3Tests.swift:203:        let atNewBytes = try BackupCodec.exportCanonicalV3(snapshot, exportedAt: newExportedAt)
+BingeeTests/Backup/ExportEligibilityAndCodecR3Tests.swift:210:            #expect(throws: BackupExportError.blocked(.init(blockedBy:
+BingeeTests/Backup/ExportEligibilityAndCodecR3Tests.swift:213:                _ = try BackupCodec.exportCanonicalV3(snapshot, exportedAt: early)
+BingeeTests/Backup/ExportEligibilityAndCodecR3Tests.swift:223:        let validatedExact = try BackupCodec.validateForExport(graph, exportedAt: cutoff, maxEncodedBytes: atCutoffBytes.count)
+BingeeTests/Backup/ExportEligibilityAndCodecR3Tests.swift:224:        let encodedWithSnap = try CanonicalBackupV3Encoder.encodeWithSnapshot(graph, exportedAt: cutoff, maxEncodedBytes: atCutoffBytes.count)
+BingeeTests/Backup/ExportEligibilityAndCodecR3Tests.swift:229:        let validatedTight = try BackupCodec.validateForExport(graph, exportedAt: beforeCutoff, maxEncodedBytes: tightLimit)
+BingeeTests/Backup/ExportEligibilityAndCodecR3Tests.swift:230:        let expectedCombined = BackupExportEligibility(blockedBy:
+BingeeTests/Backup/ExportEligibilityAndCodecR3Tests.swift:236:            _ = try BackupCodec.exportCanonicalV3(snapshot, exportedAt: beforeCutoff, maxEncodedBytes: tightLimit)
+BingeeTests/Backup/ExportEligibilityAndCodecR3Tests.swift:239:            _ = try BackupCodec.exportCanonicalV3(graph, exportedAt: beforeCutoff, maxEncodedBytes: tightLimit)
+BingeeTests/Backup/ExportEligibilityAndCodecR3Tests.swift:29:        let atCap = try await exporter.evaluateExportEligibility()
+BingeeTests/Backup/ExportEligibilityAndCodecR3Tests.swift:33:        let exported = try await exporter.exportCanonicalV3()
+BingeeTests/Backup/ExportEligibilityAndCodecR3Tests.swift:406:        let tempPreview = BackupImportPreview(
+BingeeTests/Backup/ExportEligibilityAndCodecR3Tests.swift:413:            exportEligibility: BackupExportEligibility(blockedBy:
+BingeeTests/Backup/ExportEligibilityAndCodecR3Tests.swift:41:        let overCap = try await exporter.evaluateExportEligibility()
+BingeeTests/Backup/ExportEligibilityAndCodecR3Tests.swift:45:            _ = try await exporter.exportCanonicalV3()
+BingeeTests/Backup/ExportEligibilityAndCodecR3Tests.swift:99:        let combined = try await tightExporter.evaluateExportEligibility()
+BingeeTests/Backup/RestoreRecoveryR2Tests.swift:158:            let task = Task { try await service.exportCanonicalV3(to: url) }
+BingeeTests/Backup/RestoreRecoveryR2Tests.swift:173:            _ = try await BackupExportService(database: db, clock: clock).exportCanonicalV3(to: url)
+BingeeTests/Backup/StrictJSONAndNumericTests.swift:139:        let reencoded = try BackupCodec.exportCanonicalV3(snapshot, exportedAt: snapshot.exportedAt)
+BingeeTests/Conformance/ConfAAndConfCConformanceTests.swift:120:                let fileExport = try await exportService.exportCanonicalV3(to: tempExportURL)
+BingeeTests/Conformance/ConfAAndConfCConformanceTests.swift:232:                let memExport = try await exportService.exportCanonicalV3()
+BingeeTests/Conformance/ConfAAndConfCConformanceTests.swift:234:                let fileExport = try await exportService.exportCanonicalV3(to: outFile)
+BingeeTests/Conformance/ConfAAndConfCConformanceTests.swift:346:                let memExport = try await exportService.exportCanonicalV3()
+BingeeTests/Conformance/ConfAAndConfCConformanceTests.swift:348:                let fileExport = try await exportService.exportCanonicalV3(to: outFile)
+BingeeTests/Conformance/ConfEConfFAndParserDifferentialTests.swift:178:                ? try BackupWireDecoder.decode(vectorBytes).exportedAt
+BingeeTests/Conformance/ConfEConfFAndParserDifferentialTests.swift:567:                let exported = try await controlExport.exportCanonicalV3()
+BingeeTests/Conformance/ConfEConfFAndParserDifferentialTests.swift:641:            let exported = try await exportService.exportCanonicalV3()
+BingeeTests/Conformance/ConfEConfFAndParserDifferentialTests.swift:644:            let wireDoc = try BackupWireDecoder.decode(exported.data)
+BingeeTests/Conformance/ConfEConfFAndParserDifferentialTests.swift:647:            let expectedCanonicalBytes = try BackupCodec.exportCanonicalV3(plan.snapshot, exportedAt: exportClock)
+BingeeTests/Conformance/ConfEConfFAndParserDifferentialTests.swift:665:            #expect(try BackupCodec.exportCanonicalV3(reimported, exportedAt: exportClock) == exported.data, "Second canonical cycle drifted for \(id)")
+BingeeTests/Conformance/ConfEConfFAndParserDifferentialTests.swift:739:            let eligibility = try await exportService.evaluateExportEligibility()
+BingeeTests/Conformance/ConfEConfFAndParserDifferentialTests.swift:745:                _ = try await exportService.exportCanonicalV3()
+BingeeTests/Conformance/CorrectedAndroidReturnTests.swift:113:        let exported = try await exporter(db).exportCanonicalV3()
+BingeeTests/Conformance/CorrectedAndroidReturnTests.swift:114:        let document = try BackupWireDecoder.decode(exported.data)
+BingeeTests/Conformance/CorrectedAndroidReturnTests.swift:143:            #expect(try await exporter.evaluateExportEligibility().isExportable)
+BingeeTests/Conformance/CorrectedAndroidReturnTests.swift:144:            _ = try await exporter.exportCanonicalV3(to: destination)
+BingeeTests/Conformance/CorrectedAndroidReturnTests.swift:148:            let blocked = try await exporter.evaluateExportEligibility()
+BingeeTests/Conformance/CorrectedAndroidReturnTests.swift:156:                    try await exporter.exportCanonicalV3(to: url)
+BingeeTests/Conformance/CorrectedAndroidReturnTests.swift:164:            #expect(try await exporter.evaluateExportEligibility().isExportable)
+BingeeTests/Conformance/CorrectedAndroidReturnTests.swift:165:            let recovered = try await exporter.exportCanonicalV3(to: absentDestination)
+BingeeTests/Conformance/CorrectedAndroidReturnTests.swift:190:                    .exportCanonicalV3()
+BingeeTests/Conformance/CorrectedAndroidReturnTests.swift:235:        let rows = try BackupWireDecoder.decode(Data(source.utf8)).data
+BingeeTests/Conformance/CorrectedAndroidReturnTests.swift:247:        let blocked = try await exporter.evaluateExportEligibility()
+BingeeTests/Conformance/CorrectedAndroidReturnTests.swift:250:            try await exporter.exportCanonicalV3()
+BingeeTests/Conformance/CorrectedAndroidReturnTests.swift:255:        let snapshot = try BackupCodec.validateForExport(graph, exportedAt: before)
+BingeeTests/Conformance/CorrectedAndroidReturnTests.swift:258:            try CanonicalBackupV3Encoder.encode(plan.snapshot, exportedAt: before)
+BingeeTests/Conformance/CorrectedAndroidReturnTests.swift:263:            let eligible = try await exporter.evaluateExportEligibility()
+BingeeTests/Conformance/CorrectedAndroidReturnTests.swift:264:            let exported = try await exporter.exportCanonicalV3()
+BingeeTests/Conformance/CorrectedAndroidReturnTests.swift:269:            #expect(try CanonicalBackupV3Encoder.encode(snapshot, exportedAt: instant) == expected)
+BingeeTests/Conformance/CorrectedAndroidReturnTests.swift:288:        #expect(try await exporter.evaluateExportEligibility().isExportable)
+BingeeTests/Conformance/CorrectedAndroidReturnTests.swift:289:        let exported = try await exporter.exportCanonicalV3()
+BingeeTests/Conformance/CorrectedAndroidReturnTests.swift:302:        let exported = try await exporter(db).exportCanonicalV3()
+BingeeTests/Conformance/CorrectedAndroidReturnTests.swift:49:                let exported = try await exporter(db).exportCanonicalV3()
+BingeeTests/Conformance/CorrectedAndroidReturnTests.swift:66:            let file = try await exporter(db).exportCanonicalV3(to: destination)
+BingeeTests/Conformance/IOSOriginExportHarnessTests.swift:105:            let reexported = try await exportService.exportCanonicalV3()
+BingeeTests/Conformance/IOSOriginExportHarnessTests.swift:171:            let eligibility = try await exportService.evaluateExportEligibility()
+BingeeTests/Conformance/IOSOriginExportHarnessTests.swift:175:            let fileResult = try await exportService.exportCanonicalV3(to: outURL)
+BingeeTests/Conformance/IOSOriginExportHarnessTests.swift:232:            let reexported = try await exportService.exportCanonicalV3()
+BingeeTests/Conformance/IOSOriginExportHarnessTests.swift:61:            let eligibility = try await exportService.evaluateExportEligibility()
+BingeeTests/Conformance/IOSOriginExportHarnessTests.swift:65:            let fileResult = try await exportService.exportCanonicalV3(to: outURL)
+BingeeTests/Persistence/MediaIntegrityR2Tests.swift:24:            #expect(try await !exporter.evaluateExportEligibility().isExportable)
+BingeeTests/Persistence/MediaIntegrityR2Tests.swift:41:            #expect(try await exporter.exportCanonicalV3().favoriteCount == 1)
+BingeeTests/Persistence/MediaIntegrityR2Tests.swift:77:        #expect(try await BackupExportService(database: db).evaluateExportEligibility().isExportable)
+BingeeTests/Persistence/PortableRecordTests.swift:417:            let beforeFact = try await exporter.evaluateExportEligibility()
+BingeeTests/Persistence/PortableRecordTests.swift:428:            let afterFact = try await exporter.evaluateExportEligibility()
+BingeeTests/Persistence/ReleaseEventIndexR3Tests.swift:141:            let eligBeforePrune = try await exporter.evaluateExportEligibility()
+BingeeTests/Persistence/ReleaseEventIndexR3Tests.swift:171:            #expect(try await BackupExportService(database: reopenedFinal).exportCanonicalV3().favoriteCount == 1)

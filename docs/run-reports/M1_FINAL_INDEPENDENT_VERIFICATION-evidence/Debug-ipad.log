@@ -1,0 +1,160 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project Bingee.xcodeproj -configuration Debug -derivedDataPath /private/tmp/final.f88ck9/dd-Debug -clonedSourcePackagesDirPath /private/tmp/final.f88ck9/Packages -disableAutomaticPackageResolution -skipPackageUpdates -jobs 4 -scheme Bingee -parallel-testing-enabled NO -testLanguage en -testRegion US ENABLE_TESTABILITY=YES -destination id=94A513A1-186A-461E-8421-D3126E503F89 -resultBundlePath /private/tmp/final.f88ck9/Debug-ipad.xcresult "-only-testing:BingeeUITests" test-without-building
+
+Build settings from command line:
+    ENABLE_TESTABILITY = YES
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  GRDB: https://github.com/groue/GRDB.swift.git @ 7.12.0
+
+Writing result bundle at path:
+	/private/tmp/final.f88ck9/Debug-ipad.xcresult
+
+2026-12-14 05:44:53.866563-0800 BingeeUITests-Runner[19928:243834] [Default] Running tests...
+2026-12-14 05:44:54.252995-0800 BingeeUITests-Runner[19928:243834] [UIKit App Config] Update the Info.plist: Launch screens will soon be required.
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'All tests' started at 2026-12-14 05:45:45.166.
+Test Suite 'BingeeUITests.xctest' started at 2026-12-14 05:45:45.170.
+Test Suite 'BingeeUITests' started at 2026-12-14 05:45:45.171.
+Test Case '-[BingeeUITests.BingeeUITests testAppLaunchesAndEntersOfflineShell]' started.
+    t =     0.04s Start Test at 2026-12-14 05:45:45.183
+    t =     1.26s Set Up
+    t =     1.28s Open com.cydoniancitizen.bingee
+    t =     1.28s     Launch com.cydoniancitizen.bingee
+2026-12-14 13:45:47.439 xcodebuild[19571:239762] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-14 13:45:47.439 xcodebuild[19571:239762] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    27.40s         Setting up automation session
+    t =    36.57s         Wait for com.cydoniancitizen.bingee to idle
+    t =    40.66s Waiting 5.0s for "onboarding.continue_offline" Button to exist
+    t =    41.67s     Checking `Expect predicate `existsNoRetry == 1` for object "onboarding.continue_offline" Button`
+    t =    41.67s         Checking existence of `"onboarding.continue_offline" Button`
+    t =    41.80s Tap "onboarding.continue_offline" Button
+    t =    41.80s     Wait for com.cydoniancitizen.bingee to idle
+    t =    41.81s     Find the "onboarding.continue_offline" Button
+    t =    41.84s     Check for interrupting elements affecting "onboarding.continue_offline" Button
+    t =    42.01s         Wait for com.apple.springboard to idle
+    t =    42.51s     Synthesize event
+    t =    42.99s     Wait for com.cydoniancitizen.bingee to idle
+    t =    44.56s Waiting 5.0s for TabBar (First Match) to exist
+    t =    45.58s     Checking `Expect predicate `existsNoRetry == 1` for object TabBar (First Match)`
+    t =    45.58s         Checking existence of `TabBar (First Match)`
+    t =    45.70s         Capturing element debug description
+    t =    46.62s     Checking `Expect predicate `existsNoRetry == 1` for object TabBar (First Match)`
+    t =    46.62s         Checking existence of `TabBar (First Match)`
+    t =    46.71s         Capturing element debug description
+    t =    47.62s     Checking `Expect predicate `existsNoRetry == 1` for object TabBar (First Match)`
+    t =    47.62s         Checking existence of `TabBar (First Match)`
+    t =    47.73s         Capturing element debug description
+    t =    48.57s     Checking `Expect predicate `existsNoRetry == 1` for object TabBar (First Match)`
+    t =    48.57s         Checking existence of `TabBar (First Match)`
+    t =    48.65s         Capturing element debug description
+    t =    49.57s     Checking `Expect predicate `existsNoRetry == 1` for object TabBar (First Match)`
+    t =    49.57s         Checking existence of `TabBar (First Match)`
+    t =    49.71s         Capturing element debug description
+    t =    49.71s     Checking existence of `TabBar (First Match)`
+    t =    49.81s Collecting debug information to assist test failure triage
+    t =    49.81s     Requesting snapshot of accessibility hierarchy for app with pid 20067
+    t =    49.92s Waiting 5.0s for "Search" Button to exist
+    t =    50.93s     Checking `Expect predicate `existsNoRetry == 1` for object "Search" Button`
+    t =    50.93s         Checking existence of `"Search" Button`
+    t =    50.99s Waiting 5.0s for "bingee" NavigationBar to exist
+    t =    52.01s     Checking `Expect predicate `existsNoRetry == 1` for object "bingee" NavigationBar`
+    t =    52.01s         Checking existence of `"bingee" NavigationBar`
+    t =    52.07s Tear Down
+Test Case '-[BingeeUITests.BingeeUITests testAppLaunchesAndEntersOfflineShell]' passed (53.171 seconds).
+Test Case '-[BingeeUITests.BingeeUITests testBasicNavigationAcrossTabsAndSettings]' started.
+    t =     0.00s Start Test at 2026-12-14 05:46:38.353
+    t =     0.10s Set Up
+    t =     0.11s Open com.cydoniancitizen.bingee
+    t =     0.11s     Launch com.cydoniancitizen.bingee
+    t =     0.12s         Terminate com.cydoniancitizen.bingee:20067
+2026-12-14 13:46:39.512 xcodebuild[19571:239762] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-14 13:46:39.512 xcodebuild[19571:239762] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     3.39s         Setting up automation session
+    t =    12.23s         Wait for com.cydoniancitizen.bingee to idle
+    t =    15.29s Waiting 5.0s for "onboarding.continue_offline" Button to exist
+    t =    16.30s     Checking `Expect predicate `existsNoRetry == 1` for object "onboarding.continue_offline" Button`
+    t =    16.30s         Checking existence of `"onboarding.continue_offline" Button`
+    t =    16.39s Tap "onboarding.continue_offline" Button
+    t =    16.39s     Wait for com.cydoniancitizen.bingee to idle
+    t =    16.40s     Find the "onboarding.continue_offline" Button
+    t =    16.44s     Check for interrupting elements affecting "onboarding.continue_offline" Button
+    t =    16.49s         Wait for com.apple.springboard to idle
+    t =    16.77s     Synthesize event
+    t =    17.10s     Wait for com.cydoniancitizen.bingee to idle
+    t =    18.81s Checking existence of `"Search" Button`
+    t =    19.07s Waiting 5.0s for "Search" Button to exist
+    t =    20.08s     Checking `Expect predicate `existsNoRetry == 1` for object "Search" Button`
+    t =    20.08s         Checking existence of `"Search" Button`
+    t =    20.25s Tap "Search" Button
+    t =    20.25s     Wait for com.cydoniancitizen.bingee to idle
+    t =    20.27s     Find the "Search" Button
+    t =    20.35s     Check for interrupting elements affecting "magnifyingglass" Button
+    t =    20.54s         Wait for com.apple.springboard to idle
+    t =    20.62s     Synthesize event
+    t =    21.03s     Wait for com.cydoniancitizen.bingee to idle
+    t =    23.38s Waiting 5.0s for "Search" NavigationBar to exist
+    t =    24.38s     Checking `Expect predicate `existsNoRetry == 1` for object "Search" NavigationBar`
+    t =    24.38s         Checking existence of `"Search" NavigationBar`
+    t =    24.48s Checking existence of `"Your bingee" Button`
+    t =    24.60s Waiting 5.0s for "Your bingee" Button to exist
+    t =    25.61s     Checking `Expect predicate `existsNoRetry == 1` for object "Your bingee" Button`
+    t =    25.61s         Checking existence of `"Your bingee" Button`
+    t =    25.67s Tap "Your bingee" Button
+    t =    25.67s     Wait for com.cydoniancitizen.bingee to idle
+    t =    25.68s     Find the "Your bingee" Button
+    t =    25.74s     Check for interrupting elements affecting "person.crop.circle" Button
+    t =    25.84s         Wait for com.apple.springboard to idle
+    t =    25.92s     Synthesize event
+    t =    26.28s     Wait for com.cydoniancitizen.bingee to idle
+    t =    36.24s Waiting 5.0s for "your_bingee.settings_button" Button to exist
+    t =    37.26s     Checking `Expect predicate `existsNoRetry == 1` for object "your_bingee.settings_button" Button`
+    t =    37.26s         Checking existence of `"your_bingee.settings_button" Button`
+    t =    37.43s Tap "your_bingee.settings_button" Button
+    t =    37.43s     Wait for com.cydoniancitizen.bingee to idle
+    t =    37.45s     Find the "your_bingee.settings_button" Button
+    t =    37.62s     Check for interrupting elements affecting "your_bingee.settings_button" Button
+    t =    37.72s         Wait for com.apple.springboard to idle
+    t =    37.82s     Synthesize event
+    t =    38.19s     Wait for com.cydoniancitizen.bingee to idle
+    t =    47.03s Waiting 5.0s for "Settings" NavigationBar to exist
+    t =    48.05s     Checking `Expect predicate `existsNoRetry == 1` for object "Settings" NavigationBar`
+    t =    48.05s         Checking existence of `"Settings" NavigationBar`
+    t =    48.19s Waiting 5.0s for "Offline mode (no TMDB token)" StaticText to exist
+    t =    49.20s     Checking `Expect predicate `existsNoRetry == 1` for object "Offline mode (no TMDB token)" StaticText`
+    t =    49.21s         Checking existence of `"Offline mode (no TMDB token)" StaticText`
+    t =    49.38s Checking existence of `"Home" Button`
+    t =    49.57s Waiting 5.0s for "Home" Button to exist
+    t =    50.59s     Checking `Expect predicate `existsNoRetry == 1` for object "Home" Button`
+    t =    50.59s         Checking existence of `"Home" Button`
+    t =    50.64s Tap "Home" Button
+    t =    50.64s     Wait for com.cydoniancitizen.bingee to idle
+    t =    50.65s     Find the "Home" Button
+    t =    50.70s     Check for interrupting elements affecting "house" Button
+    t =    50.82s         Wait for com.apple.springboard to idle
+    t =    50.90s     Synthesize event
+    t =    51.26s     Wait for com.cydoniancitizen.bingee to idle
+    t =    52.78s Waiting 5.0s for "bingee" NavigationBar to exist
+    t =    53.80s     Checking `Expect predicate `existsNoRetry == 1` for object "bingee" NavigationBar`
+    t =    53.80s         Checking existence of `"bingee" NavigationBar`
+    t =    53.87s Tear Down
+Test Case '-[BingeeUITests.BingeeUITests testBasicNavigationAcrossTabsAndSettings]' passed (54.420 seconds).
+Test Suite 'BingeeUITests' passed at 2026-12-14 05:47:32.773.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 107.591 (107.602) seconds
+Test Suite 'BingeeUITests.xctest' passed at 2026-12-14 05:47:32.774.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 107.591 (107.605) seconds
+Test Suite 'All tests' passed at 2026-12-14 05:47:32.776.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 107.591 (107.610) seconds
+2026-12-14 13:47:34.242 xcodebuild[19571:239762] [MT] IDETestOperationsObserverDebug: 298.332 elapsed -- Testing started completed.
+2026-12-14 13:47:34.242 xcodebuild[19571:239762] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-14 13:47:34.242 xcodebuild[19571:239762] [MT] IDETestOperationsObserverDebug: 298.332 sec, +298.332 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/final.f88ck9/Debug-ipad.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import SwiftUI
 
@@ -5,52 +6,150 @@ import SwiftUI
 struct BingeeApp: App {
     private enum StartupState {
         case ready(AppContainer)
-        case failed(String)
+        #if DEBUG
+        case preparing(AppContainer)
+        #endif
+        case failed
     }
 
     @State private var startupState: StartupState
+    private let preferredColorScheme: ColorScheme?
 
     init() {
         let processInfo = ProcessInfo.processInfo
+        let arguments = processInfo.arguments
         let isRunningUnitTests = processInfo.environment["XCTestConfigurationFilePath"] != nil
-        let shouldResetState = processInfo.arguments.contains("-bingee-reset-state")
+        let isRunningUITests = arguments.contains("-bingee-ui-testing")
+            || arguments.contains("-bingee-reset-state")
+
+        if isRunningUITests {
+            preferredColorScheme = Self.parsePreferredColorScheme(from: arguments)
+        } else {
+            preferredColorScheme = nil
+        }
 
         do {
             let container: AppContainer
-            if isRunningUnitTests {
-                let suiteName = "com.cydoniancitizen.bingee.test-host.\(UUID().uuidString)"
-                let defaults = UserDefaults(suiteName: suiteName) ?? .standard
-                container = try AppContainer(inMemory: true, defaults: defaults)
+            if isRunningUnitTests || isRunningUITests {
+                let prefix = isRunningUnitTests
+                    ? "com.cydoniancitizen.bingee.test-host"
+                    : "com.cydoniancitizen.bingee.uitest"
+                let runID = UUID().uuidString
+                let suiteName = "\(prefix).\(runID)"
+                let defaults = UserDefaults(suiteName: suiteName)!
+                defaults.removePersistentDomain(forName: suiteName)
+                let isolatedCredentials = DefaultCredentialRepository(
+                    tokenStore: KeychainTokenStore(service: suiteName, account: "isolated-test-token")
+                )
+                container = try AppContainer(
+                    inMemory: true,
+                    defaults: defaults,
+                    credentialRepository: isolatedCredentials
+                )
+                if isRunningUITests {
+                    container.settingsStore.hasCompletedOnboarding = arguments.contains("-bingee-skip-onboarding")
+                }
             } else {
                 container = try AppContainer(inMemory: false)
-                if shouldResetState {
-                    container.settingsStore.hasCompletedOnboarding = false
-                }
             }
+            #if DEBUG
+            if isRunningUITests && arguments.contains("-bingee-home-fixture") {
+                _startupState = State(initialValue: .preparing(container))
+                return
+            }
+            #endif
             _startupState = State(initialValue: .ready(container))
         } catch {
-            _startupState = State(initialValue: .failed(String(describing: error)))
+            _startupState = State(initialValue: .failed)
         }
     }
 
+    private static func parsePreferredColorScheme(from arguments: [String]) -> ColorScheme? {
+        guard let index = arguments.firstIndex(of: "-bingee-appearance"),
+              arguments.indices.contains(index + 1) else {
+            return nil
+        }
+        switch arguments[index + 1].lowercased() {
+        case "light":
+            return .light
+        case "dark":
+            return .dark
+        default:
+            return nil
+        }
+    }
+
+    @Environment(\.scenePhase) private var phase
+    @State private var theme: PortablePreferences.Theme = .systemDefault
+
     var body: some Scene {
         WindowGroup {
-            switch startupState {
-            case .ready(let container):
-                if container.settingsStore.hasCompletedOnboarding {
-                    RootTabView(container: container)
-                } else {
-                    OnboardingView {
-                        container.settingsStore.hasCompletedOnboarding = true
+            Group {
+                switch startupState {
+                case .ready(let container):
+                    if container.settingsStore.hasCompletedOnboarding {
+                        RootTabView(container: container)
+                    } else {
+                        OnboardingView(repository: container.credentialRepository) {
+                            container.settingsStore.hasCompletedOnboarding = true
+                        }
                     }
+                #if DEBUG
+                case .preparing(let container):
+                    ProgressView().task {
+                        do {
+                            try await HomeFixture.seed(container.database)
+                            startupState = .ready(container)
+                        } catch { startupState = .failed }
+                    }
+                #endif
+                case .failed:
+                    ContentUnavailableView(
+                        "Database Unavailable",
+                        systemImage: "exclamationmark.triangle",
+                        description: Text("Unable to load your library.")
+                    )
                 }
-            case .failed(let message):
-                ContentUnavailableView(
-                    "Database Unavailable",
-                    systemImage: "exclamationmark.triangle",
-                    description: Text(message)
-                )
             }
+            .tint(BingeeStyle.accent)
+            .preferredColorScheme(preferredColorScheme ?? theme.scheme)
+            .task {
+                guard case .ready(let container) = startupState else { return }
+                do {
+                    for try await value in container.database.themes() { theme = value }
+                } catch { theme = .systemDefault }
+            }
+            .onChange(of: phase, initial: true) {
+                if case .ready(let container) = startupState {
+                    ProjectionLifecycle.phaseChanged(phase, store: container.tracking)
+                }
+            }
+            .onReceive(ProjectionLifecycle.changes(in: .default)) { _ in
+                if case .ready(let container) = startupState { container.tracking.refreshProjections() }
+            }
+        }
+    }
+}
+
+@MainActor
+enum ProjectionLifecycle {
+    static func phaseChanged(_ phase: ScenePhase, store: PersonalTrackingStore) {
+        if phase == .active { store.refreshProjections() }
+    }
+
+    static func changes(in center: NotificationCenter) -> some Publisher<Notification, Never> {
+        Publishers.Merge3(center.publisher(for: UIApplication.significantTimeChangeNotification),
+                          center.publisher(for: .NSCalendarDayChanged),
+                          center.publisher(for: .NSSystemTimeZoneDidChange))
+    }
+}
+
+extension PortablePreferences.Theme {
+    var scheme: ColorScheme? {
+        switch self {
+        case .systemDefault: nil
+        case .light: .light
+        case .dark: .dark
         }
     }
 }

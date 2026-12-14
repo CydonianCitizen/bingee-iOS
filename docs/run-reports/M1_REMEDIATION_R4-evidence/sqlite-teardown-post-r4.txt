@@ -1,0 +1,4 @@
+Debug-test: vnode_unlinked=0 invalidated_open=0
+Release-test: vnode_unlinked=0 invalidated_open=0
+no-output-1: vnode_unlinked=0 invalidated_open=0
+no-output-2: vnode_unlinked=0 invalidated_open=0

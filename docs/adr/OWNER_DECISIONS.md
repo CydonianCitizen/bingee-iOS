@@ -120,6 +120,7 @@ Defer the recorded Android compatibility remediations to the active Room 10 bran
 Tracked here so no implicit decision is made during M0/M1:
 - **iOS distribution license:** Repo root currently contains Apache 2.0 ([LICENSE](../../LICENSE)) from commit `fee09d7c`, while [ios-bootstrap-v2/licenses/README.md](../../ios-bootstrap-v2/licenses/README.md) specifies that iOS distribution licensing requires explicit owner confirmation. Confirm before public release.
 - **Branding & font notices:** Confirm final iOS icon/branding packaging and SIL OFL 1.1 notice bundling if Inter/Oswald are shipped.
+  - **Approved development branding source (2026-12-14, M3.1):** `bingee-icon.svg` (root `bingee-icon.svg` and immutable bootstrap `ios-bootstrap-v2/branding/bingee-icon.svg`, SHA-256 `8c621579bb609a742738a22b67f63248551650cba763c1b067e2e54009d6e934`) is the latest and authoritative owner-approved Bingee logo for development builds. It supersedes all previous branding assets, including `bingee_logo_mark.png` and `bingee_logo_approved_source.png`, which must not be reused. This is an approved development branding correction only, not a final distribution or licensing decision under D-05.
 - **Release / update channel:** Confirm distribution channel (App Store vs. TestFlight/GitHub) before implementing F-37 update checker in M7.
 - **App Group:** Confirm final App Group identifier and entitlement before M7 WidgetKit shared storage.
 - **ZIP library:** Approve Swift ZIP dependency and license before M7 TV Time ZIP importer.
