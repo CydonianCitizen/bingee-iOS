@@ -7,7 +7,7 @@ final class AppContainer {
     let credentialRepository: any CredentialRepository
     let settingsStore: AppSettingsStore
 
-    init(inMemory: Bool = false) {
+    init(inMemory: Bool = false, defaults: UserDefaults = .standard) {
         let database: AppDatabase
         do {
             database = try AppDatabase.makeDatabase(inMemory: inMemory)
@@ -18,6 +18,6 @@ final class AppContainer {
         self.database = database
         self.libraryRepository = GRDBLibraryRepository(database: database)
         self.credentialRepository = DefaultCredentialRepository()
-        self.settingsStore = AppSettingsStore()
+        self.settingsStore = AppSettingsStore(defaults: defaults)
     }
 }

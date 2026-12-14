@@ -8,6 +8,7 @@ final class BingeeUITests: XCTestCase {
     @MainActor
     func testAppLaunchesAndEntersOfflineShell() throws {
         let app = XCUIApplication()
+        app.launchArguments = ["-bingee-reset-state"]
         app.launch()
 
         let continueOfflineButton = app.buttons["onboarding.continue_offline"]
@@ -24,6 +25,7 @@ final class BingeeUITests: XCTestCase {
     @MainActor
     func testBasicNavigationAcrossTabsAndSettings() throws {
         let app = XCUIApplication()
+        app.launchArguments = ["-bingee-reset-state"]
         app.launch()
 
         let continueOfflineButton = app.buttons["onboarding.continue_offline"]
