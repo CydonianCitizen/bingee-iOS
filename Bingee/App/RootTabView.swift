@@ -10,15 +10,12 @@ struct RootTabView: View {
                     Label(L10n.tabHome, systemImage: "house")
                 }
 
-            SearchView(credentialRepository: container.credentialRepository)
+            SearchView()
                 .tabItem {
                     Label(L10n.tabSearch, systemImage: "magnifyingglass")
                 }
 
-            YourBingeeView(
-                libraryRepository: container.libraryRepository,
-                credentialRepository: container.credentialRepository
-            )
+            YourBingeeView(credentialRepository: container.credentialRepository)
             .tabItem {
                 Label(L10n.tabYourBingee, systemImage: "person.crop.circle")
             }

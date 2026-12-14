@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct YourBingeeView: View {
-    let libraryRepository: any LibraryRepository
     let credentialRepository: any CredentialRepository
 
     var body: some View {

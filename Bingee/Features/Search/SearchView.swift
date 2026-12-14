@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct SearchView: View {
-    let credentialRepository: any CredentialRepository
     @State private var query = ""
 
     var body: some View {

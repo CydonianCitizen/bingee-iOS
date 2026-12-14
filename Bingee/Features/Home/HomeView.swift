@@ -3,11 +3,18 @@ import SwiftUI
 struct HomeView: View {
     let libraryRepository: any LibraryRepository
     @State private var continueWatching: [MediaItem] = []
+    @State private var loadErrorMessage: String?
 
     var body: some View {
         NavigationStack {
             Group {
-                if continueWatching.isEmpty {
+                if let loadErrorMessage {
+                    ContentUnavailableView(
+                        "Unable to Load Library",
+                        systemImage: "exclamationmark.triangle",
+                        description: Text(loadErrorMessage)
+                    )
+                } else if continueWatching.isEmpty {
                     EmptyStateCardView(
                         systemImage: "play.tv",
                         title: L10n.homeContinueWatchingTitle,
@@ -34,7 +41,14 @@ struct HomeView: View {
                 MediaDetailView(item: item)
             }
             .task {
-                continueWatching = (try? await libraryRepository.fetchContinueWatching()) ?? []
+                do {
+                    continueWatching = try await libraryRepository.fetchContinueWatching()
+                    loadErrorMessage = nil
+                } catch is CancellationError {
+                    return
+                } catch {
+                    loadErrorMessage = String(describing: error)
+                }
             }
         }
     }
