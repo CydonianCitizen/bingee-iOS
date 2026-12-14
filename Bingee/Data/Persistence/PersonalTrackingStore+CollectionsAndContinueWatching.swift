@@ -144,6 +144,105 @@ extension PersonalTrackingStore {
         try await setCollectionDisplayModes([(preference, mode)], expecting: fence)
     }
 
+    // MARK: - M3.09: Portable Preferences Mutations (DOMAIN-PREF-001)
+
+    /// Atomically updates portable preferences inside a fenced transaction,
+    /// avoiding a revision increment on no-op writes.
+    @discardableResult
+    func updatePortablePreferences(
+        expecting fence: WriteFence? = nil,
+        _ transform: @escaping @Sendable (PortablePreferences) -> PortablePreferences
+    ) async throws -> PortablePreferences {
+        try await database.writeConditional(expecting: fence) { db in
+            let current = try PortableStore.preferences(db)
+            let updated = transform(current)
+            if updated == current {
+                return (current, false)
+            }
+            try PortableStore.setPreferences(db, updated)
+            return (updated, true)
+        }
+    }
+
+    @discardableResult
+    func setTheme(
+        _ theme: PortablePreferences.Theme,
+        expecting fence: WriteFence? = nil
+    ) async throws -> PortablePreferences {
+        try await updatePortablePreferences(expecting: fence) { current in
+            PortablePreferences(
+                theme: theme,
+                language: current.language,
+                hideEpisodeSpoilers: current.hideEpisodeSpoilers,
+                displayModes: current.displayModes,
+                notificationLeadDays: current.notificationLeadDays,
+                notifyMovieReleases: current.notifyMovieReleases,
+                notifySeasonPremieres: current.notifySeasonPremieres,
+                notifyEpisodeAirings: current.notifyEpisodeAirings
+            )
+        }
+    }
+
+    @discardableResult
+    func setLanguage(
+        _ language: PortablePreferences.Language,
+        expecting fence: WriteFence? = nil
+    ) async throws -> PortablePreferences {
+        try await updatePortablePreferences(expecting: fence) { current in
+            PortablePreferences(
+                theme: current.theme,
+                language: language,
+                hideEpisodeSpoilers: current.hideEpisodeSpoilers,
+                displayModes: current.displayModes,
+                notificationLeadDays: current.notificationLeadDays,
+                notifyMovieReleases: current.notifyMovieReleases,
+                notifySeasonPremieres: current.notifySeasonPremieres,
+                notifyEpisodeAirings: current.notifyEpisodeAirings
+            )
+        }
+    }
+
+    @discardableResult
+    func setHideEpisodeSpoilers(
+        _ hideSpoilers: Bool,
+        expecting fence: WriteFence? = nil
+    ) async throws -> PortablePreferences {
+        try await updatePortablePreferences(expecting: fence) { current in
+            PortablePreferences(
+                theme: current.theme,
+                language: current.language,
+                hideEpisodeSpoilers: hideSpoilers,
+                displayModes: current.displayModes,
+                notificationLeadDays: current.notificationLeadDays,
+                notifyMovieReleases: current.notifyMovieReleases,
+                notifySeasonPremieres: current.notifySeasonPremieres,
+                notifyEpisodeAirings: current.notifyEpisodeAirings
+            )
+        }
+    }
+
+    @discardableResult
+    func setNotificationPreferences(
+        movieReleases: Bool? = nil,
+        seasonPremieres: Bool? = nil,
+        episodeAirings: Bool? = nil,
+        leadDays: PortablePreferences.NotificationLeadDays? = nil,
+        expecting fence: WriteFence? = nil
+    ) async throws -> PortablePreferences {
+        try await updatePortablePreferences(expecting: fence) { current in
+            PortablePreferences(
+                theme: current.theme,
+                language: current.language,
+                hideEpisodeSpoilers: current.hideEpisodeSpoilers,
+                displayModes: current.displayModes,
+                notificationLeadDays: leadDays ?? current.notificationLeadDays,
+                notifyMovieReleases: movieReleases ?? current.notifyMovieReleases,
+                notifySeasonPremieres: seasonPremieres ?? current.notifySeasonPremieres,
+                notifyEpisodeAirings: episodeAirings ?? current.notifyEpisodeAirings
+            )
+        }
+    }
+
     // MARK: - M2.08: Continue Watching Projection & Atomic Mark-Next
 
     /// Reads a coherent Continue Watching projection snapshot inside one SQLite read transaction.

@@ -299,6 +299,107 @@ final class BingeeUITests: XCTestCase {
     }
 
     @MainActor
+    func testM34SettingsBackupPreviewConfirmationAndRestore() throws {
+        // Stage a copy of the genuine sealed Android full v3 reference backup for the native restore flow.
+        let repoRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let androidFullURL = repoRoot
+            .appendingPathComponent("ios-bootstrap-v2")
+            .appendingPathComponent("backup")
+            .appendingPathComponent("reference")
+            .appendingPathComponent("android-reference-full-v3.json")
+        let stagedURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("m34-uitest-android-full-\(UUID().uuidString).json")
+        try FileManager.default.copyItem(at: androidFullURL, to: stagedURL)
+        defer { try? FileManager.default.removeItem(at: stagedURL) }
+
+        let app = launchCleanOfflineApp(
+            appearance: "light",
+            skipOnboarding: true,
+            m33Fixture: true,
+            m34BackupFile: stagedURL.path
+        )
+
+        let yourBingeeTab = tabButton(in: app, named: "Your bingee")
+        XCTAssertTrue(yourBingeeTab.waitForExistence(timeout: 15))
+        yourBingeeTab.tap()
+
+        let settingsButton = app.buttons["your_bingee.settings_button"].firstMatch
+        XCTAssertTrue(settingsButton.waitForExistence(timeout: 8))
+        settingsButton.tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 6))
+        capture("Settings-M34-light", app)
+
+        // Open Appearance & Language and verify controls exist.
+        let appearanceRow = app.buttons["settings.row.appearance"].firstMatch
+        XCTAssertTrue(appearanceRow.waitForExistence(timeout: 5))
+        appearanceRow.tap()
+        XCTAssertTrue(app.navigationBars["Appearance & Language"].waitForExistence(timeout: 5))
+        capture("Settings-Appearance-light", app)
+        app.navigationBars.buttons.firstMatch.tap()
+
+        // Open About and verify TMDB attribution & branding.
+        let aboutRow = app.buttons["settings.row.about"].firstMatch
+        XCTAssertTrue(aboutRow.waitForExistence(timeout: 5))
+        aboutRow.tap()
+        XCTAssertTrue(app.navigationBars["About Bingee"].waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "TMDB API")).firstMatch.waitForExistence(timeout: 5)
+        )
+        app.navigationBars.buttons.firstMatch.tap()
+
+        // Open Backup & Restore -> verify export eligibility -> prepare genuine Android backup -> Preview -> Confirmation -> Restore Result!
+        let backupRow = app.buttons["settings.row.backup"].firstMatch
+        XCTAssertTrue(backupRow.waitForExistence(timeout: 5))
+        backupRow.tap()
+        XCTAssertTrue(app.navigationBars["Backup & Restore"].waitForExistence(timeout: 6))
+        XCTAssertTrue(app.buttons["backup.export.files"].firstMatch.waitForExistence(timeout: 6))
+        capture("BackupRestore-Eligible-light", app)
+
+        let loadTestBackup = app.buttons["backup.uitest.load_file"].firstMatch
+        XCTAssertTrue(loadTestBackup.waitForExistence(timeout: 5))
+        loadTestBackup.tap()
+
+        // Import Preview sheet
+        let restoreButton = app.buttons["backup.preview.restore_button"].firstMatch
+        XCTAssertTrue(app.navigationBars["Import preview"].waitForExistence(timeout: 8))
+        capture("Backup-Preview-light", app)
+
+        // Scroll to Restore button and trigger explicit destructive confirmation dialog
+        scrollUntilVisible(restoreButton, in: app, maxSwipes: 6)
+        XCTAssertTrue(restoreButton.waitForExistence(timeout: 5))
+        restoreButton.tap()
+
+        let confirmReplace = app.buttons["Replace all portable data"].firstMatch
+        XCTAssertTrue(confirmReplace.waitForExistence(timeout: 6))
+        capture("Backup-Confirmation-light", app)
+
+        // Confirm atomic restore -> navigation resets to Home, restored Italian & spoiler preferences
+        // apply immediately, and the Restore Complete sheet is presented cleanly.
+        confirmReplace.tap()
+        let doneButton = app.buttons["backup.result.done"].firstMatch
+        XCTAssertTrue(
+            app.navigationBars["Ripristino completato"].waitForExistence(timeout: 10)
+                || app.navigationBars["Restore complete"].waitForExistence(timeout: 2)
+        )
+        capture("Backup-RestoreResult-light", app)
+
+        scrollUntilVisible(doneButton, in: app, maxSwipes: 3)
+        XCTAssertTrue(doneButton.waitForExistence(timeout: 5))
+        doneButton.tap()
+
+        // Verify navigation reset to Home tab and immediate offline rendering of restored Android data
+        // (including restored Italian language + hideEpisodeSpoilers!).
+        XCTAssertTrue(app.navigationBars["bingee"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["Continua a guardare"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["Orbite"].waitForExistence(timeout: 6))
+        XCTAssertTrue(app.staticTexts["Titolo episodio nascosto"].waitForExistence(timeout: 6))
+        capture("Backup-RestoredHome-it-light", app)
+        app.terminate()
+    }
+
+    @MainActor
     private func scrollUntilVisible(_ element: XCUIElement, in app: XCUIApplication, maxSwipes: Int = 5) {
         let scrollView = app.scrollViews.firstMatch
         for _ in 0..<maxSwipes {
@@ -328,7 +429,8 @@ final class BingeeUITests: XCTestCase {
         fixture: Bool = false,
         m33Fixture: Bool = false,
         hideSpoilers: Bool = false,
-        contentSizeCategory: String? = nil
+        contentSizeCategory: String? = nil,
+        m34BackupFile: String? = nil
     ) -> XCUIApplication {
         let app = XCUIApplication()
         var args = [
@@ -346,6 +448,9 @@ final class BingeeUITests: XCTestCase {
         if hideSpoilers { args.append("-bingee-hide-spoilers") }
         if let contentSizeCategory {
             args.append(contentsOf: ["-UIPreferredContentSizeCategoryName", contentSizeCategory])
+        }
+        if let m34BackupFile {
+            args.append(contentsOf: ["-bingee-m34-backup-file", m34BackupFile])
         }
         app.launchArguments = args
         app.launch()

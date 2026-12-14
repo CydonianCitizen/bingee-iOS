@@ -1,12 +1,49 @@
 import Foundation
 import Observation
+import SwiftUI
 
-/// Non-sensitive local application preferences. Credentials are never stored here.
+/// Device-local accessible text-size preference respecting iOS Dynamic Type (DOMAIN-PREF-001).
+/// Defaults to `.system` (follows system Dynamic Type without override); excluded from portable backups.
+enum AppTextSizePreference: String, CaseIterable, Hashable, Sendable {
+    case system
+    case compact
+    case standard
+    case large
+    case extraLarge
+    case accessibility
+
+    var dynamicTypeSizeOverride: DynamicTypeSize? {
+        switch self {
+        case .system: nil
+        case .compact: .medium
+        case .standard: .large
+        case .large: .xLarge
+        case .extraLarge: .xxLarge
+        case .accessibility: .accessibility2
+        }
+    }
+
+    var localizedTitle: LocalizedStringKey {
+        switch self {
+        case .system: "System Dynamic Type"
+        case .compact: "Compact"
+        case .standard: "Default"
+        case .large: "Large"
+        case .extraLarge: "Extra Large"
+        case .accessibility: "Accessibility Large"
+        }
+    }
+}
+
+/// Non-sensitive device-local application preferences stored in `UserDefaults`.
+/// Credentials are never stored here, and none of these values are exported in portable backups.
 @Observable
 @MainActor
 final class AppSettingsStore {
     private enum Keys {
         static let hasCompletedOnboarding = "bingee.onboarding.completed"
+        static let localNotificationsEnabled = "bingee.notifications.local_enabled"
+        static let textSizePreference = "bingee.appearance.text_size"
     }
 
     private let defaults: UserDefaults
@@ -17,8 +54,31 @@ final class AppSettingsStore {
         }
     }
 
+    /// Device-local notification enable switch (DOMAIN-NOTIF-001 / DOMAIN-PREF-001).
+    /// Separate from portable notification category and lead-day preferences in SQLite.
+    var localNotificationsEnabled: Bool {
+        didSet {
+            defaults.set(localNotificationsEnabled, forKey: Keys.localNotificationsEnabled)
+        }
+    }
+
+    /// Device-local text-size preference respecting system Dynamic Type by default.
+    var textSizePreference: AppTextSizePreference {
+        didSet {
+            defaults.set(textSizePreference.rawValue, forKey: Keys.textSizePreference)
+        }
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         self.hasCompletedOnboarding = defaults.bool(forKey: Keys.hasCompletedOnboarding)
+        self.localNotificationsEnabled = defaults.bool(forKey: Keys.localNotificationsEnabled)
+        if let raw = defaults.string(forKey: Keys.textSizePreference),
+           let parsed = AppTextSizePreference(rawValue: raw)
+        {
+            self.textSizePreference = parsed
+        } else {
+            self.textSizePreference = .system
+        }
     }
 }
