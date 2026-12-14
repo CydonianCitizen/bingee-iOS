@@ -208,6 +208,30 @@ struct BackupImportAcknowledgementTests {
         }
     }
 
+    @Test func acknowledgedOverLimitPlanCommitsAcrossClockWidthChanges() async throws {
+        let bytes = try Self.favoriteBackup(count: 1, titleLength: 1)
+        let limit = 860 // Always over limit regardless of 20..30-byte ISO-8601 exportedAt width.
+        let db = try AppDatabase.makeDatabase(inMemory: true)
+        let clock = OSAllocatedUnfairLock(initialState: Self.instant) // 20 bytes (.000Z omitted)
+        let restore = BackupRestoreService(
+            database: db,
+            clock: { clock.withLock { $0 } },
+            timeZone: { Self.utc },
+            maxEncodedBytes: limit
+        )
+        let plan = try await restore.prepareImport(data: bytes)
+        #expect(plan.requiresImportOnlyConfirmation)
+        let confirmation = BackupRestoreConfirmation.confirmReplaceAllPortableDataAllowingImportOnly(
+            for: plan,
+            acknowledgingReasons: plan.preview.exportEligibility.importOnlyReasons
+        )
+
+        // Advance clock to 9 fractional digits (+10 envelope bytes); plan remains over the same limit.
+        clock.withLock { $0 = Self.instant.adding(nanoseconds: 1)! }
+        let outcome = try await restore.applyRestore(plan: plan, confirmation: confirmation)
+        #expect(outcome.didCommitDatabaseChanges)
+    }
+
     private static func favoriteBackup(count: Int = 6_250, titleLength: Int, lastTitleAdjustment: Int = 0) throws -> Data {
         let root = try ConformanceHarnessSupport.repositoryRoot()
         let minimal = try String(
