@@ -162,7 +162,7 @@ struct BackupCorpusAndBoundaryTests {
         let t0 = ContinuousClock.now
         let acquired = try BackupInputReader.acquire(data: progressAtLimitBytes)
         let tAcquire = ContinuousClock.now
-        let wire = try BackupWireDecoder.decode(acquired, alreadyValidatedUTF8: true)
+        let wire = try BackupWireDecoder.decode(acquired)
         let tDecode = ContinuousClock.now
         let snap = try BackupGraphValidator.validateImport(wire, context: context)
         let tValidate = ContinuousClock.now

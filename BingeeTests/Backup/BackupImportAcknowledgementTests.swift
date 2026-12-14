@@ -20,6 +20,7 @@ struct BackupImportAcknowledgementTests {
 
         try await withDatabaseLocation { dbURL in
             let db = try AppDatabase.makeDatabase(at: dbURL)
+            defer { try? db.close() }
             try await db.write(BackupOperationalRestoreTests.seedAllSentinelTables)
             let before = try await db.read(BackupOperationalRestoreTests.fullDatabaseDump)
             #expect(before.count == 18 && before.values.allSatisfy { !$0.isEmpty })
@@ -46,9 +47,9 @@ struct BackupImportAcknowledgementTests {
             #expect(plan.preview.favoriteCount == 6_250)
             #expect(!plan.preview.normalizations.hasAnyNormalization)
             // In lexicographic ID order, the title for 939 starts at byte offset 52,423,822.
-            let expected = BackupExportEligibility(blockingReasons: [
+            let expected = BackupExportEligibility(blockedBy:
                 .encodedBytesExceedLimit(limit: Self.ceiling, minimumObservedBytes: 52_423_822 + 8_192)
-            ])
+            )
             #expect(plan.preview.exportEligibility == expected)
             let presentation = BackupPreviewPresenter.present(plan.preview, language: .english)
             #expect(presentation.importOnlyWarning != nil && presentation.blockingReasonDescriptions.count == 1)
@@ -75,6 +76,7 @@ struct BackupImportAcknowledgementTests {
             #expect(try keychain.readToken() == credential)
 
             let reopened = try AppDatabase.makeDatabase(at: dbURL)
+            defer { try? reopened.close() }
             try await reopened.read { sql in
                 let titles = try Int.fetchOne(sql, sql: """
                     SELECT count(*) FROM media
@@ -135,6 +137,7 @@ struct BackupImportAcknowledgementTests {
         #expect(bytes.count + 6_250 * 118 == Self.ceiling + extraByte)
         try await withDatabaseLocation { dbURL in
             let db = try AppDatabase.makeDatabase(at: dbURL)
+            defer { try? db.close() }
             let restore = BackupRestoreService(database: db, clock: { Self.instant }, timeZone: { Self.utc })
             let plan: PreparedBackupImportPlan
             if extraByte == 0 {
@@ -142,7 +145,7 @@ struct BackupImportAcknowledgementTests {
                 try bytes.write(to: input)
                 plan = try await restore.prepareImport(from: input)
                 try FileManager.default.removeItem(at: input)
-                #expect(plan.preview.exportEligibility == .init(blockingReasons: [], estimatedEncodedBytes: Self.ceiling))
+                #expect(plan.preview.exportEligibility.isExportable && plan.preview.exportEligibility.estimatedEncodedBytes == Self.ceiling)
                 #expect(BackupPreviewPresenter.present(plan.preview, language: .english).importOnlyWarning == nil)
                 let result = try await restore.applyRestore(plan: plan, confirmation: .confirmReplaceAllPortableData(for: plan))
                 #expect(result.didCommitDatabaseChanges)
@@ -177,7 +180,7 @@ struct BackupImportAcknowledgementTests {
         let restore = BackupRestoreService(database: db, clock: { clock.withLock { $0 } },
                                            timeZone: { Self.utc }, maxEncodedBytes: limit)
         let ordinary = try await restore.prepareImport(data: bytes)
-        #expect(ordinary.preview.exportEligibility == .init(blockingReasons: [], estimatedEncodedBytes: limit))
+        #expect(ordinary.preview.exportEligibility.isExportable && ordinary.preview.exportEligibility.estimatedEncodedBytes == limit)
         let fractional = Self.instant.adding(nanoseconds: 1)!
         clock.withLock { $0 = fractional } // .000000001 adds ten envelope bytes.
         await #expect(throws: BackupRestoreFailure.confirmationInvalid(.previewSnapshotMismatch)) {

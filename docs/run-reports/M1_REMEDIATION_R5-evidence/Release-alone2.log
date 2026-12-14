@@ -1,0 +1,98 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project Bingee.xcodeproj -configuration Release -derivedDataPath /tmp/bingeeR5/dd-Release -clonedSourcePackagesDirPath /tmp/bingeeR5/Packages -disableAutomaticPackageResolution -skipPackageUpdates -jobs 4 -scheme Bingee -parallel-testing-enabled NO -testLanguage en -testRegion US ENABLE_TESTABILITY=YES -destination id=EFA51C14-905F-4339-8D43-D3E4C129B624 -resultBundlePath /tmp/bingeeR5/Release-alone2.xcresult "-only-testing:BingeeTests/TMDBClientTests/defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving()" -test-iterations 10 test-without-building
+
+Build settings from command line:
+    ENABLE_TESTABILITY = YES
+
+Running tests repeatedly 10 times.
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  GRDB: https://github.com/groue/GRDB.swift.git @ 7.12.0
+
+Writing result bundle at path:
+	/tmp/bingeeR5/Release-alone2.xcresult
+
+2026-12-14 06:54:29.448523-0800 Bingee[28196:352994] [xpc] unable to create XPCSession for service "com.apple.uiintelligencesupport.agent": The operation couldn’t be completed. (XPC.XPCRichError error 1.); underlying error: Underlying connection was invalidated. Reason: Connection init failed at lookup with error 3 - No such process
+Test Suite 'Selected tests' started at 2026-12-14 06:54:30.054.
+Test Suite 'BingeeTests.xctest' started at 2026-12-14 06:54:30.055.
+Test Suite 'BingeeTests.xctest' passed at 2026-12-14 06:54:30.055.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'Selected tests' passed at 2026-12-14 06:54:30.057.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.003) seconds
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: x86_64-apple-ios13.0-simulator
+◇ Iteration 1 started.
+◇ Suite TMDBClientTests started.
+◇ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() started.
+✔ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() passed after 0.050 seconds.
+✔ Suite TMDBClientTests passed after 0.056 seconds.
+◇ Iteration 1 ended after 0.056 seconds.
+◇ Iteration 2 started.
+◇ Suite TMDBClientTests started.
+◇ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() started.
+✔ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() passed after 0.030 seconds.
+✔ Suite TMDBClientTests passed after 0.031 seconds.
+◇ Iteration 2 ended after 0.031 seconds.
+◇ Iteration 3 started.
+◇ Suite TMDBClientTests started.
+◇ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() started.
+✔ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() passed after 0.027 seconds.
+✔ Suite TMDBClientTests passed after 0.027 seconds.
+◇ Iteration 3 ended after 0.028 seconds.
+◇ Iteration 4 started.
+◇ Suite TMDBClientTests started.
+◇ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() started.
+✔ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() passed after 0.024 seconds.
+✔ Suite TMDBClientTests passed after 0.024 seconds.
+◇ Iteration 4 ended after 0.024 seconds.
+◇ Iteration 5 started.
+◇ Suite TMDBClientTests started.
+◇ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() started.
+✔ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() passed after 0.030 seconds.
+✔ Suite TMDBClientTests passed after 0.031 seconds.
+◇ Iteration 5 ended after 0.031 seconds.
+◇ Iteration 6 started.
+◇ Suite TMDBClientTests started.
+◇ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() started.
+✔ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() passed after 0.024 seconds.
+✔ Suite TMDBClientTests passed after 0.025 seconds.
+◇ Iteration 6 ended after 0.025 seconds.
+◇ Iteration 7 started.
+◇ Suite TMDBClientTests started.
+◇ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() started.
+✔ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() passed after 0.028 seconds.
+✔ Suite TMDBClientTests passed after 0.029 seconds.
+◇ Iteration 7 ended after 0.029 seconds.
+◇ Iteration 8 started.
+◇ Suite TMDBClientTests started.
+◇ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() started.
+✔ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() passed after 0.111 seconds.
+✔ Suite TMDBClientTests passed after 0.111 seconds.
+◇ Iteration 8 ended after 0.112 seconds.
+◇ Iteration 9 started.
+◇ Suite TMDBClientTests started.
+◇ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() started.
+✔ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() passed after 0.028 seconds.
+✔ Suite TMDBClientTests passed after 0.028 seconds.
+◇ Iteration 9 ended after 0.029 seconds.
+◇ Iteration 10 started.
+◇ Suite TMDBClientTests started.
+◇ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() started.
+✔ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() passed after 0.027 seconds.
+✔ Suite TMDBClientTests passed after 0.028 seconds.
+◇ Iteration 10 ended after 0.028 seconds.
+✔ Test run with 10 tests in 10 suites passed after 0.398 seconds.
+2026-12-14 14:54:30.828 xcodebuild[28186:352666] [MT] IDETestOperationsObserverDebug: 6.890 elapsed -- Testing started completed.
+2026-12-14 14:54:30.828 xcodebuild[28186:352666] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-14 14:54:30.828 xcodebuild[28186:352666] [MT] IDETestOperationsObserverDebug: 6.890 sec, +6.890 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/bingeeR5/Release-alone2.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

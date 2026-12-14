@@ -1,0 +1,21 @@
+Focused 10 runs (5 Debug + 5 Release): vnode_unlinked=0 invalidated_open=0
+1:=== FOCUSED Debug RUN 1 ===
+134:✔ Test run with 39 tests in 7 suites passed after 5.866 seconds.
+145:=== FOCUSED Debug RUN 2 ===
+278:✔ Test run with 39 tests in 7 suites passed after 5.255 seconds.
+289:=== FOCUSED Debug RUN 3 ===
+422:✔ Test run with 39 tests in 7 suites passed after 4.797 seconds.
+433:=== FOCUSED Debug RUN 4 ===
+566:✔ Test run with 39 tests in 7 suites passed after 4.588 seconds.
+577:=== FOCUSED Debug RUN 5 ===
+710:✔ Test run with 39 tests in 7 suites passed after 4.507 seconds.
+721:=== FOCUSED Release RUN 1 ===
+854:✔ Test run with 39 tests in 7 suites passed after 2.384 seconds.
+865:=== FOCUSED Release RUN 2 ===
+998:✔ Test run with 39 tests in 7 suites passed after 3.263 seconds.
+1009:=== FOCUSED Release RUN 3 ===
+1142:✔ Test run with 39 tests in 7 suites passed after 2.501 seconds.
+1153:=== FOCUSED Release RUN 4 ===
+1286:✔ Test run with 39 tests in 7 suites passed after 2.393 seconds.
+1297:=== FOCUSED Release RUN 5 ===
+1430:✔ Test run with 39 tests in 7 suites passed after 2.350 seconds.

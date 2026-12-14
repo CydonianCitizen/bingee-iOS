@@ -7,6 +7,18 @@ struct BackupWireDocument: Equatable, Sendable {
     let exportedAt: PortableInstant
     let data: BackupWireData
     let normalizations: BackupNormalizationSummary
+
+    fileprivate init(
+        schemaVersion: PortableStore.ImportVersion,
+        exportedAt: PortableInstant,
+        data: BackupWireData,
+        normalizations: BackupNormalizationSummary
+    ) {
+        self.schemaVersion = schemaVersion
+        self.exportedAt = exportedAt
+        self.data = data
+        self.normalizations = normalizations
+    }
 }
 
 struct BackupWireData: Equatable, Sendable {
@@ -125,15 +137,10 @@ enum BackupWireDecoder {
 
     /// Decodes a validated UTF-8 byte buffer (bounded <= 50 MiB).
     static func decode(
-        _ data: Data,
-        alreadyValidatedUTF8: Bool = false,
-        maxNestingDepth: Int = BackupLimits.maxNestingDepth
+        _ data: Data
     ) throws -> BackupWireDocument {
-        try StrictJSONReader.withReader(
-            data: data,
-            alreadyValidatedUTF8: alreadyValidatedUTF8,
-            maxNestingDepth: maxNestingDepth
-        ) { reader in
+        let bounded = try BackupInputReader.acquire(data: data)
+        return try StrictJSONReader.withReader(data: bounded, alreadyValidatedUTF8: true) { reader in
             var normalizations = BackupNormalizationSummary()
             var formatID: ExactText?
             var schemaVersionRaw: Int32?

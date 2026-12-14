@@ -1,0 +1,85 @@
+ M Bingee/App/AppContainer.swift
+ M Bingee/App/BingeeApp.swift
+ M Bingee/Data/Backup/BackupGraphValidator.swift
+ M Bingee/Data/Backup/CanonicalBackupV3Encoder.swift
+ M Bingee/Data/Persistence/AppDatabase.swift
+ M BingeeTests/Backup/BackupConcurrencyAndLiveExportTests.swift
+ M BingeeTests/Backup/BackupExportAndEligibilityTests.swift
+ M BingeeTests/Backup/BackupFaultInjectionAndRecoveryTests.swift
+ M BingeeTests/Backup/BackupImportAcknowledgementTests.swift
+ M BingeeTests/Backup/BackupOperationalFixturesAndDifferentialTests.swift
+ M BingeeTests/Backup/BackupOperationalRestoreTests.swift
+ M BingeeTests/Backup/ExportEligibilityAndCodecR3Tests.swift
+ M BingeeTests/Backup/RestoreRecoveryR2Tests.swift
+ M BingeeTests/Backup/StrictJSONAndNumericTests.swift
+ M BingeeTests/BingeeTests.swift
+ M BingeeTests/Conformance/ConfAAndConfCConformanceTests.swift
+ M BingeeTests/Conformance/ConfEConfFAndParserDifferentialTests.swift
+ M BingeeTests/Conformance/CorrectedAndroidReturnTests.swift
+ M BingeeTests/Conformance/IOSOriginExportHarnessTests.swift
+ M BingeeTests/Persistence/MediaIntegrityR2Tests.swift
+ M BingeeTests/Persistence/PersistenceTests.swift
+ M BingeeTests/Persistence/PersistenceTransactionTests.swift
+ M BingeeTests/Persistence/PortableRecordTests.swift
+ M BingeeTests/Persistence/ReleaseEventIndexR3Tests.swift
+ M BingeeTests/TMDBClientTests.swift
+ M BingeeUITests/BingeeUITests.swift
+ M IMPLEMENTATION_PLAN.md
+ M docs/run-reports/M1_REMEDIATION_R1-evidence/beforeOnone.bt
+ M docs/run-reports/M1_REMEDIATION_R1-evidence/retry.bt
+?? docs/run-reports/M1_AUDIT_DISPOSITIONS.md
+?? docs/run-reports/M1_REMEDIATION_R3-evidence/Debug-compare.txt
+?? docs/run-reports/M1_REMEDIATION_R3-evidence/Debug.json
+?? docs/run-reports/M1_REMEDIATION_R3-evidence/Debug.txt
+?? docs/run-reports/M1_REMEDIATION_R3-evidence/PRE_R3_SHA256SUMS
+?? docs/run-reports/M1_REMEDIATION_R3-evidence/Release-compare.txt
+?? docs/run-reports/M1_REMEDIATION_R3-evidence/Release-compile.txt
+?? docs/run-reports/M1_REMEDIATION_R3-evidence/Release.json
+?? docs/run-reports/M1_REMEDIATION_R3-evidence/Release.txt
+?? docs/run-reports/M1_REMEDIATION_R3-evidence/SHA256SUMS
+?? docs/run-reports/M1_REMEDIATION_R3-evidence/SWIFT_SOURCE_SHA256SUMS
+?? docs/run-reports/M1_REMEDIATION_R3-evidence/audit-reports.sha256
+?? docs/run-reports/M1_REMEDIATION_R3-evidence/bootstrap.txt
+?? docs/run-reports/M1_REMEDIATION_R3-evidence/build-Bingee-Debug.txt
+?? docs/run-reports/M1_REMEDIATION_R3-evidence/build-Bingee-Release.txt
+?? docs/run-reports/M1_REMEDIATION_R3-evidence/build-BingeeWidgets-Debug.txt
+?? docs/run-reports/M1_REMEDIATION_R3-evidence/build-BingeeWidgets-Release.txt
+?? docs/run-reports/M1_REMEDIATION_R3-evidence/conformance-sha256.txt
+?? docs/run-reports/M1_REMEDIATION_R3-evidence/index-benchmark.json
+?? docs/run-reports/M1_REMEDIATION_R3-evidence/no-output.json
+?? docs/run-reports/M1_REMEDIATION_R3-evidence/no-output.txt
+?? docs/run-reports/M1_REMEDIATION_R3-evidence/r3_index_benchmark.py
+?? docs/run-reports/M1_REMEDIATION_R3-evidence/sql-v3-probe.txt
+?? docs/run-reports/M1_REMEDIATION_R3.md
+?? docs/run-reports/M1_REMEDIATION_R4-evidence/Debug-compare.txt
+?? docs/run-reports/M1_REMEDIATION_R4-evidence/Debug.json
+?? docs/run-reports/M1_REMEDIATION_R4-evidence/Debug.txt
+?? docs/run-reports/M1_REMEDIATION_R4-evidence/PRE_R4_SHA256SUMS
+?? docs/run-reports/M1_REMEDIATION_R4-evidence/Release-compare.txt
+?? docs/run-reports/M1_REMEDIATION_R4-evidence/Release.json
+?? docs/run-reports/M1_REMEDIATION_R4-evidence/Release.txt
+?? docs/run-reports/M1_REMEDIATION_R4-evidence/SHA256SUMS
+?? docs/run-reports/M1_REMEDIATION_R4-evidence/SWIFT_SOURCE_SHA256SUMS
+?? docs/run-reports/M1_REMEDIATION_R4-evidence/audit-reports.sha256
+?? docs/run-reports/M1_REMEDIATION_R4-evidence/bootstrap.txt
+?? docs/run-reports/M1_REMEDIATION_R4-evidence/build-Bingee-Debug.txt
+?? docs/run-reports/M1_REMEDIATION_R4-evidence/build-Bingee-Release.txt
+?? docs/run-reports/M1_REMEDIATION_R4-evidence/build-BingeeWidgets-Debug.txt
+?? docs/run-reports/M1_REMEDIATION_R4-evidence/build-BingeeWidgets-Release.txt
+?? docs/run-reports/M1_REMEDIATION_R4-evidence/conformance-sha256-Debug.txt
+?? docs/run-reports/M1_REMEDIATION_R4-evidence/conformance-sha256-Release.txt
+?? docs/run-reports/M1_REMEDIATION_R4-evidence/focused-repeated-summary.txt
+?? docs/run-reports/M1_REMEDIATION_R4-evidence/git-head.txt
+?? docs/run-reports/M1_REMEDIATION_R4-evidence/no-output-1.json
+?? docs/run-reports/M1_REMEDIATION_R4-evidence/no-output-1.txt
+?? docs/run-reports/M1_REMEDIATION_R4-evidence/no-output-2.json
+?? docs/run-reports/M1_REMEDIATION_R4-evidence/no-output-2.txt
+?? docs/run-reports/M1_REMEDIATION_R4-evidence/pre-r4-sqlite-repro.txt
+?? docs/run-reports/M1_REMEDIATION_R4-evidence/pre-r4-status.txt
+?? docs/run-reports/M1_REMEDIATION_R4-evidence/r3-sqlite-diagnostics.txt
+?? docs/run-reports/M1_REMEDIATION_R4-evidence/release-flags.txt
+?? docs/run-reports/M1_REMEDIATION_R4-evidence/sqlite-teardown-post-r4.txt
+?? docs/run-reports/M1_REMEDIATION_R4-evidence/test-build-Debug.txt
+?? docs/run-reports/M1_REMEDIATION_R4-evidence/test-build-Release.txt
+?? docs/run-reports/M1_REMEDIATION_R4-evidence/ui-repeated-summary.txt
+?? docs/run-reports/M1_REMEDIATION_R4.md

@@ -1,0 +1,49 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "x86_64",
+        "deviceId" : "EFA51C14-905F-4339-8D43-D3E4C129B624",
+        "deviceName" : "iPhone 17",
+        "modelName" : "iPhone 17",
+        "osBuildNumber" : "23F77",
+        "osVersion" : "26.5",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 0,
+      "passedTests" : 301,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "Bingee · Built with macOS 26.7.3",
+  "expectedFailures" : 0,
+  "failedTests" : 0,
+  "finishTime" : 1797252436.278,
+  "passedTests" : 120,
+  "result" : "Passed",
+  "skippedTests" : 0,
+  "startTime" : 1797251953.149,
+  "statistics" : [
+    {
+      "subtitle" : "195 test runs",
+      "title" : "14 tests ran with dynamic parameters"
+    }
+  ],
+  "testFailures" : [
+
+  ],
+  "title" : "Test - Bingee",
+  "topInsights" : [
+    {
+      "category" : "Longest Test Runs",
+      "impact" : "80% of duration",
+      "text" : "6 longest test runs with outlier durations exceeding 30.79s (three standard deviations)"
+    }
+  ],
+  "totalTestCount" : 120
+}

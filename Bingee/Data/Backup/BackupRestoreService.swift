@@ -442,16 +442,7 @@ struct BackupRestoreService: Sendable {
         guard max(now, cutoff).iso8601.utf8.count != max(plan.assessedAt, cutoff).iso8601.utf8.count else {
             return
         }
-        let current = try BackupExportEligibilityEvaluator.evaluate(
-            media: snapshot.media,
-            seasons: snapshot.seasons,
-            episodes: snapshot.episodes,
-            preferences: snapshot.preferences,
-            counts: snapshot.counts,
-            exportedAt: now,
-            enforceWatchedDateCutoff: false,
-            maxEncodedBytes: maxEncodedBytes
-        )
+        let current = try snapshot.reassess(at: now, maxEncodedBytes: maxEncodedBytes)
         guard Self.matchesImportOnlyReasons(
             current.importOnlyReasons,
             plan.preview.exportEligibility.importOnlyReasons

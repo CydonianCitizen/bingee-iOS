@@ -1,0 +1,188 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project Bingee.xcodeproj -configuration Release -derivedDataPath /tmp/bingeeR5/dd-Release -clonedSourcePackagesDirPath /tmp/bingeeR5/Packages -disableAutomaticPackageResolution -skipPackageUpdates -jobs 4 -scheme Bingee -parallel-testing-enabled NO -testLanguage en -testRegion US ENABLE_TESTABILITY=YES -destination id=EFA51C14-905F-4339-8D43-D3E4C129B624 -resultBundlePath /tmp/bingeeR5/Release-tmdb.xcresult "-only-testing:BingeeTests/TMDBClientTests" -test-iterations 10 test-without-building
+
+Build settings from command line:
+    ENABLE_TESTABILITY = YES
+
+Running tests repeatedly 10 times.
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  GRDB: https://github.com/groue/GRDB.swift.git @ 7.12.0
+
+Writing result bundle at path:
+	/tmp/bingeeR5/Release-tmdb.xcresult
+
+2026-12-14 06:54:06.273164-0800 Bingee[28104:351790] [xpc] unable to create XPCSession for service "com.apple.uiintelligencesupport.agent": The operation couldn’t be completed. (XPC.XPCRichError error 1.); underlying error: Underlying connection was invalidated. Reason: Connection init failed at lookup with error 3 - No such process
+Test Suite 'Selected tests' started at 2026-12-14 06:54:07.081.
+Test Suite 'BingeeTests.xctest' started at 2026-12-14 06:54:07.083.
+Test Suite 'BingeeTests.xctest' passed at 2026-12-14 06:54:07.083.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'Selected tests' passed at 2026-12-14 06:54:07.084.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.003) seconds
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: x86_64-apple-ios13.0-simulator
+◇ Iteration 1 started.
+◇ Suite TMDBClientTests started.
+◇ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() started.
+✔ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() passed after 0.027 seconds.
+◇ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() started.
+2026-12-14 06:54:07.144489-0800 Bingee[28104:351800] [Default] Task <01893950-E09E-4F2C-B0E7-86D397CACC7D>.<1> finished with error [-1009] Error Domain=NSURLErrorDomain Code=-1009 "(null)" UserInfo={_NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <01893950-E09E-4F2C-B0E7-86D397CACC7D>.<1>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <01893950-E09E-4F2C-B0E7-86D397CACC7D>.<1>}
+✔ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() passed after 0.024 seconds.
+◇ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() started.
+✔ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() passed after 0.068 seconds.
+◇ Test overlappingSessionsRouteOnlyToTheirOwnHandlers() started.
+✔ Test overlappingSessionsRouteOnlyToTheirOwnHandlers() passed after 0.002 seconds.
+✔ Suite TMDBClientTests passed after 0.132 seconds.
+◇ Iteration 1 ended after 0.132 seconds.
+◇ Iteration 2 started.
+◇ Suite TMDBClientTests started.
+◇ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() started.
+✔ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() passed after 0.004 seconds.
+◇ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() started.
+2026-12-14 06:54:07.244473-0800 Bingee[28104:351790] [Default] Task <24A8E403-3259-469D-94C4-B30257CD6836>.<1> finished with error [-1009] Error Domain=NSURLErrorDomain Code=-1009 "(null)" UserInfo={_NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <24A8E403-3259-469D-94C4-B30257CD6836>.<1>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <24A8E403-3259-469D-94C4-B30257CD6836>.<1>}
+✔ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() passed after 0.003 seconds.
+◇ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() started.
+✔ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() passed after 0.028 seconds.
+◇ Test overlappingSessionsRouteOnlyToTheirOwnHandlers() started.
+✔ Test overlappingSessionsRouteOnlyToTheirOwnHandlers() passed after 0.002 seconds.
+✔ Suite TMDBClientTests passed after 0.039 seconds.
+◇ Iteration 2 ended after 0.039 seconds.
+◇ Iteration 3 started.
+◇ Suite TMDBClientTests started.
+◇ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() started.
+✔ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() passed after 0.004 seconds.
+◇ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() started.
+2026-12-14 06:54:07.286086-0800 Bingee[28104:351800] [Default] Task <95A7C937-E54A-4D85-A6D4-CE37D566E9A8>.<1> finished with error [-1009] Error Domain=NSURLErrorDomain Code=-1009 "(null)" UserInfo={_NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <95A7C937-E54A-4D85-A6D4-CE37D566E9A8>.<1>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <95A7C937-E54A-4D85-A6D4-CE37D566E9A8>.<1>}
+✔ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() passed after 0.004 seconds.
+◇ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() started.
+✔ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() passed after 0.029 seconds.
+◇ Test overlappingSessionsRouteOnlyToTheirOwnHandlers() started.
+✔ Test overlappingSessionsRouteOnlyToTheirOwnHandlers() passed after 0.002 seconds.
+✔ Suite TMDBClientTests passed after 0.042 seconds.
+◇ Iteration 3 ended after 0.043 seconds.
+◇ Iteration 4 started.
+◇ Suite TMDBClientTests started.
+◇ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() started.
+✔ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() passed after 0.004 seconds.
+◇ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() started.
+2026-12-14 06:54:07.328056-0800 Bingee[28104:351795] [Default] Task <9A0AF842-112F-4979-9939-BA8D37247202>.<1> finished with error [-1009] Error Domain=NSURLErrorDomain Code=-1009 "(null)" UserInfo={_NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <9A0AF842-112F-4979-9939-BA8D37247202>.<1>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <9A0AF842-112F-4979-9939-BA8D37247202>.<1>}
+✔ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() passed after 0.003 seconds.
+◇ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() started.
+✔ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() passed after 0.023 seconds.
+◇ Test overlappingSessionsRouteOnlyToTheirOwnHandlers() started.
+✔ Test overlappingSessionsRouteOnlyToTheirOwnHandlers() passed after 0.002 seconds.
+✔ Suite TMDBClientTests passed after 0.035 seconds.
+◇ Iteration 4 ended after 0.035 seconds.
+◇ Iteration 5 started.
+◇ Suite TMDBClientTests started.
+◇ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() started.
+✔ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() passed after 0.003 seconds.
+◇ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() started.
+2026-12-14 06:54:07.362844-0800 Bingee[28104:351795] [Default] Task <EA5AE07E-D88C-4870-B131-7C5F9494409A>.<1> finished with error [-1009] Error Domain=NSURLErrorDomain Code=-1009 "(null)" UserInfo={_NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <EA5AE07E-D88C-4870-B131-7C5F9494409A>.<1>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <EA5AE07E-D88C-4870-B131-7C5F9494409A>.<1>}
+✔ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() passed after 0.002 seconds.
+◇ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() started.
+✔ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() passed after 0.027 seconds.
+◇ Test overlappingSessionsRouteOnlyToTheirOwnHandlers() started.
+✔ Test overlappingSessionsRouteOnlyToTheirOwnHandlers() passed after 0.002 seconds.
+✔ Suite TMDBClientTests passed after 0.037 seconds.
+◇ Iteration 5 ended after 0.038 seconds.
+◇ Iteration 6 started.
+◇ Suite TMDBClientTests started.
+◇ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() started.
+✔ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() passed after 0.004 seconds.
+◇ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() started.
+2026-12-14 06:54:07.401825-0800 Bingee[28104:351799] [Default] Task <224C35A6-8D42-4C2E-9AEA-CCC2563BE725>.<1> finished with error [-1009] Error Domain=NSURLErrorDomain Code=-1009 "(null)" UserInfo={_NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <224C35A6-8D42-4C2E-9AEA-CCC2563BE725>.<1>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <224C35A6-8D42-4C2E-9AEA-CCC2563BE725>.<1>}
+✔ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() passed after 0.004 seconds.
+◇ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() started.
+✔ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() passed after 0.025 seconds.
+◇ Test overlappingSessionsRouteOnlyToTheirOwnHandlers() started.
+✔ Test overlappingSessionsRouteOnlyToTheirOwnHandlers() passed after 0.002 seconds.
+✔ Suite TMDBClientTests passed after 0.037 seconds.
+◇ Iteration 6 ended after 0.037 seconds.
+◇ Iteration 7 started.
+◇ Suite TMDBClientTests started.
+◇ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() started.
+✔ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() passed after 0.003 seconds.
+◇ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() started.
+2026-12-14 06:54:07.439033-0800 Bingee[28104:351796] [Default] Task <CF312702-E904-45DB-B8E6-A6A2B1872BB4>.<1> finished with error [-1009] Error Domain=NSURLErrorDomain Code=-1009 "(null)" UserInfo={_NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <CF312702-E904-45DB-B8E6-A6A2B1872BB4>.<1>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <CF312702-E904-45DB-B8E6-A6A2B1872BB4>.<1>}
+✔ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() passed after 0.002 seconds.
+◇ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() started.
+✔ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() passed after 0.024 seconds.
+◇ Test overlappingSessionsRouteOnlyToTheirOwnHandlers() started.
+✔ Test overlappingSessionsRouteOnlyToTheirOwnHandlers() passed after 0.002 seconds.
+✔ Suite TMDBClientTests passed after 0.034 seconds.
+◇ Iteration 7 ended after 0.034 seconds.
+◇ Iteration 8 started.
+◇ Suite TMDBClientTests started.
+◇ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() started.
+✔ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() passed after 0.003 seconds.
+◇ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() started.
+2026-12-14 06:54:07.474289-0800 Bingee[28104:351796] [Default] Task <D229EDCD-FE4F-4745-9070-B27AA1B4857D>.<1> finished with error [-1009] Error Domain=NSURLErrorDomain Code=-1009 "(null)" UserInfo={_NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <D229EDCD-FE4F-4745-9070-B27AA1B4857D>.<1>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <D229EDCD-FE4F-4745-9070-B27AA1B4857D>.<1>}
+✔ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() passed after 0.003 seconds.
+◇ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() started.
+✔ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() passed after 0.027 seconds.
+◇ Test overlappingSessionsRouteOnlyToTheirOwnHandlers() started.
+✔ Test overlappingSessionsRouteOnlyToTheirOwnHandlers() passed after 0.003 seconds.
+✔ Suite TMDBClientTests passed after 0.039 seconds.
+◇ Iteration 8 ended after 0.039 seconds.
+◇ Iteration 9 started.
+◇ Suite TMDBClientTests started.
+◇ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() started.
+✔ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() passed after 0.004 seconds.
+◇ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() started.
+2026-12-14 06:54:07.514513-0800 Bingee[28104:351796] [Default] Task <17E8CEE7-3AF3-4A53-A1EF-E6E3E80ED992>.<1> finished with error [-1009] Error Domain=NSURLErrorDomain Code=-1009 "(null)" UserInfo={_NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <17E8CEE7-3AF3-4A53-A1EF-E6E3E80ED992>.<1>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <17E8CEE7-3AF3-4A53-A1EF-E6E3E80ED992>.<1>}
+✔ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() passed after 0.004 seconds.
+◇ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() started.
+✔ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() passed after 0.027 seconds.
+◇ Test overlappingSessionsRouteOnlyToTheirOwnHandlers() started.
+✔ Test overlappingSessionsRouteOnlyToTheirOwnHandlers() passed after 0.004 seconds.
+✔ Suite TMDBClientTests passed after 0.041 seconds.
+◇ Iteration 9 ended after 0.042 seconds.
+◇ Iteration 10 started.
+◇ Suite TMDBClientTests started.
+◇ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() started.
+✔ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() passed after 0.005 seconds.
+◇ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() started.
+2026-12-14 06:54:07.557932-0800 Bingee[28104:351796] [Default] Task <36EAD7CE-186A-431B-8F78-4A78164776D7>.<1> finished with error [-1009] Error Domain=NSURLErrorDomain Code=-1009 "(null)" UserInfo={_NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <36EAD7CE-186A-431B-8F78-4A78164776D7>.<1>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <36EAD7CE-186A-431B-8F78-4A78164776D7>.<1>}
+✔ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() passed after 0.004 seconds.
+◇ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() started.
+✔ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() passed after 0.025 seconds.
+◇ Test overlappingSessionsRouteOnlyToTheirOwnHandlers() started.
+✔ Test overlappingSessionsRouteOnlyToTheirOwnHandlers() passed after 0.003 seconds.
+✔ Suite TMDBClientTests passed after 0.039 seconds.
+◇ Iteration 10 ended after 0.039 seconds.
+✔ Test run with 40 tests in 10 suites passed after 0.484 seconds.
+2026-12-14 14:54:07.912 xcodebuild[28095:351317] [MT] IDETestOperationsObserverDebug: 11.156 elapsed -- Testing started completed.
+2026-12-14 14:54:07.912 xcodebuild[28095:351317] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-14 14:54:07.912 xcodebuild[28095:351317] [MT] IDETestOperationsObserverDebug: 11.156 sec, +11.156 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/bingeeR5/Release-tmdb.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

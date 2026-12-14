@@ -1,0 +1,37 @@
+UI 6 runs (3 iPhone 17 + 3 iPad A16): vnode_unlinked=0
+1:=== UI iPhone17 RUN 1 ===
+41:Test Case '-[BingeeUITests.BingeeUITests testAppLaunchesAndEntersOfflineShell]' passed (17.685 seconds).
+113:Test Case '-[BingeeUITests.BingeeUITests testBasicNavigationAcrossTabsAndSettings]' passed (26.436 seconds).
+115:	 Executed 2 tests, with 0 failures (0 unexpected) in 44.121 (44.124) seconds
+117:	 Executed 2 tests, with 0 failures (0 unexpected) in 44.121 (44.126) seconds
+119:	 Executed 2 tests, with 0 failures (0 unexpected) in 44.121 (44.128) seconds
+130:=== UI iPhone17 RUN 2 ===
+170:Test Case '-[BingeeUITests.BingeeUITests testAppLaunchesAndEntersOfflineShell]' passed (14.761 seconds).
+242:Test Case '-[BingeeUITests.BingeeUITests testBasicNavigationAcrossTabsAndSettings]' passed (26.695 seconds).
+244:	 Executed 2 tests, with 0 failures (0 unexpected) in 41.457 (41.461) seconds
+246:	 Executed 2 tests, with 0 failures (0 unexpected) in 41.457 (41.462) seconds
+248:	 Executed 2 tests, with 0 failures (0 unexpected) in 41.457 (41.464) seconds
+259:=== UI iPhone17 RUN 3 ===
+299:Test Case '-[BingeeUITests.BingeeUITests testAppLaunchesAndEntersOfflineShell]' passed (13.814 seconds).
+371:Test Case '-[BingeeUITests.BingeeUITests testBasicNavigationAcrossTabsAndSettings]' passed (26.321 seconds).
+373:	 Executed 2 tests, with 0 failures (0 unexpected) in 40.135 (40.139) seconds
+375:	 Executed 2 tests, with 0 failures (0 unexpected) in 40.135 (40.141) seconds
+377:	 Executed 2 tests, with 0 failures (0 unexpected) in 40.135 (40.144) seconds
+388:=== UI iPadA16 RUN 1 ===
+449:Test Case '-[BingeeUITests.BingeeUITests testAppLaunchesAndEntersOfflineShell]' passed (40.995 seconds).
+532:Test Case '-[BingeeUITests.BingeeUITests testBasicNavigationAcrossTabsAndSettings]' passed (32.100 seconds).
+534:	 Executed 2 tests, with 0 failures (0 unexpected) in 73.095 (73.099) seconds
+536:	 Executed 2 tests, with 0 failures (0 unexpected) in 73.095 (73.101) seconds
+538:	 Executed 2 tests, with 0 failures (0 unexpected) in 73.095 (73.104) seconds
+549:=== UI iPadA16 RUN 2 ===
+610:Test Case '-[BingeeUITests.BingeeUITests testAppLaunchesAndEntersOfflineShell]' passed (49.496 seconds).
+693:Test Case '-[BingeeUITests.BingeeUITests testBasicNavigationAcrossTabsAndSettings]' passed (41.423 seconds).
+695:	 Executed 2 tests, with 0 failures (0 unexpected) in 90.920 (90.926) seconds
+697:	 Executed 2 tests, with 0 failures (0 unexpected) in 90.920 (90.927) seconds
+699:	 Executed 2 tests, with 0 failures (0 unexpected) in 90.920 (90.929) seconds
+710:=== UI iPadA16 RUN 3 ===
+771:Test Case '-[BingeeUITests.BingeeUITests testAppLaunchesAndEntersOfflineShell]' passed (32.959 seconds).
+854:Test Case '-[BingeeUITests.BingeeUITests testBasicNavigationAcrossTabsAndSettings]' passed (36.139 seconds).
+856:	 Executed 2 tests, with 0 failures (0 unexpected) in 69.098 (69.101) seconds
+858:	 Executed 2 tests, with 0 failures (0 unexpected) in 69.098 (69.103) seconds
+860:	 Executed 2 tests, with 0 failures (0 unexpected) in 69.098 (69.105) seconds

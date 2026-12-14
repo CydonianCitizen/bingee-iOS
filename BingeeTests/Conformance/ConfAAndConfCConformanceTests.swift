@@ -81,6 +81,7 @@ struct ConfAAndConfCConformanceTests {
 
             try await ConformanceHarnessSupport.withIsolatedSQLiteDatabase(label: "conf-c-\(profile)") { dbURL in
                 let db = try AppDatabase.makeDatabase(at: dbURL)
+                defer { try? db.close() }
                 let restoreService = BackupRestoreService(
                     database: db,
                     clock: { ConformanceHarnessSupport.restoreClock },
@@ -164,8 +165,9 @@ struct ConfAAndConfCConformanceTests {
                 account: "synthetic-confa-token"
             )
             let syntheticToken = "syntheticHeader.confAMinimal.syntheticSig"
-            let keychainWritable = trySaveTestKeychain(testKeychain, token: syntheticToken)
-            defer { if keychainWritable { try? testKeychain.deleteToken() } }
+            try testKeychain.saveToken(syntheticToken)
+            defer { try? testKeychain.deleteToken() }
+            #expect(try testKeychain.readToken() == syntheticToken)
 
             // 1. Seed all 16 sentinel tables, restore minimal Android reference.
             var firstInspection: ConformanceHarnessSupport.RawSQLiteInspection!
@@ -175,6 +177,7 @@ struct ConfAAndConfCConformanceTests {
 
             do {
                 let db = try AppDatabase.makeDatabase(at: dbURL)
+                defer { try? db.close() }
                 try await db.write(BackupOperationalRestoreTests.seedAllSentinelTables)
 
                 let restore = BackupRestoreService(
@@ -199,6 +202,7 @@ struct ConfAAndConfCConformanceTests {
             // 2. Close & reopen database from disk -> verify clean recovery and exact state survival.
             do {
                 let reopened = try AppDatabase.makeDatabase(at: dbURL)
+                defer { try? reopened.close() }
                 #expect(reopened.initialRecoveryOutcome == .clean)
                 reopenedInspection = try await reopened.read(ConformanceHarnessSupport.inspectRawSQLite)
                 #expect(reopenedInspection == firstInspection)
@@ -237,9 +241,7 @@ struct ConfAAndConfCConformanceTests {
 
             // 5. Device-local UserDefaults & Keychain survived completely untouched.
             try await assertDeviceLocalDefaultsPreserved(suiteName: suiteName)
-            if keychainWritable {
-                #expect(try testKeychain.readToken() == syntheticToken)
-            }
+            #expect(try testKeychain.readToken() == syntheticToken)
 
             return ConfAProfileReport(
                 profile: "minimal",
@@ -249,7 +251,7 @@ struct ConfAAndConfCConformanceTests {
                 reexportedSHA256: ConformanceHarnessSupport.sha256Hex(reexportedBytes),
                 byteIdentical: reexportedBytes == expectedBytes,
                 deviceLocalUserDefaultsPreserved: true,
-                keychainTestNamespaceVerified: keychainWritable,
+                keychainTestNamespaceVerified: true,
                 reopenCleanAndIdentical: reopenedInspection == firstInspection,
                 repeatRestoreGeneration: repeatInspection.restoreGeneration,
                 repeatRestoreRevision: repeatInspection.restoreRevision,
@@ -273,8 +275,9 @@ struct ConfAAndConfCConformanceTests {
                 account: "synthetic-confa-token"
             )
             let syntheticToken = "syntheticHeader.confAFull.syntheticSig"
-            let keychainWritable = trySaveTestKeychain(testKeychain, token: syntheticToken)
-            defer { if keychainWritable { try? testKeychain.deleteToken() } }
+            try testKeychain.saveToken(syntheticToken)
+            defer { try? testKeychain.deleteToken() }
+            #expect(try testKeychain.readToken() == syntheticToken)
 
             var firstInspection: ConformanceHarnessSupport.RawSQLiteInspection!
             var reopenedInspection: ConformanceHarnessSupport.RawSQLiteInspection!
@@ -284,6 +287,7 @@ struct ConfAAndConfCConformanceTests {
             // 1. Seed all 16 sentinel tables, restore full Android reference.
             do {
                 let db = try AppDatabase.makeDatabase(at: dbURL)
+                defer { try? db.close() }
                 try await db.write(BackupOperationalRestoreTests.seedAllSentinelTables)
 
                 let restore = BackupRestoreService(
@@ -308,6 +312,7 @@ struct ConfAAndConfCConformanceTests {
             // 2. Close & reopen database from disk -> verify clean recovery and exact state survival.
             do {
                 let reopened = try AppDatabase.makeDatabase(at: dbURL)
+                defer { try? reopened.close() }
                 #expect(reopened.initialRecoveryOutcome == .clean)
                 reopenedInspection = try await reopened.read(ConformanceHarnessSupport.inspectRawSQLite)
                 #expect(reopenedInspection == firstInspection)
@@ -350,9 +355,7 @@ struct ConfAAndConfCConformanceTests {
 
             // 5. Device-local UserDefaults & Keychain survived completely untouched.
             try await assertDeviceLocalDefaultsPreserved(suiteName: suiteName)
-            if keychainWritable {
-                #expect(try testKeychain.readToken() == syntheticToken)
-            }
+            #expect(try testKeychain.readToken() == syntheticToken)
 
             let firstMaxMediaID = firstInspection.mediaRows.map(\.localID).max() ?? 0
             let repeatMinMediaID = repeatInspection.mediaRows.map(\.localID).min() ?? 0
@@ -365,7 +368,7 @@ struct ConfAAndConfCConformanceTests {
                 reexportedSHA256: ConformanceHarnessSupport.sha256Hex(reexportedBytes),
                 byteIdentical: reexportedBytes == expectedBytes,
                 deviceLocalUserDefaultsPreserved: true,
-                keychainTestNamespaceVerified: keychainWritable,
+                keychainTestNamespaceVerified: true,
                 reopenCleanAndIdentical: reopenedInspection == firstInspection,
                 repeatRestoreGeneration: repeatInspection.restoreGeneration,
                 repeatRestoreRevision: repeatInspection.restoreRevision,
@@ -581,15 +584,6 @@ struct ConfAAndConfCConformanceTests {
         #expect(onboarding)
         #expect(fontScale == 1.35)
         #expect(localNotif)
-    }
-
-    private func trySaveTestKeychain(_ store: KeychainTokenStore, token: String) -> Bool {
-        do {
-            try store.saveToken(token)
-            return true
-        } catch {
-            return false
-        }
     }
 }
 

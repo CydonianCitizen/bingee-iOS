@@ -215,35 +215,6 @@ enum BackupExportBlockingReason: Equatable, Sendable {
     case unsupportedExternalProvider(path: String, provider: ExternalProvider)
 }
 
-/// Export eligibility verdict separating valid import acceptance from lossless v3 exportability.
-struct BackupExportEligibility: Equatable, Sendable {
-    let blockingReasons: [BackupExportBlockingReason]
-    let estimatedEncodedBytes: Int?
-
-    init(blockingReasons: [BackupExportBlockingReason], estimatedEncodedBytes: Int? = nil) {
-        self.blockingReasons = blockingReasons
-        self.estimatedEncodedBytes = estimatedEncodedBytes
-    }
-
-    var isExportable: Bool { blockingReasons.isEmpty }
-    var importOnlyReasons: [BackupExportBlockingReason] {
-        blockingReasons.filter { reason in
-            if case .watchedDateCutoff = reason { return false }
-            return true
-        }
-    }
-
-    var temporaryReasons: [BackupExportBlockingReason] {
-        blockingReasons.filter { reason in
-            if case .watchedDateCutoff = reason { return true }
-            return false
-        }
-    }
-
-    var isImportOnly: Bool { !importOnlyReasons.isEmpty }
-    var isTemporarilyBlocked: Bool { !temporaryReasons.isEmpty }
-}
-
 /// Error thrown by canonical v3 export when pre-encode validation fails or export is blocked.
 enum BackupExportError: Error, Equatable, Sendable {
     case invalidGraph(BackupFailure)

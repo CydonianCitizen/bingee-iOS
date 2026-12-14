@@ -46,6 +46,7 @@ struct IOSOriginExportHarnessTests {
         // 1. Seed actual GRDB database independently of backup reader, verify committed DB, export via BackupExportService.
         try await ConformanceHarnessSupport.withIsolatedSQLiteDatabase(label: "ios-origin-minimal-src") { dbURL in
             let db = try AppDatabase.makeDatabase(at: dbURL)
+            defer { try? db.close() }
             try await db.write { sqlDB in
                 try PortableStore.setPreferences(sqlDB, expectedPrefs)
             }
@@ -72,8 +73,11 @@ struct IOSOriginExportHarnessTests {
         }
 
         // 2. Independently verify the generated export restores cleanly over sentinels with zero normalizations & zero drift.
+        #expect(exportedBytes.count == 605)
+        #expect(ConformanceHarnessSupport.sha256Hex(exportedBytes) == "c19ef5480e4d1fa651475c72b74999559420f7ec9897e6ff5ec94dd3fb89059e")
         try await ConformanceHarnessSupport.withIsolatedSQLiteDatabase(label: "ios-origin-minimal-verify") { dbURL in
             let db = try AppDatabase.makeDatabase(at: dbURL)
+            defer { try? db.close() }
             try await db.write(BackupOperationalRestoreTests.seedAllSentinelTables)
 
             let restoreService = BackupRestoreService(
@@ -139,6 +143,7 @@ struct IOSOriginExportHarnessTests {
         // 1. Seed actual GRDB database in real transactions (including initial rating insert + subsequent rating edit transaction).
         try await ConformanceHarnessSupport.withIsolatedSQLiteDatabase(label: "ios-origin-full-src") { dbURL in
             let db = try AppDatabase.makeDatabase(at: dbURL)
+            defer { try? db.close() }
             let seededIDs = try await seedIOSOriginFullPersistence(db)
 
             // Verify intermediate pre-edit rating values were actually committed in Transaction 1.
@@ -190,8 +195,11 @@ struct IOSOriginExportHarnessTests {
 
         // 2. Independently verify the generated export restores cleanly into a fresh sentinel-seeded GRDB DB
         //    with zero normalizations, exact committed facts, and byte-identical re-export.
+        #expect(exportedBytes.count == 7_868)
+        #expect(ConformanceHarnessSupport.sha256Hex(exportedBytes) == "3669a17d593cf121e679f97238f52a610d699b12ba1b5c49bd3b5c89b2e715cf")
         try await ConformanceHarnessSupport.withIsolatedSQLiteDatabase(label: "ios-origin-full-verify") { dbURL in
             let db = try AppDatabase.makeDatabase(at: dbURL)
+            defer { try? db.close() }
             try await db.write(BackupOperationalRestoreTests.seedAllSentinelTables)
 
             let restoreService = BackupRestoreService(

@@ -1,0 +1,92 @@
++ set -eu
+++ dirname /private/tmp/final.f88ck9/native.sh
++ d=/private/tmp/final.f88ck9
++ export TZ=UTC LC_ALL=en_US.UTF-8 TEST_RUNNER_BINGEE_GENERATED_FIXTURES_DIR=/private/tmp/final.f88ck9/generated
++ TZ=UTC
++ LC_ALL=en_US.UTF-8
++ TEST_RUNNER_BINGEE_GENERATED_FIXTURES_DIR=/private/tmp/final.f88ck9/generated
++ phone=EFA51C14-905F-4339-8D43-D3E4C129B624
++ pad=94A513A1-186A-461E-8421-D3126E503F89
++ python3 -B ios-bootstrap-v2/backup/fixtures/generate.py --boundary /private/tmp/final.f88ck9/generated
++ for c in Debug Release
++ args=(-project Bingee.xcodeproj -configuration "$c" -derivedDataPath "$d/dd-$c" -clonedSourcePackagesDirPath "$d/Packages" -disableAutomaticPackageResolution -skipPackageUpdates -jobs 4)
++ for s in BingeeWidgets Bingee
++ xcodebuild -project Bingee.xcodeproj -configuration Debug -derivedDataPath /private/tmp/final.f88ck9/dd-Debug -clonedSourcePackagesDirPath /private/tmp/final.f88ck9/Packages -disableAutomaticPackageResolution -skipPackageUpdates -jobs 4 -destination id=EFA51C14-905F-4339-8D43-D3E4C129B624 -scheme BingeeWidgets clean build
++ for s in BingeeWidgets Bingee
++ xcodebuild -project Bingee.xcodeproj -configuration Debug -derivedDataPath /private/tmp/final.f88ck9/dd-Debug -clonedSourcePackagesDirPath /private/tmp/final.f88ck9/Packages -disableAutomaticPackageResolution -skipPackageUpdates -jobs 4 -destination id=EFA51C14-905F-4339-8D43-D3E4C129B624 -scheme Bingee clean build
++ args+=(-scheme Bingee -parallel-testing-enabled NO -testLanguage en -testRegion US ENABLE_TESTABILITY=YES)
++ xcodebuild -project Bingee.xcodeproj -configuration Debug -derivedDataPath /private/tmp/final.f88ck9/dd-Debug -clonedSourcePackagesDirPath /private/tmp/final.f88ck9/Packages -disableAutomaticPackageResolution -skipPackageUpdates -jobs 4 -scheme Bingee -parallel-testing-enabled NO -testLanguage en -testRegion US ENABLE_TESTABILITY=YES -destination id=EFA51C14-905F-4339-8D43-D3E4C129B624 build-for-testing
++ export TEST_RUNNER_BINGEE_CONFORMANCE_OUT_DIR=/private/tmp/final.f88ck9/out-Debug
++ TEST_RUNNER_BINGEE_CONFORMANCE_OUT_DIR=/private/tmp/final.f88ck9/out-Debug
++ executeVerification Debug EFA51C14-905F-4339-8D43-D3E4C129B624
++ local n=Debug id=EFA51C14-905F-4339-8D43-D3E4C129B624
++ shift 2
++ xcodebuild -project Bingee.xcodeproj -configuration Debug -derivedDataPath /private/tmp/final.f88ck9/dd-Debug -clonedSourcePackagesDirPath /private/tmp/final.f88ck9/Packages -disableAutomaticPackageResolution -skipPackageUpdates -jobs 4 -scheme Bingee -parallel-testing-enabled NO -testLanguage en -testRegion US ENABLE_TESTABILITY=YES -destination id=EFA51C14-905F-4339-8D43-D3E4C129B624 -resultBundlePath /private/tmp/final.f88ck9/Debug.xcresult test-without-building
++ xcrun xcresulttool get test-results summary --path /private/tmp/final.f88ck9/Debug.xcresult
++ unset TEST_RUNNER_BINGEE_CONFORMANCE_OUT_DIR
++ for i in 1 2 3
++ executeVerification Debug-focus1 EFA51C14-905F-4339-8D43-D3E4C129B624 -only-testing:BingeeTests/PersistenceTransactionTests -only-testing:BingeeTests/BackupConcurrencyAndLiveExportTests -only-testing:BingeeTests/TMDBClientTests -only-testing:BingeeTests/BingeeTests
++ local n=Debug-focus1 id=EFA51C14-905F-4339-8D43-D3E4C129B624
++ shift 2
++ xcodebuild -project Bingee.xcodeproj -configuration Debug -derivedDataPath /private/tmp/final.f88ck9/dd-Debug -clonedSourcePackagesDirPath /private/tmp/final.f88ck9/Packages -disableAutomaticPackageResolution -skipPackageUpdates -jobs 4 -scheme Bingee -parallel-testing-enabled NO -testLanguage en -testRegion US ENABLE_TESTABILITY=YES -destination id=EFA51C14-905F-4339-8D43-D3E4C129B624 -resultBundlePath /private/tmp/final.f88ck9/Debug-focus1.xcresult -only-testing:BingeeTests/PersistenceTransactionTests -only-testing:BingeeTests/BackupConcurrencyAndLiveExportTests -only-testing:BingeeTests/TMDBClientTests -only-testing:BingeeTests/BingeeTests test-without-building
++ xcrun xcresulttool get test-results summary --path /private/tmp/final.f88ck9/Debug-focus1.xcresult
++ for i in 1 2 3
++ executeVerification Debug-focus2 EFA51C14-905F-4339-8D43-D3E4C129B624 -only-testing:BingeeTests/PersistenceTransactionTests -only-testing:BingeeTests/BackupConcurrencyAndLiveExportTests -only-testing:BingeeTests/TMDBClientTests -only-testing:BingeeTests/BingeeTests
++ local n=Debug-focus2 id=EFA51C14-905F-4339-8D43-D3E4C129B624
++ shift 2
++ xcodebuild -project Bingee.xcodeproj -configuration Debug -derivedDataPath /private/tmp/final.f88ck9/dd-Debug -clonedSourcePackagesDirPath /private/tmp/final.f88ck9/Packages -disableAutomaticPackageResolution -skipPackageUpdates -jobs 4 -scheme Bingee -parallel-testing-enabled NO -testLanguage en -testRegion US ENABLE_TESTABILITY=YES -destination id=EFA51C14-905F-4339-8D43-D3E4C129B624 -resultBundlePath /private/tmp/final.f88ck9/Debug-focus2.xcresult -only-testing:BingeeTests/PersistenceTransactionTests -only-testing:BingeeTests/BackupConcurrencyAndLiveExportTests -only-testing:BingeeTests/TMDBClientTests -only-testing:BingeeTests/BingeeTests test-without-building
++ xcrun xcresulttool get test-results summary --path /private/tmp/final.f88ck9/Debug-focus2.xcresult
++ for i in 1 2 3
++ executeVerification Debug-focus3 EFA51C14-905F-4339-8D43-D3E4C129B624 -only-testing:BingeeTests/PersistenceTransactionTests -only-testing:BingeeTests/BackupConcurrencyAndLiveExportTests -only-testing:BingeeTests/TMDBClientTests -only-testing:BingeeTests/BingeeTests
++ local n=Debug-focus3 id=EFA51C14-905F-4339-8D43-D3E4C129B624
++ shift 2
++ xcodebuild -project Bingee.xcodeproj -configuration Debug -derivedDataPath /private/tmp/final.f88ck9/dd-Debug -clonedSourcePackagesDirPath /private/tmp/final.f88ck9/Packages -disableAutomaticPackageResolution -skipPackageUpdates -jobs 4 -scheme Bingee -parallel-testing-enabled NO -testLanguage en -testRegion US ENABLE_TESTABILITY=YES -destination id=EFA51C14-905F-4339-8D43-D3E4C129B624 -resultBundlePath /private/tmp/final.f88ck9/Debug-focus3.xcresult -only-testing:BingeeTests/PersistenceTransactionTests -only-testing:BingeeTests/BackupConcurrencyAndLiveExportTests -only-testing:BingeeTests/TMDBClientTests -only-testing:BingeeTests/BingeeTests test-without-building
++ xcrun xcresulttool get test-results summary --path /private/tmp/final.f88ck9/Debug-focus3.xcresult
++ [[ Debug == Release ]]
++ for c in Debug Release
++ args=(-project Bingee.xcodeproj -configuration "$c" -derivedDataPath "$d/dd-$c" -clonedSourcePackagesDirPath "$d/Packages" -disableAutomaticPackageResolution -skipPackageUpdates -jobs 4)
++ for s in BingeeWidgets Bingee
++ xcodebuild -project Bingee.xcodeproj -configuration Release -derivedDataPath /private/tmp/final.f88ck9/dd-Release -clonedSourcePackagesDirPath /private/tmp/final.f88ck9/Packages -disableAutomaticPackageResolution -skipPackageUpdates -jobs 4 -destination id=EFA51C14-905F-4339-8D43-D3E4C129B624 -scheme BingeeWidgets clean build
++ for s in BingeeWidgets Bingee
++ xcodebuild -project Bingee.xcodeproj -configuration Release -derivedDataPath /private/tmp/final.f88ck9/dd-Release -clonedSourcePackagesDirPath /private/tmp/final.f88ck9/Packages -disableAutomaticPackageResolution -skipPackageUpdates -jobs 4 -destination id=EFA51C14-905F-4339-8D43-D3E4C129B624 -scheme Bingee clean build
++ args+=(-scheme Bingee -parallel-testing-enabled NO -testLanguage en -testRegion US ENABLE_TESTABILITY=YES)
++ xcodebuild -project Bingee.xcodeproj -configuration Release -derivedDataPath /private/tmp/final.f88ck9/dd-Release -clonedSourcePackagesDirPath /private/tmp/final.f88ck9/Packages -disableAutomaticPackageResolution -skipPackageUpdates -jobs 4 -scheme Bingee -parallel-testing-enabled NO -testLanguage en -testRegion US ENABLE_TESTABILITY=YES -destination id=EFA51C14-905F-4339-8D43-D3E4C129B624 build-for-testing
++ export TEST_RUNNER_BINGEE_CONFORMANCE_OUT_DIR=/private/tmp/final.f88ck9/out-Release
++ TEST_RUNNER_BINGEE_CONFORMANCE_OUT_DIR=/private/tmp/final.f88ck9/out-Release
++ executeVerification Release EFA51C14-905F-4339-8D43-D3E4C129B624
++ local n=Release id=EFA51C14-905F-4339-8D43-D3E4C129B624
++ shift 2
++ xcodebuild -project Bingee.xcodeproj -configuration Release -derivedDataPath /private/tmp/final.f88ck9/dd-Release -clonedSourcePackagesDirPath /private/tmp/final.f88ck9/Packages -disableAutomaticPackageResolution -skipPackageUpdates -jobs 4 -scheme Bingee -parallel-testing-enabled NO -testLanguage en -testRegion US ENABLE_TESTABILITY=YES -destination id=EFA51C14-905F-4339-8D43-D3E4C129B624 -resultBundlePath /private/tmp/final.f88ck9/Release.xcresult test-without-building
++ echo 'Release failed'
+Release failed
++ xcrun xcresulttool get test-results summary --path /private/tmp/final.f88ck9/Release.xcresult
++ unset TEST_RUNNER_BINGEE_CONFORMANCE_OUT_DIR
++ for i in 1 2 3
++ executeVerification Release-focus1 EFA51C14-905F-4339-8D43-D3E4C129B624 -only-testing:BingeeTests/PersistenceTransactionTests -only-testing:BingeeTests/BackupConcurrencyAndLiveExportTests -only-testing:BingeeTests/TMDBClientTests -only-testing:BingeeTests/BingeeTests
++ local n=Release-focus1 id=EFA51C14-905F-4339-8D43-D3E4C129B624
++ shift 2
++ xcodebuild -project Bingee.xcodeproj -configuration Release -derivedDataPath /private/tmp/final.f88ck9/dd-Release -clonedSourcePackagesDirPath /private/tmp/final.f88ck9/Packages -disableAutomaticPackageResolution -skipPackageUpdates -jobs 4 -scheme Bingee -parallel-testing-enabled NO -testLanguage en -testRegion US ENABLE_TESTABILITY=YES -destination id=EFA51C14-905F-4339-8D43-D3E4C129B624 -resultBundlePath /private/tmp/final.f88ck9/Release-focus1.xcresult -only-testing:BingeeTests/PersistenceTransactionTests -only-testing:BingeeTests/BackupConcurrencyAndLiveExportTests -only-testing:BingeeTests/TMDBClientTests -only-testing:BingeeTests/BingeeTests test-without-building
++ xcrun xcresulttool get test-results summary --path /private/tmp/final.f88ck9/Release-focus1.xcresult
++ for i in 1 2 3
++ executeVerification Release-focus2 EFA51C14-905F-4339-8D43-D3E4C129B624 -only-testing:BingeeTests/PersistenceTransactionTests -only-testing:BingeeTests/BackupConcurrencyAndLiveExportTests -only-testing:BingeeTests/TMDBClientTests -only-testing:BingeeTests/BingeeTests
++ local n=Release-focus2 id=EFA51C14-905F-4339-8D43-D3E4C129B624
++ shift 2
++ xcodebuild -project Bingee.xcodeproj -configuration Release -derivedDataPath /private/tmp/final.f88ck9/dd-Release -clonedSourcePackagesDirPath /private/tmp/final.f88ck9/Packages -disableAutomaticPackageResolution -skipPackageUpdates -jobs 4 -scheme Bingee -parallel-testing-enabled NO -testLanguage en -testRegion US ENABLE_TESTABILITY=YES -destination id=EFA51C14-905F-4339-8D43-D3E4C129B624 -resultBundlePath /private/tmp/final.f88ck9/Release-focus2.xcresult -only-testing:BingeeTests/PersistenceTransactionTests -only-testing:BingeeTests/BackupConcurrencyAndLiveExportTests -only-testing:BingeeTests/TMDBClientTests -only-testing:BingeeTests/BingeeTests test-without-building
++ xcrun xcresulttool get test-results summary --path /private/tmp/final.f88ck9/Release-focus2.xcresult
++ for i in 1 2 3
++ executeVerification Release-focus3 EFA51C14-905F-4339-8D43-D3E4C129B624 -only-testing:BingeeTests/PersistenceTransactionTests -only-testing:BingeeTests/BackupConcurrencyAndLiveExportTests -only-testing:BingeeTests/TMDBClientTests -only-testing:BingeeTests/BingeeTests
++ local n=Release-focus3 id=EFA51C14-905F-4339-8D43-D3E4C129B624
++ shift 2
++ xcodebuild -project Bingee.xcodeproj -configuration Release -derivedDataPath /private/tmp/final.f88ck9/dd-Release -clonedSourcePackagesDirPath /private/tmp/final.f88ck9/Packages -disableAutomaticPackageResolution -skipPackageUpdates -jobs 4 -scheme Bingee -parallel-testing-enabled NO -testLanguage en -testRegion US ENABLE_TESTABILITY=YES -destination id=EFA51C14-905F-4339-8D43-D3E4C129B624 -resultBundlePath /private/tmp/final.f88ck9/Release-focus3.xcresult -only-testing:BingeeTests/PersistenceTransactionTests -only-testing:BingeeTests/BackupConcurrencyAndLiveExportTests -only-testing:BingeeTests/TMDBClientTests -only-testing:BingeeTests/BingeeTests test-without-building
++ xcrun xcresulttool get test-results summary --path /private/tmp/final.f88ck9/Release-focus3.xcresult
++ [[ Release == Release ]]
++ executeVerification no-output EFA51C14-905F-4339-8D43-D3E4C129B624 -only-testing:BingeeTests
++ local n=no-output id=EFA51C14-905F-4339-8D43-D3E4C129B624
++ shift 2
++ xcodebuild -project Bingee.xcodeproj -configuration Release -derivedDataPath /private/tmp/final.f88ck9/dd-Release -clonedSourcePackagesDirPath /private/tmp/final.f88ck9/Packages -disableAutomaticPackageResolution -skipPackageUpdates -jobs 4 -scheme Bingee -parallel-testing-enabled NO -testLanguage en -testRegion US ENABLE_TESTABILITY=YES -destination id=EFA51C14-905F-4339-8D43-D3E4C129B624 -resultBundlePath /private/tmp/final.f88ck9/no-output.xcresult -only-testing:BingeeTests test-without-building
++ xcrun xcresulttool get test-results summary --path /private/tmp/final.f88ck9/no-output.xcresult
++ executeVerification ipad 94A513A1-186A-461E-8421-D3126E503F89 -only-testing:BingeeUITests
++ local n=ipad id=94A513A1-186A-461E-8421-D3126E503F89
++ shift 2
++ xcodebuild -project Bingee.xcodeproj -configuration Release -derivedDataPath /private/tmp/final.f88ck9/dd-Release -clonedSourcePackagesDirPath /private/tmp/final.f88ck9/Packages -disableAutomaticPackageResolution -skipPackageUpdates -jobs 4 -scheme Bingee -parallel-testing-enabled NO -testLanguage en -testRegion US ENABLE_TESTABILITY=YES -destination id=94A513A1-186A-461E-8421-D3126E503F89 -resultBundlePath /private/tmp/final.f88ck9/ipad.xcresult -only-testing:BingeeUITests test-without-building
++ xcrun xcresulttool get test-results summary --path /private/tmp/final.f88ck9/ipad.xcresult

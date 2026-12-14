@@ -1,0 +1,4 @@
+test-build Release: BUILD SUCCEEDED | swift_warnings=0
+2026-12-14 04:20:16.472 appintentsmetadataprocessor[12233:137847] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+2026-12-14 04:22:13.852 appintentsmetadataprocessor[12355:139276] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+2026-12-14 04:22:17.510 appintentsmetadataprocessor[12369:139488] warning: Metadata extraction skipped. No AppIntents.framework dependency found.

@@ -1,0 +1,128 @@
+Debug-Bingee.log ef30fb482256bfac956e9fd449540c4771074e39b921c6020e90d8f274b5801a
+** CLEAN SUCCEEDED **
+2026-12-14 14:31:34.402 appintentsmetadataprocessor[25061:312191] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+** BUILD SUCCEEDED **
+vnode unlinked 0 |invalidated open 0 |warning: 1 |recorded an issue 0 |XPCSession 0 |-1009 0 |no debugger version 0 |Launch screens will soon be required 0 |Failed to send CA Event 0 |Ignoring failure to get hierarchy 0 |
+Bingee [' -Onone '] ['-target x86_64-apple-ios17.0-simulator']
+BingeeWidgets [' -Onone '] ['-target x86_64-apple-ios17.0-simulator']
+Debug-BingeeWidgets.log 2a322850420333f516198060c4e7f6f184244c84c3eb2a0744b8076e1d3e76c6
+** CLEAN SUCCEEDED **
+2026-12-14 14:30:13.557 appintentsmetadataprocessor[24695:309639] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+** BUILD SUCCEEDED **
+vnode unlinked 0 |invalidated open 0 |warning: 1 |recorded an issue 0 |XPCSession 0 |-1009 0 |no debugger version 0 |Launch screens will soon be required 0 |Failed to send CA Event 0 |Ignoring failure to get hierarchy 0 |
+Bingee [' -Onone '] ['-target x86_64-apple-ios17.0-simulator']
+BingeeWidgets [' -Onone '] ['-target x86_64-apple-ios17.0-simulator']
+Debug-compile.log 6ff0ecf6572b1425085b2047ed9bd8648d21180e3f4b0ca29d2d8fb200a75123
+2026-12-14 14:31:50.217 appintentsmetadataprocessor[25147:312824] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+2026-12-14 14:33:41.190 appintentsmetadataprocessor[25635:315794] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+2026-12-14 14:33:45.945 appintentsmetadataprocessor[25656:315893] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+** TEST BUILD SUCCEEDED **
+vnode unlinked 0 |invalidated open 0 |warning: 3 |recorded an issue 0 |XPCSession 0 |-1009 0 |no debugger version 0 |Launch screens will soon be required 0 |Failed to send CA Event 0 |Ignoring failure to get hierarchy 0 |
+BingeeTests [' -Onone '] ['-target x86_64-apple-ios17.0-simulator']
+Debug-focus.log d626661eaf9d6ff99249a88f2fbaac634b3ad7c32074e69d2d6179ee36c0f53d
+** TEST EXECUTE SUCCEEDED **
+vnode unlinked 0 |invalidated open 0 |warning: 0 |recorded an issue 0 |XPCSession 1 |-1009 1 |no debugger version 0 |Launch screens will soon be required 0 |Failed to send CA Event 0 |Ignoring failure to get hierarchy 0 |
+Passed 13 0 0
+Debug-ipad.log 7a2568f557b694369130fe63d0ef492325cc0e7227728a4d57f8021cd8a634fa
+** TEST EXECUTE SUCCEEDED **
+vnode unlinked 0 |invalidated open 0 |warning: 0 |recorded an issue 0 |XPCSession 0 |-1009 0 |no debugger version 2 |Launch screens will soon be required 1 |Failed to send CA Event 0 |Ignoring failure to get hierarchy 4 |
+Passed 2 0 0
+Debug.log 44bb26725d5ea80c733766eaa2dccbc6553a89031666135cd96eabd80ac84889
+✔ Test originalIA01VectorRequiresAcknowledgementAndPreservesAllFacts() passed after 52.692 seconds.
+✔ Test operationalPerformanceAndMemoryVerificationAcrossMinimalFull100kLegacyAndNear50MiB() passed after 178.595 seconds.
+** TEST EXECUTE SUCCEEDED **
+vnode unlinked 0 |invalidated open 0 |warning: 0 |recorded an issue 0 |XPCSession 1 |-1009 1 |no debugger version 2 |Launch screens will soon be required 0 |Failed to send CA Event 0 |Ignoring failure to get hierarchy 0 |
+Passed 305 0 0
+Release-Bingee.log 53a3ae2b402740b23fa318f3a5ef794998894827262aaa2599863813317a262e
+** CLEAN SUCCEEDED **
+2026-12-14 14:39:35.253 appintentsmetadataprocessor[26684:327368] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+** BUILD SUCCEEDED **
+vnode unlinked 0 |invalidated open 0 |warning: 1 |recorded an issue 0 |XPCSession 0 |-1009 0 |no debugger version 0 |Launch screens will soon be required 0 |Failed to send CA Event 0 |Ignoring failure to get hierarchy 0 |
+Bingee [' -O '] ['-target x86_64-apple-ios17.0-simulator']
+BingeeWidgets [' -O '] ['-target x86_64-apple-ios17.0-simulator']
+Release-BingeeWidgets.log 104045de1988cfebfc6cbe33c71140f9880d5847c38472efe2be2bbf51f6dd48
+** CLEAN SUCCEEDED **
+2026-12-14 14:33:50.215 appintentsmetadataprocessor[25670:316018] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+** BUILD SUCCEEDED **
+vnode unlinked 0 |invalidated open 0 |warning: 1 |recorded an issue 0 |XPCSession 0 |-1009 0 |no debugger version 0 |Launch screens will soon be required 0 |Failed to send CA Event 0 |Ignoring failure to get hierarchy 0 |
+Bingee [' -O '] ['-target x86_64-apple-ios17.0-simulator']
+BingeeWidgets [' -O '] ['-target x86_64-apple-ios17.0-simulator']
+Release-alone1.log fe1d2f9355d11ab248550a90c415b8290fea54c75e205aedf7d9ab1e7bf669f9
+** TEST EXECUTE SUCCEEDED **
+vnode unlinked 0 |invalidated open 0 |warning: 0 |recorded an issue 0 |XPCSession 1 |-1009 0 |no debugger version 0 |Launch screens will soon be required 0 |Failed to send CA Event 0 |Ignoring failure to get hierarchy 0 |
+Passed 10 0 0
+Release-alone2.log 1fd50bb73d1af25f2d2d8edffee9aa843fccec12eb7fb6e07a7d5d1db37c1918
+** TEST EXECUTE SUCCEEDED **
+vnode unlinked 0 |invalidated open 0 |warning: 0 |recorded an issue 0 |XPCSession 1 |-1009 0 |no debugger version 0 |Launch screens will soon be required 0 |Failed to send CA Event 0 |Ignoring failure to get hierarchy 0 |
+Passed 10 0 0
+Release-alone3.log 49f3d813eea4152f35bb807e4859e06a829607fe1f9b6aa91d5e3d9c86eeb1b3
+** TEST EXECUTE SUCCEEDED **
+vnode unlinked 0 |invalidated open 0 |warning: 0 |recorded an issue 0 |XPCSession 1 |-1009 0 |no debugger version 0 |Launch screens will soon be required 0 |Failed to send CA Event 0 |Ignoring failure to get hierarchy 0 |
+Passed 10 0 0
+Release-compile.log 1ba41257f8b3319e226a5dea878d464cd34d1cea15a6017e022a562ca237094a
+2026-12-14 14:43:31.128 appintentsmetadataprocessor[26942:334779] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+2026-12-14 14:46:11.244 appintentsmetadataprocessor[27162:337821] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+2026-12-14 14:46:14.599 appintentsmetadataprocessor[27175:337914] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+** TEST BUILD SUCCEEDED **
+vnode unlinked 0 |invalidated open 0 |warning: 3 |recorded an issue 0 |XPCSession 0 |-1009 0 |no debugger version 0 |Launch screens will soon be required 0 |Failed to send CA Event 0 |Ignoring failure to get hierarchy 0 |
+Bingee [' -O '] ['-target x86_64-apple-ios17.0-simulator']
+BingeeWidgets [' -O '] ['-target x86_64-apple-ios17.0-simulator']
+BingeeTests [' -O '] ['-target x86_64-apple-ios17.0-simulator']
+Release-ipad.log 1e9411d117fa9d6112587a5ba90d91b1999dae3d35adaf234135e5709b8bb3dc
+** TEST EXECUTE SUCCEEDED **
+vnode unlinked 0 |invalidated open 0 |warning: 0 |recorded an issue 0 |XPCSession 0 |-1009 0 |no debugger version 2 |Launch screens will soon be required 1 |Failed to send CA Event 2 |Ignoring failure to get hierarchy 6 |
+Passed 2 0 0
+Release-no-output.log b4086d902acca6a07ea0c3b1e7b2e52e473d7a95bfb042f22afcdc812e6b5369
+✔ Test originalIA01VectorRequiresAcknowledgementAndPreservesAllFacts() passed after 3.524 seconds.
+✔ Test operationalPerformanceAndMemoryVerificationAcrossMinimalFull100kLegacyAndNear50MiB() passed after 20.889 seconds.
+** TEST EXECUTE SUCCEEDED **
+vnode unlinked 0 |invalidated open 0 |warning: 0 |recorded an issue 0 |XPCSession 1 |-1009 1 |no debugger version 2 |Launch screens will soon be required 0 |Failed to send CA Event 0 |Ignoring failure to get hierarchy 0 |
+Passed 305 0 0
+Release-tmdb.log d610149a4a014005866f4e144565da391049d7859b3b6f75a8418dcee33e7c56
+** TEST EXECUTE SUCCEEDED **
+vnode unlinked 0 |invalidated open 0 |warning: 0 |recorded an issue 0 |XPCSession 1 |-1009 10 |no debugger version 0 |Launch screens will soon be required 0 |Failed to send CA Event 0 |Ignoring failure to get hierarchy 0 |
+Passed 40 0 0
+Release.log 16fc4f3915f51baaffd0766b4c83e49c7fcf477441a64adf408a0dd1ae2ddc99
+✔ Test originalIA01VectorRequiresAcknowledgementAndPreservesAllFacts() passed after 3.703 seconds.
+✔ Test operationalPerformanceAndMemoryVerificationAcrossMinimalFull100kLegacyAndNear50MiB() passed after 18.006 seconds.
+** TEST EXECUTE SUCCEEDED **
+vnode unlinked 0 |invalidated open 0 |warning: 0 |recorded an issue 0 |XPCSession 1 |-1009 1 |no debugger version 2 |Launch screens will soon be required 0 |Failed to send CA Event 0 |Ignoring failure to get hierarchy 0 |
+Passed 305 0 0
+before-tmdb.log e3b19e86fe2682f7d9e279a1b42a9fb1be340591cae6ecf00eeb21fafc4a979b
+** TEST EXECUTE FAILED **
+vnode unlinked 0 |invalidated open 0 |warning: 0 |recorded an issue 4 |XPCSession 1 |-1009 10 |no debugger version 0 |Launch screens will soon be required 0 |Failed to send CA Event 0 |Ignoring failure to get hierarchy 0 |
+Failed 28 2 0
+trace-pad.log 517eac8dbb15cda64db29f5c87738a039c5c8f399410b5035ba409a1cbf17bc0
+** TEST EXECUTE FAILED **
+vnode unlinked 0 |invalidated open 0 |warning: 0 |recorded an issue 4 |XPCSession 1 |-1009 100 |no debugger version 0 |Launch screens will soon be required 0 |Failed to send CA Event 0 |Ignoring failure to get hierarchy 0 |
+Failed 296 4 0
+trace-tmdb.log 089c3b4016f07e32f3e2b66e5a41206e165babf6d05fd323abaac4ef20f5cb90
+2026-12-14 14:30:47.783 appintentsmetadataprocessor[24797:310672] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+2026-12-14 14:35:32.760 appintentsmetadataprocessor[25978:318856] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+2026-12-14 14:35:36.933 appintentsmetadataprocessor[25993:319079] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+** TEST SUCCEEDED **
+vnode unlinked 0 |invalidated open 0 |warning: 3 |recorded an issue 0 |XPCSession 1 |-1009 10 |no debugger version 0 |Launch screens will soon be required 0 |Failed to send CA Event 0 |Ignoring failure to get hierarchy 0 |
+Bingee [' -O '] ['-target x86_64-apple-ios17.0-simulator']
+BingeeWidgets [' -O '] ['-target x86_64-apple-ios17.0-simulator']
+BingeeTests [' -O '] ['-target x86_64-apple-ios17.0-simulator']
+Passed 30 0 0
+Debug A conf-a-minimal-ios-reexport.json 7cbe42d74fba7ba97ff3cfc74146b7c729edb65a1d7f9be242c8b176c5cb88c4 True
+Debug A conf-a-full-ios-reexport.json 212d5f4b469650637e2483ed615a0b3190443defc14b090929799379ad16e2c2 True
+Debug B ios-origin-minimal-v3.json c19ef5480e4d1fa651475c72b74999559420f7ec9897e6ff5ec94dd3fb89059e True
+Debug B ios-origin-full-v3.json 3669a17d593cf121e679f97238f52a610d699b12ba1b5c49bd3b5c89b2e715cf True
+Debug C conf-c-android-origin-minimal-after-ios.json 7cbe42d74fba7ba97ff3cfc74146b7c729edb65a1d7f9be242c8b176c5cb88c4 True
+Debug C conf-c-android-origin-full-after-ios.json 212d5f4b469650637e2483ed615a0b3190443defc14b090929799379ad16e2c2 True
+Debug D conf-d-full-after-swift.json 3669a17d593cf121e679f97238f52a610d699b12ba1b5c49bd3b5c89b2e715cf True
+Debug D conf-d-minimal-after-swift.json c19ef5480e4d1fa651475c72b74999559420f7ec9897e6ff5ec94dd3fb89059e True
+Debug E conf-e-ios-database-verification.json 9fb33de30410a3c188af4ce1959842bfbd5150daf6af9dd85e3a53c1c04403b8 True
+Debug F conf-f-ios-rejected-corpus-zero-mutation.json 7d1243dbced621565bfbc63479ffe3fc81a5198880344b06bcaa3b63471dbe43 True
+Release A conf-a-minimal-ios-reexport.json 7cbe42d74fba7ba97ff3cfc74146b7c729edb65a1d7f9be242c8b176c5cb88c4 True
+Release A conf-a-full-ios-reexport.json 212d5f4b469650637e2483ed615a0b3190443defc14b090929799379ad16e2c2 True
+Release B ios-origin-minimal-v3.json c19ef5480e4d1fa651475c72b74999559420f7ec9897e6ff5ec94dd3fb89059e True
+Release B ios-origin-full-v3.json 3669a17d593cf121e679f97238f52a610d699b12ba1b5c49bd3b5c89b2e715cf True
+Release C conf-c-android-origin-minimal-after-ios.json 7cbe42d74fba7ba97ff3cfc74146b7c729edb65a1d7f9be242c8b176c5cb88c4 True
+Release C conf-c-android-origin-full-after-ios.json 212d5f4b469650637e2483ed615a0b3190443defc14b090929799379ad16e2c2 True
+Release D conf-d-full-after-swift.json 3669a17d593cf121e679f97238f52a610d699b12ba1b5c49bd3b5c89b2e715cf True
+Release D conf-d-minimal-after-swift.json c19ef5480e4d1fa651475c72b74999559420f7ec9897e6ff5ec94dd3fb89059e True
+Release E conf-e-ios-database-verification.json 9fb33de30410a3c188af4ce1959842bfbd5150daf6af9dd85e3a53c1c04403b8 True
+Release F conf-f-ios-rejected-corpus-zero-mutation.json 7d1243dbced621565bfbc63479ffe3fc81a5198880344b06bcaa3b63471dbe43 True

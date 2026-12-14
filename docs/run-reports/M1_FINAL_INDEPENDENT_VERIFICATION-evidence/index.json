@@ -1,0 +1,301 @@
+{
+  "environment": {
+    "platform": "macOS-26.7.3-x86_64-i386-64bit",
+    "machine": "x86_64",
+    "python": "3.9.6",
+    "sqlite_version": "3.51.0"
+  },
+  "m16_f03_workload": {
+    "before_v3": {
+      "label": "v2_media_integrity (before v3)",
+      "trials": 3,
+      "insert_ms": [
+        483.9,
+        297.19,
+        151.83
+      ],
+      "insert_median_ms": 297.19,
+      "delete_ms": [
+        15619.8,
+        11518.13,
+        8901.52
+      ],
+      "delete_median_ms": 11518.13,
+      "pre_delete_bytes": 2453504,
+      "pre_delete_vacuum_bytes": 2351104,
+      "post_delete_bytes": 2351104,
+      "post_delete_vacuum_bytes": 2146304,
+      "dbstat_pre": {
+        "release_events": 634880,
+        "release_events_unique_episode": 204800,
+        "release_events_unique_movie": 4096,
+        "release_events_unique_season": 4096
+      },
+      "release_event_indexes": {
+        "release_events_unique_episode": [
+          "episode_id"
+        ],
+        "release_events_unique_movie": [
+          "media_id"
+        ],
+        "release_events_unique_season": [
+          "season_id"
+        ]
+      },
+      "query_plans": {
+        "delete_media": [
+          "SEARCH media USING INTEGER PRIMARY KEY (rowid=?)",
+          "SEARCH media_requirements USING COVERING INDEX sqlite_autoindex_media_requirements_1 (media_id=?)",
+          "SCAN release_events",
+          "SEARCH retained_media USING COVERING INDEX sqlite_autoindex_retained_media_1 (media_id=?)",
+          "SCAN seasons",
+          "SEARCH series_completion USING INDEX sqlite_autoindex_series_completion_1 (media_id=?)",
+          "SEARCH movie_viewing USING INDEX sqlite_autoindex_movie_viewing_1 (media_id=?)",
+          "SEARCH ratings USING COVERING INDEX sqlite_autoindex_ratings_1 (media_id=?)",
+          "SEARCH favorites USING COVERING INDEX sqlite_autoindex_favorites_1 (media_id=?)",
+          "SEARCH abandoned_series USING INDEX sqlite_autoindex_abandoned_series_1 (media_id=?)",
+          "SEARCH library_membership USING COVERING INDEX sqlite_autoindex_library_membership_1 (media_id=?)",
+          "SEARCH media_genres USING COVERING INDEX sqlite_autoindex_media_genres_1 (media_id=?)",
+          "SCAN media_aliases"
+        ],
+        "delete_season": [
+          "SEARCH seasons USING INTEGER PRIMARY KEY (rowid=?)",
+          "SEARCH season_cache_state USING COVERING INDEX sqlite_autoindex_season_cache_state_1 (season_id=?)",
+          "SCAN release_events",
+          "SCAN episodes"
+        ],
+        "delete_episode_pk": [
+          "SEARCH episodes USING INTEGER PRIMARY KEY (rowid=?)",
+          "SCAN release_events",
+          "SEARCH episode_viewing USING COVERING INDEX sqlite_autoindex_episode_viewing_1 (episode_id=?)"
+        ],
+        "delete_2000_episodes": [
+          "SEARCH episodes USING COVERING INDEX sqlite_autoindex_episodes_2 (season_id=? AND position<?)",
+          "SCAN release_events",
+          "SEARCH episode_viewing USING COVERING INDEX sqlite_autoindex_episode_viewing_1 (episode_id=?)"
+        ],
+        "select_by_media": [
+          "SCAN release_events"
+        ],
+        "select_by_season": [
+          "SCAN release_events"
+        ],
+        "select_by_episode": [
+          "SCAN release_events"
+        ]
+      },
+      "remaining_counts": {
+        "episodes": 18000,
+        "release_events_total": 18002,
+        "release_events_episode": 18000,
+        "release_events_season": 1,
+        "release_events_movie": 1
+      }
+    },
+    "after_v3": {
+      "label": "v3_release_event_indexes (after v3)",
+      "trials": 3,
+      "insert_ms": [
+        159.62,
+        349.82,
+        411.08
+      ],
+      "insert_median_ms": 349.82,
+      "delete_ms": [
+        36.36,
+        38.85,
+        46.66
+      ],
+      "delete_median_ms": 38.85,
+      "pre_delete_bytes": 3084288,
+      "pre_delete_vacuum_bytes": 2908160,
+      "post_delete_bytes": 2908160,
+      "post_delete_vacuum_bytes": 2654208,
+      "dbstat_pre": {
+        "release_events": 634880,
+        "release_events_episode": 204800,
+        "release_events_media": 167936,
+        "release_events_season": 184320,
+        "release_events_unique_episode": 204800,
+        "release_events_unique_movie": 4096,
+        "release_events_unique_season": 4096
+      },
+      "release_event_indexes": {
+        "release_events_episode": [
+          "episode_id"
+        ],
+        "release_events_media": [
+          "media_id"
+        ],
+        "release_events_season": [
+          "season_id"
+        ],
+        "release_events_unique_episode": [
+          "episode_id"
+        ],
+        "release_events_unique_movie": [
+          "media_id"
+        ],
+        "release_events_unique_season": [
+          "season_id"
+        ]
+      },
+      "query_plans": {
+        "delete_media": [
+          "SEARCH media USING INTEGER PRIMARY KEY (rowid=?)",
+          "SEARCH media_requirements USING COVERING INDEX sqlite_autoindex_media_requirements_1 (media_id=?)",
+          "SEARCH release_events USING INDEX release_events_media (media_id=?)",
+          "SEARCH retained_media USING COVERING INDEX sqlite_autoindex_retained_media_1 (media_id=?)",
+          "SCAN seasons",
+          "SEARCH series_completion USING INDEX sqlite_autoindex_series_completion_1 (media_id=?)",
+          "SEARCH movie_viewing USING INDEX sqlite_autoindex_movie_viewing_1 (media_id=?)",
+          "SEARCH ratings USING COVERING INDEX sqlite_autoindex_ratings_1 (media_id=?)",
+          "SEARCH favorites USING COVERING INDEX sqlite_autoindex_favorites_1 (media_id=?)",
+          "SEARCH abandoned_series USING INDEX sqlite_autoindex_abandoned_series_1 (media_id=?)",
+          "SEARCH library_membership USING COVERING INDEX sqlite_autoindex_library_membership_1 (media_id=?)",
+          "SEARCH media_genres USING COVERING INDEX sqlite_autoindex_media_genres_1 (media_id=?)",
+          "SCAN media_aliases"
+        ],
+        "delete_season": [
+          "SEARCH seasons USING INTEGER PRIMARY KEY (rowid=?)",
+          "SEARCH season_cache_state USING COVERING INDEX sqlite_autoindex_season_cache_state_1 (season_id=?)",
+          "SEARCH release_events USING COVERING INDEX release_events_season (season_id=?)",
+          "SCAN episodes"
+        ],
+        "delete_episode_pk": [
+          "SEARCH episodes USING INTEGER PRIMARY KEY (rowid=?)",
+          "SEARCH release_events USING COVERING INDEX release_events_episode (episode_id=?)",
+          "SEARCH episode_viewing USING COVERING INDEX sqlite_autoindex_episode_viewing_1 (episode_id=?)"
+        ],
+        "delete_2000_episodes": [
+          "SEARCH episodes USING COVERING INDEX sqlite_autoindex_episodes_2 (season_id=? AND position<?)",
+          "SEARCH release_events USING COVERING INDEX release_events_episode (episode_id=?)",
+          "SEARCH episode_viewing USING COVERING INDEX sqlite_autoindex_episode_viewing_1 (episode_id=?)"
+        ],
+        "select_by_media": [
+          "SEARCH release_events USING INDEX release_events_media (media_id=?)"
+        ],
+        "select_by_season": [
+          "SEARCH release_events USING INDEX release_events_season (season_id=?)"
+        ],
+        "select_by_episode": [
+          "SEARCH release_events USING INDEX release_events_episode (episode_id=?)"
+        ]
+      },
+      "remaining_counts": {
+        "episodes": 18000,
+        "release_events_total": 18002,
+        "release_events_episode": 18000,
+        "release_events_season": 1,
+        "release_events_movie": 1
+      }
+    }
+  },
+  "r06_populated_workloads": [
+    {
+      "label": "36k episodes (sparse 1,000 events, M1.2 baseline shape)",
+      "media": 2000,
+      "seasons": 1800,
+      "episodes": 36000,
+      "dense_events": false,
+      "before_v3": {
+        "populate_ms": 303.71,
+        "vacuum_bytes": 4915200,
+        "release_events_count": 1000,
+        "dbstat": {
+          "release_events": 36864,
+          "release_events_unique_episode": 4096,
+          "release_events_unique_movie": 12288,
+          "release_events_unique_season": 12288
+        }
+      },
+      "after_v3": {
+        "populate_ms": 381.27,
+        "vacuum_bytes": 4960256,
+        "release_events_count": 1000,
+        "dbstat": {
+          "release_events": 36864,
+          "release_events_episode": 12288,
+          "release_events_media": 16384,
+          "release_events_season": 16384,
+          "release_events_unique_episode": 4096,
+          "release_events_unique_movie": 12288,
+          "release_events_unique_season": 12288
+        }
+      },
+      "storage_delta_bytes": 45056,
+      "storage_delta_pct": 0.92,
+      "populate_delta_ms": 77.56
+    },
+    {
+      "label": "36k episodes (dense 37,000 events)",
+      "media": 2000,
+      "seasons": 1800,
+      "episodes": 36000,
+      "dense_events": true,
+      "before_v3": {
+        "populate_ms": 667.05,
+        "vacuum_bytes": 6529024,
+        "release_events_count": 37000,
+        "dbstat": {
+          "release_events": 1282048,
+          "release_events_unique_episode": 372736,
+          "release_events_unique_movie": 12288,
+          "release_events_unique_season": 12288
+        }
+      },
+      "after_v3": {
+        "populate_ms": 1150.39,
+        "vacuum_bytes": 7659520,
+        "release_events_count": 37000,
+        "dbstat": {
+          "release_events": 1282048,
+          "release_events_episode": 380928,
+          "release_events_media": 372736,
+          "release_events_season": 376832,
+          "release_events_unique_episode": 372736,
+          "release_events_unique_movie": 12288,
+          "release_events_unique_season": 12288
+        }
+      },
+      "storage_delta_bytes": 1130496,
+      "storage_delta_pct": 17.31,
+      "populate_delta_ms": 483.34
+    },
+    {
+      "label": "120k episodes (dense 121,000 events)",
+      "media": 3000,
+      "seasons": 4000,
+      "episodes": 120000,
+      "dense_events": true,
+      "before_v3": {
+        "populate_ms": 2119.25,
+        "vacuum_bytes": 21147648,
+        "release_events_count": 121000,
+        "dbstat": {
+          "release_events": 4333568,
+          "release_events_unique_episode": 1392640,
+          "release_events_unique_movie": 12288,
+          "release_events_unique_season": 12288
+        }
+      },
+      "after_v3": {
+        "populate_ms": 1856.93,
+        "vacuum_bytes": 25157632,
+        "release_events_count": 121000,
+        "dbstat": {
+          "release_events": 4333568,
+          "release_events_episode": 1400832,
+          "release_events_media": 1298432,
+          "release_events_season": 1310720,
+          "release_events_unique_episode": 1392640,
+          "release_events_unique_movie": 12288,
+          "release_events_unique_season": 12288
+        }
+      },
+      "storage_delta_bytes": 4009984,
+      "storage_delta_pct": 18.96,
+      "populate_delta_ms": -262.32
+    }
+  ]
+}

@@ -1,0 +1,127 @@
+/tmp/bingeeR5/Forbidden.swift:3:9: error: cannot find 'BackupValidationSeal' in scope
+ 1 | @testable import Bingee
+ 2 | func forge(_ g: BackupGraphValidator.PreparedExportGraph, _ v: BackupExportEligibility, _ d: BackupWireDocument) {
+ 3 |     _ = BackupValidationSeal()
+   |         `- error: cannot find 'BackupValidationSeal' in scope
+ 4 |     _ = BackupExportEligibility(blockingReasons: [], estimatedEncodedBytes: 1)
+ 5 |     _ = ValidatedBackupSnapshot(graph: g, exportEligibility: v)
+
+/tmp/bingeeR5/Forbidden.swift:4:77: error: extra argument 'estimatedEncodedBytes' in call
+ 2 | func forge(_ g: BackupGraphValidator.PreparedExportGraph, _ v: BackupExportEligibility, _ d: BackupWireDocument) {
+ 3 |     _ = BackupValidationSeal()
+ 4 |     _ = BackupExportEligibility(blockingReasons: [], estimatedEncodedBytes: 1)
+   |                                                                             `- error: extra argument 'estimatedEncodedBytes' in call
+ 5 |     _ = ValidatedBackupSnapshot(graph: g, exportEligibility: v)
+ 6 |     _ = BackupGraphValidator.PreparedExportGraph(assessmentInstant: g.exportedAt, sourceVersion: .v3, exportedAt: g.exportedAt, media: [], seasons: [], episodes: [], preferences: g.preferences, counts: g.counts, favoriteCount: 0, normalizations: g.normalizations, nonTMDBBlockers: [])
+
+/tmp/bingeeR5/Forbidden.swift:4:33: error: missing argument for parameter 'blockedBy' in call
+ 2 | func forge(_ g: BackupGraphValidator.PreparedExportGraph, _ v: BackupExportEligibility, _ d: BackupWireDocument) {
+ 3 |     _ = BackupValidationSeal()
+ 4 |     _ = BackupExportEligibility(blockingReasons: [], estimatedEncodedBytes: 1)
+   |                                 `- error: missing argument for parameter 'blockedBy' in call
+ 5 |     _ = ValidatedBackupSnapshot(graph: g, exportEligibility: v)
+ 6 |     _ = BackupGraphValidator.PreparedExportGraph(assessmentInstant: g.exportedAt, sourceVersion: .v3, exportedAt: g.exportedAt, media: [], seasons: [], episodes: [], preferences: g.preferences, counts: g.counts, favoriteCount: 0, normalizations: g.normalizations, nonTMDBBlockers: [])
+
+/Users/wsm/Documents/Projects/bingee-iOS/Bingee/Data/Backup/CanonicalBackupV3Encoder.swift:10:5: note: 'init(blockedBy:_:)' declared here
+  8 |     let estimatedEncodedBytes: Int?
+  9 | 
+ 10 |     init(blockedBy first: BackupExportBlockingReason, _ others: BackupExportBlockingReason...) {
+    |     `- note: 'init(blockedBy:_:)' declared here
+ 11 |         self.init(blockingReasons: [first] + others, estimatedEncodedBytes: nil)
+ 12 |     }
+
+/tmp/bingeeR5/Forbidden.swift:4:50: error: cannot pass array of type '[BackupExportBlockingReason]' as variadic arguments of type 'BackupExportBlockingReason'
+ 2 | func forge(_ g: BackupGraphValidator.PreparedExportGraph, _ v: BackupExportEligibility, _ d: BackupWireDocument) {
+ 3 |     _ = BackupValidationSeal()
+ 4 |     _ = BackupExportEligibility(blockingReasons: [], estimatedEncodedBytes: 1)
+   |                                                  |- error: cannot pass array of type '[BackupExportBlockingReason]' as variadic arguments of type 'BackupExportBlockingReason'
+   |                                                  `- note: remove brackets to pass array elements directly
+ 5 |     _ = ValidatedBackupSnapshot(graph: g, exportEligibility: v)
+ 6 |     _ = BackupGraphValidator.PreparedExportGraph(assessmentInstant: g.exportedAt, sourceVersion: .v3, exportedAt: g.exportedAt, media: [], seasons: [], episodes: [], preferences: g.preferences, counts: g.counts, favoriteCount: 0, normalizations: g.normalizations, nonTMDBBlockers: [])
+
+/tmp/bingeeR5/Forbidden.swift:5:9: error: 'ValidatedBackupSnapshot' initializer is inaccessible due to 'fileprivate' protection level
+ 3 |     _ = BackupValidationSeal()
+ 4 |     _ = BackupExportEligibility(blockingReasons: [], estimatedEncodedBytes: 1)
+ 5 |     _ = ValidatedBackupSnapshot(graph: g, exportEligibility: v)
+   |         `- error: 'ValidatedBackupSnapshot' initializer is inaccessible due to 'fileprivate' protection level
+ 6 |     _ = BackupGraphValidator.PreparedExportGraph(assessmentInstant: g.exportedAt, sourceVersion: .v3, exportedAt: g.exportedAt, media: [], seasons: [], episodes: [], preferences: g.preferences, counts: g.counts, favoriteCount: 0, normalizations: g.normalizations, nonTMDBBlockers: [])
+ 7 |     _ = BackupExportEligibilityEvaluator.NonByteEvaluation(g, at: g.exportedAt)
+
+Bingee.ValidatedBackupSnapshot.init:2:13: note: 'init(graph:exportEligibility:)' declared here
+1 | struct ValidatedBackupSnapshot {
+2 | fileprivate init(graph: Bingee.BackupGraphValidator.PreparedExportGraph, exportEligibility: Bingee.BackupExportEligibility)}
+  |             `- note: 'init(graph:exportEligibility:)' declared here
+3 | 
+
+/tmp/bingeeR5/Forbidden.swift:6:9: error: 'BackupGraphValidator.PreparedExportGraph' initializer is inaccessible due to 'fileprivate' protection level
+ 4 |     _ = BackupExportEligibility(blockingReasons: [], estimatedEncodedBytes: 1)
+ 5 |     _ = ValidatedBackupSnapshot(graph: g, exportEligibility: v)
+ 6 |     _ = BackupGraphValidator.PreparedExportGraph(assessmentInstant: g.exportedAt, sourceVersion: .v3, exportedAt: g.exportedAt, media: [], seasons: [], episodes: [], preferences: g.preferences, counts: g.counts, favoriteCount: 0, normalizations: g.normalizations, nonTMDBBlockers: [])
+   |         `- error: 'BackupGraphValidator.PreparedExportGraph' initializer is inaccessible due to 'fileprivate' protection level
+ 7 |     _ = BackupExportEligibilityEvaluator.NonByteEvaluation(g, at: g.exportedAt)
+ 8 |     _ = BackupWireDocument(schemaVersion: .v3, exportedAt: g.exportedAt, data: d.data, normalizations: d.normalizations)
+
+Bingee.BackupGraphValidator.PreparedExportGraph.init:3:13: note: 'init(assessmentInstant:sourceVersion:exportedAt:media:seasons:episodes:preferences:counts:favoriteCount:normalizations:nonTMDBBlockers:)' declared here
+1 | enum BackupGraphValidator {
+2 |   struct PreparedExportGraph {
+3 | fileprivate init(assessmentInstant: Bingee.PortableInstant, sourceVersion: Bingee.PortableStore.ImportVersion, exportedAt: Bingee.PortableInstant, media: [Bingee.ValidatedMediaEntry], seasons: [Bingee.ValidatedSeasonEntry], episodes: [Bingee.ValidatedEpisodeEntry], preferences: Bingee.PortablePreferences, counts: Bingee.PortableStore.PortableRecordCounts, favoriteCount: Int, normalizations: Bingee.BackupNormalizationSummary, nonTMDBBlockers: [Bingee.BackupExportBlockingReason])  }
+  |             `- note: 'init(assessmentInstant:sourceVersion:exportedAt:media:seasons:episodes:preferences:counts:favoriteCount:normalizations:nonTMDBBlockers:)' declared here
+4 | }
+5 | 
+
+/tmp/bingeeR5/Forbidden.swift:7:42: error: 'NonByteEvaluation' is inaccessible due to 'fileprivate' protection level
+ 5 |     _ = ValidatedBackupSnapshot(graph: g, exportEligibility: v)
+ 6 |     _ = BackupGraphValidator.PreparedExportGraph(assessmentInstant: g.exportedAt, sourceVersion: .v3, exportedAt: g.exportedAt, media: [], seasons: [], episodes: [], preferences: g.preferences, counts: g.counts, favoriteCount: 0, normalizations: g.normalizations, nonTMDBBlockers: [])
+ 7 |     _ = BackupExportEligibilityEvaluator.NonByteEvaluation(g, at: g.exportedAt)
+   |                                          `- error: 'NonByteEvaluation' is inaccessible due to 'fileprivate' protection level
+ 8 |     _ = BackupWireDocument(schemaVersion: .v3, exportedAt: g.exportedAt, data: d.data, normalizations: d.normalizations)
+ 9 |     _ = BackupExportResult(encodedData: .init(), exportedAt: g.exportedAt, counts: g.counts, favoriteCount: 0, preferences: g.preferences, snapshotGeneration: 0, snapshotRevision: 0)
+
+Bingee.BackupExportEligibilityEvaluator.NonByteEvaluation:2:60: note: 'NonByteEvaluation' declared here
+ 1 | enum BackupExportEligibilityEvaluator {
+ 2 | fileprivate struct Bingee.BackupExportEligibilityEvaluator.NonByteEvaluation {
+   |                                                            `- note: 'NonByteEvaluation' declared here
+ 3 |     internal let graph: Bingee.BackupGraphValidator.PreparedExportGraph
+ 4 |     internal let exportedAt: Bingee.PortableInstant
+
+/tmp/bingeeR5/Forbidden.swift:8:9: error: 'BackupWireDocument' initializer is inaccessible due to 'fileprivate' protection level
+ 6 |     _ = BackupGraphValidator.PreparedExportGraph(assessmentInstant: g.exportedAt, sourceVersion: .v3, exportedAt: g.exportedAt, media: [], seasons: [], episodes: [], preferences: g.preferences, counts: g.counts, favoriteCount: 0, normalizations: g.normalizations, nonTMDBBlockers: [])
+ 7 |     _ = BackupExportEligibilityEvaluator.NonByteEvaluation(g, at: g.exportedAt)
+ 8 |     _ = BackupWireDocument(schemaVersion: .v3, exportedAt: g.exportedAt, data: d.data, normalizations: d.normalizations)
+   |         `- error: 'BackupWireDocument' initializer is inaccessible due to 'fileprivate' protection level
+ 9 |     _ = BackupExportResult(encodedData: .init(), exportedAt: g.exportedAt, counts: g.counts, favoriteCount: 0, preferences: g.preferences, snapshotGeneration: 0, snapshotRevision: 0)
+10 |     _ = BackupFileExportResult(destinationURL: .init(fileURLWithPath: "/tmp"), publishedByteCount: 0, exportedAt: g.exportedAt, counts: g.counts, favoriteCount: 0, snapshotGeneration: 0, snapshotRevision: 0)
+
+Bingee.BackupWireDocument.init:2:13: note: 'init(schemaVersion:exportedAt:data:normalizations:)' declared here
+1 | struct BackupWireDocument {
+2 | fileprivate init(schemaVersion: Bingee.PortableStore.ImportVersion, exportedAt: Bingee.PortableInstant, data: Bingee.BackupWireData, normalizations: Bingee.BackupNormalizationSummary)}
+  |             `- note: 'init(schemaVersion:exportedAt:data:normalizations:)' declared here
+3 | 
+
+/tmp/bingeeR5/Forbidden.swift:9:9: error: 'BackupExportResult' initializer is inaccessible due to 'fileprivate' protection level
+ 7 |     _ = BackupExportEligibilityEvaluator.NonByteEvaluation(g, at: g.exportedAt)
+ 8 |     _ = BackupWireDocument(schemaVersion: .v3, exportedAt: g.exportedAt, data: d.data, normalizations: d.normalizations)
+ 9 |     _ = BackupExportResult(encodedData: .init(), exportedAt: g.exportedAt, counts: g.counts, favoriteCount: 0, preferences: g.preferences, snapshotGeneration: 0, snapshotRevision: 0)
+   |         `- error: 'BackupExportResult' initializer is inaccessible due to 'fileprivate' protection level
+10 |     _ = BackupFileExportResult(destinationURL: .init(fileURLWithPath: "/tmp"), publishedByteCount: 0, exportedAt: g.exportedAt, counts: g.counts, favoriteCount: 0, snapshotGeneration: 0, snapshotRevision: 0)
+11 | }
+
+Bingee.BackupExportResult.init:2:13: note: 'init(encodedData:exportedAt:counts:favoriteCount:preferences:snapshotGeneration:snapshotRevision:)' declared here
+1 | struct BackupExportResult {
+2 | fileprivate init(encodedData: Data, exportedAt: Bingee.PortableInstant, counts: Bingee.PortableStore.PortableRecordCounts, favoriteCount: Int, preferences: Bingee.PortablePreferences, snapshotGeneration: Int64, snapshotRevision: Int64)}
+  |             `- note: 'init(encodedData:exportedAt:counts:favoriteCount:preferences:snapshotGeneration:snapshotRevision:)' declared here
+3 | 
+
+/tmp/bingeeR5/Forbidden.swift:10:9: error: 'BackupFileExportResult' initializer is inaccessible due to 'fileprivate' protection level
+ 8 |     _ = BackupWireDocument(schemaVersion: .v3, exportedAt: g.exportedAt, data: d.data, normalizations: d.normalizations)
+ 9 |     _ = BackupExportResult(encodedData: .init(), exportedAt: g.exportedAt, counts: g.counts, favoriteCount: 0, preferences: g.preferences, snapshotGeneration: 0, snapshotRevision: 0)
+10 |     _ = BackupFileExportResult(destinationURL: .init(fileURLWithPath: "/tmp"), publishedByteCount: 0, exportedAt: g.exportedAt, counts: g.counts, favoriteCount: 0, snapshotGeneration: 0, snapshotRevision: 0)
+   |         `- error: 'BackupFileExportResult' initializer is inaccessible due to 'fileprivate' protection level
+11 | }
+12 | 
+
+Bingee.BackupFileExportResult.init:2:13: note: 'init(destinationURL:publishedByteCount:exportedAt:counts:favoriteCount:snapshotGeneration:snapshotRevision:)' declared here
+1 | struct BackupFileExportResult {
+2 | fileprivate init(destinationURL: URL, publishedByteCount: Int, exportedAt: Bingee.PortableInstant, counts: Bingee.PortableStore.PortableRecordCounts, favoriteCount: Int, snapshotGeneration: Int64, snapshotRevision: Int64)}
+  |             `- note: 'init(destinationURL:publishedByteCount:exportedAt:counts:favoriteCount:snapshotGeneration:snapshotRevision:)' declared here
+3 | 

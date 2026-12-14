@@ -7,6 +7,7 @@ struct ReleaseEventIndexR3Tests {
     @Test func freshInstallHasNonpartialReleaseEventIndexesAndIndexedCascadePlans() async throws {
         try await withDatabaseLocation { url in
             let db = try AppDatabase.makeDatabase(at: url)
+            defer { try? db.close() }
             #expect(try await db.appliedMigrations() == [
                 "v0_foundation_bootstrap",
                 "v1_portable_persistence",
@@ -101,6 +102,7 @@ struct ReleaseEventIndexR3Tests {
         // 1. Upgrade from actual v2_media_integrity populated database (with retention + disposable cache + release events).
         try await withDatabaseLocation { url in
             let v2 = try DatabaseQueue(path: url.path)
+            defer { try? v2.close() }
             try AppDatabase.migrator.migrate(v2, upTo: PortableSchema.integrityMigration)
             try await v2.write { db in
                 try BackupOperationalRestoreTests.seedAllSentinelTables(db)
@@ -120,6 +122,7 @@ struct ReleaseEventIndexR3Tests {
             #expect(beforeMigrations == ["v0_foundation_bootstrap", "v1_portable_persistence", "v2_media_integrity"])
 
             let upgraded = try AppDatabase.makeDatabase(at: url)
+            defer { try? upgraded.close() }
             #expect(try await upgraded.appliedMigrations() == [
                 "v0_foundation_bootstrap",
                 "v1_portable_persistence",
@@ -133,6 +136,7 @@ struct ReleaseEventIndexR3Tests {
 
             // Reopen still preserves imported retention blockers.
             let reopened = try AppDatabase.makeDatabase(at: url)
+            defer { try? reopened.close() }
             let exporter = BackupExportService(database: reopened)
             let eligBeforePrune = try await exporter.evaluateExportEligibility()
             #expect(!eligBeforePrune.isExportable && eligBeforePrune.isImportOnly)
@@ -162,6 +166,7 @@ struct ReleaseEventIndexR3Tests {
                 #expect(outcome.didCommitDatabaseChanges)
             }
             let reopenedFinal = try AppDatabase.makeDatabase(at: url)
+            defer { try? reopenedFinal.close() }
             #expect(try await reopenedFinal.read { try Row.fetchAll($0, sql: "PRAGMA foreign_key_check").isEmpty })
             #expect(try await BackupExportService(database: reopenedFinal).exportCanonicalV3().favoriteCount == 1)
         }
@@ -170,6 +175,7 @@ struct ReleaseEventIndexR3Tests {
         try await withDatabaseLocation { url in
             do {
                 let v0 = try DatabasePool(path: url.path)
+                defer { try? v0.close() }
                 try AppDatabase.migrator.migrate(v0, upTo: "v0_foundation_bootstrap")
                 try await v0.write { db in
                     try db.execute(sql: """
@@ -178,6 +184,7 @@ struct ReleaseEventIndexR3Tests {
                 }
             }
             let upgraded = try AppDatabase.makeDatabase(at: url)
+            defer { try? upgraded.close() }
             #expect(try await upgraded.appliedMigrations() == [
                 "v0_foundation_bootstrap",
                 "v1_portable_persistence",
@@ -190,6 +197,7 @@ struct ReleaseEventIndexR3Tests {
         // 3. Recovery after failed v2 migration: inconsistent v1 fails before v3, rolls back, then upgrades cleanly once fixed.
         try await withDatabaseLocation { url in
             let v1 = try DatabaseQueue(path: url.path)
+            defer { try? v1.close() }
             try AppDatabase.migrator.migrate(v1, upTo: PortableSchema.migration)
             try await v1.write { db in
                 try BackupOperationalRestoreTests.seedAllSentinelTables(db)
@@ -207,6 +215,7 @@ struct ReleaseEventIndexR3Tests {
                 try db.execute(sql: "INSERT INTO media_aliases VALUES ('TMDB', 'SERIES', 9001, 20)")
             }
             let recovered = try AppDatabase.makeDatabase(at: url)
+            defer { try? recovered.close() }
             #expect(try await recovered.appliedMigrations() == [
                 "v0_foundation_bootstrap",
                 "v1_portable_persistence",

@@ -1,0 +1,24 @@
+Debug A minimal 603 7cbe42d74fba7ba97ff3cfc74146b7c729edb65a1d7f9be242c8b176c5cb88c4
+Debug B minimal 605 c19ef5480e4d1fa651475c72b74999559420f7ec9897e6ff5ec94dd3fb89059e
+Debug C minimal 603 7cbe42d74fba7ba97ff3cfc74146b7c729edb65a1d7f9be242c8b176c5cb88c4
+Debug D minimal 605 c19ef5480e4d1fa651475c72b74999559420f7ec9897e6ff5ec94dd3fb89059e
+Debug A full 5506 212d5f4b469650637e2483ed615a0b3190443defc14b090929799379ad16e2c2
+Debug B full 7868 3669a17d593cf121e679f97238f52a610d699b12ba1b5c49bd3b5c89b2e715cf
+Debug C full 5506 212d5f4b469650637e2483ed615a0b3190443defc14b090929799379ad16e2c2
+Debug D full 7868 3669a17d593cf121e679f97238f52a610d699b12ba1b5c49bd3b5c89b2e715cf
+Debug conf-e-ios-database-verification.json 20 ['exportedBytes', 'exportedSHA256', 'id', 'importOnly', 'inputBytes', 'inputSHA256', 'reopenVerified', 'sourceVersion']
+Debug conf-f-ios-rejected-corpus-zero-mutation.json 21 ['androidPinnedExpected', 'byteCount', 'fixture', 'sha256', 'swiftObservedCategory', 'swiftObservedCode', 'zeroDatabaseMutationVerified']
+conf-a-full-ios-verification.json None True
+conf-a-minimal-ios-verification.json None True
+Release A minimal 603 7cbe42d74fba7ba97ff3cfc74146b7c729edb65a1d7f9be242c8b176c5cb88c4
+Release B minimal 605 c19ef5480e4d1fa651475c72b74999559420f7ec9897e6ff5ec94dd3fb89059e
+Release C minimal 603 7cbe42d74fba7ba97ff3cfc74146b7c729edb65a1d7f9be242c8b176c5cb88c4
+Release D minimal 605 c19ef5480e4d1fa651475c72b74999559420f7ec9897e6ff5ec94dd3fb89059e
+Release A full 5506 212d5f4b469650637e2483ed615a0b3190443defc14b090929799379ad16e2c2
+Release B full 7868 3669a17d593cf121e679f97238f52a610d699b12ba1b5c49bd3b5c89b2e715cf
+Release C full 5506 212d5f4b469650637e2483ed615a0b3190443defc14b090929799379ad16e2c2
+Release D full 7868 3669a17d593cf121e679f97238f52a610d699b12ba1b5c49bd3b5c89b2e715cf
+Release conf-e-ios-database-verification.json 20 ['exportedBytes', 'exportedSHA256', 'id', 'importOnly', 'inputBytes', 'inputSHA256', 'reopenVerified', 'sourceVersion']
+Release conf-f-ios-rejected-corpus-zero-mutation.json 21 ['androidPinnedExpected', 'byteCount', 'fixture', 'sha256', 'swiftObservedCategory', 'swiftObservedCode', 'zeroDatabaseMutationVerified']
+conf-a-full-ios-verification.json None True
+conf-a-minimal-ios-verification.json None True

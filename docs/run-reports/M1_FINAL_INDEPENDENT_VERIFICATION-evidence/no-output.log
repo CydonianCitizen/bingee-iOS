@@ -1,0 +1,526 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project Bingee.xcodeproj -configuration Release -derivedDataPath /private/tmp/final.f88ck9/dd-Release -clonedSourcePackagesDirPath /private/tmp/final.f88ck9/Packages -disableAutomaticPackageResolution -skipPackageUpdates -jobs 4 -scheme Bingee -parallel-testing-enabled NO -testLanguage en -testRegion US ENABLE_TESTABILITY=YES -destination id=EFA51C14-905F-4339-8D43-D3E4C129B624 -resultBundlePath /private/tmp/final.f88ck9/no-output.xcresult "-only-testing:BingeeTests" test-without-building
+
+Build settings from command line:
+    ENABLE_TESTABILITY = YES
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  GRDB: https://github.com/groue/GRDB.swift.git @ 7.12.0
+
+Writing result bundle at path:
+	/private/tmp/final.f88ck9/no-output.xcresult
+
+2026-12-14 05:58:44.561440-0800 Bingee[21216:265667] [xpc] unable to create XPCSession for service "com.apple.uiintelligencesupport.agent": The operation couldn’t be completed. (XPC.XPCRichError error 1.); underlying error: Underlying connection was invalidated. Reason: Connection init failed at lookup with error 3 - No such process
+Test Suite 'All tests' started at 2026-12-14 05:58:45.339.
+Test Suite 'All tests' passed at 2026-12-14 05:58:45.341.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: x86_64-apple-ios13.0-simulator
+◇ Suite BackupConcurrencyAndLiveExportTests started.
+◇ Test liveExportIncludesAllEligibleFactsExcludesDisposableCacheAndPublishesAtomically() started.
+✔ Test liveExportIncludesAllEligibleFactsExcludesDisposableCacheAndPublishesAtomically() passed after 0.096 seconds.
+◇ Test concurrentReadersObserversExportsQueuedWritersAndOverlappingRestoresRemainConsistent() started.
+✔ Test concurrentReadersObserversExportsQueuedWritersAndOverlappingRestoresRemainConsistent() passed after 0.151 seconds.
+✔ Suite BackupConcurrencyAndLiveExportTests passed after 0.257 seconds.
+◇ Suite BackupCorpusAndBoundaryTests started.
+◇ Test executesComplete46CaseCorpusAgainstFixtureOutcomesAndAndroidReferences() started.
+✔ Test executesComplete46CaseCorpusAgainstFixtureOutcomesAndAndroidReferences() passed after 6.443 seconds.
+◇ Test genuineAndroidReferenceExportsRoundTripCleanlyAndPreserveAllPortableFacts() started.
+✔ Test genuineAndroidReferenceExportsRoundTripCleanlyAndPreserveAllPortableFacts() passed after 0.002 seconds.
+◇ Test largeValidLegacyV2InputAndLargeV3PerformanceMeasurements() started.
+[M1.3-METRICS] progress-at-limit (100k ep + 100k prog, 23370571 B): acquire=4.8ms, decode=388.8ms, validate=401.3ms, encode=524.2ms, encodedBytes=30270571 | legacy-v2-150k (150k ep + 150k prog, 34017294 B): totalImport=1142.2ms | rssBefore=188MiB, rssAfter=249MiB, peakRSS=427MiB
+✔ Test largeValidLegacyV2InputAndLargeV3PerformanceMeasurements() passed after 3.277 seconds.
+✔ Suite BackupCorpusAndBoundaryTests passed after 9.723 seconds.
+◇ Suite BackupExportAndEligibilityTests started.
+◇ Test metadataOnlyPositiveSeriesRuntimeAndCombinedRetentionBlockLosslessExport() started.
+✔ Test metadataOnlyPositiveSeriesRuntimeAndCombinedRetentionBlockLosslessExport() passed after 0.001 seconds.
+◇ Test exportGraphExcludesDisposableCacheWhileProtectingRetainedMetadataOnly() started.
+✔ Test exportGraphExcludesDisposableCacheWhileProtectingRetainedMetadataOnly() passed after 0.001 seconds.
+◇ Test canonicalOrderingUsesLexicographicIDsAndPreservesGenreOrderAndAliases() started.
+✔ Test canonicalOrderingUsesLexicographicIDsAndPreservesGenreOrderAndAliases() passed after 0.002 seconds.
+◇ Test canonicalWriterEnforcesExactEncodedByteCeilingWithoutPartialOutput() started.
+✔ Test canonicalWriterEnforcesExactEncodedByteCeilingWithoutPartialOutput() passed after 0.301 seconds.
+◇ Test writerRejectsUnapprovedNonTMDBProviderLoss() started.
+✔ Test writerRejectsUnapprovedNonTMDBProviderLoss() passed after 0.001 seconds.
+◇ Test excludedDisposableCacheDoesNotBlockOrFailExport() started.
+✔ Test excludedDisposableCacheDoesNotBlockOrFailExport() passed after 0.001 seconds.
+✔ Suite BackupExportAndEligibilityTests passed after 0.306 seconds.
+◇ Suite BackupFaultInjectionAndRecoveryTests started.
+◇ Test preCommitFaultAtEveryStageRollsBackIdenticallyAndInvalidatesGeneration(_:) started.
+◇ Test case passing 1 argument failingStage → .afterAdmission to preCommitFaultAtEveryStageRollsBackIdenticallyAndInvalidatesGeneration(_:) started.
+​◇ Test case passing 1 argument failingStage → .duringPortableCleanup to preCommitFaultAtEveryStageRollsBackIdenticallyAndInvalidatesGeneration(_:) started.
+​◇ Test case passing 1 argument failingStage → .afterMediaInsertion to preCommitFaultAtEveryStageRollsBackIdenticallyAndInvalidatesGeneration(_:) started.
+​◇ Test case passing 1 argument failingStage → .afterAliasInsertion to preCommitFaultAtEveryStageRollsBackIdenticallyAndInvalidatesGeneration(_:) started.
+​◇ Test case passing 1 argument failingStage → .afterGenreInsertion to preCommitFaultAtEveryStageRollsBackIdenticallyAndInvalidatesGeneration(_:) started.
+​◇ Test case passing 1 argument failingStage → .duringSeasonAndEpisodeInsertion to preCommitFaultAtEveryStageRollsBackIdenticallyAndInvalidatesGeneration(_:) started.
+​◇ Test case passing 1 argument failingStage → .duringPersonalFactInsertion to preCommitFaultAtEveryStageRollsBackIdenticallyAndInvalidatesGeneration(_:) started.
+​◇ Test case passing 1 argument failingStage → .duringPreferenceReplacement to preCommitFaultAtEveryStageRollsBackIdenticallyAndInvalidatesGeneration(_:) started.
+​◇ Test case passing 1 argument failingStage → .duringRetentionInsertion to preCommitFaultAtEveryStageRollsBackIdenticallyAndInvalidatesGeneration(_:) started.
+​◇ Test case passing 1 argument failingStage → .duringReleaseEventReconstruction to preCommitFaultAtEveryStageRollsBackIdenticallyAndInvalidatesGeneration(_:) started.
+​◇ Test case passing 1 argument failingStage → .beforeCommit to preCommitFaultAtEveryStageRollsBackIdenticallyAndInvalidatesGeneration(_:) started.
+​✔ Test preCommitFaultAtEveryStageRollsBackIdenticallyAndInvalidatesGeneration(_:) with 11 test cases passed after 0.652 seconds.
+◇ Test genuineSQLiteConstraintAndDeferredForeignKeyFailuresRollBackAtomically() started.
+✔ Test genuineSQLiteConstraintAndDeferredForeignKeyFailuresRollBackAtomically() passed after 0.066 seconds.
+◇ Test postCommitFailureReportsCommittedDataWithoutCompensatingRollback() started.
+✔ Test postCommitFailureReportsCommittedDataWithoutCompensatingRollback() passed after 0.053 seconds.
+◇ Test reproduciblePreCommitStorageFailureLeavesDatabaseUnchanged() started.
+✔ Test reproduciblePreCommitStorageFailureLeavesDatabaseUnchanged() passed after 0.067 seconds.
+◇ Test cancellationSemanticsBeforeAdmissionMidTransactionAndAfterCommit() started.
+✔ Test cancellationSemanticsBeforeAdmissionMidTransactionAndAfterCommit() passed after 0.080 seconds.
+◇ Test activeRestoreOwnerProtectsOddGenerationWhileAbandonedOddGenerationRecoversOnReopen() started.
+✔ Test activeRestoreOwnerProtectsOddGenerationWhileAbandonedOddGenerationRecoversOnReopen() passed after 0.100 seconds.
+◇ Test externalOrSimulatedInterruptedProcessRecoveryVerification() started.
+✔ Test externalOrSimulatedInterruptedProcessRecoveryVerification() passed after 0.136 seconds.
+✔ Suite BackupFaultInjectionAndRecoveryTests passed after 1.161 seconds.
+◇ Suite BackupImportAcknowledgementTests started.
+◇ Test originalIA01VectorRequiresAcknowledgementAndPreservesAllFacts() started.
+IA-01 input=52254638 v3 media=6250 favorites=6250 canonical=52992138 preview=BackupExportEligibility(blockingReasons: [Bingee.BackupExportBlockingReason.encodedBytesExceedLimit(limit: 52428800, minimumObservedBytes: 52432014)], estimatedEncodedBytes: nil) ordinary=rejected snapshot=unchanged explicit=committed live=blocked
+✔ Test originalIA01VectorRequiresAcknowledgementAndPreservesAllFacts() passed after 3.481 seconds.
+◇ Test protocolCeilingIsInclusive(extraByte:) started.
+◇ Test case passing 1 argument extraByte → 0 to protocolCeilingIsInclusive(extraByte:) started.
+IA-01 boundary input=51691300 canonical=52428800 limit=52428800 eligibility=BackupExportEligibility(blockingReasons: [], estimatedEncodedBytes: Optional(52428800))
+​◇ Test case passing 1 argument extraByte → 1 to protocolCeilingIsInclusive(extraByte:) started.
+IA-01 boundary input=51691301 canonical=52428801 limit=52428800 eligibility=BackupExportEligibility(blockingReasons: [Bingee.BackupExportBlockingReason.encodedBytesExceedLimit(limit: 52428800, minimumObservedBytes: 52428801)], estimatedEncodedBytes: nil)
+​✔ Test protocolCeilingIsInclusive(extraByte:) with 2 test cases passed after 3.857 seconds.
+◇ Test configuredCeilingAndClockWidthChangesRequireFreshConfirmation() started.
+✔ Test configuredCeilingAndClockWidthChangesRequireFreshConfirmation() passed after 0.027 seconds.
+◇ Test acknowledgedOverLimitPlanCommitsAcrossClockWidthChanges() started.
+✔ Test acknowledgedOverLimitPlanCommitsAcrossClockWidthChanges() passed after 0.011 seconds.
+✔ Suite BackupImportAcknowledgementTests passed after 7.377 seconds.
+◇ Suite BackupOperationalFixturesAndDifferentialTests started.
+◇ Test genuineAndroidReferenceMinimalAndFullRestoreOverSentinelsAndReexportViaGRDB() started.
+✔ Test genuineAndroidReferenceMinimalAndFullRestoreOverSentinelsAndReexportViaGRDB() passed after 0.116 seconds.
+◇ Test operationalRestoreAndExportHandlesLegacyNoncanonicalUnicodePrecisionAndMalformedZeroMutation() started.
+✔ Test operationalRestoreAndExportHandlesLegacyNoncanonicalUnicodePrecisionAndMalformedZeroMutation() passed after 0.094 seconds.
+◇ Test defensiveParserLimitDifferentialVectorsEmitAndVerifySwiftBehavior() started.
+✔ Test defensiveParserLimitDifferentialVectorsEmitAndVerifySwiftBehavior() passed after 0.155 seconds.
+◇ Test operationalPerformanceAndMemoryVerificationAcrossMinimalFull100kLegacyAndNear50MiB() started.
+[M1.4-PERF] minimal-ref-v3: input=603B | acquire=0.3ms, decode=0.0ms, validate=0.0ms, restoreTx=6.8ms, extract=1.1ms, eligibility=0.9ms, export=2.4ms | exported=603B, db=4096B, wal=737512B | rss=223MiB, peakRSS=427MiB, footprint=32MiB
+[M1.4-PERF] full-ref-v3: input=5506B | acquire=0.4ms, decode=0.2ms, validate=0.2ms, restoreTx=6.8ms, extract=1.0ms, eligibility=1.0ms, export=2.3ms | exported=5506B, db=4096B, wal=741632B | rss=223MiB, peakRSS=427MiB, footprint=32MiB
+[M1.4-PERF] v3-100k-ep-100k-prog: input=22567546B | acquire=40.8ms, decode=393.2ms, validate=388.0ms, restoreTx=1620.3ms, extract=225.1ms, eligibility=593.9ms, export=1007.4ms | exported=29467805B, db=11452416B, wal=12018072B | rss=246MiB, peakRSS=427MiB, footprint=53MiB
+[M1.4-PERF] replace-over-100k-populated-db: restoreTx=1020.0ms | db=11452416B, wal=10473072B | rss=259MiB, peakRSS=427MiB, footprint=67MiB
+[M1.4-PERF] legacy-v2-120k-ep-120k-prog: input=27147294B | acquire=44.7ms, decode=456.4ms, validate=480.5ms, restoreTx=1960.6ms, extract=267.0ms, eligibility=934.7ms, export=blockedms | exported=0B, db=13778944B, wal=14358232B | rss=250MiB, peakRSS=427MiB, footprint=57MiB
+[M1.4-PERF] near-50mib-v3: input=47925291B | acquire=99.6ms, decode=159.8ms, validate=143.7ms, restoreTx=2581.7ms, extract=103.8ms, eligibility=205.2ms, export=424.5ms | exported=48537291B, db=50307072B, wal=51100392B | rss=275MiB, peakRSS=427MiB, footprint=74MiB
+✔ Test operationalPerformanceAndMemoryVerificationAcrossMinimalFull100kLegacyAndNear50MiB() passed after 19.332 seconds.
+✔ Suite BackupOperationalFixturesAndDifferentialTests passed after 19.700 seconds.
+◇ Suite BackupOperationalRestoreTests started.
+◇ Test preparesOnceIgnoresSubsequentExternalFileMutationAndCancelLeavesDatabaseUntouched() started.
+✔ Test preparesOnceIgnoresSubsequentExternalFileMutationAndCancelLeavesDatabaseUntouched() passed after 0.163 seconds.
+◇ Test confirmationSafetyWrongDatabaseStaleMutationAndSimultaneousPreviewSessions() started.
+✔ Test confirmationSafetyWrongDatabaseStaleMutationAndSimultaneousPreviewSessions() passed after 0.105 seconds.
+◇ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() started.
+✔ Test localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() passed after 0.018 seconds.
+◇ Test replacementClearsAllPortableAndTechnicalSentinelsWhilePreservingDeviceLocalStateAndCredentials() started.
+✔ Test replacementClearsAllPortableAndTechnicalSentinelsWhilePreservingDeviceLocalStateAndCredentials() passed after 0.066 seconds.
+◇ Test reconstructsAliasSafeReleaseEventsPreservesCoverageWithoutFabricatingFreshness() started.
+✔ Test reconstructsAliasSafeReleaseEventsPreservesCoverageWithoutFabricatingFreshness() passed after 0.016 seconds.
+◇ Test importOnlyFactsSurviveReopenMigrationCacheCleanupMutationsAndFailedRestore() started.
+✔ Test importOnlyFactsSurviveReopenMigrationCacheCleanupMutationsAndFailedRestore() passed after 0.104 seconds.
+✔ Suite BackupOperationalRestoreTests passed after 0.476 seconds.
+◇ Suite BackupWireAndGraphValidationTests started.
+◇ Test envelopeOrderVersionDispatchAndExplicitNullVsOmission() started.
+✔ Test envelopeOrderVersionDispatchAndExplicitNullVsOmission() passed after 0.001 seconds.
+◇ Test legacyPreferenceExtensionsIgnoredInV1V2AndRequiredInV3() started.
+✔ Test legacyPreferenceExtensionsIgnoredInV1V2AndRequiredInV3() passed after 0.001 seconds.
+◇ Test utf16StringLimitsNonblankChecksEmptyEpisodeTitlesAndGenrePairs() started.
+✔ Test utf16StringLimitsNonblankChecksEmptyEpisodeTitlesAndGenrePairs() passed after 0.004 seconds.
+◇ Test identityGraphAliasResolutionCollisionsAndAbandonment() started.
+✔ Test identityGraphAliasResolutionCollisionsAndAbandonment() passed after 0.002 seconds.
+◇ Test utcPlus14CutoffPreservesCivilDatesAcrossRestoreAndExport() started.
+✔ Test utcPlus14CutoffPreservesCivilDatesAcrossRestoreAndExport() passed after 0.017 seconds.
+◇ Test tmdbArtworkAllowlistExactValidationAndNormalization() started.
+✔ Test tmdbArtworkAllowlistExactValidationAndNormalization() passed after 0.001 seconds.
+✔ Suite BackupWireAndGraphValidationTests passed after 0.028 seconds.
+◇ Suite BingeeBootstrapTests started.
+◇ Test "Token sanitizer trims whitespace and validates 3-segment JWT Bearer structure" started.
+✔ Test "Token sanitizer trims whitespace and validates 3-segment JWT Bearer structure" passed after 0.008 seconds.
+◇ Test "KeychainTokenStore saves, updates in place, and deletes isolated credentials" started.
+✔ Test "KeychainTokenStore saves, updates in place, and deletes isolated credentials" passed after 0.023 seconds.
+◇ Test "InMemoryLibraryRepository filters continue watching deterministically" started.
+✔ Test "InMemoryLibraryRepository filters continue watching deterministically" passed after 0.001 seconds.
+◇ Test "GRDBLibraryRepository enables foreign keys and persists, filters, and deletes items in memory" started.
+✔ Test "GRDBLibraryRepository enables foreign keys and persists, filters, and deletes items in memory" passed after 0.010 seconds.
+◇ Test "Isolated temporary SQLite database initializes, enforces foreign keys, reopens, and survives repeated init" started.
+✔ Test "Isolated temporary SQLite database initializes, enforces foreign keys, reopens, and survives repeated init" passed after 0.062 seconds.
+◇ Test "Temporary test databases stay isolated from each other and from the default production path" started.
+✔ Test "Temporary test databases stay isolated from each other and from the default production path" passed after 0.083 seconds.
+✔ Suite BingeeBootstrapTests passed after 0.191 seconds.
+◇ Suite ConfAAndConfCConformanceTests started.
+◇ Test confAAndroidReferencesRestoreOverSentinelsVerifyFactsReopenRepeatAndReexport() started.
+✔ Test confAAndroidReferencesRestoreOverSentinelsVerifyFactsReopenRepeatAndReexport() passed after 0.184 seconds.
+◇ Test confCGenerateAndroidOriginAfterIOSIntermediateArtifactsFromCleanGRDB() started.
+✔ Test confCGenerateAndroidOriginAfterIOSIntermediateArtifactsFromCleanGRDB() passed after 0.086 seconds.
+✔ Suite ConfAAndConfCConformanceTests passed after 0.272 seconds.
+◇ Suite ConfEConfFAndParserDifferentialTests started.
+◇ Test confEDatabaseLevelLegacyExtensionsTypedUntypedNoncanonicalAndImportOnly() started.
+✔ Test confEDatabaseLevelLegacyExtensionsTypedUntypedNoncanonicalAndImportOnly() passed after 8.159 seconds.
+◇ Test confFDatabaseLevelAllRejectedCorpusInputsCauseZeroMutation() started.
+✔ Test confFDatabaseLevelAllRejectedCorpusInputsCauseZeroMutation() passed after 1.968 seconds.
+◇ Test parserDifferentialVectorsAndValidControlsVerification() started.
+✔ Test parserDifferentialVectorsAndValidControlsVerification() passed after 0.473 seconds.
+✔ Suite ConfEConfFAndParserDifferentialTests passed after 10.603 seconds.
+◇ Suite CorrectedAndroidReturnTests started.
+◇ Test confDReturnsThroughProductionRestoreAndExport(profile:inputHash:) started.
+◇ Test case passing 2 arguments profile → "minimal", inputHash → "c19ef5480e4d1fa651475c72b74999559420f7ec9897e6ff5ec94dd3fb89059e" to confDReturnsThroughProductionRestoreAndExport(profile:inputHash:) started.
+​◇ Test case passing 2 arguments profile → "full", inputHash → "3669a17d593cf121e679f97238f52a610d699b12ba1b5c49bd3b5c89b2e715cf" to confDReturnsThroughProductionRestoreAndExport(profile:inputHash:) started.
+​✔ Test confDReturnsThroughProductionRestoreAndExport(profile:inputHash:) with 2 test cases passed after 0.341 seconds.
+◇ Test episodeTitleWhitespaceIsStoredAndExportedExactlyButNullIsRejected() started.
+✔ Test episodeTitleWhitespaceIsStoredAndExportedExactlyButNullIsRejected() passed after 0.044 seconds.
+◇ Test clockRollbackBlocksPublicationAndRecoveryReproducesCoherentWriterBytes() started.
+✔ Test clockRollbackBlocksPublicationAndRecoveryReproducesCoherentWriterBytes() passed after 0.253 seconds.
+◇ Test exportCutoffUsesLatestWatchedDateAndActualTimestamp(movieDay:seriesDay:expectedCutoff:) started.
+◇ Test case passing 3 arguments movieDay → "2026-06-03", seriesDay → "2026-06-01", expectedCutoff → "2026-06-02T10:00:00Z" to exportCutoffUsesLatestWatchedDateAndActualTimestamp(movieDay:seriesDay:expectedCutoff:) started.
+​◇ Test case passing 3 arguments movieDay → "2026-06-01", seriesDay → "2026-06-03", expectedCutoff → "2026-06-02T10:00:00Z" to exportCutoffUsesLatestWatchedDateAndActualTimestamp(movieDay:seriesDay:expectedCutoff:) started.
+​◇ Test case passing 3 arguments movieDay → "2026-06-03", seriesDay → "2026-06-04", expectedCutoff → "2026-06-03T10:00:00Z" to exportCutoffUsesLatestWatchedDateAndActualTimestamp(movieDay:seriesDay:expectedCutoff:) started.
+​✔ Test exportCutoffUsesLatestWatchedDateAndActualTimestamp(movieDay:seriesDay:expectedCutoff:) with 3 test cases passed after 0.121 seconds.
+◇ Test absentWatchedDatesLeavePersonalInstantsUntouchedEvenAfterClockRollback() started.
+✔ Test absentWatchedDatesLeavePersonalInstantsUntouchedEvenAfterClockRollback() passed after 0.023 seconds.
+◇ Test parserDiagnosticsAndLongIntegralControlExport() started.
+✔ Test parserDiagnosticsAndLongIntegralControlExport() passed after 0.021 seconds.
+✔ Suite CorrectedAndroidReturnTests passed after 0.809 seconds.
+◇ Suite ExportEligibilityAndCodecR3Tests started.
+◇ Test liveEligibilityExcludesDisposableCacheAtMediaRecordCapBoundary() started.
+✔ Test liveEligibilityExcludesDisposableCacheAtMediaRecordCapBoundary() passed after 2.794 seconds.
+◇ Test liveEligibilityCoversSimultaneousBlockersExactByteBoundsAndClockRecovery() started.
+✔ Test liveEligibilityCoversSimultaneousBlockersExactByteBoundsAndClockRecovery() passed after 3.449 seconds.
+◇ Test directCodecUsesExplicitExportTimestampAndForwardsClampedLimits() started.
+✔ Test directCodecUsesExplicitExportTimestampAndForwardsClampedLimits() passed after 0.168 seconds.
+◇ Test presenterLocalizesAllSevenNormalizationsAllEightBlockersAndDiagnosticDistinctions() started.
+✔ Test presenterLocalizesAllSevenNormalizationsAllEightBlockersAndDiagnosticDistinctions() passed after 0.009 seconds.
+✔ Suite ExportEligibilityAndCodecR3Tests passed after 6.424 seconds.
+◇ Suite IOSOriginExportHarnessTests started.
+◇ Test generateAndVerifyGenuineIOSOriginMinimalExport() started.
+✔ Test generateAndVerifyGenuineIOSOriginMinimalExport() passed after 0.177 seconds.
+◇ Test generateAndVerifyGenuineIOSOriginFullExport() started.
+✔ Test generateAndVerifyGenuineIOSOriginFullExport() passed after 0.218 seconds.
+✔ Suite IOSOriginExportHarnessTests passed after 0.396 seconds.
+◇ Suite MediaIntegrityR2Tests started.
+◇ Test upgradePreservesImportedFactsUntilExplicitReplacement() started.
+✔ Test upgradePreservesImportedFactsUntilExplicitReplacement() passed after 0.859 seconds.
+◇ Test ambiguousUpgradeRollsBack(_:) started.
+◇ Test case passing 1 argument damage → "DELETE FROM media_aliases WHERE media_id=20" to ambiguousUpgradeRollsBack(_:) started.
+​◇ Test case passing 1 argument damage → "UPDATE media SET runtime_minutes=NULL WHERE id=20" to ambiguousUpgradeRollsBack(_:) started.
+​◇ Test case passing 1 argument damage → "DELETE FROM retained_media WHERE media_id=20" to ambiguousUpgradeRollsBack(_:) started.
+​◇ Test case passing 1 argument damage → "INSERT INTO retained_media VALUES(20,1,'METADATA_ONLY')" to ambiguousUpgradeRollsBack(_:) started.
+​✔ Test ambiguousUpgradeRollsBack(_:) with 4 test cases passed after 6.902 seconds.
+◇ Test runtimeAndIdentityGuards() started.
+✔ Test runtimeAndIdentityGuards() passed after 0.115 seconds.
+✔ Suite MediaIntegrityR2Tests passed after 7.879 seconds.
+◇ Suite PersistenceTests started.
+◇ Test migratesTheActualV0DatabaseAndPreservesShellRows() started.
+✔ Test migratesTheActualV0DatabaseAndPreservesShellRows() passed after 0.090 seconds.
+◇ Test freshDatabaseInitializesAllExpectedTablesAndIndexPlans() started.
+✔ Test freshDatabaseInitializesAllExpectedTablesAndIndexPlans() passed after 0.045 seconds.
+◇ Test rejectsInvalidDirectSQL(_:) started.
+◇ Test case passing 1 argument statement → "INSERT INTO media (id,kind,title) VALUES (0,'MOVIE',X'41')" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO media (id,kind,title) VALUES (-1,'MOVIE',X'41')" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO media (kind,title) VALUES ('PODCAST',X'41')" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO media (kind,title) VALUES ('MOVIE',X'')" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO media (kind,title) VALUES ('MOVIE','plain-text-not-blob')" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "UPDATE media SET kind='SERIES' WHERE id=1" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "UPDATE media SET runtime_minutes=0 WHERE id=1" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "UPDATE media SET runtime_minutes=2147483648 WHERE id=1" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "UPDATE media SET runtime_minutes=1.5 WHERE id=1" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "UPDATE media SET release_day=-365243219163 WHERE id=1" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "UPDATE media SET release_day=365241780472 WHERE id=1" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO media_aliases VALUES ('TMDB','MOVIE',42,1)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO media_aliases VALUES ('TMDB','MOVIE',43,2)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO media_aliases VALUES ('IMDB','MOVIE',44,1)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO media_aliases VALUES ('TMDB','MOVIE',9223372036854775808,1)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO media_aliases VALUES ('TMDB','SERIES',0,2)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO media_aliases VALUES ('TMDB','SERIES','not-an-int',2)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO media_genres VALUES (1,0,X'41',NULL,1)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO media_genres VALUES (1,0,X'41','TMDB',NULL)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO media_genres VALUES (1,0,X'41','IMDB',1)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO media_genres VALUES (1,0,X'41','TMDB',0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO media_genres VALUES (1,0,X'41','TMDB',9223372036854776000)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO media_genres VALUES (1,-1,X'41',NULL,NULL)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO media_genres VALUES (1,100,X'41',NULL,NULL)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO media_genres VALUES (1,0,X'',NULL,NULL)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO library_membership VALUES (NULL,0,0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO favorites VALUES (1,NULL,0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO favorites VALUES (1,0,NULL)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO favorites VALUES (1,0,999999999.5)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO favorites VALUES (1,31556889864403200,0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO favorites VALUES (1,-31557014167219201,0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO ratings VALUES (1,0,0,0,0,0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO ratings VALUES (1,11,0,0,0,0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO ratings VALUES (1,9,0,1,0,0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO ratings VALUES (1,9,0,1000000000,1,0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO ratings VALUES (1,9,0,-1,0,0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO movie_viewing (media_id,watched_s,watched_ns) VALUES (2,0,0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO series_completion (media_id,completed_s,completed_ns) VALUES (1,0,0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO abandoned_series (media_id) VALUES (1)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO abandoned_series (media_id) VALUES (2)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO seasons (media_id,source,external_id,position) VALUES (1,'TMDB',4,0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO seasons (media_id,source,external_id,position) VALUES (2,'TMDB',4,0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO seasons (media_id,source,external_id,position) VALUES (2,'TMDB',1,4)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO seasons (media_id,source,external_id,position) VALUES (2,'IMDB',4,4)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO seasons (media_id,source,external_id,position) VALUES (2,'TMDB',4,-1)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO seasons (media_id,source,external_id,position) VALUES (2,'TMDB',4,2147483648)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO seasons (media_id,source,external_id,position,declared_count) VALUES (2,'TMDB',4,4,-1)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO seasons (media_id,source,external_id,position,declared_count) VALUES (2,'TMDB',4,4,2147483648)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO seasons (media_id,source,external_id,position,is_known_empty) VALUES (2,'TMDB',4,4,1)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO seasons (media_id,source,external_id,position,declared_count,is_known_empty) VALUES (2,'TMDB',4,4,1,1)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "UPDATE seasons SET media_id=3 WHERE id=1" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "UPDATE seasons SET declared_count=0,is_known_empty=1 WHERE id=1" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO episodes (season_id,source,external_id,position,title) VALUES (1,'TMDB',4,1,X'')" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO episodes (season_id,source,external_id,position,title) VALUES (2,'TMDB',4,1,X'')" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO episodes (season_id,source,external_id,position,title) VALUES (999,'TMDB',4,1,X'')" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO episodes (season_id,source,external_id,position,title) VALUES (1,'TMDB',1,3,X'')" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO episodes (season_id,source,external_id,position,title) VALUES (1,'IMDB',4,3,X'')" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO episodes (season_id,source,external_id,position,title) VALUES (1,'TMDB',4,0,X'')" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO episodes (season_id,source,external_id,position,title) VALUES (1,'TMDB',4,2147483648,X'')" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO episodes (season_id,source,external_id,position,title,runtime_minutes) VALUES (1,'TMDB',4,3,X'',0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO episodes (season_id,source,external_id,position,title,runtime_minutes) VALUES (1,'TMDB',4,3,X'',2147483648)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "UPDATE episodes SET season_id=2 WHERE id=1" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO retained_media VALUES (1,0,'METADATA_ONLY')" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO retained_media VALUES (1,4,'METADATA_ONLY')" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO retained_media VALUES (1,2,'UNKNOWN_REASON')" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO retained_media VALUES (1,2,'POSITIVE_SERIES_RUNTIME')" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO retained_media VALUES (2,2,'POSITIVE_SERIES_RUNTIME')" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO release_events (media_id,season_id,episode_id,event_type,event_day) VALUES (2,NULL,NULL,'MOVIE_RELEASE',0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO release_events (media_id,season_id,episode_id,event_type,event_day) VALUES (1,1,NULL,'MOVIE_RELEASE',0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO release_events (media_id,season_id,episode_id,event_type,event_day) VALUES (1,1,NULL,'SEASON_PREMIERE',0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO release_events (media_id,season_id,episode_id,event_type,event_day) VALUES (2,NULL,NULL,'SEASON_PREMIERE',0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO release_events (media_id,season_id,episode_id,event_type,event_day) VALUES (3,1,NULL,'SEASON_PREMIERE',0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO release_events (media_id,season_id,episode_id,event_type,event_day) VALUES (2,2,1,'EPISODE_AIRING',0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO release_events (media_id,season_id,episode_id,event_type,event_day) VALUES (2,NULL,1,'EPISODE_AIRING',0)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "INSERT INTO release_events (media_id,season_id,episode_id,event_type,event_day) VALUES (1,NULL,NULL,'MOVIE_RELEASE',10)" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "UPDATE portable_preferences SET theme=NULL" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "UPDATE portable_preferences SET lead_days=2" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "UPDATE portable_preferences SET watch_later_movies='TABLE'" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "UPDATE portable_preferences SET language='FRENCH'" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "UPDATE portable_preferences SET notify_episodes=2" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "DELETE FROM portable_preferences" to rejectsInvalidDirectSQL(_:) started.
+​◇ Test case passing 1 argument statement → "DELETE FROM restore_state" to rejectsInvalidDirectSQL(_:) started.
+​✔ Test rejectsInvalidDirectSQL(_:) with 82 test cases passed after 1.534 seconds.
+✔ Suite PersistenceTests passed after 1.671 seconds.
+◇ Suite PersistenceTransactionTests started.
+◇ Test poolReadsKeepOneSnapshotAcrossWriterCommit() started.
+✔ Test poolReadsKeepOneSnapshotAcrossWriterCommit() passed after 0.071 seconds.
+◇ Test observationSeesOnlyCommittedSnapshotsAfterRollback() started.
+✔ Test observationSeesOnlyCommittedSnapshotsAfterRollback() passed after 0.083 seconds.
+◇ Test failedAndSuccessfulReplacementInvalidateDelayedAndQueuedWrites() started.
+✔ Test failedAndSuccessfulReplacementInvalidateDelayedAndQueuedWrites() passed after 0.123 seconds.
+◇ Test languageAndRevisionAreComparedInsideTheMutation() started.
+✔ Test languageAndRevisionAreComparedInsideTheMutation() passed after 0.065 seconds.
+◇ Test reopenRecoversAnInterruptedAdmissionWithoutTouchingFacts() started.
+✔ Test reopenRecoversAnInterruptedAdmissionWithoutTouchingFacts() passed after 0.135 seconds.
+✔ Suite PersistenceTransactionTests passed after 0.482 seconds.
+◇ Suite PortableDomainTests started.
+◇ Test rejectsInvalidTMDBIdentifier(_:) started.
+◇ Test case passing 1 argument literal → "" to rejectsInvalidTMDBIdentifier(_:) started.
+​◇ Test case passing 1 argument literal → "0" to rejectsInvalidTMDBIdentifier(_:) started.
+​◇ Test case passing 1 argument literal → "000" to rejectsInvalidTMDBIdentifier(_:) started.
+​◇ Test case passing 1 argument literal → "-1" to rejectsInvalidTMDBIdentifier(_:) started.
+​◇ Test case passing 1 argument literal → "+1" to rejectsInvalidTMDBIdentifier(_:) started.
+​◇ Test case passing 1 argument literal → " 1" to rejectsInvalidTMDBIdentifier(_:) started.
+​◇ Test case passing 1 argument literal → "1
+" to rejectsInvalidTMDBIdentifier(_:) started.
+​◇ Test case passing 1 argument literal → "1.0" to rejectsInvalidTMDBIdentifier(_:) started.
+​◇ Test case passing 1 argument literal → "1e0" to rejectsInvalidTMDBIdentifier(_:) started.
+​◇ Test case passing 1 argument literal → "１" to rejectsInvalidTMDBIdentifier(_:) started.
+​◇ Test case passing 1 argument literal → "١" to rejectsInvalidTMDBIdentifier(_:) started.
+​◇ Test case passing 1 argument literal → "9223372036854775808" to rejectsInvalidTMDBIdentifier(_:) started.
+​◇ Test case passing 1 argument literal → "9223372036854776000" to rejectsInvalidTMDBIdentifier(_:) started.
+​✔ Test rejectsInvalidTMDBIdentifier(_:) with 13 test cases passed after 0.003 seconds.
+◇ Test normalizedIdentityCollisionsAndWireSpelling() started.
+✔ Test normalizedIdentityCollisionsAndWireSpelling() passed after 0.006 seconds.
+◇ Test providerNamespacesAndDeterministicAliases() started.
+✔ Test providerNamespacesAndDeterministicAliases() passed after 0.001 seconds.
+◇ Test parentAndPositionNamespaces() started.
+✔ Test parentAndPositionNamespaces() passed after 0.001 seconds.
+◇ Test exactUnicodeEqualityHashingAndLengths() started.
+✔ Test exactUnicodeEqualityHashingAndLengths() passed after 0.001 seconds.
+◇ Test exactNumericDomainBoundaries() started.
+✔ Test exactNumericDomainBoundaries() passed after 0.001 seconds.
+◇ Test distinctPersonalFactsAndImportOnlyMetadata() started.
+✔ Test distinctPersonalFactsAndImportOnlyMetadata() passed after 0.001 seconds.
+◇ Test episodeCoverageEvidence() started.
+✔ Test episodeCoverageEvidence() passed after 0.032 seconds.
+◇ Test portablePreferenceChoices() started.
+✔ Test portablePreferenceChoices() passed after 0.001 seconds.
+✔ Suite PortableDomainTests passed after 0.048 seconds.
+◇ Suite PortableRecordTests started.
+◇ Test exactInstantsCivilDaysUnicodeAndInt64BoundariesSurviveStorageAndSorting() started.
+✔ Test exactInstantsCivilDaysUnicodeAndInt64BoundariesSurviveStorageAndSorting() passed after 0.043 seconds.
+◇ Test aliasesResolveOncePerTypeAndIndependentNamespacesCoexist() started.
+✔ Test aliasesResolveOncePerTypeAndIndependentNamespacesCoexist() passed after 0.035 seconds.
+◇ Test membershipRemovalKeepsIndependentFactsSpecialsAndFutureDates() started.
+✔ Test membershipRemovalKeepsIndependentFactsSpecialsAndFutureDates() passed after 0.015 seconds.
+◇ Test coverageRequiresExplicitEmptyEvidenceAndChecksAtCommit() started.
+✔ Test coverageRequiresExplicitEmptyEvidenceAndChecksAtCommit() passed after 0.019 seconds.
+◇ Test retentionDistinguishesCacheSurvivesReopenMigrationAndResolvesDynamically() started.
+✔ Test retentionDistinguishesCacheSurvivesReopenMigrationAndResolvesDynamically() passed after 2.381 seconds.
+✔ Suite PortableRecordTests passed after 2.499 seconds.
+◇ Suite PortableTimeTests started.
+◇ Test instantParsing(_:) started.
+◇ Test case passing 1 argument vector → InstantVector(input: "1970-01-01T00:00:00Z", seconds: 0, nanos: 0, canonical: "1970-01-01T00:00:00Z") to instantParsing(_:) started.
+​◇ Test case passing 1 argument vector → InstantVector(input: "1969-12-31T23:59:59.999999999Z", seconds: -1, nanos: 999999999, canonical: "1969-12-31T23:59:59.999999999Z") to instantParsing(_:) started.
+​◇ Test case passing 1 argument vector → InstantVector(input: "1970-01-01T00:00:00.1Z", seconds: 0, nanos: 100000000, canonical: "1970-01-01T00:00:00.100Z") to instantParsing(_:) started.
+​◇ Test case passing 1 argument vector → InstantVector(input: "1970-01-01T00:00:00.0001Z", seconds: 0, nanos: 100000, canonical: "1970-01-01T00:00:00.000100Z") to instantParsing(_:) started.
+​◇ Test case passing 1 argument vector → InstantVector(input: "1970-01-01T00:00:00.0000001Z", seconds: 0, nanos: 100, canonical: "1970-01-01T00:00:00.000000100Z") to instantParsing(_:) started.
+​◇ Test case passing 1 argument vector → InstantVector(input: "1970-01-01t00:00:00.z", seconds: 0, nanos: 0, canonical: "1970-01-01T00:00:00Z") to instantParsing(_:) started.
+​◇ Test case passing 1 argument vector → InstantVector(input: "1970-01-01T00:00:00+01:00:05", seconds: -3605, nanos: 0, canonical: "1969-12-31T22:59:55Z") to instantParsing(_:) started.
+​◇ Test case passing 1 argument vector → InstantVector(input: "1970-01-01T00:00:00+18:00", seconds: -64800, nanos: 0, canonical: "1969-12-31T06:00:00Z") to instantParsing(_:) started.
+​◇ Test case passing 1 argument vector → InstantVector(input: "2016-12-31T23:59:60.5Z", seconds: 1483228799, nanos: 500000000, canonical: "2016-12-31T23:59:59.500Z") to instantParsing(_:) started.
+​◇ Test case passing 1 argument vector → InstantVector(input: "1970-01-01T23:59:60+01:00", seconds: 82799, nanos: 0, canonical: "1970-01-01T22:59:59Z") to instantParsing(_:) started.
+​◇ Test case passing 1 argument vector → InstantVector(input: "1970-01-01T24:00:00.0-01:00", seconds: 90000, nanos: 0, canonical: "1970-01-02T01:00:00Z") to instantParsing(_:) started.
+​◇ Test case passing 1 argument vector → InstantVector(input: "+00000-01-01T00:00:00Z", seconds: -62167219200, nanos: 0, canonical: "0000-01-01T00:00:00Z") to instantParsing(_:) started.
+​◇ Test case passing 1 argument vector → InstantVector(input: "-00001-01-01T00:00:00Z", seconds: -62198755200, nanos: 0, canonical: "-0001-01-01T00:00:00Z") to instantParsing(_:) started.
+​◇ Test case passing 1 argument vector → InstantVector(input: "-1000000000-01-01T00:00:00Z", seconds: -31557014167219200, nanos: 0, canonical: "-1000000000-01-01T00:00:00Z") to instantParsing(_:) started.
+​◇ Test case passing 1 argument vector → InstantVector(input: "+1000000000-12-31T23:59:59.999999999Z", seconds: 31556889864403199, nanos: 999999999, canonical: "+1000000000-12-31T23:59:59.999999999Z") to instantParsing(_:) started.
+​◇ Test case passing 1 argument vector → InstantVector(input: "+1000000001-01-01T00:00:00+01:00", seconds: 31556889864399600, nanos: 0, canonical: "+1000000000-12-31T23:00:00Z") to instantParsing(_:) started.
+​◇ Test case passing 1 argument vector → InstantVector(input: "-1000000001-12-31T23:59:59-00:00:01", seconds: -31557014167219200, nanos: 0, canonical: "-1000000000-01-01T00:00:00Z") to instantParsing(_:) started.
+​✔ Test instantParsing(_:) with 17 test cases passed after 0.035 seconds.
+◇ Test rejectsInvalidInstant(_:) started.
+◇ Test case passing 1 argument input → "1970-01-01T00:00Z" to rejectsInvalidInstant(_:) started.
+​◇ Test case passing 1 argument input → "1970-01-01T00:00:00+00" to rejectsInvalidInstant(_:) started.
+​◇ Test case passing 1 argument input → "1970-01-01T00:00:00+0100" to rejectsInvalidInstant(_:) started.
+​◇ Test case passing 1 argument input → "1970-01-01T00:00:00-18:00:01" to rejectsInvalidInstant(_:) started.
+​◇ Test case passing 1 argument input → "1970-01-01T00:00:00+00:60" to rejectsInvalidInstant(_:) started.
+​◇ Test case passing 1 argument input → "1970-01-01T00:00:00.0000000000Z" to rejectsInvalidInstant(_:) started.
+​◇ Test case passing 1 argument input → "1970-01-01T00:00:00,1Z" to rejectsInvalidInstant(_:) started.
+​◇ Test case passing 1 argument input → "1970-01-01T22:59:60-01:00" to rejectsInvalidInstant(_:) started.
+​◇ Test case passing 1 argument input → "1970-01-01T24:00:00.1Z" to rejectsInvalidInstant(_:) started.
+​◇ Test case passing 1 argument input → "1900-02-29T00:00:00Z" to rejectsInvalidInstant(_:) started.
+​◇ Test case passing 1 argument input → "1970-13-01T00:00:00Z" to rejectsInvalidInstant(_:) started.
+​◇ Test case passing 1 argument input → "1970-01-01T00:00:00Z " to rejectsInvalidInstant(_:) started.
+​◇ Test case passing 1 argument input → "-1000000000-01-01T00:00:00+00:00:01" to rejectsInvalidInstant(_:) started.
+​◇ Test case passing 1 argument input → "+1000000001-01-01T00:00:00Z" to rejectsInvalidInstant(_:) started.
+​◇ Test case passing 1 argument input → "+9999999999-01-01T00:00:00Z" to rejectsInvalidInstant(_:) started.
+​◇ Test case passing 1 argument input → "１９７０-01-01T00:00:00Z" to rejectsInvalidInstant(_:) started.
+​✔ Test rejectsInvalidInstant(_:) with 16 test cases passed after 0.037 seconds.
+◇ Test normalizationAndCheckedArithmetic() started.
+✔ Test normalizationAndCheckedArithmetic() passed after 0.001 seconds.
+◇ Test exactChronologicalOrderAndHashing() started.
+✔ Test exactChronologicalOrderAndHashing() passed after 0.001 seconds.
+◇ Test civilDates(_:) started.
+◇ Test case passing 1 argument vector → DateVector(input: "-999999999-01-01", epochDay: -365243219162, canonical: "-999999999-01-01") to civilDates(_:) started.
+​◇ Test case passing 1 argument vector → DateVector(input: "-0400-02-29", epochDay: -865566, canonical: "-0400-02-29") to civilDates(_:) started.
+​◇ Test case passing 1 argument vector → DateVector(input: "-0001-12-31", epochDay: -719529, canonical: "-0001-12-31") to civilDates(_:) started.
+​◇ Test case passing 1 argument vector → DateVector(input: "0000-02-29", epochDay: -719469, canonical: "0000-02-29") to civilDates(_:) started.
+​◇ Test case passing 1 argument vector → DateVector(input: "1969-12-31", epochDay: -1, canonical: "1969-12-31") to civilDates(_:) started.
+​◇ Test case passing 1 argument vector → DateVector(input: "1970-01-01", epochDay: 0, canonical: "1970-01-01") to civilDates(_:) started.
+​◇ Test case passing 1 argument vector → DateVector(input: "2000-02-29", epochDay: 11016, canonical: "2000-02-29") to civilDates(_:) started.
+​◇ Test case passing 1 argument vector → DateVector(input: "+10000-01-01", epochDay: 2932897, canonical: "+10000-01-01") to civilDates(_:) started.
+​◇ Test case passing 1 argument vector → DateVector(input: "+999999999-12-31", epochDay: 365241780471, canonical: "+999999999-12-31") to civilDates(_:) started.
+​◇ Test case passing 1 argument vector → DateVector(input: "+00000-01-01", epochDay: -719528, canonical: "0000-01-01") to civilDates(_:) started.
+​◇ Test case passing 1 argument vector → DateVector(input: "-00001-01-01", epochDay: -719893, canonical: "-0001-01-01") to civilDates(_:) started.
+​✔ Test civilDates(_:) with 11 test cases passed after 0.100 seconds.
+◇ Test rejectsInvalidCivilDate(_:) started.
+◇ Test case passing 1 argument input → "1900-02-29" to rejectsInvalidCivilDate(_:) started.
+​◇ Test case passing 1 argument input → "2100-02-29" to rejectsInvalidCivilDate(_:) started.
+​◇ Test case passing 1 argument input → "-0100-02-29" to rejectsInvalidCivilDate(_:) started.
+​◇ Test case passing 1 argument input → "2024-02-30" to rejectsInvalidCivilDate(_:) started.
+​◇ Test case passing 1 argument input → "2024-00-01" to rejectsInvalidCivilDate(_:) started.
+​◇ Test case passing 1 argument input → "2024-13-01" to rejectsInvalidCivilDate(_:) started.
+​◇ Test case passing 1 argument input → "2024-01-00" to rejectsInvalidCivilDate(_:) started.
+​◇ Test case passing 1 argument input → "2024-04-31" to rejectsInvalidCivilDate(_:) started.
+​◇ Test case passing 1 argument input → "2024-1-01" to rejectsInvalidCivilDate(_:) started.
+​◇ Test case passing 1 argument input → "2024-01-01Z" to rejectsInvalidCivilDate(_:) started.
+​◇ Test case passing 1 argument input → "-0000-01-01" to rejectsInvalidCivilDate(_:) started.
+​◇ Test case passing 1 argument input → "+9999-01-01" to rejectsInvalidCivilDate(_:) started.
+​◇ Test case passing 1 argument input → "10000-01-01" to rejectsInvalidCivilDate(_:) started.
+​◇ Test case passing 1 argument input → "+1000000000-01-01" to rejectsInvalidCivilDate(_:) started.
+​◇ Test case passing 1 argument input → "-1000000000-12-31" to rejectsInvalidCivilDate(_:) started.
+​◇ Test case passing 1 argument input → " 1970-01-01" to rejectsInvalidCivilDate(_:) started.
+​✔ Test rejectsInvalidCivilDate(_:) with 16 test cases passed after 0.059 seconds.
+◇ Test civilDateArithmeticAndCutoff() started.
+✔ Test civilDateArithmeticAndCutoff() passed after 0.001 seconds.
+◇ Test watchedDateRestorePolicyUsesBothInclusiveLimits() started.
+✔ Test watchedDateRestorePolicyUsesBothInclusiveLimits() passed after 0.001 seconds.
+◇ Test seededRoundTripsAndComparableOrder() started.
+✔ Test seededRoundTripsAndComparableOrder() passed after 0.003 seconds.
+✔ Suite PortableTimeTests passed after 0.239 seconds.
+◇ Suite ReleaseEventIndexR3Tests started.
+◇ Test freshInstallHasNonpartialReleaseEventIndexesAndIndexedCascadePlans() started.
+✔ Test freshInstallHasNonpartialReleaseEventIndexesAndIndexedCascadePlans() passed after 0.060 seconds.
+◇ Test upgradesFromV2V1AndV0PreserveAllFactsRetentionPruneAndRestore() started.
+✔ Test upgradesFromV2V1AndV0PreserveAllFactsRetentionPruneAndRestore() passed after 0.319 seconds.
+◇ Test partialEpisodeCascadeDeleteUsesIndexAndPreservesRemainingEvents() started.
+✔ Test partialEpisodeCascadeDeleteUsesIndexAndPreservesRemainingEvents() passed after 0.038 seconds.
+✔ Suite ReleaseEventIndexR3Tests passed after 0.420 seconds.
+◇ Suite RestoreRecoveryR2Tests started.
+◇ Test failedCleanupRecoversOnSameQueueWithoutReplay() started.
+✔ Test failedCleanupRecoversOnSameQueueWithoutReplay() passed after 0.032 seconds.
+◇ Test replaceAndApplyRestoreRecoverAbandonedOddGenerationDirectly() started.
+✔ Test replaceAndApplyRestoreRecoverAbandonedOddGenerationDirectly() passed after 0.018 seconds.
+◇ Test survivingHandlesRecoverOnlyOnce() started.
+✔ Test survivingHandlesRecoverOnlyOnce() passed after 0.069 seconds.
+◇ Test cancellationThroughCommitHandoff(_:) started.
+◇ Test case passing 1 argument point → .afterAdmission to cancellationThroughCommitHandoff(_:) started.
+​◇ Test case passing 1 argument point → .beforeCommit to cancellationThroughCommitHandoff(_:) started.
+​✔ Test cancellationThroughCommitHandoff(_:) with 2 test cases passed after 0.143 seconds.
+◇ Test exportCancellation(_:) started.
+◇ Test case passing 1 argument point → .encoding to exportCancellation(_:) started.
+​◇ Test case passing 1 argument point → .staged to exportCancellation(_:) started.
+​◇ Test case passing 1 argument point → .published to exportCancellation(_:) started.
+​✔ Test exportCancellation(_:) with 3 test cases passed after 0.083 seconds.
+◇ Test preparationCancellation() started.
+✔ Test preparationCancellation() passed after 0.021 seconds.
+✔ Suite RestoreRecoveryR2Tests passed after 0.371 seconds.
+◇ Suite StrictJSONAndNumericTests started.
+◇ Test boundedAcquisitionEnforcesExactByteCeilingAndDistinguishesUnreadable() started.
+✔ Test boundedAcquisitionEnforcesExactByteCeilingAndDistinguishesUnreadable() passed after 0.007 seconds.
+◇ Test acquisitionSupportsCancellationAndSnapshotDoesNotRereadMutableFile() started.
+✔ Test acquisitionSupportsCancellationAndSnapshotDoesNotRereadMutableFile() passed after 0.004 seconds.
+◇ Test rejectsMalformedUTF8Sequences(_:) started.
+◇ Test case passing 1 argument badBytes → [255] to rejectsMalformedUTF8Sequences(_:) started.
+​◇ Test case passing 1 argument badBytes → [128] to rejectsMalformedUTF8Sequences(_:) started.
+​◇ Test case passing 1 argument badBytes → [192, 175] to rejectsMalformedUTF8Sequences(_:) started.
+​◇ Test case passing 1 argument badBytes → [193, 191] to rejectsMalformedUTF8Sequences(_:) started.
+​◇ Test case passing 1 argument badBytes → [224, 128, 175] to rejectsMalformedUTF8Sequences(_:) started.
+​◇ Test case passing 1 argument badBytes → [237, 160, 128] to rejectsMalformedUTF8Sequences(_:) started.
+​◇ Test case passing 1 argument badBytes → [237, 191, 191] to rejectsMalformedUTF8Sequences(_:) started.
+​◇ Test case passing 1 argument badBytes → [240, 128, 128, 175] to rejectsMalformedUTF8Sequences(_:) started.
+​◇ Test case passing 1 argument badBytes → [244, 144, 128, 128] to rejectsMalformedUTF8Sequences(_:) started.
+​◇ Test case passing 1 argument badBytes → [245, 128, 128, 128] to rejectsMalformedUTF8Sequences(_:) started.
+​◇ Test case passing 1 argument badBytes → [194] to rejectsMalformedUTF8Sequences(_:) started.
+​◇ Test case passing 1 argument badBytes → [226, 130] to rejectsMalformedUTF8Sequences(_:) started.
+​◇ Test case passing 1 argument badBytes → [240, 159, 142] to rejectsMalformedUTF8Sequences(_:) started.
+​✔ Test rejectsMalformedUTF8Sequences(_:) with 13 test cases passed after 0.005 seconds.
+◇ Test duplicateKeyDetectionEscapedKeysAndScalarDistinctUnicodeKeys() started.
+✔ Test duplicateKeyDetectionEscapedKeysAndScalarDistinctUnicodeKeys() passed after 0.001 seconds.
+◇ Test strictJSONSurrogatesEscapesTrailingDataAndHostileComplexity() started.
+✔ Test strictJSONSurrogatesEscapesTrailingDataAndHostileComplexity() passed after 0.012 seconds.
+◇ Test exactIntegerConversionRegressionVectors() started.
+✔ Test exactIntegerConversionRegressionVectors() passed after 0.001 seconds.
+◇ Test exactNumericFormsAcrossEveryPortableIntegerFieldAndSemanticVsStructureDistinction() started.
+✔ Test exactNumericFormsAcrossEveryPortableIntegerFieldAndSemanticVsStructureDistinction() passed after 0.002 seconds.
+◇ Test wideSkippedObjectsRetainIndependentDecodedKeys() started.
+✔ Test wideSkippedObjectsRetainIndependentDecodedKeys() passed after 0.254 seconds.
+◇ Test slicedMemorySourceRespectsIndicesAndRemainingLength() started.
+✔ Test slicedMemorySourceRespectsIndicesAndRemainingLength() passed after 0.001 seconds.
+◇ Test slicedAndFileInputBoundaries() started.
+✔ Test slicedAndFileInputBoundaries() passed after 0.010 seconds.
+◇ Test actualByteCeilingOnSlicedAndFileSources() started.
+✔ Test actualByteCeilingOnSlicedAndFileSources() passed after 0.888 seconds.
+✔ Suite StrictJSONAndNumericTests passed after 1.211 seconds.
+◇ Suite TMDBClientTests started.
+◇ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() started.
+✔ Test validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() passed after 0.016 seconds.
+◇ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() started.
+2026-12-14 05:59:57.952957-0800 Bingee[21216:265664] [Default] Task <5A6AE2E7-901D-4B4F-A22E-EB991F65A17F>.<1> finished with error [-1009] Error Domain=NSURLErrorDomain Code=-1009 "(null)" UserInfo={_NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <5A6AE2E7-901D-4B4F-A22E-EB991F65A17F>.<1>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <5A6AE2E7-901D-4B4F-A22E-EB991F65A17F>.<1>}
+✔ Test validateReadAccessTokenMapsTransportErrorsAndPropagatesCancellation() passed after 0.012 seconds.
+◇ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() started.
+✔ Test defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() passed after 0.190 seconds.
+✔ Suite TMDBClientTests passed after 0.219 seconds.
+✔ Test run with 118 tests in 24 suites passed after 72.784 seconds.
+2026-12-14 13:59:58.503 xcodebuild[21208:265169] [MT] IDETestOperationsObserverDebug: 79.432 elapsed -- Testing started completed.
+2026-12-14 13:59:58.503 xcodebuild[21208:265169] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-14 13:59:58.503 xcodebuild[21208:265169] [MT] IDETestOperationsObserverDebug: 79.432 sec, +79.432 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/final.f88ck9/no-output.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

@@ -1,0 +1,61 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "x86_64",
+        "deviceId" : "EFA51C14-905F-4339-8D43-D3E4C129B624",
+        "deviceName" : "iPhone 17",
+        "modelName" : "iPhone 17",
+        "osBuildNumber" : "23F77",
+        "osVersion" : "26.5",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 2,
+      "passedTests" : 28,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "Bingee · Built with macOS 26.7.3",
+  "expectedFailures" : 0,
+  "failedTests" : 1,
+  "finishTime" : 1797258340.198,
+  "passedTests" : 2,
+  "result" : "Failed",
+  "skippedTests" : 0,
+  "startTime" : 1797258303.358,
+  "statistics" : [
+    {
+      "subtitle" : "30 test runs",
+      "title" : "1 configuration ran with test repetitions"
+    }
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "Expectation failed: (hitCount.withLock { $0 } → 1) == 0",
+      "targetName" : "BingeeTests",
+      "testIdentifier" : 3,
+      "testIdentifierString" : "TMDBClientTests/defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving()",
+      "testIdentifierURL" : "test://com.apple.xcode/Bingee/BingeeTests/TMDBClientTests/defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving()",
+      "testName" : "defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving()"
+    }
+  ],
+  "title" : "Test - Bingee",
+  "topInsights" : [
+    {
+      "category" : "Common Failures",
+      "impact" : "100% of failures",
+      "text" : "2 runs of 1 test failed with Expectation failed: (hitCount.withLock { $0 } → 2) == 1"
+    },
+    {
+      "category" : "Common Failures",
+      "impact" : "100% of failures",
+      "text" : "2 runs of 1 test failed with Expectation failed: (hitCount.withLock { $0 } → 1) == 0"
+    }
+  ],
+  "totalTestCount" : 3
+}

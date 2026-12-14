@@ -1,0 +1,24 @@
+["0   BingeeTests                         0x000000010d1931ca closure #1 @Sendable (Foundation.URLRequest) -> (__C.NSHTTPURLResponse, Foundation.Data) in BingeeTests.TMDBClientTests.defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() async throws -> () + 730
+1   BingeeTests                         0x000000010d198b5c partial apply forwarder for closure #1 @Sendable (Foundation.URLRequest) -> (__C.NSHTTPURLResponse, Foundation.Data) in BingeeTests.TMDBClientTests.defaultCredentialRepositoryRejectsInvalidFormatAndUnauthorizedWithoutSaving() async throws -> () + 12
+2   BingeeTests                         0x000000010d198c34 merged partial apply forwarder for reabstraction thunk helper from @escaping @callee_guaranteed @Sendable (@in_guaranteed Foundation.URLRequest) -> (@owned __C.NSHTTPURLResponse, @owned Foundation.Data, @error @owned Swift.Error) to @escaping @callee_guaranteed @Sendable (@in_guaranteed Foundation.URLRequest) -> (@out (__C.NSHTTPURLResponse, Foundation.Data), @error @owned Swift.Error) + 20
+3   BingeeTests                         0x000000010d198b49 partial apply forwarder for reabstraction thunk helper from @escaping @callee_guaranteed @Sendable (@in_guaranteed Foundation.URLRequest) -> (@owned __C.NSHTTPURLResponse, @owned Foundation.Data, @error @owned Swift.Error) to @escaping @callee_guaranteed @Sendable (@in_guaranteed Foundation.URLRequest) -> (@out (__C.NSHTTPURLResponse, Foundation.Data), @error @owned Swift.Error) + 9
+4   BingeeTests                         0x000000010d199049 partial apply forwarder for reabstraction thunk helper from @escaping @callee_guaranteed @Sendable (@in_guaranteed Foundation.URLRequest) -> (@owned __C.NSHTTPURLResponse, @owned Foundation.Data, @error @owned Swift.Error) to @escaping @callee_guaranteed @Sendable (@in_guaranteed Foundation.URLRequest) -> (@out (__C.NSHTTPURLResponse, Foundation.Data), @error @owned Swift.Error) with unmangled suffix ".27" + 9
+5   BingeeTests                         0x000000010d198b18 partial apply forwarder for reabstraction thunk helper from @escaping @callee_guaranteed @Sendable (@in_guaranteed Foundation.URLRequest) -> (@out (__C.NSHTTPURLResponse, Foundation.Data), @error @owned Swift.Error) to @escaping @callee_guaranteed @Sendable (@in_guaranteed Foundation.URLRequest) -> (@owned __C.NSHTTPURLResponse, @owned Foundation.Data, @error @owned Swift.Error) + 24
+6   BingeeTests                         0x000000010d191bb8 BingeeTests.TMDBClientTests.(StubTMDBURLProtocol in _04EC5632F67E7901A5CD422CF9A64C2F).startLoading() -> () + 872
+7   BingeeTests                         0x000000010d191fa5 @objc BingeeTests.TMDBClientTests.(StubTMDBURLProtocol in _04EC5632F67E7901A5CD422CF9A64C2F).startLoading() -> () + 21
+8   CFNetwork                           0x00007ff8079e323e ___ZN16CFURLProtocol_NS28_protocolInterface_startLoadEPK20_CFCachedURLResponse_block_invoke + 236
+9   libdispatch.dylib                   0x00007ff80288b3a9 _dispatch_client_callout + 6
+10  libdispatch.dylib                   0x00007ff802875d6c _dispatch_block_invoke_direct + 473
+11  CFNetwork                           0x00007ff807bf9b6a _ZN19RunloopBlockContext13_invoke_blockEPKvPv + 24
+12  CoreFoundation                      0x00007ff802a951fb CFArrayApplyFunction + 62
+13  CFNetwork                           0x00007ff807bf9ab2 _ZN19RunloopBlockContext7performEv + 116
+14  CFNetwork                           0x00007ff807bfb6b8 _ZN17MultiplexerSource8_performEPv + 398
+15  CoreFoundation                      0x00007ff802b2689d __CFRUNLOOP_IS_CALLING_OUT_TO_A_SOURCE0_PERFORM_FUNCTION__ + 17
+16  CoreFoundation                      0x00007ff802b267df __CFRunLoopDoSource0 + 157
+17  CoreFoundation                      0x00007ff802b25fc1 __CFRunLoopDoSources0 + 203
+18  CoreFoundation                      0x00007ff802b25133 __CFRunLoopRun + 920
+19  CoreFoundation                      0x00007ff802b2008a _CFRunLoopRunSpecificWithOptions + 496
+20  CFNetwork                           0x00007ff807bfa29e +[__CFN_CoreSchedulingSetRunnable _run:] + 447
+21  Foundation                          0x00007ff8039381a2 __NSThread__start__ + 1014
+22  libsystem_pthread.dylib             0x0000000108c27d49 _pthread_start + 115
+23  libsystem_pthread.dylib             0x0000000108c2382f thread_start + 15"]

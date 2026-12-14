@@ -1,0 +1,2 @@
+Bingee Release: BUILD SUCCEEDED | swift_warnings=0
+2026-12-14 04:13:56.209 appintentsmetadataprocessor[11317:129854] warning: Metadata extraction skipped. No AppIntents.framework dependency found.

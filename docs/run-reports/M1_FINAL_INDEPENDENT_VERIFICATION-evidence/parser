@@ -1,0 +1,28 @@
+256 693249 0.045282959938049316
+512 707073 0.04630100727081299
+1024 715521 0.0644528865814209
+2048 750977 0.10609602928161621
+4096 768705 0.19589900970458984
+[MALFORMED_JSON/PARSE/DUPLICATE_OBJECT_MEMBER] at $.unknown: Duplicate JSON object member inside nested object.
+accepted {"é":1,"e\u0301":2}
+[MALFORMED_JSON/PARSE/UNPAIRED_SURROGATE] at $.unknown: Unpaired Unicode surrogate escape in JSON string.
+[MALFORMED_JSON/PARSE/JSON_SYNTAX_ERROR] at $.unknown: Unexpected token byte at offset 3.
+[MALFORMED_JSON/PARSE/TRAILING_DATA] at $: Unexpected trailing data after JSON document at byte offset 2.
+[MALFORMED_JSON/PARSE/NUMERIC_TOKEN_TOO_LONG] at $.unknown: JSON number token exceeds defensive limit of 1024 bytes.
+accepted ["\u0000","😀"]
+slice start 1
+1 bytes
+256 693249 1.37391996383667
+512 707073 1.3162729740142822
+1024 715521 1.3171589374542236
+2048 750977 1.4908050298690796
+4096 768705 1.0268189907073975
+[MALFORMED_JSON/PARSE/DUPLICATE_OBJECT_MEMBER] at $.unknown: Duplicate JSON object member inside nested object.
+accepted {"é":1,"e\u0301":2}
+[MALFORMED_JSON/PARSE/UNPAIRED_SURROGATE] at $.unknown: Unpaired Unicode surrogate escape in JSON string.
+[MALFORMED_JSON/PARSE/JSON_SYNTAX_ERROR] at $.unknown: Unexpected token byte at offset 3.
+[MALFORMED_JSON/PARSE/TRAILING_DATA] at $: Unexpected trailing data after JSON document at byte offset 2.
+[MALFORMED_JSON/PARSE/NUMERIC_TOKEN_TOO_LONG] at $.unknown: JSON number token exceeds defensive limit of 1024 bytes.
+accepted ["\u0000","😀"]
+slice start 1
+1 bytes
