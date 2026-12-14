@@ -66,9 +66,6 @@ enum BackupLimits {
     /// Maximum JSON values permitted inside ignored unknown fields across a document.
     static let maxSkippedUnknownValues = 1_000_000
 
-    /// Maximum individual normalization notices retained in memory before summarizing counts only.
-    static let maxDetailedNormalizationNotices = 256
-
     /// Default chunk size for bounded incremental file/stream acquisition.
     static let defaultReadChunkBytes = 65_536
 }
