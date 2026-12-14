@@ -60,17 +60,27 @@ struct KeychainTokenStore: Sendable {
             kSecAttrService: service,
             kSecAttrAccount: account
         ]
+        let attributesToUpdate: [CFString: Any] = [
+            kSecValueData: data,
+            kSecAttrAccessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        ]
 
-        // Remove any prior entry so accessibility attributes are always consistent.
-        SecItemDelete(baseQuery as CFDictionary)
+        // Update existing entry atomically so a failed write never destroys a previously saved token.
+        let updateStatus = SecItemUpdate(baseQuery as CFDictionary, attributesToUpdate as CFDictionary)
+        if updateStatus == errSecSuccess {
+            return
+        }
+        guard updateStatus == errSecItemNotFound else {
+            throw BingeeError.keychainFailure(updateStatus)
+        }
 
         var addQuery = baseQuery
         addQuery[kSecValueData] = data
         addQuery[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
 
-        let status = SecItemAdd(addQuery as CFDictionary, nil)
-        guard status == errSecSuccess else {
-            throw BingeeError.keychainFailure(status)
+        let addStatus = SecItemAdd(addQuery as CFDictionary, nil)
+        guard addStatus == errSecSuccess else {
+            throw BingeeError.keychainFailure(addStatus)
         }
     }
 
