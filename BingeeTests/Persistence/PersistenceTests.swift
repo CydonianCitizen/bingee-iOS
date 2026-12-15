@@ -26,7 +26,7 @@ struct PersistenceTests {
             #expect(items.last?.updatedAt.timeIntervalSince1970 == -0.25)
             #expect(items.last?.personalRating == 9)
             #expect(try await repo.fetchContinueWatching().map(\.id) == ["tv:1399"])
-            #expect(try await database.appliedMigrations() == ["v0_foundation_bootstrap", "v1_portable_persistence", "v2_media_integrity", "v3_release_event_indexes"])
+            #expect(try await database.appliedMigrations() == ["v0_foundation_bootstrap", "v1_portable_persistence", "v2_media_integrity", "v3_release_event_indexes", "v4_media_details", "v5_calendar_refresh"])
             let pair = try await database.read { db in
                 try Int64.fetchAll(db, sql: """
                     SELECT updated_s FROM foundation_media_items WHERE id='tv:1399'
@@ -44,7 +44,7 @@ struct PersistenceTests {
             // Repeated initialization preserves migrated rows and defaults.
             let reopened = try AppDatabase.makeDatabase(at: url)
             defer { try? reopened.close() }
-            #expect(try await reopened.appliedMigrations() == ["v0_foundation_bootstrap", "v1_portable_persistence", "v2_media_integrity", "v3_release_event_indexes"])
+            #expect(try await reopened.appliedMigrations() == ["v0_foundation_bootstrap", "v1_portable_persistence", "v2_media_integrity", "v3_release_event_indexes", "v4_media_details", "v5_calendar_refresh"])
             #expect(try await GRDBLibraryRepository(database: reopened).fetchAllItems().map(\.id) == ["opaque", "tv:1399"])
         }
     }
@@ -55,7 +55,7 @@ struct PersistenceTests {
             defer { try? database.close() }
             #expect(try await database.isForeignKeysEnabled())
             #expect(try await database.enforcesForeignKeyConstraints())
-            #expect(try await database.appliedMigrations() == ["v0_foundation_bootstrap", "v1_portable_persistence", "v2_media_integrity", "v3_release_event_indexes"])
+            #expect(try await database.appliedMigrations() == ["v0_foundation_bootstrap", "v1_portable_persistence", "v2_media_integrity", "v3_release_event_indexes", "v4_media_details", "v5_calendar_refresh"])
             let version = try await database.sqliteVersion()
             #expect(!version.isEmpty)
 
@@ -101,8 +101,8 @@ struct PersistenceTests {
             }
 
             let expectedTables = [
-                "abandoned_series", "episode_viewing", "episodes", "favorites", "foundation_media_items",
-                "library_membership", "media", "media_aliases", "media_genres", "media_requirements", "movie_viewing",
+                "abandoned_series", "calendar_refresh", "episode_viewing", "episodes", "favorites", "foundation_media_items",
+                "library_membership", "media", "media_aliases", "media_details", "media_genres", "media_requirements", "movie_viewing",
                 "portable_preferences", "ratings", "release_events", "restore_state", "retained_media",
                 "season_cache_state", "seasons", "series_completion"
             ]

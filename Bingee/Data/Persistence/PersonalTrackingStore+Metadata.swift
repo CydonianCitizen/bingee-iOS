@@ -44,18 +44,22 @@ extension PersonalTrackingStore {
     @discardableResult
     func reconcileMetadata(
         _ media: MediaItem.PortableMetadata, seasons: [SeasonResponse],
-        expecting fence: WriteFence
+        expecting fence: WriteFence, cache: MetadataCacheUpdate? = nil
     ) async throws -> Bool {
         guard fence.language != nil, fence.revision != nil else { throw PersistenceError.invalidRecord }
         let base = try Self.sanitizeLocalMetadata(media)
-        return try await database.writeConditional(expecting: fence) { db in
+        let job = cache?.calendarJob
+        let scope = WriteFence(generation: fence.generation, language: fence.language, revision: nil)
+        return try await database.writeConditional(expecting: job == nil ? fence : scope) { db in
+            if let job, let expected = fence.revision {
+                try CalendarRun.admitCommit(db, job: job, expected: expected)
+            }
+            try cache?.validate()
             // A newly supplied alias can sort before the existing primary.
-            guard
-                try base.aliases.references.contains(where: {
+            if cache?.isTitle != true {
+                guard try base.aliases.references.contains(where: {
                     try PortableStore.resolveMedia(db, reference: $0) != nil
-                })
-            else {
-                throw PersistenceError.missingParent
+                }) else { throw PersistenceError.missingParent }
             }
             let (parent, updated) = try Self.ensureMedia(db, metadata: base)
             var changed = updated
@@ -113,6 +117,9 @@ extension PersonalTrackingStore {
                     && (season.episodes?.isEmpty ?? (prior.declared?.isKnownEmpty == true))
                 let coverage = count.flatMap { SeasonCoverage(declaredEpisodeCount: $0, isKnownEmpty: empty) }
                 if prior.declared != coverage {
+                    if cache?.isTitle == true {
+                        try db.execute(sql: "DELETE FROM season_cache_state WHERE season_id=?", arguments: [local.value])
+                    }
                     try PortableStore.setCoverage(db, season: local, coverage: coverage)
                     changed = true
                 }
@@ -150,6 +157,11 @@ extension PersonalTrackingStore {
                         UNION ALL SELECT s.media_id,s.id,e.id,'EPISODE_AIRING',e.air_day FROM seasons s JOIN episodes e
                           ON e.season_id=s.id WHERE s.media_id=? AND e.air_day IS NOT NULL
                         """, arguments: [parent.value, parent.value, parent.value])
+            }
+            if let cache {
+                try cache.persist(db, parent: parent)
+                try cache.validate()
+                changed = true
             }
             return (changed, changed)
         }

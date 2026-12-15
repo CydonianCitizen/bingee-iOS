@@ -162,7 +162,7 @@ struct BingeeBootstrapTests {
             let db = try AppDatabase.makeDatabase(at: databaseURL, fileManager: fileManager)
             defer { try? db.close() }
             #expect(fileManager.fileExists(atPath: databaseURL.path))
-            #expect(try await db.appliedMigrations() == ["v0_foundation_bootstrap", "v1_portable_persistence", "v2_media_integrity", "v3_release_event_indexes"])
+            #expect(try await db.appliedMigrations() == ["v0_foundation_bootstrap", "v1_portable_persistence", "v2_media_integrity", "v3_release_event_indexes", "v4_media_details", "v5_calendar_refresh"])
             #expect(try await db.tableExists("foundation_media_items"))
             #expect(try await db.isForeignKeysEnabled())
             #expect(try await db.enforcesForeignKeyConstraints())
@@ -178,7 +178,7 @@ struct BingeeBootstrapTests {
         do {
             let reopened = try AppDatabase.makeDatabase(at: databaseURL, fileManager: fileManager)
             defer { try? reopened.close() }
-            #expect(try await reopened.appliedMigrations() == ["v0_foundation_bootstrap", "v1_portable_persistence", "v2_media_integrity", "v3_release_event_indexes"])
+            #expect(try await reopened.appliedMigrations() == ["v0_foundation_bootstrap", "v1_portable_persistence", "v2_media_integrity", "v3_release_event_indexes", "v4_media_details", "v5_calendar_refresh"])
             #expect(try await reopened.isForeignKeysEnabled())
             #expect(try await reopened.enforcesForeignKeyConstraints())
 

@@ -11,7 +11,11 @@ private final class BlockRedirects: NSObject, URLSessionTaskDelegate {
 }
 
 /// Isolated TMDB API v3 client. DTOs and networking details stay strictly inside `Data/TMDB/`.
-struct TMDBClient: Sendable {
+struct TMDBClient: Sendable, CustomStringConvertible, CustomDebugStringConvertible {
+    static let approvedHost = "api.themoviedb.org"
+    static let defaultTimeoutInterval: TimeInterval = 15
+    static let defaultMaxResponseBytes: Int = 16 * 1024 * 1024
+
     private static let transport: URLSession = {
         let config = URLSessionConfiguration.ephemeral
         config.urlCache = nil
@@ -20,27 +24,91 @@ struct TMDBClient: Sendable {
         config.timeoutIntervalForResource = 30
         return URLSession(configuration: config)
     }()
+
     private let session: URLSession
-    private let baseURL: URL
+    let baseURL: URL
+    let timeoutInterval: TimeInterval
+    let maxResponseBytes: Int
 
     init(
         session: URLSession = Self.transport,
-        baseURL: URL = URL(string: "https://api.themoviedb.org/3")!
+        baseURL: URL = URL(string: "https://api.themoviedb.org/3")!,
+        timeoutInterval: TimeInterval = Self.defaultTimeoutInterval,
+        maxResponseBytes: Int = Self.defaultMaxResponseBytes
     ) {
         self.session = session
         self.baseURL = baseURL
+        self.timeoutInterval = max(1, timeoutInterval)
+        self.maxResponseBytes = max(1, maxResponseBytes)
     }
 
-    func validateReadAccessToken(_ token: String) async throws {
+    var description: String {
+        "TMDBClient(host: \(baseURL.host ?? "<invalid>"), timeout: \(timeoutInterval)s)"
+    }
+
+    var debugDescription: String { description }
+
+    /// Builds a validated HTTPS URL on the approved TMDB API host using `URLComponents`.
+    func buildURL(endpointPath: String, queryItems: [URLQueryItem] = []) throws -> URL {
+        guard let baseComponents = URLComponents(url: baseURL, resolvingAgainstBaseURL: false),
+              baseComponents.scheme?.lowercased() == "https",
+              baseComponents.host?.lowercased() == Self.approvedHost,
+              baseComponents.port == nil,
+              baseComponents.user == nil,
+              baseComponents.password == nil,
+              baseComponents.query == nil,
+              baseComponents.fragment == nil
+        else {
+            throw BingeeError.invalidRemoteResponse
+        }
+
+        let normalizedBasePath = baseComponents.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        guard normalizedBasePath.isEmpty || normalizedBasePath == "3" else {
+            throw BingeeError.invalidRemoteResponse
+        }
+
+        let trimmedEndpoint = endpointPath.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        guard !trimmedEndpoint.isEmpty,
+              !trimmedEndpoint.contains(".."),
+              !trimmedEndpoint.contains("?"),
+              !trimmedEndpoint.contains("#")
+        else {
+            throw BingeeError.invalidRemoteResponse
+        }
+
+        var components = URLComponents()
+        components.scheme = "https"
+        components.host = Self.approvedHost
+        components.path = "/3/\(trimmedEndpoint)"
+        components.queryItems = queryItems.isEmpty ? nil : queryItems
+
+        guard let url = components.url,
+              url.scheme == "https",
+              url.host == Self.approvedHost
+        else {
+            throw BingeeError.invalidRemoteResponse
+        }
+        return url
+    }
+
+    /// Executes a single non-retried, redirect-blocked GET request against TMDB v3.
+    /// Never logs or exposes credential material or raw provider error bodies.
+    func performGET(
+        endpointPath: String,
+        queryItems: [URLQueryItem] = [],
+        token: String
+    ) async throws -> Data {
         try Task.checkCancellation()
-        let token = try KeychainTokenStore.sanitizeAndValidateFormat(token)
-        guard baseURL.scheme == "https", baseURL.host == "api.themoviedb.org",
-              baseURL.port == nil, baseURL.user == nil, baseURL.password == nil,
-              baseURL.query == nil, baseURL.fragment == nil else { throw BingeeError.invalidRemoteResponse }
-        let url = baseURL.appendingPathComponent("authentication")
-        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
+        let sanitizedToken = try KeychainTokenStore.sanitizeAndValidateFormat(token)
+        let url = try buildURL(endpointPath: endpointPath, queryItems: queryItems)
+
+        var request = URLRequest(
+            url: url,
+            cachePolicy: .reloadIgnoringLocalCacheData,
+            timeoutInterval: timeoutInterval
+        )
         request.httpMethod = "GET"
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.setValue("Bearer \(sanitizedToken)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
 
         let (data, response): (Data, URLResponse)
@@ -62,26 +130,55 @@ struct TMDBClient: Sendable {
 
         switch httpResponse.statusCode {
         case 200..<300:
-            struct Authentication: Decodable { let success: Bool }
-            guard let result = try? JSONDecoder().decode(Authentication.self, from: data) else {
+            guard !data.isEmpty, data.count <= maxResponseBytes else {
                 throw BingeeError.invalidRemoteResponse
             }
-            guard result.success else { throw BingeeError.unauthorizedToken }
-        case 400, 422: throw BingeeError.invalidRemoteResponse
-        case 404: throw BingeeError.missingData
-        case 429: throw BingeeError.rateLimited
-        case 500...599: throw BingeeError.remoteServiceFailure
+            return data
+        case 400, 422:
+            throw BingeeError.invalidRemoteResponse
         case 401, 403:
             throw BingeeError.unauthorizedToken
+        case 404:
+            throw BingeeError.missingData
+        case 429:
+            throw BingeeError.rateLimited
+        case 500...599:
+            throw BingeeError.remoteServiceFailure
         default:
             throw BingeeError.unknown
         }
     }
+
+    /// Decodes a JSON response safely, converting any decoding failure to `.invalidRemoteResponse`
+    /// without exposing raw provider payloads.
+    func decodeJSON<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
+        do {
+            return try JSONDecoder().decode(T.self, from: data)
+        } catch {
+            throw BingeeError.invalidRemoteResponse
+        }
+    }
+
+    func validateReadAccessToken(_ token: String) async throws {
+        let data = try await performGET(endpointPath: "authentication", token: token)
+        struct Authentication: Decodable { let success: Bool }
+        let result = try decodeJSON(Authentication.self, from: data)
+        guard result.success else { throw BingeeError.unauthorizedToken }
+    }
 }
 
 struct DefaultCredentialRepository: CredentialRepository {
+    private struct LockState {
+        var ticket = UUID()
+        var revision: UInt64 = 0
+        var observers: [UUID: AsyncStream<UInt64>.Continuation] = [:]
+    }
+
     private let tokenStore: KeychainTokenStore
     private let tmdbClient: TMDBClient
+
+    // Copies of this repository share one linearization point for admission, commit, deletion, and observation.
+    private let state = OSAllocatedUnfairLock(initialState: LockState())
 
     init(
         tokenStore: KeychainTokenStore = KeychainTokenStore(),
@@ -91,16 +188,42 @@ struct DefaultCredentialRepository: CredentialRepository {
         self.tmdbClient = tmdbClient
     }
 
+    var credentialRevision: UInt64 {
+        state.withLock { $0.revision }
+    }
+
     func hasStoredToken() -> Bool {
-        (try? tokenStore.readToken()) != nil
+        (try? readToken()) != nil
     }
 
     func readToken() throws -> String? {
-        try tokenStore.readToken()
+        try state.withLock { _ in
+            try tokenStore.readToken()
+        }
     }
 
-    // Copies of this session share one linearization point for admission, commit and deletion.
-    private let generation = OSAllocatedUnfairLock(initialState: UUID())
+    func readCredentialSnapshot() throws -> CredentialSnapshot {
+        try state.withLock { current in
+            CredentialSnapshot(token: try tokenStore.readToken(), revision: current.revision)
+        }
+    }
+
+    func observeCredentialChanges() -> AsyncStream<UInt64> {
+        let observerID = UUID()
+        let lock = self.state
+        return AsyncStream { continuation in
+            let currentRevision = lock.withLock { current -> UInt64 in
+                current.observers[observerID] = continuation
+                return current.revision
+            }
+            continuation.yield(currentRevision)
+            continuation.onTermination = { _ in
+                lock.withLock { current in
+                    _ = current.observers.removeValue(forKey: observerID)
+                }
+            }
+        }
+    }
 
     func saveValidatedToken(_ rawToken: String) async throws {
         try await validate(candidate: rawToken)
@@ -113,28 +236,43 @@ struct DefaultCredentialRepository: CredentialRepository {
     private func validate(candidate: String?) async throws {
         try Task.checkCancellation()
         let ticket = UUID()
-        let token = try generation.withLock { current in
-            current = ticket
+        let token = try state.withLock { current in
+            current.ticket = ticket
             guard let raw = try candidate ?? tokenStore.readToken() else { throw BingeeError.unauthorizedToken }
             return try KeychainTokenStore.sanitizeAndValidateFormat(raw)
         }
         do {
             try await tmdbClient.validateReadAccessToken(token)
         } catch {
-            guard generation.withLock({ $0 == ticket }), !Task.isCancelled else { throw CancellationError() }
+            guard state.withLock({ $0.ticket == ticket }), !Task.isCancelled else { throw CancellationError() }
             throw error
         }
-        try generation.withLock { current in
+        let notification: (UInt64, [AsyncStream<UInt64>.Continuation])? = try state.withLock { current in
             try Task.checkCancellation()
-            guard current == ticket else { throw CancellationError() }
-            if candidate != nil { try tokenStore.saveToken(token) }
+            guard current.ticket == ticket else { throw CancellationError() }
+            if candidate != nil {
+                try tokenStore.saveToken(token)
+                current.revision &+= 1
+                return (current.revision, Array(current.observers.values))
+            }
+            return nil
+        }
+        if let (newRevision, continuations) = notification {
+            for continuation in continuations {
+                continuation.yield(newRevision)
+            }
         }
     }
 
     func clearToken() throws {
-        try generation.withLock { current in
-            current = UUID()
+        let notification: (UInt64, [AsyncStream<UInt64>.Continuation]) = try state.withLock { current in
+            current.ticket = UUID()
             try tokenStore.deleteToken()
+            current.revision &+= 1
+            return (current.revision, Array(current.observers.values))
+        }
+        for continuation in notification.1 {
+            continuation.yield(notification.0)
         }
     }
 }

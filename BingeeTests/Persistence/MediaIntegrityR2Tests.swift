@@ -15,6 +15,8 @@ struct MediaIntegrityR2Tests {
             defer { try? db.close() }
             var upgraded = try await db.read(BackupOperationalRestoreTests.fullDatabaseDump)
             #expect(upgraded.removeValue(forKey: "media_requirements") == ["10|9001|NULL", "20|9001|'POSITIVE_SERIES_RUNTIME'"])
+            #expect(upgraded.removeValue(forKey: "media_details") == [])
+            #expect(upgraded.removeValue(forKey: "calendar_refresh") == [])
             #expect(upgraded == before)
             #expect(try await db.write(PortableStore.pruneDisposableCacheMedia) == 0)
             let reopened = try AppDatabase.makeDatabase(at: url)

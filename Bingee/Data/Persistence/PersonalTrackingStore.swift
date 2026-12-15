@@ -123,6 +123,20 @@ struct PersonalTrackingStore: Sendable {
         }
     }
 
+    /// Reads all TMDB `MediaReference` aliases belonging to current library members.
+    func memberReferences(kind: MediaKind? = nil) async throws -> Set<MediaReference> {
+        try await database.read { db in
+            try Self.fetchMemberReferences(db, kind: kind)
+        }
+    }
+
+    /// Observes all TMDB `MediaReference` aliases belonging to current library members.
+    func observeMemberReferences(kind: MediaKind? = nil) -> AsyncValueObservation<Set<MediaReference>> {
+        database.observeDistinct { db in
+            try Self.fetchMemberReferences(db, kind: kind)
+        }
+    }
+
     // MARK: - M2.01: Independent Favorites
 
     /// Marks a known title as favorite independently of library membership.
@@ -757,6 +771,45 @@ struct PersonalTrackingStore: Sendable {
                 membership: LibraryMembership(addedAt: try row.instant(seconds: "added_s", nanos: "added_ns"))
             )
         }
+    }
+
+    private static func fetchMemberReferences(_ db: Database, kind: MediaKind?) throws -> Set<MediaReference> {
+        let rows: [Row]
+        if let kind {
+            rows = try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT a.kind, a.external_id
+                    FROM library_membership l
+                    JOIN media_aliases a ON a.media_id = l.media_id
+                    WHERE a.source = 'TMDB' AND a.kind = ?
+                    """,
+                arguments: [kind.portableName]
+            )
+        } else {
+            rows = try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT a.kind, a.external_id
+                    FROM library_membership l
+                    JOIN media_aliases a ON a.media_id = l.media_id
+                    WHERE a.source = 'TMDB'
+                    """
+            )
+        }
+
+        var refs = Set<MediaReference>()
+        refs.reserveCapacity(rows.count)
+        for row in rows {
+            let kindRaw: String = row["kind"]
+            let extID: Int64 = row["external_id"]
+            guard let mediaKind = MediaKind(portableName: kindRaw) else {
+                throw PersistenceError.invalidRecord
+            }
+            let identifier = try PortableStore.tmdbIdentifier(extID)
+            refs.insert(MediaReference(kind: mediaKind, identifier: identifier))
+        }
+        return refs
     }
 
     private static func fetchFavorite(_ db: Database, mediaID: MediaLocalID) throws -> Favorite? {

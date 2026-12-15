@@ -479,8 +479,8 @@ struct DetailsAndCollectionsM33Tests {
         nav.personal = [
             .collection(.favorites),
             .title(movieRef, "The Glass Observatory"),
-            .historyPlaceholder,
-            .statisticsPlaceholder
+            .history,
+            .statistics
         ]
         #expect(nav.home.count == 1 && nav.personal.count == 4 && nav.search.isEmpty)
 

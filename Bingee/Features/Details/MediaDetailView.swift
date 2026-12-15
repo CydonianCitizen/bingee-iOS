@@ -8,6 +8,8 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
     let reference: MediaReference
     let fallbackTitle: String
     let store: PersonalTrackingStore
+    var initialMetadata: MediaItem.PortableMetadata? = nil
+    var initialBackdrop: ExactText? = nil
     let makeEpisodeRoute: (MediaReference, EpisodeReference, String, String, String?) -> EpisodeRoute
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -17,7 +19,8 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
 
     @State private var loadState: LoadState = .loading
     @State private var retryCount = 0
-    @State private var expandedSeasons: Set<SeasonReference> = []
+    @State private var refresh = RefreshPresentation()
+    @State private var expandedSeasons: Set<SeasonNumber> = []
     @State private var isMutating = false
     @State private var feedbackMessage: LocalizedStringKey?
     @State private var undoToken: EpisodeMarkUndoToken?
@@ -29,6 +32,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
     private enum LoadState: Equatable {
         case loading
         case loaded(MediaDetailsSnapshot)
+        case preview(MediaItem.PortableMetadata)
         case missing
         case failed
     }
@@ -72,6 +76,11 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
         return nil
     }
 
+    private var previewMetadata: MediaItem.PortableMetadata? {
+        if case .preview(let metadata) = loadState { return metadata }
+        return nil
+    }
+
     var body: some View {
         Group {
             switch loadState {
@@ -81,18 +90,33 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                 errorView
             case .missing:
                 missingView
+            case .preview(let metadata):
+                previewContent(metadata)
             case .loaded(let snapshot):
                 content(snapshot)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(BingeeStyle.canvas)
-        .navigationTitle(currentSnapshot?.metadata.title.string ?? fallbackTitle)
+        .navigationTitle(currentSnapshot?.metadata.title.string ?? previewMetadata?.title.string ?? fallbackTitle)
         .navigationBarTitleDisplayMode(.inline)
+        .modifier(RefreshTask(reference: reference, state: $refresh))
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                if refresh.loading {
+                    ProgressView()
+                } else {
+                    Button("Refresh details", systemImage: "arrow.clockwise") { refresh.request(force: true) }
+                        .accessibilityIdentifier("metadata.refresh")
+                }
+            }
             if let snapshot = currentSnapshot {
                 ToolbarItem(placement: .topBarTrailing) {
                     toolbarActionsMenu(snapshot)
+                }
+            } else if let metadata = previewMetadata {
+                ToolbarItem(placement: .topBarTrailing) {
+                    previewToolbarActionsMenu(metadata)
                 }
             }
         }
@@ -120,6 +144,15 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                     onRemove: {
                         await removeRating(snapshot: snapshot)
                     }
+                )
+            } else if let metadata = previewMetadata {
+                RatingPickerSheet(
+                    title: metadata.title.string,
+                    currentRating: nil,
+                    onSave: { value in
+                        await saveRating(value, previewMetadata: metadata)
+                    },
+                    onRemove: { nil }
                 )
             }
         }
@@ -160,7 +193,11 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                         loadState = .loaded(next)
                     } else {
                         expandedSeasons.removeAll()
-                        loadState = .missing
+                        if let initialMetadata {
+                            loadState = .preview(initialMetadata)
+                        } else {
+                            loadState = .missing
+                        }
                     }
                 }
             } catch {
@@ -179,6 +216,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     heroCard(snapshot)
+                    RefreshFailure(state: $refresh)
                     personalActionsSection(snapshot)
 
                     if snapshot.kind == .movie {
@@ -208,6 +246,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
             }
             .refreshable {
                 store.refreshProjections()
+                refresh.request(force: true)
             }
         }
     }
@@ -222,7 +261,6 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
         let posterWidth: CGFloat = wideLayout ? 132 : (dynamicTypeSize.isAccessibilitySize ? 96 : 112)
 
         return VStack(alignment: .leading, spacing: 0) {
-            // Optional backdrop surface (honest offline gradient; remote backdrop loading is M4 work).
             ZStack(alignment: .bottomLeading) {
                 LinearGradient(
                     colors: [
@@ -233,7 +271,8 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
-                .frame(height: wideLayout ? 92 : 68)
+                .frame(height: (snapshot.backdropURL ?? initialBackdrop) == nil ? (wideLayout ? 92 : 68) : (wideLayout ? 280 : 180))
+                .overlay { ArtworkLayer(source: (snapshot.backdropURL ?? initialBackdrop), size: .w780) }
                 .accessibilityHidden(true)
             }
 
@@ -242,6 +281,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                     kind: snapshot.kind,
                     title: metadata.title.string,
                     posterURL: metadata.posterURL,
+                    artworkSize: .w500,
                     width: posterWidth,
                     cornerRadius: 14
                 )
@@ -285,11 +325,20 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                     }
 
                     metadataFactsRow(snapshot)
+                    if let status = snapshot.productionStatus {
+                        Text(LocalizedStringKey(status)).accessibilityIdentifier("metadata.status")
+                    }
+                    if let count = snapshot.seasonCount {
+                        LabeledContent("Seasons", value: String(count))
+                    }
+                    if let count = snapshot.episodeCount {
+                        LabeledContent("Episodes", value: String(count))
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(16)
-            .padding(.top, -36)
+            .padding(.top, wideLayout ? 0 : -36)
         }
         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         .bingeeCardSurface(cornerRadius: 22)
@@ -395,8 +444,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                         .fontWeight(.semibold)
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.roundedRectangle(radius: 14))
+                .bingeeProminentButtonStyle()
                 .tint(BingeeStyle.accent)
                 .foregroundStyle(BingeeStyle.accentForeground)
                 .controlSize(.large)
@@ -415,8 +463,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                         .fontWeight(.semibold)
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.roundedRectangle(radius: 14))
+                .bingeeProminentButtonStyle()
                 .tint(BingeeStyle.accent)
                 .foregroundStyle(BingeeStyle.accentForeground)
                 .controlSize(.large)
@@ -424,61 +471,61 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                 .accessibilityIdentifier("details.add_to_library")
             }
 
-            primaryRowLayout {
-                Button {
-                    performMutation {
-                        let updated = try await store.toggleFavorite(
-                            reference: snapshot.primaryReference,
-                            expecting: snapshot.writeFence
+            AdaptiveGlassContainer(spacing: 10) {
+                primaryRowLayout {
+                    Button {
+                        performMutation {
+                            let updated = try await store.toggleFavorite(
+                                reference: snapshot.primaryReference,
+                                expecting: snapshot.writeFence
+                            )
+                            return updated != nil ? "Added to Favorites" : "Removed from Favorites"
+                        }
+                    } label: {
+                        Label(
+                            snapshot.isFavorite ? "Favorited" : "Favorite",
+                            systemImage: snapshot.isFavorite ? "heart.fill" : "heart"
                         )
-                        return updated != nil ? "Added to Favorites" : "Removed from Favorites"
+                        .fontWeight(.semibold)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                        .minimumScaleFactor(0.85)
+                        .frame(maxWidth: .infinity)
                     }
-                } label: {
-                    Label(
-                        snapshot.isFavorite ? "Favorited" : "Favorite",
-                        systemImage: snapshot.isFavorite ? "heart.fill" : "heart"
-                    )
-                    .fontWeight(.semibold)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-                    .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.roundedRectangle(radius: 14))
-                .tint(snapshot.isFavorite ? .pink : BingeeStyle.accent)
-                .controlSize(.large)
-                .disabled(isMutating)
-                .accessibilityValue(snapshot.isFavorite ? Text("On") : Text("Off"))
-                .accessibilityIdentifier("details.favorite")
+                    .bingeeSecondaryButtonStyle()
+                    .tint(snapshot.isFavorite ? .pink : BingeeStyle.accent)
+                    .controlSize(.large)
+                    .disabled(isMutating)
+                    .accessibilityValue(snapshot.isFavorite ? Text("On") : Text("Off"))
+                    .accessibilityIdentifier("details.favorite")
 
-                Button {
-                    isShowingRatingSheet = true
-                } label: {
-                    if let rating = snapshot.facts.rating {
-                        Label("\(Int(rating.value))/10", systemImage: "star.fill")
-                            .fontWeight(.semibold)
-                            .monospacedDigit()
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.85)
-                            .frame(maxWidth: .infinity)
-                    } else {
-                        Label("Rate", systemImage: "star")
-                            .fontWeight(.semibold)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.85)
-                            .frame(maxWidth: .infinity)
+                    Button {
+                        isShowingRatingSheet = true
+                    } label: {
+                        if let rating = snapshot.facts.rating {
+                            Label("\(Int(rating.value))/10", systemImage: "star.fill")
+                                .fontWeight(.semibold)
+                                .monospacedDigit()
+                                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                                .minimumScaleFactor(0.85)
+                                .frame(maxWidth: .infinity)
+                        } else {
+                            Label("Rate", systemImage: "star")
+                                .fontWeight(.semibold)
+                                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                                .minimumScaleFactor(0.85)
+                                .frame(maxWidth: .infinity)
+                        }
                     }
+                    .bingeeSecondaryButtonStyle()
+                    .tint(BingeeStyle.accent)
+                    .controlSize(.large)
+                    .disabled(isMutating)
+                    .accessibilityLabel(
+                        snapshot.facts.rating.map { Text("Personal rating \($0.value) out of 10") }
+                            ?? Text("Rate this title")
+                    )
+                    .accessibilityIdentifier("details.rating")
                 }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.roundedRectangle(radius: 14))
-                .tint(BingeeStyle.accent)
-                .controlSize(.large)
-                .disabled(isMutating)
-                .accessibilityLabel(
-                    snapshot.facts.rating.map { Text("Personal rating \($0.value) out of 10") }
-                        ?? Text("Rate this title")
-                )
-                .accessibilityIdentifier("details.rating")
             }
 
             if snapshot.isInLibrary {
@@ -487,12 +534,11 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                 } label: {
                     Label("Remove from library", systemImage: "trash")
                         .fontWeight(.semibold)
-                        .lineLimit(1)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
                         .minimumScaleFactor(0.85)
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.roundedRectangle(radius: 14))
+                .bingeeSecondaryButtonStyle()
                 .controlSize(.regular)
                 .disabled(isMutating)
                 .accessibilityLabel(Text("Remove from library"))
@@ -520,7 +566,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 8)
                 if isWatched {
-                    Text("Watched")
+                    Text(LocalizedStringKey("status.watched"))
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(BingeeStyle.accent)
                         .padding(.horizontal, 10)
@@ -543,7 +589,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                         .fontWeight(.semibold)
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.bordered)
+                .bingeeSecondaryButtonStyle()
                 .tint(BingeeStyle.accent)
                 .controlSize(.large)
                 .disabled(isMutating)
@@ -563,7 +609,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                         .fontWeight(.semibold)
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .bingeeProminentButtonStyle()
                 .tint(BingeeStyle.accent)
                 .foregroundStyle(BingeeStyle.accentForeground)
                 .controlSize(.large)
@@ -609,7 +655,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                         )
                         .font(.subheadline.weight(.medium))
                     }
-                    .buttonStyle(.bordered)
+                    .bingeeSecondaryButtonStyle()
                     .tint(BingeeStyle.accent)
                     .disabled(isMutating)
                     .accessibilityIdentifier("details.movie.edit_date")
@@ -627,7 +673,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                             Text("Clear date")
                                 .font(.subheadline.weight(.medium))
                         }
-                        .buttonStyle(.bordered)
+                        .bingeeSecondaryButtonStyle()
                         .disabled(isMutating)
                         .accessibilityIdentifier("details.movie.clear_date")
                     }
@@ -670,7 +716,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                                 .font(.subheadline.weight(.medium))
                                 .monospacedDigit()
                             Spacer()
-                            Text(verbatim: "\(Int((progress.ratio * 100).rounded()))%")
+                            Text(progress.ratio, format: .percent.precision(.fractionLength(0)))
                                 .font(.caption.weight(.semibold))
                                 .monospacedDigit()
                                 .foregroundStyle(.secondary)
@@ -789,16 +835,13 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .simultaneousGesture(TapGesture().onEnded {
-                expandedSeasons.insert(episode.seasonReference)
-            })
             .accessibilityLabel(Text(verbatim: nextEpisodeAccessibilityLabel(episode, hideSpoilers: hideSpoilers)))
             .accessibilityIdentifier("details.series.next_episode")
 
             HStack(spacing: 10) {
                 Button {
                     withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
-                        _ = expandedSeasons.insert(episode.seasonReference)
+                        _ = expandedSeasons.insert(episode.seasonNumber)
                     }
                     withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
                         scrollProxy.scrollTo(episode.reference, anchor: .center)
@@ -807,7 +850,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                     Label("Show in season", systemImage: "list.bullet.indent")
                         .font(.subheadline.weight(.medium))
                 }
-                .buttonStyle(.bordered)
+                .bingeeSecondaryButtonStyle()
                 .tint(BingeeStyle.accent)
                 .accessibilityIdentifier("details.series.jump_next")
 
@@ -822,7 +865,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
             episodeNumber: episode.episodeNumber
         )
         if hideSpoilers {
-            return "\(code), \(String(localized: "Spoiler hidden"))"
+            return "\(code), \(L10n.string("Spoiler hidden", locale: locale))"
         }
         if let title = EpisodeSpoilerPolicy.visibleTitle(
             rawTitle: episode.title,
@@ -890,7 +933,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                     )
                     .font(.subheadline.weight(.medium))
                 }
-                .buttonStyle(.bordered)
+                .bingeeSecondaryButtonStyle()
                 .tint(BingeeStyle.accent)
                 .disabled(isMutating)
                 .accessibilityIdentifier("details.series.edit_completion_date")
@@ -908,7 +951,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                         Text("Clear date")
                             .font(.subheadline.weight(.medium))
                     }
-                    .buttonStyle(.bordered)
+                    .bingeeSecondaryButtonStyle()
                     .disabled(isMutating)
                     .accessibilityIdentifier("details.series.clear_completion_date")
                 }
@@ -963,7 +1006,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                     .font(.title2.bold())
                     .accessibilityAddTraits(.isHeader)
                 if !snapshot.seasons.isEmpty {
-                    Text(verbatim: "\(snapshot.seasons.count)")
+                    Text(snapshot.seasons.count, format: .number)
                         .font(.caption.weight(.semibold))
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
@@ -989,7 +1032,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                 .bingeeCardSurface(cornerRadius: 18)
             } else {
                 VStack(alignment: .leading, spacing: 12) {
-                    ForEach(snapshot.seasons) { season in
+                    ForEach(snapshot.seasons, id: \.localID) { season in
                         seasonCard(season, snapshot: snapshot)
                     }
                 }
@@ -998,89 +1041,62 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
     }
 
     private func seasonCard(_ season: MediaDetailsSeason, snapshot: MediaDetailsSnapshot) -> some View {
-        let isExpanded = expandedSeasons.contains(season.reference)
         let seasonNum = Int(season.seasonNumber.value)
         let seasonHeading: String = season.isSpecial
-            ? String(localized: "Specials")
-            : String(localized: "Season \(seasonNum)")
-
-        return VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .center, spacing: 10) {
-                Button {
-                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
-                        if isExpanded {
-                            expandedSeasons.remove(season.reference)
-                        } else {
-                            expandedSeasons.insert(season.reference)
-                        }
+            ? L10n.string("Specials", locale: locale)
+            : L10n.string("Season \(seasonNum)", locale: locale)
+        let seasonTitleLayout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+        let isExpandedBinding = Binding<Bool>(
+            get: { expandedSeasons.contains(season.seasonNumber) },
+            set: { expanded in
+                var transaction = Transaction()
+                if reduceMotion { transaction.animation = nil }
+                withTransaction(transaction) {
+                    if expanded {
+                        expandedSeasons.insert(season.seasonNumber)
+                    } else {
+                        expandedSeasons.remove(season.seasonNumber)
                     }
-                } label: {
-                    HStack(alignment: .center, spacing: 12) {
-                        Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(BingeeStyle.accent)
-                            .frame(width: 20)
-
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack(spacing: 8) {
-                                Text(verbatim: seasonHeading)
-                                    .font(.headline)
-                                    .foregroundStyle(.primary)
-                                if let customName = season.name?.string.trimmingCharacters(in: .whitespacesAndNewlines),
-                                   !customName.isEmpty,
-                                   customName.caseInsensitiveCompare(seasonHeading) != .orderedSame
-                                {
-                                    Text(verbatim: customName)
-                                        .font(.subheadline)
-                                        .foregroundStyle(.secondary)
-                                        .lineLimit(1)
-                                }
-                            }
-
-                            seasonProgressSubtitle(season)
-
-                            if season.summary.hasCompleteCoverage && season.summary.trackableEpisodeCount > 0 {
-                                let ratio = Double(season.summary.watchedTrackableEpisodeCount)
-                                    / Double(season.summary.trackableEpisodeCount)
-                                ProgressView(value: ratio)
-                                    .tint(BingeeStyle.accent)
-                                    .padding(.top, 2)
-                            }
-                        }
-                        Spacer(minLength: 4)
-                    }
-                    .frame(minHeight: 48)
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .accessibilityHint(isExpanded ? Text("Double-tap to collapse") : Text("Double-tap to expand"))
-                .accessibilityIdentifier("details.season.header.\(seasonNum)")
-
-                seasonActionsMenu(season, seasonNumber: seasonNum)
             }
-            .padding(14)
+        )
 
-            if isExpanded {
-                Divider()
+        return HStack(alignment: .top, spacing: 4) {
+            DisclosureGroup(isExpanded: isExpandedBinding) {
                 VStack(alignment: .leading, spacing: 0) {
+                    Divider()
+                        .padding(.top, 10)
+                    if isExpandedBinding.wrappedValue {
+                        SeasonRefreshView(reference: reference, number: season.seasonNumber)
+                    }
+                    if let date = season.airDate {
+                        Text(verbatim: CivilDatePickerBridge.formattedDate(date, style: .abbreviated, locale: locale))
+                            .font(.subheadline)
+                    }
+                    if let overview = season.overview {
+                        Text(verbatim: overview.string).padding(.vertical, 8)
+                    }
+                    if let poster = season.posterURL {
+                        MediaPosterView(kind: .tvSeries, title: seasonHeading, posterURL: poster, width: 72)
+                    }
                     if season.isSpecial {
                         Text("Specials are tracked independently and do not affect series completion.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                            .padding(.horizontal, 14)
                             .padding(.vertical, 10)
                         Divider()
                     }
 
                     if season.episodes.isEmpty {
                         seasonEmptyEpisodesNotice(season.summary.coverageStatus)
-                            .padding(14)
+                            .padding(.vertical, 12)
                     } else {
-                        LazyVStack(alignment: .leading, spacing: 0) {
+                        VStack(alignment: .leading, spacing: 0) {
                             ForEach(Array(season.episodes.enumerated()), id: \.element.id) { index, episode in
                                 if index > 0 {
                                     Divider()
-                                        .padding(.leading, 14)
                                 }
                                 episodeRow(episode, snapshot: snapshot)
                                     .id(episode.reference)
@@ -1089,13 +1105,46 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                         if season.summary.coverageStatus == .partial {
                             Divider()
                             seasonCoverageCaption(season.summary)
-                                .padding(.horizontal, 14)
                                 .padding(.vertical, 10)
                         }
                     }
                 }
+            } label: {
+                VStack(alignment: .leading, spacing: 4) {
+                    seasonTitleLayout {
+                        Text(verbatim: seasonHeading)
+                            .font(.headline)
+                            .foregroundStyle(.primary)
+                        if let customName = season.name?.string.trimmingCharacters(in: .whitespacesAndNewlines),
+                           !customName.isEmpty,
+                           customName.caseInsensitiveCompare(seasonHeading) != .orderedSame
+                        {
+                            Text(verbatim: customName)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                        }
+                    }
+
+                    seasonProgressSubtitle(season)
+
+                    if season.summary.hasCompleteCoverage && season.summary.trackableEpisodeCount > 0 {
+                        let ratio = Double(season.summary.watchedTrackableEpisodeCount)
+                            / Double(season.summary.trackableEpisodeCount)
+                        ProgressView(value: ratio)
+                            .tint(BingeeStyle.accent)
+                            .padding(.top, 2)
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+                .accessibilityIdentifier("details.season.header.\(seasonNum)")
             }
+            .tint(BingeeStyle.accent)
+
+            seasonActionsMenu(season, seasonNumber: seasonNum)
         }
+        .padding(14)
         .bingeeCardSurface(cornerRadius: 18)
     }
 
@@ -1226,10 +1275,10 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
             isFuture: episode.isFuture,
             hideEpisodeSpoilers: snapshot.hideEpisodeSpoilers,
             airDateText: airDateString,
-            hiddenSpoilerLabel: String(localized: "Spoiler hidden"),
-            watchedStatusLabel: String(localized: "Watched"),
-            unwatchedStatusLabel: String(localized: "Not watched"),
-            upcomingStatusLabel: String(localized: "Upcoming")
+            hiddenSpoilerLabel: L10n.string("Spoiler hidden", locale: locale),
+            watchedStatusLabel: L10n.string("status.watched", locale: locale),
+            unwatchedStatusLabel: L10n.string("Not watched", locale: locale),
+            upcomingStatusLabel: L10n.string("Upcoming", locale: locale)
         )
 
         let canToggle = (!episode.isFuture || episode.isWatched) && !isMutating
@@ -1239,7 +1288,11 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
         return HStack(alignment: .center, spacing: 8) {
             NavigationLink(value: route) {
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
+                    if !hideSpoilers, let still = episode.stillURL {
+                        EpisodeStillPlaceholderView(stillURL: still, isSpoilerHidden: false)
+                            .frame(width: 112)
+                    }
+                    WrappingChipLayout(horizontalSpacing: 6, verticalSpacing: 4) {
                         Text(verbatim: code)
                             .font(.caption.weight(.bold))
                             .monospacedDigit()
@@ -1258,7 +1311,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                         Text(verbatim: visibleTitle)
                             .font(.body.weight(.medium))
                             .foregroundStyle(.primary)
-                            .lineLimit(2)
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                             .multilineTextAlignment(.leading)
                     } else if hideSpoilers {
                         Text("Spoiler hidden")
@@ -1321,17 +1374,16 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.borderless)
             .disabled(!canToggle)
             .accessibilityLabel(
                 episode.isWatched
                     ? Text("Mark \(code) unwatched")
                     : (episode.isFuture ? Text("\(code) not yet aired") : Text("Mark \(code) watched"))
             )
-            .accessibilityValue(episode.isWatched ? Text("Watched") : (episode.isFuture ? Text("Upcoming") : Text("Not watched")))
+            .accessibilityValue(episode.isWatched ? Text(LocalizedStringKey("status.watched")) : (episode.isFuture ? Text("Upcoming") : Text("Not watched")))
             .accessibilityIdentifier("details.episode.toggle.\(sNum).\(eNum)")
         }
-        .padding(.horizontal, 14)
         .padding(.vertical, 8)
         .contextMenu {
             if canToggle {
@@ -1481,7 +1533,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
         case .abandonSeries:
             Text("This moves the series to Abandoned while keeping your watched episodes, rating, and favorite status.")
         case .markSeasonWatched(let season):
-            Text("Marks \(season.unwatchedTrackableCount) aired episode(s) in this season as watched. Upcoming episodes are skipped.")
+            Text("Marks \(season.unwatchedTrackableCount) aired episodes in this season as watched. Upcoming episodes are skipped.")
         case .markSeasonUnwatched:
             Text("Removes watched records for all episodes in this season.")
         case .markPreviousEpisodes(let target, let count):
@@ -1489,7 +1541,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                 seasonNumber: target.seasonNumber,
                 episodeNumber: target.episodeNumber
             )
-            Text("Marks \(count) earlier aired regular episode(s) before \(code) as watched. Specials and \(code) itself are not changed.")
+            Text("Marks \(count) earlier aired regular episodes before \(code) as watched. Specials and \(code) itself are not changed.")
         case nil:
             EmptyView()
         }
@@ -1554,6 +1606,244 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
         }
     }
 
+    // MARK: - Basic Search Preview Content (Pre-Persistence Truthful Details)
+
+    private func previewContent(_ metadata: MediaItem.PortableMetadata) -> some View {
+        let kind = metadata.aliases.primary.kind
+        let headerLayout = wideLayout
+            ? AnyLayout(HStackLayout(alignment: .top, spacing: 20))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
+        let posterWidth: CGFloat = wideLayout ? 132 : (dynamicTypeSize.isAccessibilitySize ? 96 : 112)
+        let primaryRowLayout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 10))
+            : AnyLayout(HStackLayout(spacing: 10))
+
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                RefreshFailure(state: $refresh)
+                VStack(alignment: .leading, spacing: 0) {
+                    ZStack(alignment: .bottomLeading) {
+                        LinearGradient(
+                            colors: [
+                                BingeeStyle.accent.opacity(0.22),
+                                BingeeStyle.surfaceSecondary,
+                                BingeeStyle.surface
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                        .frame(height: initialBackdrop == nil ? (wideLayout ? 92 : 68) : (wideLayout ? 280 : 180))
+                        .overlay { ArtworkLayer(source: initialBackdrop, size: .w780) }
+                        .accessibilityHidden(true)
+                    }
+
+                    headerLayout {
+                        MediaPosterView(
+                            kind: kind,
+                            title: metadata.title.string,
+                            posterURL: metadata.posterURL,
+                            artworkSize: .w500,
+                            width: posterWidth,
+                            cornerRadius: 14
+                        )
+
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text(verbatim: metadata.title.string)
+                                .font(.title2.bold())
+                                .foregroundStyle(.primary)
+                                .multilineTextAlignment(.leading)
+                                .accessibilityAddTraits(.isHeader)
+
+                            if let originalTitle = metadata.originalTitle,
+                               !originalTitle.string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                               originalTitle != metadata.title
+                            {
+                                Text(verbatim: originalTitle.string)
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                                    .multilineTextAlignment(.leading)
+                            }
+
+                            WrappingChipLayout(horizontalSpacing: 8, verticalSpacing: 8) {
+                                metadataPill(
+                                    text: kind == .movie ? "Movie" : "TV Series",
+                                    systemImage: kind == .movie ? "film" : "tv"
+                                )
+                                metadataPill(text: "Not in library", systemImage: "tray")
+                            }
+
+                            if let releaseDate = metadata.releaseDate {
+                                Label {
+                                    Text(verbatim: CivilDatePickerBridge.formattedDate(releaseDate, style: .abbreviated, locale: locale))
+                                } icon: {
+                                    Image(systemName: "calendar")
+                                }
+                                .font(.footnote.weight(.medium))
+                                .foregroundStyle(.secondary)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .padding(16)
+                    .padding(.top, wideLayout ? 0 : -36)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .bingeeCardSurface(cornerRadius: 22)
+
+                VStack(alignment: .leading, spacing: 10) {
+                    Button {
+                        performMutation {
+                            _ = try await store.addToLibrary(metadata: metadata)
+                            return "Added to library"
+                        }
+                    } label: {
+                        Label("Add to library", systemImage: "plus.circle.fill")
+                            .fontWeight(.semibold)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .bingeeProminentButtonStyle()
+                    .tint(BingeeStyle.accent)
+                    .foregroundStyle(BingeeStyle.accentForeground)
+                    .controlSize(.large)
+                    .disabled(isMutating)
+                    .accessibilityIdentifier("details.add_to_library")
+
+                    AdaptiveGlassContainer(spacing: 10) {
+                        primaryRowLayout {
+                            Button {
+                                performMutation {
+                                    _ = try await store.addFavorite(metadata: metadata)
+                                    return "Added to Favorites"
+                                }
+                            } label: {
+                                Label("Favorite", systemImage: "heart")
+                                    .fontWeight(.semibold)
+                                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                                    .minimumScaleFactor(0.85)
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .bingeeSecondaryButtonStyle()
+                            .tint(BingeeStyle.accent)
+                            .controlSize(.large)
+                            .disabled(isMutating)
+                            .accessibilityValue(Text("Off"))
+                            .accessibilityIdentifier("details.favorite")
+
+                            Button {
+                                isShowingRatingSheet = true
+                            } label: {
+                                Label("Rate", systemImage: "star")
+                                    .fontWeight(.semibold)
+                                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                                    .minimumScaleFactor(0.85)
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .bingeeSecondaryButtonStyle()
+                            .tint(BingeeStyle.accent)
+                            .controlSize(.large)
+                            .disabled(isMutating)
+                            .accessibilityLabel(Text("Rate this title"))
+                            .accessibilityIdentifier("details.rating")
+                        }
+                    }
+                }
+                .padding(16)
+                .bingeeCardSurface(cornerRadius: 20)
+
+                if kind == .movie {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Label("Viewing progress", systemImage: "film")
+                            .font(.headline)
+                            .foregroundStyle(.primary)
+                            .accessibilityAddTraits(.isHeader)
+
+                        Button {
+                            performMutation {
+                                _ = try await store.markMovieWatched(metadata: metadata, watchedDate: nil)
+                                return "Marked as watched"
+                            }
+                        } label: {
+                            Label("Mark as watched", systemImage: "checkmark.circle")
+                                .fontWeight(.semibold)
+                                .frame(maxWidth: .infinity)
+                        }
+                        .bingeeProminentButtonStyle()
+                        .tint(BingeeStyle.accent)
+                        .foregroundStyle(BingeeStyle.accentForeground)
+                        .controlSize(.large)
+                        .disabled(isMutating)
+                        .accessibilityIdentifier("details.movie.toggle_watched")
+                    }
+                    .padding(16)
+                    .bingeeCardSurface(cornerRadius: 20)
+                } else {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label("Basic search details", systemImage: "info.circle")
+                            .font(.headline)
+                            .foregroundStyle(.primary)
+                            .accessibilityAddTraits(.isHeader)
+                        Text("You can add, favorite, or rate this series now using the available search metadata. Full online details and season episodes will load in M4.3.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .bingeeCardSurface(cornerRadius: 20)
+                }
+
+                if !metadata.genres.isEmpty {
+                    genresSection(metadata.genres)
+                }
+
+                if let overview = metadata.overview,
+                   !overview.string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                {
+                    overviewSection(overview.string)
+                }
+            }
+            .padding(BingeeStyle.gap)
+            .padding(.bottom, feedbackMessage == nil ? 16 : 88)
+            .frame(maxWidth: 1040)
+            .frame(maxWidth: .infinity)
+        }
+    }
+
+    private func previewToolbarActionsMenu(_ metadata: MediaItem.PortableMetadata) -> some View {
+        Menu {
+            Button {
+                performMutation {
+                    _ = try await store.addToLibrary(metadata: metadata)
+                    return "Added to library"
+                }
+            } label: {
+                Label("Add to library", systemImage: "plus.circle")
+            }
+
+            Button {
+                isShowingRatingSheet = true
+            } label: {
+                Label("Rate title", systemImage: "star")
+            }
+        } label: {
+            Label("More actions", systemImage: "ellipsis.circle")
+        }
+        .disabled(isMutating)
+        .accessibilityIdentifier("details.more_menu")
+    }
+
+    private func saveRating(_ value: Int32, previewMetadata metadata: MediaItem.PortableMetadata) async -> LocalizedStringKey? {
+        do {
+            _ = try await store.setRating(value, metadata: metadata)
+            await refreshSnapshotImmediately()
+            setFeedback("Rating saved")
+            return nil
+        } catch {
+            await refreshSnapshotImmediately()
+            return PersonalTrackingErrorPresentation.message(for: error)
+        }
+    }
+
     // MARK: - Empty / Error States
 
     private var missingView: some View {
@@ -1575,7 +1865,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                 loadState = .loading
                 retryCount += 1
             }
-            .buttonStyle(.borderedProminent)
+            .bingeeProminentButtonStyle()
             .tint(BingeeStyle.accent)
             .foregroundStyle(BingeeStyle.accentForeground)
             .accessibilityIdentifier("details.retry")
