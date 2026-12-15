@@ -3,17 +3,22 @@ import Foundation
 @MainActor
 final class AppContainer {
     let database: AppDatabase
+    let metadataRefresh: MetadataRefreshCoordinator
     let tracking: PersonalTrackingStore
     let backupExportService: BackupExportService
     let backupRestoreService: BackupRestoreService
     let libraryRepository: any LibraryRepository
+    let tmdbClient: TMDBClient
     let credentialRepository: any CredentialRepository
+    let searchService: any TMDBSearchProviding
     let settingsStore: AppSettingsStore
 
     init(
         inMemory: Bool = false,
         defaults: UserDefaults = .standard,
-        credentialRepository: any CredentialRepository = DefaultCredentialRepository()
+        tmdbClient: TMDBClient = TMDBClient(),
+        credentialRepository: (any CredentialRepository)? = nil,
+        searchService: (any TMDBSearchProviding)? = nil
     ) throws {
         let database = try AppDatabase.makeDatabase(inMemory: inMemory)
         self.database = database
@@ -38,7 +43,14 @@ final class AppContainer {
         self.backupExportService = BackupExportService(database: database, clock: clock)
         self.backupRestoreService = BackupRestoreService(database: database, clock: clock, timeZone: timeZone)
         self.libraryRepository = GRDBLibraryRepository(database: database)
-        self.credentialRepository = credentialRepository
+        self.tmdbClient = tmdbClient
+        let resolvedCredentials = credentialRepository ?? DefaultCredentialRepository(tmdbClient: tmdbClient)
+        self.credentialRepository = resolvedCredentials
+        self.metadataRefresh = MetadataRefreshCoordinator(store: tracking, client: tmdbClient, credentials: resolvedCredentials)
+        self.searchService = searchService ?? TMDBSearchService(
+            client: tmdbClient,
+            credentialRepository: resolvedCredentials
+        )
         self.settingsStore = AppSettingsStore(defaults: defaults)
     }
 }

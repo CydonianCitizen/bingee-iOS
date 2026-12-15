@@ -435,6 +435,10 @@ extension PersonalTrackingStore {
                 UNION
                 SELECT f.media_id FROM favorites f CROSS JOIN media m ON m.id = f.media_id WHERE m.kind = 'SERIES'
             )
+            \(seasonSummaryRows)
+            """
+
+        static let seasonSummaryRows = """
             SELECT s.media_id,
                    s.position AS season_position,
                    s.declared_count,
@@ -578,26 +582,30 @@ extension PersonalTrackingStore {
         var result: [Int64: [SeasonProgressSummary]] = [:]
         for row in rows {
             let mediaID: Int64 = row["media_id"]
-            guard let seasonNumber = SeasonNumber(row["season_position"]) else {
-                throw PersistenceError.invalidRecord
-            }
-            let declaredCoverage = try decodeSeasonCoverage(
-                declaredRaw: row["declared_count"],
-                isKnownEmpty: row["is_known_empty"]
-            )
-            let summary = SeriesProgressPolicy.summarizeSeason(
-                seasonNumber: seasonNumber,
-                declaredCoverage: declaredCoverage,
-                storedEpisodeCount: row["stored_count"],
-                futureEpisodeCount: row["future_count"],
-                trackableEpisodeCount: row["trackable_count"],
-                watchedEpisodeCount: row["watched_count"],
-                watchedTrackableEpisodeCount: row["watched_trackable_count"],
-                watchedFutureEpisodeCount: row["watched_future_count"]
-            )
+            let summary = try seasonSummary(row)
             result[mediaID, default: []].append(summary)
         }
         return result
+    }
+
+    static func seasonSummary(_ row: Row) throws -> SeasonProgressSummary {
+        guard let seasonNumber = SeasonNumber(row["season_position"]) else {
+            throw PersistenceError.invalidRecord
+        }
+        let declaredCoverage = try decodeSeasonCoverage(
+            declaredRaw: row["declared_count"],
+            isKnownEmpty: row["is_known_empty"]
+        )
+        return SeriesProgressPolicy.summarizeSeason(
+            seasonNumber: seasonNumber,
+            declaredCoverage: declaredCoverage,
+            storedEpisodeCount: row["stored_count"],
+            futureEpisodeCount: row["future_count"],
+            trackableEpisodeCount: row["trackable_count"],
+            watchedEpisodeCount: row["watched_count"],
+            watchedTrackableEpisodeCount: row["watched_trackable_count"],
+            watchedFutureEpisodeCount: row["watched_future_count"]
+        )
     }
 
     static func fetchCollectionsSnapshot(

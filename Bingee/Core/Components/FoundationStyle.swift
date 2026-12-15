@@ -3,12 +3,15 @@ import SwiftUI
 enum BingeeStyle {
     static let gap: CGFloat = 16
     static let heading = Font.title.bold()
+
+    // Brand accent palette (high-contrast amber/gold); all structural surfaces use Apple semantic colors.
     static let accent = adaptive(0x7A5B00, 0xFFCC33)
     static let accentForeground = adaptive(0xFFFFFF, 0x141824)
-    static let canvas = adaptive(0xF7F7FA, 0x141824)
-    static let surface = adaptive(0xFFFFFF, 0x1E2436)
-    static let surfaceSecondary = adaptive(0xF1F3F8, 0x262E45)
-    static let surfaceBorder = adaptive(0xE1E4EE, 0x313A54)
+
+    static let canvas = Color(uiColor: .systemGroupedBackground)
+    static let surface = Color(uiColor: .secondarySystemGroupedBackground)
+    static let surfaceSecondary = Color(uiColor: .tertiarySystemFill)
+    static let surfaceBorder = Color(uiColor: .separator)
 
     private static func adaptive(_ light: Int, _ dark: Int) -> Color {
         Color(uiColor: UIColor { traits in
@@ -19,11 +22,12 @@ enum BingeeStyle {
     }
 }
 
-/// Offline-safe 2:3 native poster card placeholder (no network fetch in M3.2; accepts `posterURL` for M4 enrichment).
+/// Offline-safe 2:3 poster with a stable placeholder.
 struct MediaPosterView: View {
     let kind: MediaKind
     let title: String
     let posterURL: ExactText?
+    var artworkSize: TMDBArtworkSize = .w342
     var width: CGFloat = 72
     var cornerRadius: CGFloat = 12
 
@@ -56,6 +60,7 @@ struct MediaPosterView: View {
             }
         }
         .frame(width: width, height: width * 1.5)
+        .overlay { ArtworkLayer(source: posterURL, size: artworkSize) }
         .clipShape(shape)
         .overlay(shape.strokeBorder(BingeeStyle.surfaceBorder, lineWidth: 0.75))
         .accessibilityHidden(true)
@@ -82,25 +87,106 @@ struct StatusMessage: View {
     }
 }
 
+/// Groups sibling Liquid Glass controls inside `GlassEffectContainer` on iOS 26+
+/// while preserving native layout on iOS 17/18.
+struct AdaptiveGlassContainer<Content: View>: View {
+    let spacing: CGFloat?
+    @ViewBuilder let content: () -> Content
+
+    init(spacing: CGFloat? = nil, @ViewBuilder content: @escaping () -> Content) {
+        self.spacing = spacing
+        self.content = content
+    }
+
+    var body: some View {
+        if #available(iOS 26.0, *) {
+            GlassEffectContainer(spacing: spacing) {
+                content()
+            }
+        } else {
+            content()
+        }
+    }
+}
+
 extension View {
-    /// Applies Liquid Glass on iOS 26+ for floating controls/overlays, with native material fallback on iOS 17/18.
+    /// Applies official Apple Liquid Glass on iOS 26+ for genuinely application-specific floating controls,
+    /// falling back to native `.regularMaterial` on iOS 17/18 without emulating Liquid Glass.
     @ViewBuilder
     func bingeeFloatingGlass<S: InsettableShape>(in shape: S) -> some View {
         if #available(iOS 26.0, *) {
             self.glassEffect(.regular, in: shape)
         } else {
-            self
-                .background(.regularMaterial, in: shape)
-                .overlay(shape.strokeBorder(BingeeStyle.surfaceBorder.opacity(0.75), lineWidth: 0.75))
-                .shadow(color: .black.opacity(0.14), radius: 10, y: 4)
+            self.background(.regularMaterial, in: shape)
         }
     }
 
-    /// Elevated native card surface matching Bingee's light and dark canvas palette.
+    /// Applies Apple's native prominent button style (`.glassProminent` on iOS 26+, `.borderedProminent` on iOS 17/18).
+    @ViewBuilder
+    func bingeeProminentButtonStyle() -> some View {
+        if #available(iOS 26.0, *) {
+            self.buttonStyle(.glassProminent)
+        } else {
+            self.buttonStyle(.borderedProminent)
+        }
+    }
+
+    /// Applies Apple's native secondary button style (`.glass` on iOS 26+, `.bordered` on iOS 17/18).
+    @ViewBuilder
+    func bingeeSecondaryButtonStyle() -> some View {
+        if #available(iOS 26.0, *) {
+            self.buttonStyle(.glass)
+        } else {
+            self.buttonStyle(.bordered)
+        }
+    }
+
+    /// Native grouped content card surface using Apple's semantic `.secondarySystemGroupedBackground`.
     func bingeeCardSurface(cornerRadius: CGFloat = 20) -> some View {
-        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        return self
-            .background(BingeeStyle.surface, in: shape)
-            .overlay(shape.strokeBorder(BingeeStyle.surfaceBorder, lineWidth: 0.75))
+        self.background(
+            BingeeStyle.surface,
+            in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        )
+    }
+}
+
+/// Identity includes the rendered pixel bucket. Changing keys removes the old image synchronously.
+struct ArtworkLayer: View {
+    let source: ExactText?
+    let size: TMDBArtworkSize
+    var hidden = false
+    @Environment(\.displayScale) private var scale
+
+    var body: some View {
+        GeometryReader { proxy in
+            let bounds = proxy.size
+            if let key = ArtworkRequest(source, size: size,
+                                        pixels: Int(ceil(max(bounds.width, bounds.height) * scale)), hidden: hidden) {
+                ArtworkContent(key: key)
+                    .id(key)
+                    .frame(width: bounds.width, height: bounds.height)
+                    .clipped()
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+private struct ArtworkContent: View {
+    let key: ArtworkRequest
+    @State private var image: CGImage?
+
+    var body: some View {
+        Color.clear.overlay {
+            if let image {
+                Image(decorative: image, scale: 1).resizable().scaledToFill()
+            }
+        }
+        .task(id: key) {
+            guard image == nil else { return }
+            let loaded = await ArtworkService.shared.image(key)
+            if !Task.isCancelled { image = loaded }
+        }
     }
 }

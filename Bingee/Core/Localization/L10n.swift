@@ -23,4 +23,21 @@ enum L10n {
     static var settingsTitle: LocalizedStringKey { LocalizedStringKey("settings.title") }
     static var settingsTMDBConfigured: LocalizedStringKey { LocalizedStringKey("settings.tmdb_status.configured") }
     static var settingsTMDBNotConfigured: LocalizedStringKey { LocalizedStringKey("settings.tmdb_status.not_configured") }
+
+    /// Resolves a localized string explicitly against the active SwiftUI/portable `locale`
+    /// so programmatic labels (season headings, VoiceOver descriptions, backup errors)
+    /// switch immediately with the in-app language preference.
+    static func string(
+        _ value: String.LocalizationValue,
+        locale: Locale,
+        bundle: Bundle = .main
+    ) -> String {
+        var resource = LocalizedStringResource(
+            value,
+            locale: locale,
+            bundle: bundle == .main ? .main : .atURL(bundle.bundleURL)
+        )
+        resource.locale = locale
+        return String(localized: resource)
+    }
 }

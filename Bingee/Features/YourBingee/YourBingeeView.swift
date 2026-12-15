@@ -3,7 +3,7 @@ import SwiftUI
 /// Native Your Bingee dashboard (M3.08).
 /// Reuses `observeCollectionsDashboardPreview(limit: CollectionsDashboardPreview.defaultLimit)`
 /// for accurate single-snapshot counts and 7-item Watching/Favorites poster previews,
-/// plus honest M5 destinations for Viewing History and Statistics.
+/// plus Viewing History and a Statistics destination.
 struct YourBingeeView: View {
     let store: PersonalTrackingStore
     let onOpenSearch: () -> Void
@@ -41,10 +41,12 @@ struct YourBingeeView: View {
         .background(BingeeStyle.canvas)
         .navigationTitle(L10n.yourBingeeTitle)
         .toolbar {
-            NavigationLink(value: ShellNavigation.Route.settings) {
-                Label(L10n.settingsTitle, systemImage: "gearshape")
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink(value: ShellNavigation.Route.settings) {
+                    Label(L10n.settingsTitle, systemImage: "gearshape")
+                }
+                .accessibilityIdentifier("your_bingee.settings_button")
             }
-            .accessibilityIdentifier("your_bingee.settings_button")
         }
         .task(id: retryCount) {
             do {
@@ -141,7 +143,7 @@ struct YourBingeeView: View {
                     .fontWeight(.semibold)
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .bingeeProminentButtonStyle()
             .tint(BingeeStyle.accent)
             .foregroundStyle(BingeeStyle.accentForeground)
             .controlSize(.large)
@@ -215,7 +217,7 @@ struct YourBingeeView: View {
                 Text(verbatim: item.title.string)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.primary)
-                    .lineLimit(2)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                     .multilineTextAlignment(.leading)
 
                 if let progress = item.progressFraction, item.kind == .tvSeries {
@@ -275,7 +277,7 @@ struct YourBingeeView: View {
                         .foregroundStyle(collection == .favorites ? Color.pink : BingeeStyle.accent)
                         .accessibilityHidden(true)
                     Spacer(minLength: 8)
-                    Text(verbatim: "\(count)")
+                    Text(count, format: .number)
                         .font(.title3.bold())
                         .monospacedDigit()
                         .foregroundStyle(.primary)
@@ -303,7 +305,7 @@ struct YourBingeeView: View {
         .accessibilityIdentifier("your_bingee.shortcut.\(collection.rawValue)")
     }
 
-    // MARK: - Honest History & Statistics Destinations (M5)
+    // MARK: - History and Statistics
 
     private var insightsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -311,22 +313,25 @@ struct YourBingeeView: View {
                 .font(.title2.bold())
                 .accessibilityAddTraits(.isHeader)
 
-            VStack(spacing: 12) {
+            VStack(spacing: 0) {
                 milestoneRow(
                     title: "Viewing History",
                     subtitle: "Chronological timeline of movies and episodes",
                     systemImage: "clock.arrow.circlepath",
-                    route: .historyPlaceholder,
+                    route: .history,
                     identifier: "your_bingee.history_tile"
                 )
+                Divider()
+                    .padding(.leading, 58)
                 milestoneRow(
                     title: "Statistics",
-                    subtitle: "Watch time, monthly activity, ratings and genre taste",
+                    subtitle: "Watch time and monthly activity",
                     systemImage: "chart.bar.xaxis",
-                    route: .statisticsPlaceholder,
+                    route: .statistics,
                     identifier: "your_bingee.statistics_tile"
                 )
             }
+            .bingeeCardSurface(cornerRadius: 18)
         }
     }
 
@@ -350,12 +355,6 @@ struct YourBingeeView: View {
                         Text(title)
                             .font(.headline)
                             .foregroundStyle(.primary)
-                        Text("M5")
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 2)
-                            .background(BingeeStyle.surfaceSecondary, in: Capsule())
                     }
                     Text(subtitle)
                         .font(.footnote)
@@ -370,7 +369,6 @@ struct YourBingeeView: View {
             }
             .padding(16)
             .frame(maxWidth: .infinity, minHeight: 68, alignment: .leading)
-            .bingeeCardSurface(cornerRadius: 18)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -379,7 +377,7 @@ struct YourBingeeView: View {
     }
 
     private func countBadge(_ count: Int) -> some View {
-        Text(verbatim: "\(count)")
+        Text(count, format: .number)
             .font(.caption.weight(.semibold))
             .monospacedDigit()
             .foregroundStyle(.secondary)
@@ -398,56 +396,11 @@ struct YourBingeeView: View {
                 failed = false
                 retryCount += 1
             }
-            .buttonStyle(.borderedProminent)
+            .bingeeProminentButtonStyle()
             .tint(BingeeStyle.accent)
             .foregroundStyle(BingeeStyle.accentForeground)
             .accessibilityIdentifier("your_bingee.retry")
         }
         .padding()
-    }
-}
-
-/// Honest M5 availability destination for Viewing History and Statistics (never fabricates metrics).
-struct FutureMilestoneDestinationView: View {
-    enum Feature {
-        case history
-        case statistics
-
-        var title: LocalizedStringKey {
-            switch self {
-            case .history: "Viewing History"
-            case .statistics: "Statistics"
-            }
-        }
-
-        var systemImage: String {
-            switch self {
-            case .history: "clock.arrow.circlepath"
-            case .statistics: "chart.bar.xaxis"
-            }
-        }
-
-        var description: LocalizedStringKey {
-            switch self {
-            case .history:
-                "Viewing History will arrive in M5. Your watched dates and episode timestamps are already being preserved locally."
-            case .statistics:
-                "Personal watch time, monthly activity, rating charts, and genre taste will arrive in M5. No placeholder statistics are shown."
-            }
-        }
-    }
-
-    let feature: Feature
-
-    var body: some View {
-        ContentUnavailableView {
-            Label(feature.title, systemImage: feature.systemImage)
-        } description: {
-            Text(feature.description)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(BingeeStyle.canvas)
-        .navigationTitle(feature.title)
-        .navigationBarTitleDisplayMode(.inline)
     }
 }

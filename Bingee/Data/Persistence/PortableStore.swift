@@ -369,12 +369,14 @@ enum PortableStore {
 
     /// Clears all portable, derived, retention, and disposable technical rows inside a replace transaction.
     /// `portable_preferences` is updated in place and `restore_state` survives replacement.
-    /// Deferred cleanup obligations for future migrations: when M4 adds `media_details`, M6 adds
+    /// Deferred cleanup obligations for future migrations: when M6 adds
     /// `calendar_refresh_state`, `background_refresh_attempts`, and `notification_deliveries`, or M7 adds
     /// `import_provenance_refs` / TV Time staging tables, each new table must be added here and to sentinel tests.
     static func clearPortableAndTechnicalTables(_ db: Database) throws {
         try db.execute(sql: """
             DELETE FROM release_events;
+            DELETE FROM calendar_refresh;
+            DELETE FROM media_details;
             DELETE FROM season_cache_state;
             DELETE FROM media;
             DELETE FROM foundation_media_items;

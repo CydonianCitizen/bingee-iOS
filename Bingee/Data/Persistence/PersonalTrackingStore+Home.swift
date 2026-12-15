@@ -34,9 +34,11 @@ struct HomeSnapshot: Equatable, Sendable {
     static let windowPastDays: Int64 = 7
     static let windowFutureDays: Int64 = 30
 
+    var lastCalendarSuccess: PortableInstant? = nil
     let watching: ContinueWatchingSnapshot
     let upcoming: [HomeRelease]
     let available: [HomeRelease]
+    let language: PortablePreferences.Language
     let hideEpisodeSpoilers: Bool
 
     var evaluatedOn: CivilDate { watching.evaluatedOn }
@@ -167,9 +169,12 @@ extension PersonalTrackingStore {
         }
 
         return HomeSnapshot(
+            lastCalendarSuccess: try String.fetchOne(db, sql: "SELECT succeeded FROM calendar_refresh")
+                .flatMap(PortableInstant.init(iso8601:)),
             watching: watching,
             upcoming: upcoming,
             available: available,
+            language: preferences.language,
             hideEpisodeSpoilers: preferences.hideEpisodeSpoilers
         )
     }

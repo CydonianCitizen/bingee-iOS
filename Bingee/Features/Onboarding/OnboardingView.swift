@@ -14,7 +14,8 @@ struct OnboardingView: View {
                     .accessibilityAddTraits(.isHeader)
                 Text(L10n.onboardingSubtitle).multilineTextAlignment(.center)
                 CredentialEditor(repository: repository, completed: finish)
-                    .padding().background(.background, in: RoundedRectangle(cornerRadius: 20))
+                    .padding()
+                    .bingeeCardSurface(cornerRadius: 20)
             }
             .padding(24).frame(maxWidth: 520)
             .frame(maxWidth: .infinity)

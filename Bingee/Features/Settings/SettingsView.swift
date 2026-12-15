@@ -7,6 +7,7 @@ struct SettingsView: View {
     let settingsStore: AppSettingsStore
     let credentialRepository: any CredentialRepository
 
+    @Environment(\.locale) private var locale
     @State private var preferences: PortablePreferences?
     @State private var isTokenConfigured = false
 
@@ -80,9 +81,7 @@ struct SettingsView: View {
                 .accessibilityIdentifier("settings.row.about")
             }
         }
-        .scrollContentBackground(.hidden)
-        .background(BingeeStyle.canvas)
-        .navigationTitle(L10n.settingsTitle)
+        .navigationTitle(L10n.string("settings.title", locale: locale))
         .onAppear {
             refreshTokenStatus()
         }
@@ -138,6 +137,7 @@ struct AppearanceSettingsView: View {
     let store: PersonalTrackingStore
     @Bindable var settingsStore: AppSettingsStore
 
+    @Environment(\.locale) private var locale
     @State private var preferences: PortablePreferences?
     @State private var isMutating = false
     @State private var errorMessage: LocalizedStringKey?
@@ -208,9 +208,7 @@ struct AppearanceSettingsView: View {
                 }
             }
         }
-        .scrollContentBackground(.hidden)
-        .background(BingeeStyle.canvas)
-        .navigationTitle("Appearance & Language")
+        .navigationTitle(L10n.string("Appearance & Language", locale: locale))
         .navigationBarTitleDisplayMode(.inline)
         .task {
             do {
@@ -300,6 +298,7 @@ struct NotificationSettingsView: View {
     let store: PersonalTrackingStore
     @Bindable var settingsStore: AppSettingsStore
 
+    @Environment(\.locale) private var locale
     @State private var preferences: PortablePreferences?
     @State private var isMutating = false
     @State private var errorMessage: LocalizedStringKey?
@@ -396,9 +395,7 @@ struct NotificationSettingsView: View {
                 }
             }
         }
-        .scrollContentBackground(.hidden)
-        .background(BingeeStyle.canvas)
-        .navigationTitle("Notifications")
+        .navigationTitle(L10n.string("Notifications", locale: locale))
         .navigationBarTitleDisplayMode(.inline)
         .task {
             do {
@@ -434,6 +431,7 @@ struct NotificationSettingsView: View {
 
 struct PrivacyAndCredentialsView: View {
     let credentialRepository: any CredentialRepository
+    @Environment(\.locale) private var locale
 
     var body: some View {
         Form {
@@ -464,9 +462,7 @@ struct PrivacyAndCredentialsView: View {
                 )
             }
         }
-        .scrollContentBackground(.hidden)
-        .background(BingeeStyle.canvas)
-        .navigationTitle("Privacy & Credentials")
+        .navigationTitle(L10n.string("Privacy & Credentials", locale: locale))
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -496,6 +492,7 @@ struct PrivacyAndCredentialsView: View {
 // MARK: - About & Attribution
 
 struct AboutSettingsView: View {
+    @Environment(\.locale) private var locale
     private var versionText: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"
     }
@@ -572,9 +569,7 @@ struct AboutSettingsView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .scrollContentBackground(.hidden)
-        .background(BingeeStyle.canvas)
-        .navigationTitle("About Bingee")
+        .navigationTitle(L10n.string("About Bingee", locale: locale))
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -624,36 +619,44 @@ struct CredentialEditor: View {
             if operation != nil {
                 ProgressView("Contacting Keychain or TMDB…")
                 Button("Cancel", role: .cancel) { operation = nil; readStatus() }
+                    .buttonStyle(.borderless)
                     .frame(minHeight: 44)
             } else {
                 Button {
                     begin(.save)
                 } label: {
                     Text(stored ? LocalizedStringKey("Validate and replace") : "Validate and save")
-                        .frame(maxWidth: .infinity, minHeight: 32)
+                        .fontWeight(.semibold)
+                        .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent).controlSize(.large)
-                .foregroundStyle(BingeeStyle.canvas)
+                .bingeeProminentButtonStyle()
+                .tint(BingeeStyle.accent)
+                .foregroundStyle(BingeeStyle.accentForeground)
+                .controlSize(.large)
                 if stored {
                     Button("Revalidate saved token") { begin(.check) }
+                        .buttonStyle(.borderless)
                         .frame(minHeight: 44)
                 }
             }
             if let completed, operation == nil {
                 Button(action: completed) {
-                    Text(L10n.onboardingContinueOffline).frame(maxWidth: .infinity, minHeight: 44)
+                    Text(L10n.onboardingContinueOffline)
+                        .frame(maxWidth: .infinity)
                 }
+                .bingeeSecondaryButtonStyle()
+                .controlSize(.large)
                 .accessibilityIdentifier("onboarding.continue_offline")
             }
             if stored {
                 Button("Remove token", role: .destructive) { confirming = true }
+                    .buttonStyle(.borderless)
                     .frame(minHeight: 44)
                     .confirmationDialog("Remove the saved token?", isPresented: $confirming, titleVisibility: .visible) {
                         Button("Remove token", role: .destructive) { begin(.remove) }
                     } message: { Text("Your local library and history will stay on this device.") }
             }
         }
-        .buttonStyle(.borderless)
         .onAppear { readStatus() }
         .onDisappear { operation = nil; input = "" }
         .task(id: operation) { [request = operation] in
@@ -695,6 +698,7 @@ struct CredentialEditor: View {
 
     static func message(_ error: Error) -> LocalizedStringKey {
         switch error as? BingeeError {
+        case .missingCredentials: "Add a TMDB API Read Access Token first."
         case .invalidTokenFormat: "Check the token format. Paste all three parts, including the dots."
         case .unauthorizedToken: "TMDB rejected this token."
         case .networkUnavailable: "Unable to connect. Check your connection and try again."

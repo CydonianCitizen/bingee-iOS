@@ -298,7 +298,7 @@ struct CollectionDetailView: View {
                         Text(verbatim: item.title.string)
                             .font(.headline)
                             .foregroundStyle(.primary)
-                            .lineLimit(2)
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                             .multilineTextAlignment(.leading)
 
                         if let original = item.originalTitle,
@@ -308,7 +308,7 @@ struct CollectionDetailView: View {
                             Text(verbatim: original.string)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
-                                .lineLimit(1)
+                                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                         }
 
                         itemMetadataChips(item)
@@ -319,6 +319,8 @@ struct CollectionDetailView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityHint(Text("Opens title details"))
             .accessibilityIdentifier("collection.item.\(item.primaryReference.kind.rawValue).\(item.primaryReference.identifier.canonical.string)")
 
             itemActionsMenu(item, snapshot: snapshot)
@@ -347,7 +349,7 @@ struct CollectionDetailView: View {
                         Text(verbatim: item.title.string)
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.primary)
-                            .lineLimit(2)
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                             .multilineTextAlignment(.leading)
 
                         itemMetadataChips(item)
@@ -357,6 +359,8 @@ struct CollectionDetailView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
+                .accessibilityHint(Text("Opens title details"))
                 .accessibilityIdentifier("collection.item.\(item.primaryReference.kind.rawValue).\(item.primaryReference.identifier.canonical.string)")
 
                 itemActionsMenu(item, snapshot: snapshot)
@@ -649,7 +653,7 @@ struct CollectionDetailView: View {
                 failed = false
                 retryCount += 1
             }
-            .buttonStyle(.borderedProminent)
+            .bingeeProminentButtonStyle()
             .tint(BingeeStyle.accent)
             .foregroundStyle(BingeeStyle.accentForeground)
             .accessibilityIdentifier("collection.retry")

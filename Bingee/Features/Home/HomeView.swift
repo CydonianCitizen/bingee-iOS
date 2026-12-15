@@ -2,18 +2,18 @@ import Foundation
 import SwiftUI
 
 enum HomeRoute: Hashable {
-    case title(MediaReference, String)
+    case title(MediaReference, String, MediaItem.PortableMetadata? = nil, ExactText? = nil)
     case episode(MediaReference, EpisodeReference, String, episodeCode: String, episodeTitle: String?)
 
     var title: String {
         switch self {
-        case .title(_, let title), .episode(_, _, let title, _, _): title
+        case .title(_, let title, _, _), .episode(_, _, let title, _, _): title
         }
     }
 
     var caption: String {
         switch self {
-        case .title(_, let title):
+        case .title(_, let title, _, _):
             return title
         case .episode(_, _, let title, let episodeCode, let episodeTitle):
             if let episodeTitle, !episodeTitle.isEmpty {
@@ -25,7 +25,7 @@ enum HomeRoute: Hashable {
 
     var mediaReference: MediaReference {
         switch self {
-        case .title(let reference, _), .episode(let reference, _, _, _, _):
+        case .title(let reference, _, _, _), .episode(let reference, _, _, _, _):
             return reference
         }
     }
@@ -90,12 +90,17 @@ private extension ContinueWatchingEpisodeSummary {
 struct HomeView: View {
     let store: PersonalTrackingStore
     let credentialRepository: any CredentialRepository
+    let discover: TMDBSearchService
 
     @Environment(\.horizontalSizeClass) private var width
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.locale) private var locale
 
+    @Environment(\.metadataRefresh) private var coordinator
+    @State private var refreshing = false
+    @State private var requested = false
+    @State private var calendarResult: CalendarResult?
     @State private var snapshot: HomeSnapshot?
     @State private var failed = false
     @State private var retry = 0
@@ -104,7 +109,6 @@ struct HomeView: View {
     @State private var action: Action?
     @State private var undo: EpisodeMarkUndoToken?
     @State private var message: LocalizedStringKey?
-    @AccessibilityFocusState private var feedbackFocused: Bool
 
     private enum Action: Equatable {
         case mark(ContinueWatchingEntry)
@@ -121,8 +125,12 @@ struct HomeView: View {
                         if isOfflineMode {
                             offlineBadge
                         }
+                        calendarStatus(snapshot)
                         shelf(snapshot)
                         releases(snapshot)
+                        DiscoverView(service: discover, store: store, credentials: credentialRepository,
+                                     language: snapshot.language)
+                            .id(snapshot.restoreGeneration)
                     }
                     .padding(BingeeStyle.gap)
                     .padding(.bottom, message == nil ? 12 : 84)
@@ -130,8 +138,7 @@ struct HomeView: View {
                     .frame(maxWidth: .infinity)
                 }
                 .refreshable {
-                    updateOfflineStatus()
-                    store.refreshProjections()
+                    await refreshCalendar()
                 }
             } else {
                 StatusMessage(error: nil)
@@ -141,20 +148,43 @@ struct HomeView: View {
         .background(BingeeStyle.canvas)
         .navigationTitle(L10n.appName)
         .toolbar {
-            Button("Refresh local library", systemImage: "arrow.clockwise") {
-                updateOfflineStatus()
-                if failed {
-                    failed = false
-                    retry += 1
-                } else {
-                    store.refreshProjections()
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Refresh calendar", systemImage: "arrow.clockwise") {
+                    updateOfflineStatus()
+                    if failed {
+                        failed = false
+                        retry += 1
+                    } else {
+                        requested = true
+                    }
                 }
+                .disabled(refreshing || requested)
+                .accessibilityIdentifier("home.refresh")
             }
-            .accessibilityIdentifier("home.refresh")
         }
         .safeAreaInset(edge: .bottom) {
             if let message {
-                feedbackToast(message)
+                TrackingFeedbackToast(
+                    message: message,
+                    undoAction: undo.map { token in
+                        { action = .revert(token) }
+                    },
+                    dismissAction: clearFeedback,
+                    isBusy: action != nil,
+                    accessibilityPrefix: "home"
+                )
+            }
+        }
+        .task(id: requested) {
+            if requested {
+                await refreshCalendar()
+                requested = false
+            }
+        }
+        .task {
+            for await _ in credentialRepository.observeCredentialChanges() {
+                updateOfflineStatus()
+                calendarResult = nil
             }
         }
         .task(id: retry) {
@@ -166,6 +196,9 @@ struct HomeView: View {
                         action = nil
                         all = false
                         clearFeedback()
+                    }
+                    if snapshot?.restoreGeneration != value.restoreGeneration || snapshot?.language != value.language {
+                        calendarResult = nil
                     }
                     snapshot = value
                 }
@@ -189,6 +222,50 @@ struct HomeView: View {
         }
     }
 
+    private func refreshCalendar() async {
+        guard !refreshing, let coordinator, let original = snapshot else { return }
+        refreshing = true
+        defer { refreshing = false }
+        let revision = credentialRepository.credentialRevision
+        calendarResult = nil
+        updateOfflineStatus()
+        store.refreshProjections()
+        let result = await coordinator.refreshCalendar()
+        guard !Task.isCancelled, original.restoreGeneration == snapshot?.restoreGeneration,
+              original.language == snapshot?.language, revision == credentialRepository.credentialRevision,
+              result.outcome != .cancelled, result.outcome != .obsolete else { return }
+        calendarResult = result
+    }
+
+    private func calendarStatus(_ snapshot: HomeSnapshot) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if refreshing {
+                ProgressView("Refreshing calendar…")
+                    .accessibilityIdentifier("calendar.progress")
+            } else if let result = calendarResult {
+                Text(result.message)
+                    .accessibilityIdentifier("calendar." + result.outcome.rawValue)
+                if result.needsCredentials {
+                    NavigationLink("Privacy & Credentials") {
+                        PrivacyAndCredentialsView(credentialRepository: credentialRepository)
+                    }
+                }
+                if result.outcome == .failure || result.outcome == .partial {
+                    Button("Retry") { requested = true }
+                        .accessibilityIdentifier("calendar.retry")
+                }
+            }
+            if let instant = snapshot.lastCalendarSuccess {
+                let date = Date(timeIntervalSince1970: Double(instant.epochSeconds))
+                (Text("Calendar last updated") + Text(verbatim: " ") +
+                    Text(date, format: .dateTime.day().month().year().hour().minute()))
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("calendar.timestamp")
+            }
+        }
+        .font(.subheadline)
+    }
+
     private var wide: Bool { width == .regular && !type.isAccessibilitySize }
 
     private var errorState: some View {
@@ -201,7 +278,7 @@ struct HomeView: View {
                 failed = false
                 retry += 1
             }
-            .buttonStyle(.borderedProminent)
+            .bingeeProminentButtonStyle()
             .tint(BingeeStyle.accent)
             .foregroundStyle(BingeeStyle.accentForeground)
             .accessibilityIdentifier("home.retry")
@@ -210,60 +287,15 @@ struct HomeView: View {
     }
 
     private var offlineBadge: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "wifi.slash")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(BingeeStyle.accent)
-            Text("Offline mode · Local library only")
-                .font(.footnote.weight(.medium))
-                .foregroundStyle(.secondary)
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .bingeeCardSurface(cornerRadius: 14)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("home.offline_badge")
-    }
-
-    private func feedbackToast(_ feedbackMessage: LocalizedStringKey) -> some View {
-        HStack(spacing: 12) {
-            Text(feedbackMessage)
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(.primary)
-                .multilineTextAlignment(.leading)
-                .accessibilityFocused($feedbackFocused)
-            Spacer(minLength: 8)
-            if let undo {
-                Button("Undo") {
-                    action = .revert(undo)
-                }
-                .buttonStyle(.bordered)
-                .tint(BingeeStyle.accent)
-                .disabled(action != nil)
-                .accessibilityIdentifier("home.undo")
-            }
-            Button("Dismiss", systemImage: "xmark") {
-                clearFeedback()
-            }
-            .buttonStyle(.plain)
-            .labelStyle(.iconOnly)
+        Label("Offline mode · Local library only", systemImage: "wifi.slash")
+            .font(.footnote.weight(.medium))
             .foregroundStyle(.secondary)
-            .frame(minWidth: 44, minHeight: 44)
-            .contentShape(Rectangle())
-            .accessibilityIdentifier("home.dismiss_feedback")
-        }
-        .padding(.leading, 16)
-        .padding(.trailing, 8)
-        .padding(.vertical, 8)
-        .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .bingeeFloatingGlass(in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .padding(.horizontal, BingeeStyle.gap)
-        .padding(.bottom, 10)
-        .transition(reduceMotion ? .identity : .opacity.combined(with: .move(edge: .bottom)))
-        .onAppear {
-            feedbackFocused = true
-        }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .bingeeCardSurface(cornerRadius: 14)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("home.offline_badge")
     }
 
     private func updateOfflineStatus() {
@@ -401,7 +433,7 @@ struct HomeView: View {
                             Text(verbatim: title)
                                 .font(.title3.bold())
                                 .foregroundStyle(.primary)
-                                .lineLimit(2)
+                                .lineLimit(type.isAccessibilitySize ? nil : 2)
                                 .multilineTextAlignment(.leading)
                             Spacer(minLength: 4)
                             Image(systemName: "chevron.right")
@@ -419,7 +451,8 @@ struct HomeView: View {
                                     .monospacedDigit()
                                     .foregroundStyle(.secondary)
                             }
-                            .accessibilityElement(children: .combine)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(Text("\(progress.watched) of \(progress.total) episodes watched"))
                         }
 
                         VStack(alignment: .leading, spacing: 2) {
@@ -429,7 +462,7 @@ struct HomeView: View {
                             Text(verbatim: lastCaption)
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
-                                .lineLimit(2)
+                                .lineLimit(type.isAccessibilitySize ? nil : 2)
                         }
                         .accessibilityElement(children: .combine)
                     }
@@ -438,6 +471,8 @@ struct HomeView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityHint(Text("Opens series details"))
             .accessibilityIdentifier("home.continue_watching.series")
 
             NavigationLink(
@@ -457,7 +492,7 @@ struct HomeView: View {
                         Text(verbatim: nextCaption)
                             .font(.headline)
                             .foregroundStyle(.primary)
-                            .lineLimit(2)
+                            .lineLimit(type.isAccessibilitySize ? nil : 2)
                             .multilineTextAlignment(.leading)
                         if hideSpoilers {
                             Text("Episode title hidden")
@@ -480,6 +515,8 @@ struct HomeView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityHint(Text("Opens episode details"))
             .accessibilityIdentifier("home.continue_watching.next_episode")
 
             Button {
@@ -501,7 +538,7 @@ struct HomeView: View {
             .accessibilityHint(Text(verbatim: "\(title) · \(nextCaption)"))
             .accessibilityIdentifier("home.mark")
             .foregroundStyle(BingeeStyle.accentForeground)
-            .buttonStyle(.borderedProminent)
+            .bingeeProminentButtonStyle()
             .tint(BingeeStyle.accent)
             .controlSize(.large)
             .disabled(action != nil)
@@ -517,7 +554,7 @@ struct HomeView: View {
     }
 
     private func countBadge(_ count: Int) -> some View {
-        Text(verbatim: "\(count)")
+        Text(count, format: .number)
             .font(.caption.weight(.semibold))
             .monospacedDigit()
             .foregroundStyle(.secondary)
@@ -615,11 +652,10 @@ struct HomeView: View {
                             Image(systemName: "chevron.down")
                                 .font(.caption.weight(.semibold))
                         }
-                        .foregroundStyle(BingeeStyle.accent)
                         .frame(minHeight: 36)
                         .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.borderless)
                 }
             }
         }
@@ -659,12 +695,12 @@ struct HomeView: View {
                     Text(verbatim: item.title)
                         .font(.body.weight(.semibold))
                         .foregroundStyle(.primary)
-                        .lineLimit(2)
+                        .lineLimit(type.isAccessibilitySize ? nil : 2)
                         .multilineTextAlignment(.leading)
                     releaseSubtitle(item, code: code, hideSpoilers: snapshot.hideEpisodeSpoilers)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
-                        .lineLimit(2)
+                        .lineLimit(type.isAccessibilitySize ? nil : 2)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -721,247 +757,16 @@ struct HomeView: View {
     }
 }
 
-private extension ContinueWatchingEpisodeSummary {
-    var caption: String { "S\(seasonNumber.value) E\(episodeNumber.value) · \(title.string)" }
-}
-
-struct HomeView: View {
-    let store: PersonalTrackingStore
-    @Environment(\.horizontalSizeClass) private var width
-    @Environment(\.dynamicTypeSize) private var type
-    @Environment(\.colorScheme) private var scheme
-    @State private var snapshot: HomeSnapshot?
-    @State private var failed = false
-    @State private var retry = 0
-    @State private var all = false
-    @State private var action: Action?
-    @State private var undo: EpisodeMarkUndoToken?
-    @State private var message: LocalizedStringKey?
-    @AccessibilityFocusState private var feedbackFocused: Bool
-
-    private enum Action: Equatable {
-        case mark(ContinueWatchingEntry)
-        case revert(EpisodeMarkUndoToken)
-    }
-
-    var body: some View {
-        Group {
-            if failed {
-                VStack {
-                    StatusMessage(error: "Unable to load your library.")
-                    Button("Retry") { failed = false; retry += 1 }
-                }
-            } else if let snapshot {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 24) {
-                        shelf(snapshot.watching.entries)
-                        releases(snapshot)
-                    }
-                    .padding(BingeeStyle.gap)
-                    .frame(maxWidth: 1050)
-                    .frame(maxWidth: .infinity)
-                }
-                .refreshable { store.refreshProjections() }
-            } else {
-                StatusMessage(error: nil)
-            }
+private extension CalendarResult {
+    var message: LocalizedStringKey {
+        switch outcome {
+        case .success: "Calendar updated"
+        case .partial: "Calendar partially updated. Some data may be out of date."
+        case .failure: "Couldn’t update the calendar. Saved releases are still available."
+        case .empty: "Add a title to your library or favorites to refresh the calendar."
+        case .missingCredentials: "Connect TMDB to refresh your calendar."
+        case .skipped: "Calendar refresh already in progress."
+        case .cancelled, .obsolete: "Calendar refresh interrupted."
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(BingeeStyle.canvas)
-        .navigationTitle(L10n.appName)
-        .toolbar {
-            Button("Refresh local library", systemImage: "arrow.clockwise") {
-                if failed { failed = false; retry += 1 } else { store.refreshProjections() }
-            }
-        }
-        .safeAreaInset(edge: .bottom) {
-            if let message {
-                HStack {
-                    Text(message).accessibilityFocused($feedbackFocused)
-                    Spacer()
-                    if let undo {
-                        Button("Undo") { action = .revert(undo) }.buttonStyle(.bordered)
-                    }
-                    Button("Dismiss", systemImage: "xmark") { clearFeedback() }
-                        .labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 44)
-                }
-                .padding(.horizontal).padding(.vertical, 8)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
-                .padding(.horizontal)
-                .onAppear { feedbackFocused = true }
-            }
-        }
-        .task(id: retry) {
-            do {
-                for try await value in store.observeHome() {
-                    guard !Task.isCancelled else { return }
-                    if snapshot?.watching.restoreGeneration != value.watching.restoreGeneration {
-                        action = nil
-                        clearFeedback()
-                    }
-                    snapshot = value
-                }
-            } catch {
-                if !Task.isCancelled { failed = true; snapshot = nil; clearFeedback() }
-            }
-        }
-        .task(id: action) {
-            guard let action else { return }
-            await perform(action)
-        }
-        .onDisappear { action = nil }
-    }
-
-    private func clearFeedback() {
-        message = nil
-        undo = nil
-    }
-
-    private func perform(_ request: Action) async {
-        clearFeedback()
-        defer { if action == request { action = nil } }
-        do {
-            switch request {
-            case .mark(let entry):
-                let result = try await store.markNextEpisodeWatched(for: entry, requireExactRevision: true)
-                guard !Task.isCancelled, action == request else { return }
-                if case .marked(let mark) = result, mark.didInsert {
-                    undo = mark.undoToken
-                    message = "Episode marked as watched"
-                } else {
-                    message = "Your library changed. Check the next episode."
-                    store.refreshProjections()
-                }
-            case .revert(let token):
-                let result = try await store.undoEpisodeMark(token)
-                guard !Task.isCancelled, action == request else { return }
-                if case .rejected = result {
-                    message = "Unable to undo. Your progress changed."
-                } else {
-                    message = "Mark undone"
-                }
-            }
-        } catch {
-            if !Task.isCancelled { message = "Unable to save progress." }
-        }
-    }
-
-    private var wide: Bool { width == .regular && !type.isAccessibilitySize }
-
-    private func shelf(_ entries: [ContinueWatchingEntry]) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            heading(L10n.homeContinueWatchingTitle)
-            if entries.isEmpty {
-                Label(L10n.homeContinueWatchingEmpty, systemImage: "play.tv")
-                    .foregroundStyle(.secondary).padding()
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(.background, in: RoundedRectangle(cornerRadius: 18))
-            } else {
-                ScrollView(.horizontal) {
-                    LazyHStack(alignment: .top, spacing: 12) {
-                        ForEach(entries) { entry in
-                            card(entry)
-                                .containerRelativeFrame(.horizontal) { length, _ in
-                                    wide ? (length - 12) / 2 : length - (entries.count > 1 ? 44 : 0)
-                                }
-                        }
-                    }.scrollTargetLayout()
-                }
-                .scrollTargetBehavior(.viewAligned)
-                .scrollIndicators(.hidden)
-            }
-        }
-    }
-
-    private func card(_ entry: ContinueWatchingEntry) -> some View {
-        let title = entry.title.string
-        let next = entry.nextEpisode
-        return VStack(alignment: .leading, spacing: 12) {
-            NavigationLink(value: HomeRoute.title(entry.seriesReference, title)) {
-                HStack {
-                    Text(verbatim: title).font(.title3.bold())
-                    Spacer()
-                    Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
-                }.frame(minHeight: 44)
-            }.buttonStyle(.plain)
-            if let progress = entry.progressFraction {
-                HStack {
-                    ProgressView(value: progress.ratio)
-                    Text(verbatim: "\(progress.watched) / \(progress.total)").monospacedDigit()
-                }.font(.caption).accessibilityElement(children: .combine)
-            }
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Last watched").font(.caption)
-                Text(verbatim: entry.lastWatched.episode.caption).font(.subheadline)
-            }.foregroundStyle(.secondary).accessibilityElement(children: .combine)
-            NavigationLink(value: HomeRoute.episode(entry.seriesReference, next.reference, title + " · " + next.caption)) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Up next").font(.caption.bold())
-                    Text(verbatim: next.caption).font(.headline)
-                }.frame(minHeight: 44, alignment: .leading)
-            }
-            Button {
-                action = .mark(entry)
-            } label: {
-                Label("Mark as watched", systemImage: "checkmark.circle").frame(maxWidth: .infinity)
-            }
-            .accessibilityHint(Text(verbatim: title + " · " + next.caption))
-            .accessibilityIdentifier("home.mark")
-            .foregroundStyle(scheme == .dark ? Color.black : Color.white)
-            .buttonStyle(.borderedProminent).controlSize(.large).disabled(action != nil)
-        }
-        .padding()
-        .background(.background, in: RoundedRectangle(cornerRadius: 20))
-    }
-
-    private func heading(_ title: LocalizedStringKey) -> some View {
-        Text(title).font(.title2.bold()).accessibilityAddTraits(.isHeader)
-    }
-
-    private func releases(_ value: HomeSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            heading("Releases")
-            Picker("Releases", selection: $all) {
-                Text("Summary").tag(false)
-                Text("All").tag(true)
-            }.pickerStyle(.segmented)
-            let layout = wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 16))
-                              : AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
-            layout {
-                group("Upcoming", rows: value.releases(upcoming: true, all: all))
-                group("Available", rows: value.releases(upcoming: false, all: all))
-            }
-        }
-    }
-
-    private func group(_ title: LocalizedStringKey, rows: ArraySlice<HomeRelease>) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(.headline).accessibilityAddTraits(.isHeader)
-            if rows.isEmpty {
-                Text("No releases in this period.").foregroundStyle(.secondary)
-            }
-            ForEach(rows) { item in
-                Divider()
-                let position = item.season.map { "S\($0)" } ?? ""
-                let code = position + (item.number.map { " E\($0)" } ?? "")
-                let route = item.episode.map { HomeRoute.episode(item.media, $0, item.title + " · " + code) }
-                    ?? .title(item.media, item.title)
-                NavigationLink(value: route) {
-                    HStack {
-                        Image(systemName: item.season == nil ? "film" : "tv")
-                            .foregroundStyle(BingeeStyle.accent).frame(width: 28)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(verbatim: item.title).font(.body.weight(.medium))
-                            Text(verbatim: item.date.iso8601 + (code.isEmpty ? "" : " · " + code))
-                                .font(.subheadline).foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
-                    }.frame(minHeight: 44).contentShape(Rectangle())
-                }.buttonStyle(.plain)
-            }
-        }
-        .padding().frame(maxWidth: .infinity, alignment: .leading)
-        .background(.background, in: RoundedRectangle(cornerRadius: 18))
     }
 }

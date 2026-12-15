@@ -38,12 +38,24 @@ struct BingeeApp: App {
                 let suiteName = "\(prefix).\(runID)"
                 let defaults = UserDefaults(suiteName: suiteName)!
                 defaults.removePersistentDomain(forName: suiteName)
+                let isolatedStore = KeychainTokenStore(service: suiteName, account: "isolated-test-token")
+                var tmdbClient = TMDBClient()
+                #if DEBUG
+                if isRunningUITests && arguments.contains("-bingee-m41-search-fixture") {
+                    tmdbClient = TMDBClient(session: SearchUITestURLProtocol.makeSession())
+                    if !arguments.contains("-bingee-m41-no-token") {
+                        try? isolatedStore.saveToken(SearchUITestURLProtocol.syntheticToken)
+                    }
+                }
+                #endif
                 let isolatedCredentials = DefaultCredentialRepository(
-                    tokenStore: KeychainTokenStore(service: suiteName, account: "isolated-test-token")
+                    tokenStore: isolatedStore,
+                    tmdbClient: tmdbClient
                 )
                 container = try AppContainer(
                     inMemory: true,
                     defaults: defaults,
+                    tmdbClient: tmdbClient,
                     credentialRepository: isolatedCredentials
                 )
                 if isRunningUITests {
@@ -137,6 +149,7 @@ struct BingeeApp: App {
         case .ready(let container):
             if container.settingsStore.hasCompletedOnboarding {
                 RootTabView(container: container)
+                    .environment(\.metadataRefresh, container.metadataRefresh)
             } else {
                 OnboardingView(repository: container.credentialRepository) {
                     container.settingsStore.hasCompletedOnboarding = true
@@ -152,6 +165,9 @@ struct BingeeApp: App {
                             container.database,
                             hideSpoilers: args.contains("-bingee-hide-spoilers")
                         )
+                        if args.contains("-bingee-m52-fixture") {
+                            try await HomeFixture.seedViewing(container.database)
+                        }
                     } else {
                         try await HomeFixture.seed(container.database)
                     }
