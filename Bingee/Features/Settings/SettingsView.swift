@@ -7,6 +7,7 @@ struct SettingsView: View {
     let settingsStore: AppSettingsStore
     let credentialRepository: any CredentialRepository
 
+    @Environment(\.locale) private var locale
     @State private var preferences: PortablePreferences?
     @State private var isTokenConfigured = false
 
@@ -32,8 +33,8 @@ struct SettingsView: View {
                     settingsRow(
                         title: "Notifications",
                         subtitle: settingsStore.localNotificationsEnabled
-                            ? "Enabled on this device · Delivery in M6"
-                            : "Configuration only · Delivery in M6",
+                            ? "Enabled in Bingee"
+                            : "Disabled in Bingee",
                         systemImage: "bell"
                     )
                 }
@@ -80,9 +81,7 @@ struct SettingsView: View {
                 .accessibilityIdentifier("settings.row.about")
             }
         }
-        .scrollContentBackground(.hidden)
-        .background(BingeeStyle.canvas)
-        .navigationTitle(L10n.settingsTitle)
+        .navigationTitle(L10n.string("settings.title", locale: locale))
         .onAppear {
             refreshTokenStatus()
         }
@@ -138,6 +137,7 @@ struct AppearanceSettingsView: View {
     let store: PersonalTrackingStore
     @Bindable var settingsStore: AppSettingsStore
 
+    @Environment(\.locale) private var locale
     @State private var preferences: PortablePreferences?
     @State private var isMutating = false
     @State private var errorMessage: LocalizedStringKey?
@@ -208,9 +208,7 @@ struct AppearanceSettingsView: View {
                 }
             }
         }
-        .scrollContentBackground(.hidden)
-        .background(BingeeStyle.canvas)
-        .navigationTitle("Appearance & Language")
+        .navigationTitle(L10n.string("Appearance & Language", locale: locale))
         .navigationBarTitleDisplayMode(.inline)
         .task {
             do {
@@ -299,7 +297,11 @@ struct AppearanceSettingsView: View {
 struct NotificationSettingsView: View {
     let store: PersonalTrackingStore
     @Bindable var settingsStore: AppSettingsStore
+    let notifications: ReleaseNotificationCoordinator
 
+    @Environment(\.openURL) private var openURL
+
+    @Environment(\.locale) private var locale
     @State private var preferences: PortablePreferences?
     @State private var isMutating = false
     @State private var errorMessage: LocalizedStringKey?
@@ -307,31 +309,38 @@ struct NotificationSettingsView: View {
     var body: some View {
         Form {
             Section {
-                HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: "bell.badge.waveform")
-                        .font(.title3)
-                        .foregroundStyle(BingeeStyle.accent)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Configuration only (M6 delivery)")
-                            .font(.subheadline.weight(.semibold))
-                        Text("Your preferences are saved now and included in portable backups where applicable. System notification permissions, background refresh, and alert delivery will arrive in M6.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .padding(.vertical, 4)
-            }
-
-            Section {
                 Toggle("Enable release notifications on this device", isOn: $settingsStore.localNotificationsEnabled)
                     .tint(BingeeStyle.accent)
                     .accessibilityIdentifier("settings.notifications.local_enable")
             } header: {
                 Text("This device")
             } footer: {
-                Text("This device-local switch is stored outside your portable backup.")
+                Text("This switch stays on this device. Release notifications also need iOS permission. Focus and Scheduled Summary can affect when you see them.")
+            }
+
+            Section("iOS authorization") {
+                Label(authorizationMessage, systemImage: "bell")
+                    .accessibilityIdentifier("settings.notifications.authorization")
+                if notifications.permission?.authorization == .undetermined {
+                    Button("Allow notifications") {
+                        Task { await notifications.requestAuthorization() }
+                    }
+                    .accessibilityIdentifier("settings.notifications.allow")
+                    .disabled(!settingsStore.localNotificationsEnabled || notifications.isRequesting)
+                    Button("Try quiet notifications") {
+                        Task { await notifications.requestAuthorization(provisional: true) }
+                    }
+                    .accessibilityIdentifier("settings.notifications.provisional")
+                    .disabled(!settingsStore.localNotificationsEnabled || notifications.isRequesting)
+                } else if notifications.permission?.authorization == .denied,
+                          let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                    Button("Open iOS Notification Settings") { openURL(url) }
+                        .accessibilityIdentifier("settings.notifications.open_settings")
+                }
+                if notifications.schedulingFailed {
+                    Label("Release notifications could not be updated. Bingee will retry when you return to the app.",
+                          systemImage: "exclamationmark.triangle")
+                }
             }
 
             if let preferences {
@@ -396,9 +405,7 @@ struct NotificationSettingsView: View {
                 }
             }
         }
-        .scrollContentBackground(.hidden)
-        .background(BingeeStyle.canvas)
-        .navigationTitle("Notifications")
+        .navigationTitle(L10n.string("Notifications", locale: locale))
         .navigationBarTitleDisplayMode(.inline)
         .task {
             do {
@@ -411,6 +418,17 @@ struct NotificationSettingsView: View {
                     errorMessage = "Unable to load preferences."
                 }
             }
+        }
+    }
+
+    private var authorizationMessage: LocalizedStringKey {
+        switch notifications.permission?.authorization {
+        case .undetermined: "Choose whether iOS can send release alerts."
+        case .denied: "iOS notifications are off for Bingee."
+        case .authorized: "iOS allows release notifications."
+        case .provisional: "iOS allows quiet delivery to Notification Center."
+        case .unavailable: "iOS notification authorization is unavailable."
+        case nil: "Checking iOS notification authorization…"
         }
     }
 
@@ -434,6 +452,7 @@ struct NotificationSettingsView: View {
 
 struct PrivacyAndCredentialsView: View {
     let credentialRepository: any CredentialRepository
+    @Environment(\.locale) private var locale
 
     var body: some View {
         Form {
@@ -459,14 +478,12 @@ struct PrivacyAndCredentialsView: View {
                 )
                 privacyRow(
                     title: "Network usage",
-                    detail: "Network requests are sent only to TMDB when you validate a token or fetch metadata (M4). All local screens work offline without credentials.",
+                    detail: "Your library works offline. Token validation, online search and metadata updates connect to TMDB.",
                     systemImage: "network"
                 )
             }
         }
-        .scrollContentBackground(.hidden)
-        .background(BingeeStyle.canvas)
-        .navigationTitle("Privacy & Credentials")
+        .navigationTitle(L10n.string("Privacy & Credentials", locale: locale))
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -496,6 +513,7 @@ struct PrivacyAndCredentialsView: View {
 // MARK: - About & Attribution
 
 struct AboutSettingsView: View {
+    @Environment(\.locale) private var locale
     private var versionText: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"
     }
@@ -557,7 +575,7 @@ struct AboutSettingsView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Reference materials & licensing status")
                         .font(.subheadline.weight(.semibold))
-                    Text("Reference specifications and assets from the Android Bingee project are licensed under Apache 2.0. Final iOS distribution licensing and release channel decisions remain pending owner approval (D-05).")
+                    Text("Reference specifications and assets from the Android Bingee project are licensed under Apache 2.0.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -572,9 +590,7 @@ struct AboutSettingsView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .scrollContentBackground(.hidden)
-        .background(BingeeStyle.canvas)
-        .navigationTitle("About Bingee")
+        .navigationTitle(L10n.string("About Bingee", locale: locale))
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -624,36 +640,44 @@ struct CredentialEditor: View {
             if operation != nil {
                 ProgressView("Contacting Keychain or TMDB…")
                 Button("Cancel", role: .cancel) { operation = nil; readStatus() }
+                    .buttonStyle(.borderless)
                     .frame(minHeight: 44)
             } else {
                 Button {
                     begin(.save)
                 } label: {
                     Text(stored ? LocalizedStringKey("Validate and replace") : "Validate and save")
-                        .frame(maxWidth: .infinity, minHeight: 32)
+                        .fontWeight(.semibold)
+                        .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent).controlSize(.large)
-                .foregroundStyle(BingeeStyle.canvas)
+                .bingeeProminentButtonStyle()
+                .tint(BingeeStyle.accent)
+                .foregroundStyle(BingeeStyle.accentForeground)
+                .controlSize(.large)
                 if stored {
                     Button("Revalidate saved token") { begin(.check) }
+                        .buttonStyle(.borderless)
                         .frame(minHeight: 44)
                 }
             }
             if let completed, operation == nil {
                 Button(action: completed) {
-                    Text(L10n.onboardingContinueOffline).frame(maxWidth: .infinity, minHeight: 44)
+                    Text(L10n.onboardingContinueOffline)
+                        .frame(maxWidth: .infinity)
                 }
+                .bingeeSecondaryButtonStyle()
+                .controlSize(.large)
                 .accessibilityIdentifier("onboarding.continue_offline")
             }
             if stored {
                 Button("Remove token", role: .destructive) { confirming = true }
+                    .buttonStyle(.borderless)
                     .frame(minHeight: 44)
                     .confirmationDialog("Remove the saved token?", isPresented: $confirming, titleVisibility: .visible) {
                         Button("Remove token", role: .destructive) { begin(.remove) }
                     } message: { Text("Your local library and history will stay on this device.") }
             }
         }
-        .buttonStyle(.borderless)
         .onAppear { readStatus() }
         .onDisappear { operation = nil; input = "" }
         .task(id: operation) { [request = operation] in
@@ -695,6 +719,7 @@ struct CredentialEditor: View {
 
     static func message(_ error: Error) -> LocalizedStringKey {
         switch error as? BingeeError {
+        case .missingCredentials: "Add a TMDB API Read Access Token first."
         case .invalidTokenFormat: "Check the token format. Paste all three parts, including the dots."
         case .unauthorizedToken: "TMDB rejected this token."
         case .networkUnavailable: "Unable to connect. Check your connection and try again."

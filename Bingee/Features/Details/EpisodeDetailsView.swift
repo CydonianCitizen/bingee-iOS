@@ -104,7 +104,7 @@ struct EpisodeDetailsView: View {
                     seasonNumber: snapshot.episode.seasonNumber,
                     episodeNumber: snapshot.episode.episodeNumber
                 )
-                Text("Marks \(snapshot.previousEligibleRegularCount) earlier aired regular episode(s) before \(code) as watched. Specials and \(code) itself are not changed.")
+                Text("Marks \(snapshot.previousEligibleRegularCount) earlier aired regular episodes before \(code) as watched. Specials and \(code) itself are not changed.")
             }
         }
         .task(id: retryCount) {
@@ -314,7 +314,7 @@ struct EpisodeDetailsView: View {
                     .font(.headline)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 8)
-                Text(episode.isWatched ? "Watched" : (episode.isFuture ? "Upcoming" : "Not watched"))
+                Text(episode.isWatched ? LocalizedStringKey("status.watched") : (episode.isFuture ? "Upcoming" : "Not watched"))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(episode.isWatched ? BingeeStyle.accent : .secondary)
             }
@@ -327,7 +327,7 @@ struct EpisodeDetailsView: View {
                         .fontWeight(.semibold)
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.bordered)
+                .bingeeSecondaryButtonStyle()
                 .tint(BingeeStyle.accent)
                 .controlSize(.large)
                 .disabled(!canToggle)
@@ -341,7 +341,7 @@ struct EpisodeDetailsView: View {
                         .fontWeight(.semibold)
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .bingeeProminentButtonStyle()
                 .tint(BingeeStyle.accent)
                 .foregroundStyle(BingeeStyle.accentForeground)
                 .controlSize(.large)
@@ -374,7 +374,7 @@ struct EpisodeDetailsView: View {
                         Label("Edit viewing date", systemImage: "calendar.badge.clock")
                             .font(.subheadline.weight(.medium))
                     }
-                    .buttonStyle(.bordered)
+                    .bingeeSecondaryButtonStyle()
                     .tint(BingeeStyle.accent)
                     .disabled(isMutating)
                     .accessibilityIdentifier("episode_details.edit_date")
@@ -393,7 +393,7 @@ struct EpisodeDetailsView: View {
                     .font(.subheadline.weight(.medium))
                     .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.bordered)
+                .bingeeSecondaryButtonStyle()
                 .tint(BingeeStyle.accent)
                 .disabled(isMutating)
                 .accessibilityIdentifier("episode_details.mark_previous")
@@ -461,7 +461,7 @@ struct EpisodeDetailsView: View {
                 loadState = .loading
                 retryCount += 1
             }
-            .buttonStyle(.borderedProminent)
+            .bingeeProminentButtonStyle()
             .tint(BingeeStyle.accent)
             .foregroundStyle(BingeeStyle.accentForeground)
             .accessibilityIdentifier("episode_details.retry")

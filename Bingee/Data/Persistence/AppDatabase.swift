@@ -575,6 +575,10 @@ struct AppDatabase: Sendable {
     private static func makeConfiguration() -> Configuration {
         var configuration = Configuration()
         configuration.foreignKeysEnabled = true
+        configuration.prepareDatabase { db in
+            db.add(function: HistoryQuery.dayFunction())
+            db.add(function: ReleaseNotificationChange.titleFoldFunction())
+        }
         return configuration
     }
 
@@ -615,6 +619,63 @@ struct AppDatabase: Sendable {
         }
         migrator.registerMigration(PortableSchema.releaseEventIndexMigration) { db in
             try db.execute(sql: PortableSchema.releaseEventIndexSQL)
+        }
+        migrator.registerMigration("v4_media_details") { db in
+            try db.execute(sql: """
+                CREATE TABLE media_details (
+                    media_id INT NOT NULL PRIMARY KEY REFERENCES media ON DELETE CASCADE,
+                    language TEXT NOT NULL CHECK(language IN ('ENGLISH','ITALIAN')),
+                    fetched_s INTEGER NOT NULL, fetched_ns INTEGER NOT NULL,
+                    status TEXT, backdrop TEXT, season_count INTEGER, episode_count INTEGER
+                ) STRICT;
+                CREATE TRIGGER invalidate_moved_season AFTER UPDATE OF external_id, position ON seasons
+                WHEN OLD.external_id != NEW.external_id OR OLD.position != NEW.position
+                BEGIN
+                    DELETE FROM season_cache_state WHERE season_id = OLD.id;
+                END;
+                """)
+        }
+        migrator.registerMigration("v5_calendar_refresh") { db in
+            try db.execute(sql: """
+                CREATE TABLE calendar_refresh (
+                    singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+                    attempted TEXT NOT NULL, succeeded TEXT,
+                    job TEXT NOT NULL, base_revision INTEGER, last_revision INTEGER
+                ) STRICT
+                """)
+        }
+        migrator.registerMigration("v6_background_refresh") { db in
+            try db.execute(sql: """
+                CREATE TABLE background_refresh_titles (
+                    media_id INTEGER PRIMARY KEY REFERENCES media ON DELETE CASCADE,
+                    attempted_s INTEGER NOT NULL, attempted_ns INTEGER NOT NULL,
+                    season_first INTEGER, season_cursor INTEGER
+                ) STRICT;
+                CREATE TABLE background_refresh_schedule (
+                    singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+                    regular_due INTEGER NOT NULL,
+                    retry_due INTEGER, attempts INTEGER NOT NULL CHECK(attempts BETWEEN 1 AND 3),
+                    not_before INTEGER
+                ) STRICT;
+                """)
+        }
+        migrator.registerMigration("v7_release_notifications") { db in
+            try db.execute(sql: """
+                CREATE TABLE release_notification_ledger (
+                    request_id TEXT PRIMARY KEY NOT NULL,
+                    state TEXT NOT NULL CHECK(state IN ('planned','submitting','accepted','pending',
+                        'delivered','failed','cancelled','ambiguous')),
+                    updated REAL NOT NULL, token TEXT, expires REAL,
+                    catch_up INTEGER NOT NULL CHECK(catch_up IN (0, 1)),
+                    CHECK((token IS NULL AND expires IS NULL) OR (token IS NOT NULL AND expires IS NOT NULL))
+                ) STRICT;
+                CREATE TABLE release_notification_aliases (
+                    identity TEXT NOT NULL,
+                    request_id TEXT NOT NULL REFERENCES release_notification_ledger ON DELETE CASCADE,
+                    PRIMARY KEY(identity, request_id)
+                ) STRICT;
+                CREATE INDEX release_notification_alias_owner ON release_notification_aliases(request_id);
+                """)
         }
         return migrator
     }

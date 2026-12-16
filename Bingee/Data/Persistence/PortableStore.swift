@@ -96,7 +96,7 @@ enum PortableStore {
         }
     }
 
-    enum ReleaseEventTarget: Equatable, Sendable {
+    enum ReleaseEventTarget: Hashable, Sendable {
         case movieRelease(media: MediaLocalID)
         case seasonPremiere(media: MediaLocalID, season: SeasonLocalID)
         case episodeAiring(media: MediaLocalID, season: SeasonLocalID, episode: EpisodeLocalID)
@@ -292,24 +292,28 @@ enum PortableStore {
             FROM release_events ORDER BY event_day, event_type, media_id, id
             """).map { row in
             guard let date = row.civilDate("event_day") else { throw PersistenceError.invalidRecord }
-            let media = MediaLocalID(row["media_id"])
-            let type: String = row["event_type"]
-            let target: ReleaseEventTarget
-            switch type {
-            case "MOVIE_RELEASE":
-                target = .movieRelease(media: media)
-            case "SEASON_PREMIERE":
-                guard let seasonID: Int64 = row["season_id"] else { throw PersistenceError.invalidRecord }
-                target = .seasonPremiere(media: media, season: SeasonLocalID(seasonID))
-            case "EPISODE_AIRING":
-                guard let seasonID: Int64 = row["season_id"], let episodeID: Int64 = row["episode_id"]
-                else { throw PersistenceError.invalidRecord }
-                target = .episodeAiring(media: media, season: SeasonLocalID(seasonID), episode: EpisodeLocalID(episodeID))
-            default:
-                throw PersistenceError.invalidRecord
-            }
-            return ReleaseEventRecord(target: target, eventDate: date)
+            return ReleaseEventRecord(target: try releaseTarget(row), eventDate: date)
         }
+    }
+
+    static func releaseTarget(_ row: Row) throws -> ReleaseEventTarget {
+        let media = MediaLocalID(row["media_id"])
+        let type: String = row["event_type"]
+        let target: ReleaseEventTarget
+        switch type {
+        case "MOVIE_RELEASE":
+            target = .movieRelease(media: media)
+        case "SEASON_PREMIERE":
+            guard let seasonID: Int64 = row["season_id"] else { throw PersistenceError.invalidRecord }
+            target = .seasonPremiere(media: media, season: SeasonLocalID(seasonID))
+        case "EPISODE_AIRING":
+            guard let seasonID: Int64 = row["season_id"], let episodeID: Int64 = row["episode_id"]
+            else { throw PersistenceError.invalidRecord }
+            target = .episodeAiring(media: media, season: SeasonLocalID(seasonID), episode: EpisodeLocalID(episodeID))
+        default:
+            throw PersistenceError.invalidRecord
+        }
+        return target
     }
 
     static func retainedMedia(_ db: Database) throws -> [RetainedMedia] {
@@ -369,12 +373,15 @@ enum PortableStore {
 
     /// Clears all portable, derived, retention, and disposable technical rows inside a replace transaction.
     /// `portable_preferences` is updated in place and `restore_state` survives replacement.
-    /// Deferred cleanup obligations for future migrations: when M4 adds `media_details`, M6 adds
-    /// `calendar_refresh_state`, `background_refresh_attempts`, and `notification_deliveries`, or M7 adds
+    /// Deferred cleanup obligations for future migrations: when M6 adds
+    /// `notification_deliveries`, or M7 adds
     /// `import_provenance_refs` / TV Time staging tables, each new table must be added here and to sentinel tests.
     static func clearPortableAndTechnicalTables(_ db: Database) throws {
         try db.execute(sql: """
             DELETE FROM release_events;
+            DELETE FROM calendar_refresh;
+            DELETE FROM background_refresh_schedule;
+            DELETE FROM media_details;
             DELETE FROM season_cache_state;
             DELETE FROM media;
             DELETE FROM foundation_media_items;

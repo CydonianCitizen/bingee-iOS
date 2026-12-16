@@ -23,7 +23,8 @@ struct BackupImportAcknowledgementTests {
             defer { try? db.close() }
             try await db.write(BackupOperationalRestoreTests.seedAllSentinelTables)
             let before = try await db.read(BackupOperationalRestoreTests.fullDatabaseDump)
-            #expect(before.count == 18 && before.values.allSatisfy { !$0.isEmpty })
+            #expect(before.count == 24)
+            #expect(Set(before.filter { $0.value.isEmpty }.keys) == ["media_details", "calendar_refresh", "background_refresh_schedule", "background_refresh_titles", "release_notification_ledger", "release_notification_aliases"])
             let state = try await db.coordinationState()
             let namespace = "Bingee-IA01-\(UUID())"
             let defaults = try #require(UserDefaults(suiteName: namespace))
@@ -95,7 +96,7 @@ struct BackupImportAcknowledgementTests {
                 let tables = try String.fetchAll(sql, sql: """
                     SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%'
                     """)
-                #expect(tables.count == 20)
+                #expect(tables.count == 26)
                 for table in tables where table != "grdb_migrations" {
                     let expectedCount = switch table {
                     case "media", "favorites", "media_aliases", "media_requirements": 6_250

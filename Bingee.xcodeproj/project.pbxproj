@@ -7,7 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		B10000012D00000100000001 /* BingeeWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B20000022D00000100000001 /* BingeeWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B10000022D00000100000001 /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = BF0000012D00000100000001 /* GRDB */; };
 /* End PBXBuildFile section */
 
@@ -35,19 +34,6 @@
 		};
 /* End PBXContainerItemProxy section */
 
-/* Begin PBXCopyFilesBuildPhase section */
-		B40000012D00000100000001 /* Embed Foundation Extensions */ = {
-			isa = PBXCopyFilesBuildPhase;
-			buildActionMask = 2147483647;
-			dstPath = "";
-			dstSubfolderSpec = 13;
-			files = (
-				B10000012D00000100000001 /* BingeeWidgets.appex in Embed Foundation Extensions */,
-			);
-			name = "Embed Foundation Extensions";
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		B20000012D00000100000001 /* Bingee.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Bingee.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -86,6 +72,7 @@
 			path = BingeeUITests;
 			sourceTree = "<group>";
 		};
+		B60000052D00000100000001 /* SharedUI */ = {isa = PBXFileSystemSynchronizedRootGroup; path = SharedUI; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -128,6 +115,7 @@
 				B60000022D00000100000001 /* BingeeWidgets */,
 				B60000032D00000100000001 /* BingeeTests */,
 				B60000042D00000100000001 /* BingeeUITests */,
+				B60000052D00000100000001 /* SharedUI */,
 				B80000032D00000100000001 /* Config */,
 				B20000202D00000100000001 /* README.md */,
 				B20000212D00000100000001 /* LICENSE */,
@@ -170,7 +158,6 @@
 				B90000012D00000100000001 /* Sources */,
 				B70000012D00000100000001 /* Frameworks */,
 				BA0000012D00000100000001 /* Resources */,
-				B40000012D00000100000001 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
@@ -179,6 +166,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				B60000012D00000100000001 /* Bingee */,
+				B60000052D00000100000001 /* SharedUI */,
 			);
 			name = Bingee;
 			packageProductDependencies = (
@@ -244,6 +232,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				B60000042D00000100000001 /* BingeeUITests */,
+				B60000052D00000100000001 /* SharedUI */,
 			);
 			name = BingeeUITests;
 			productName = BingeeUITests;
@@ -484,11 +473,12 @@
 				CODE_SIGN_ENTITLEMENTS = Config/Bingee.entitlements;
 				DEVELOPMENT_TEAM = V65QNCS7UE;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Bingee-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = bingee;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -507,11 +497,12 @@
 				CODE_SIGN_ENTITLEMENTS = Config/Bingee.entitlements;
 				DEVELOPMENT_TEAM = V65QNCS7UE;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Bingee-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = bingee;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

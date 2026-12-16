@@ -8,6 +8,24 @@ enum HomeFixture {
     static let now = PortableInstant(epochSeconds: day.epochDay * 86400 + 43200, nanoseconds: 0)!
     static let zone = TimeZone(secondsFromGMT: 0)!
 
+    // Additional synthetic viewing dates for the native Statistics screen.
+    static func seedViewing(_ database: AppDatabase) async throws {
+        try await database.write { db in
+            try db.execute(sql: """
+                UPDATE episodes SET runtime_minutes=NULL WHERE id=11;
+                UPDATE episode_viewing SET watched_s=CASE episode_id
+                    WHEN 12 THEN 1748779200 WHEN 41 THEN 1772366400
+                    WHEN 42 THEN 1780315200 ELSE watched_s END;
+                INSERT INTO movie_viewing VALUES (6,1785585600,0,NULL);
+                INSERT INTO media_genres VALUES
+                    (6,1,CAST('Adventure' AS BLOB),'TMDB',12),
+                    (6,2,CAST('Comedy' AS BLOB),'TMDB',35),
+                    (1,2,CAST('Crime' AS BLOB),'TMDB',80),
+                    (2,1,CAST('Family' AS BLOB),'TMDB',10751);
+                """)
+        }
+    }
+
     static func seed(_ database: AppDatabase) async throws {
         try await database.write { db in
             let titles = ["Northbound", "After the Tide", "Paper Satellites", "The Night Ferry",
@@ -43,6 +61,9 @@ enum HomeFixture {
             }
             try db.execute(sql: """
                 INSERT INTO media_aliases VALUES('TMDB','SERIES',91,1);
+                UPDATE media SET poster_url = CAST('https://image.tmdb.org/t/p/w342/print' || id || '.png' AS BLOB);
+                UPDATE seasons SET poster_url = CAST('https://image.tmdb.org/t/p/w342/season' || id || '.png' AS BLOB);
+                UPDATE episodes SET still_url = CAST('https://image.tmdb.org/t/p/w300/still' || id || '.png' AS BLOB);
                 INSERT INTO release_events(media_id,event_type,event_day)
                     SELECT id,'MOVIE_RELEASE',release_day FROM media WHERE kind='MOVIE';
                 INSERT INTO release_events(media_id,season_id,event_type,event_day)
@@ -332,6 +353,9 @@ enum HomeFixture {
             }
 
             try db.execute(sql: """
+                UPDATE media SET poster_url = CAST('https://image.tmdb.org/t/p/w342/print' || id || '.png' AS BLOB);
+                UPDATE seasons SET poster_url = CAST('https://image.tmdb.org/t/p/w342/season' || id || '.png' AS BLOB);
+                UPDATE episodes SET still_url = CAST('https://image.tmdb.org/t/p/w300/still' || id || '.png' AS BLOB);
                 INSERT INTO release_events(media_id,event_type,event_day)
                     SELECT id,'MOVIE_RELEASE',release_day FROM media WHERE kind='MOVIE' AND release_day IS NOT NULL;
                 INSERT INTO release_events(media_id,season_id,event_type,event_day)

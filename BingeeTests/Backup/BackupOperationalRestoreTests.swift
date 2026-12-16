@@ -315,7 +315,7 @@ struct BackupOperationalRestoreTests {
                 #expect(prefs.displayModes.watchedMovies == .grid)
                 #expect(prefs.displayModes.favoritesTvSeries == .grid)
                 let migrations = try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations ORDER BY identifier")
-                #expect(migrations == ["v0_foundation_bootstrap", "v1_portable_persistence", "v2_media_integrity", "v3_release_event_indexes"])
+                #expect(migrations == ["v0_foundation_bootstrap", "v1_portable_persistence", "v2_media_integrity", "v3_release_event_indexes", "v4_media_details", "v5_calendar_refresh", "v6_background_refresh", "v7_release_notifications"])
                 let fkIssues = try Row.fetchAll(db, sql: "PRAGMA foreign_key_check")
                 #expect(fkIssues.isEmpty)
             }

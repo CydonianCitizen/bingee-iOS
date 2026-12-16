@@ -12,7 +12,7 @@ struct ReleaseEventIndexR3Tests {
                 "v0_foundation_bootstrap",
                 "v1_portable_persistence",
                 "v2_media_integrity",
-                "v3_release_event_indexes"
+                "v3_release_event_indexes", "v4_media_details", "v5_calendar_refresh", "v6_background_refresh", "v7_release_notifications"
             ])
 
             try await db.write { sql in
@@ -115,7 +115,7 @@ struct ReleaseEventIndexR3Tests {
                     event: .init(target: .movieRelease(media: disposableMovie), eventDate: CivilDate(year: 2026, month: 8, day: 1)!)
                 )
             }
-            let dumpAtV2 = try await v2.read(BackupOperationalRestoreTests.fullDatabaseDump)
+            var dumpAtV2 = try await v2.read(BackupOperationalRestoreTests.fullDatabaseDump)
             let beforeMigrations = try await v2.read {
                 try String.fetchAll($0, sql: "SELECT identifier FROM grdb_migrations ORDER BY identifier")
             }
@@ -127,9 +127,15 @@ struct ReleaseEventIndexR3Tests {
                 "v0_foundation_bootstrap",
                 "v1_portable_persistence",
                 "v2_media_integrity",
-                "v3_release_event_indexes"
+                "v3_release_event_indexes", "v4_media_details", "v5_calendar_refresh", "v6_background_refresh", "v7_release_notifications"
             ])
-            // Non-destructive index migration alters zero table rows.
+            // All prior rows survive and the new local cache starts empty.
+            dumpAtV2["media_details"] = []
+            dumpAtV2["calendar_refresh"] = []
+            dumpAtV2["background_refresh_titles"] = []
+            dumpAtV2["background_refresh_schedule"] = []
+            dumpAtV2["release_notification_ledger"] = []
+            dumpAtV2["release_notification_aliases"] = []
             #expect(try await upgraded.read(BackupOperationalRestoreTests.fullDatabaseDump) == dumpAtV2)
             #expect(try await upgraded.read { try Row.fetchAll($0, sql: "PRAGMA foreign_key_check").isEmpty })
             #expect(try await upgraded.read { try String.fetchOne($0, sql: "PRAGMA integrity_check") } == "ok")
@@ -189,7 +195,7 @@ struct ReleaseEventIndexR3Tests {
                 "v0_foundation_bootstrap",
                 "v1_portable_persistence",
                 "v2_media_integrity",
-                "v3_release_event_indexes"
+                "v3_release_event_indexes", "v4_media_details", "v5_calendar_refresh", "v6_background_refresh", "v7_release_notifications"
             ])
             #expect(try await GRDBLibraryRepository(database: upgraded).fetchAllItems().map(\.id) == ["movie:1"])
         }
@@ -220,7 +226,7 @@ struct ReleaseEventIndexR3Tests {
                 "v0_foundation_bootstrap",
                 "v1_portable_persistence",
                 "v2_media_integrity",
-                "v3_release_event_indexes"
+                "v3_release_event_indexes", "v4_media_details", "v5_calendar_refresh", "v6_background_refresh", "v7_release_notifications"
             ])
             #expect(try await recovered.read { try Row.fetchAll($0, sql: "PRAGMA foreign_key_check").isEmpty })
         }

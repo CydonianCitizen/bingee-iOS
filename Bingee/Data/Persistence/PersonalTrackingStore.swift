@@ -123,6 +123,20 @@ struct PersonalTrackingStore: Sendable {
         }
     }
 
+    /// Reads all TMDB `MediaReference` aliases belonging to current library members.
+    func memberReferences(kind: MediaKind? = nil) async throws -> Set<MediaReference> {
+        try await database.read { db in
+            try Self.fetchMemberReferences(db, kind: kind)
+        }
+    }
+
+    /// Observes all TMDB `MediaReference` aliases belonging to current library members.
+    func observeMemberReferences(kind: MediaKind? = nil) -> AsyncValueObservation<Set<MediaReference>> {
+        database.observeDistinct { db in
+            try Self.fetchMemberReferences(db, kind: kind)
+        }
+    }
+
     // MARK: - M2.01: Independent Favorites
 
     /// Marks a known title as favorite independently of library membership.
@@ -571,7 +585,7 @@ struct PersonalTrackingStore: Sendable {
 
     static func ensureMedia(
         _ db: Database,
-        metadata: MediaItem.PortableMetadata
+        metadata: MediaItem.PortableMetadata, clearReleaseDate: Bool = false
     ) throws -> (id: MediaLocalID, didMutate: Bool) {
         let kind = metadata.aliases.primary.kind
         let externalIDs = try metadata.aliases.references.map { try tmdbExternalID($0.identifier) }
@@ -592,6 +606,7 @@ struct PersonalTrackingStore: Sendable {
 
         guard let existingRawID = matchedMediaIDs.first else {
             let newID = try PortableStore.insertMedia(db, metadata: metadata)
+            if kind == .movie { try syncMovieRelease(db, newID, metadata.releaseDate) }
             return (newID, true)
         }
 
@@ -613,7 +628,7 @@ struct PersonalTrackingStore: Sendable {
         let mergedOriginalTitle = metadata.originalTitle ?? existing.originalTitle
         let mergedOverview = metadata.overview ?? existing.overview
         let mergedPosterURL = metadata.posterURL ?? existing.posterURL
-        let mergedReleaseDate = metadata.releaseDate ?? existing.releaseDate
+        let mergedReleaseDate = clearReleaseDate ? nil : metadata.releaseDate ?? existing.releaseDate
 
         if kind == .movie {
             let mergedRuntime = metadata.runtime ?? existing.runtime
@@ -686,7 +701,21 @@ struct PersonalTrackingStore: Sendable {
             didMutate = true
         }
 
+        if kind == .movie, mergedReleaseDate != existing.releaseDate {
+            try syncMovieRelease(db, mediaID, mergedReleaseDate)
+        }
         return (mediaID, didMutate)
+    }
+
+    private static func syncMovieRelease(_ db: Database, _ owner: MediaLocalID, _ date: CivilDate?) throws {
+        if let date {
+            try db.execute(sql: """
+                INSERT INTO release_events(media_id,event_type,event_day) VALUES(?,'MOVIE_RELEASE',?)
+                ON CONFLICT(media_id) WHERE event_type='MOVIE_RELEASE' DO UPDATE SET event_day=excluded.event_day
+                """, arguments: [owner.value, date.epochDay])
+        } else {
+            try db.execute(sql: "DELETE FROM release_events WHERE media_id=?", arguments: [owner.value])
+        }
     }
 
     static func fetchMembership(_ db: Database, mediaID: MediaLocalID) throws -> LibraryMembership? {
@@ -757,6 +786,45 @@ struct PersonalTrackingStore: Sendable {
                 membership: LibraryMembership(addedAt: try row.instant(seconds: "added_s", nanos: "added_ns"))
             )
         }
+    }
+
+    private static func fetchMemberReferences(_ db: Database, kind: MediaKind?) throws -> Set<MediaReference> {
+        let rows: [Row]
+        if let kind {
+            rows = try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT a.kind, a.external_id
+                    FROM library_membership l
+                    JOIN media_aliases a ON a.media_id = l.media_id
+                    WHERE a.source = 'TMDB' AND a.kind = ?
+                    """,
+                arguments: [kind.portableName]
+            )
+        } else {
+            rows = try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT a.kind, a.external_id
+                    FROM library_membership l
+                    JOIN media_aliases a ON a.media_id = l.media_id
+                    WHERE a.source = 'TMDB'
+                    """
+            )
+        }
+
+        var refs = Set<MediaReference>()
+        refs.reserveCapacity(rows.count)
+        for row in rows {
+            let kindRaw: String = row["kind"]
+            let extID: Int64 = row["external_id"]
+            guard let mediaKind = MediaKind(portableName: kindRaw) else {
+                throw PersistenceError.invalidRecord
+            }
+            let identifier = try PortableStore.tmdbIdentifier(extID)
+            refs.insert(MediaReference(kind: mediaKind, identifier: identifier))
+        }
+        return refs
     }
 
     private static func fetchFavorite(_ db: Database, mediaID: MediaLocalID) throws -> Favorite? {

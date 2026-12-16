@@ -68,16 +68,19 @@ struct TrackingFeedbackToast: View {
                     .buttonStyle(.bordered)
                     .tint(BingeeStyle.accent)
                     .disabled(isBusy)
+                    .accessibilityHint(Text("Reverts the last episode mark"))
                     .accessibilityIdentifier("\(accessibilityPrefix).undo")
             }
             Button("Dismiss", systemImage: "xmark", action: dismissAction)
-                .buttonStyle(.plain)
+                .buttonStyle(.borderless)
                 .labelStyle(.iconOnly)
                 .foregroundStyle(.secondary)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
+                .accessibilityLabel(Text("Dismiss notification"))
                 .accessibilityIdentifier("\(accessibilityPrefix).dismiss_feedback")
         }
+        .accessibilityElement(children: .contain)
         .padding(.leading, 16)
         .padding(.trailing, 8)
         .padding(.vertical, 8)
@@ -136,6 +139,7 @@ struct EpisodeStillPlaceholderView: View {
             }
         }
         .aspectRatio(16.0 / 9.0, contentMode: .fit)
+        .overlay { ArtworkLayer(source: stillURL, size: .w300, hidden: isSpoilerHidden) }
         .clipShape(shape)
         .overlay(shape.strokeBorder(BingeeStyle.surfaceBorder, lineWidth: 0.75))
         .accessibilityHidden(true)
@@ -193,35 +197,11 @@ struct RatingPickerSheet: View {
                         }
                     }
 
-                    LazyVGrid(columns: columns, spacing: 10) {
-                        ForEach(Int32(1)...Int32(10), id: \.self) { rating in
-                            let isSelected = selectedValue == rating
-                            Button {
-                                selectedValue = rating
-                                errorMessage = nil
-                            } label: {
-                                Text(verbatim: "\(rating)")
-                                    .font(.headline.weight(.semibold))
-                                    .monospacedDigit()
-                                    .frame(maxWidth: .infinity, minHeight: 48)
-                                    .foregroundStyle(isSelected ? BingeeStyle.accentForeground : .primary)
-                                    .background(
-                                        isSelected ? BingeeStyle.accent : BingeeStyle.surfaceSecondary,
-                                        in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    )
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                            .strokeBorder(
-                                                isSelected ? BingeeStyle.accent : BingeeStyle.surfaceBorder,
-                                                lineWidth: 1
-                                            )
-                                    )
+                    AdaptiveGlassContainer(spacing: 10) {
+                        LazyVGrid(columns: columns, spacing: 10) {
+                            ForEach(Int32(1)...Int32(10), id: \.self) { rating in
+                                ratingChoiceButton(rating)
                             }
-                            .buttonStyle(.plain)
-                            .disabled(isSubmitting)
-                            .accessibilityLabel(Text("Rate \(Int(rating)) out of 10"))
-                            .accessibilityAddTraits(isSelected ? .isSelected : [])
-                            .accessibilityIdentifier("rating.value.\(rating)")
                         }
                     }
 
@@ -252,7 +232,7 @@ struct RatingPickerSheet: View {
                             }
                             .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.borderedProminent)
+                        .bingeeProminentButtonStyle()
                         .tint(BingeeStyle.accent)
                         .foregroundStyle(BingeeStyle.accentForeground)
                         .controlSize(.large)
@@ -274,7 +254,7 @@ struct RatingPickerSheet: View {
                                 Text("Remove rating")
                                     .frame(maxWidth: .infinity)
                             }
-                            .buttonStyle(.bordered)
+                            .bingeeSecondaryButtonStyle()
                             .controlSize(.large)
                             .disabled(isSubmitting)
                             .accessibilityIdentifier("rating.remove")
@@ -283,7 +263,6 @@ struct RatingPickerSheet: View {
                 }
                 .padding(BingeeStyle.gap)
             }
-            .background(BingeeStyle.canvas)
             .navigationTitle("Personal rating")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -297,6 +276,36 @@ struct RatingPickerSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+    }
+
+    @ViewBuilder
+    private func ratingChoiceButton(_ rating: Int32) -> some View {
+        let isSelected = selectedValue == rating
+        let button = Button {
+            selectedValue = rating
+            errorMessage = nil
+        } label: {
+            Text(verbatim: "\(rating)")
+                .font(.headline.weight(.semibold))
+                .monospacedDigit()
+                .frame(maxWidth: .infinity, minHeight: 36)
+        }
+        .controlSize(.large)
+        .disabled(isSubmitting)
+        .accessibilityLabel(Text("Rate \(Int(rating)) out of 10"))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityIdentifier(BingeeAccessibilityID.rating(rating))
+
+        if isSelected {
+            button
+                .bingeeProminentButtonStyle()
+                .tint(BingeeStyle.accent)
+                .foregroundStyle(BingeeStyle.accentForeground)
+        } else {
+            button
+                .bingeeSecondaryButtonStyle()
+                .foregroundStyle(.primary)
+        }
     }
 }
 
@@ -587,7 +596,7 @@ extension LibraryTrackingStatus {
         switch self {
         case .watching: "Watching"
         case .watchLater: "Watch Later"
-        case .watched: "Watched"
+        case .watched: LocalizedStringKey("status.watched")
         case .abandoned: "Abandoned"
         }
     }
