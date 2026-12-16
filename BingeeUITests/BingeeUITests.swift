@@ -1,6 +1,299 @@
 import XCTest
 
 final class BingeeUITests: XCTestCase {
+    @MainActor
+    func testM63NotificationSettings() {
+        let app = launchCleanOfflineApp(skipOnboarding: true)
+        openNotificationSettings(app)
+        let enable = app.switches["settings.notifications.local_enable"].firstMatch
+        XCTAssertTrue(enable.waitForExistence(timeout: 10))
+        let allow = app.buttons["settings.notifications.allow"].firstMatch
+        XCTAssertTrue(allow.waitForExistence(timeout: 10))
+        XCTAssertFalse(allow.isEnabled)
+        capture("M63-Undetermined", app)
+
+        // The iPad accessibility frame spans the full row. Tap the trailing native switch.
+        enable.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5))
+            .withOffset(CGVector(dx: -20, dy: 0)).tap()
+        let quiet = app.buttons["settings.notifications.provisional"].firstMatch
+        let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: quiet)
+        XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 10), .completed)
+        quiet.tap()
+        XCTAssertTrue(app.staticTexts["iOS allows quiet delivery to Notification Center."].waitForExistence(timeout: 15))
+        capture("M63-Provisional", app)
+
+        let lead = app.buttons["settings.notifications.lead_days"].firstMatch
+        scrollUntilVisible(lead, in: app, maxSwipes: 3)
+        let movies = app.switches["settings.notifications.movies"].firstMatch
+        let original = movies.value as? String
+        XCTAssertTrue(original == "0" || original == "1")
+        movies.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5))
+            .withOffset(CGVector(dx: -20, dy: 0)).tap()
+        let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", original == "0" ? "1" : "0"), object: movies)
+        XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 10), .completed)
+        lead.tap()
+        let seven = app.buttons["7 days before"].firstMatch
+        XCTAssertTrue(seven.waitForExistence(timeout: 10))
+        seven.tap()
+        let selected = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value == %@ OR label CONTAINS %@", "7 days before", "7 days before"),
+            object: lead
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 10), .completed)
+        capture("M63-Preferences", app)
+    }
+
+    @MainActor
+    func testM63DeniedAndAuthorizedSettings() {
+        let denied = launchCleanOfflineApp(skipOnboarding: true, notificationArgument: "-bingee-notifications-denied")
+        openNotificationSettings(denied)
+        XCTAssertTrue(denied.buttons["settings.notifications.open_settings"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertFalse(denied.buttons["settings.notifications.allow"].firstMatch.exists)
+        capture("M63-Denied", denied)
+        denied.terminate()
+
+        let authorized = launchCleanOfflineApp(skipOnboarding: true, notificationArgument: "-bingee-notifications-authorized")
+        openNotificationSettings(authorized)
+        XCTAssertTrue(authorized.staticTexts["iOS allows release notifications."].waitForExistence(timeout: 10))
+        capture("M63-Authorized", authorized)
+    }
+
+    @MainActor
+    func testM63ColdNotificationTap() {
+        let app = launchCleanOfflineApp(skipOnboarding: true, fixture: true,
+                                       notificationArgument: "-bingee-notification-cold-tap")
+        XCTAssertTrue(app.buttons["details.movie.toggle_watched"].firstMatch.waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["details.remove_from_library"].firstMatch.exists)
+        capture("M63-Cold-Details", app)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["home.bell"].firstMatch.waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    private func openNotificationSettings(_ app: XCUIApplication) {
+        let personal = tabButton(in: app, named: "Your bingee")
+        XCTAssertTrue(personal.waitForExistence(timeout: 20))
+        personal.tap()
+        let settings = app.buttons["your_bingee.settings_button"].firstMatch
+        XCTAssertTrue(settings.waitForExistence(timeout: 10))
+        settings.tap()
+        let notifications = app.buttons["settings.row.notifications"].firstMatch
+        XCTAssertTrue(notifications.waitForExistence(timeout: 10))
+        notifications.tap()
+        XCTAssertTrue(app.navigationBars["Notifications"].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    func testM61Calendar() {
+        let app = launchCleanOfflineApp(skipOnboarding: true, fixture: true)
+        let bell = app.buttons["home.bell"].firstMatch
+        XCTAssertTrue(bell.waitForExistence(timeout: 35))
+        let all = app.segmentedControls.buttons["All"].firstMatch
+        XCTAssertTrue(all.waitForExistence(timeout: 20))
+        capture("M61-Offline", app)
+        if !all.isHittable || all.frame.minY > app.frame.height * 0.4 {
+            app.swipeUp(velocity: .slow)
+        }
+        capture("M61-Summary", app)
+        all.tap()
+        let fourth = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Winter Letters")).firstMatch
+        XCTAssertTrue(fourth.waitForExistence(timeout: 10))
+        capture("M61-All", app)
+        app.swipeUp(velocity: .slow)
+        capture("M61-Recent", app)
+        bell.tap()
+        let event = app.descendants(matching: .any)["center.event.EPISODE_AIRING.23"].firstMatch
+        XCTAssertTrue(event.waitForExistence(timeout: 15))
+        capture("M61-Center", app)
+        app.buttons["center.refresh"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["center.missingCredentials"].waitForExistence(timeout: 15))
+        XCTAssertTrue(event.exists)
+        capture("M61-Center-Offline", app)
+        event.tap()
+        XCTAssertTrue(app.buttons["episode_details.toggle_watched"].firstMatch.waitForExistence(timeout: 20))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(event.waitForExistence(timeout: 10))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(all.waitForExistence(timeout: 10))
+        XCTAssertTrue(all.isSelected)
+    }
+
+    @MainActor
+    func testM61EmptyAndLarge() {
+        let empty = launchCleanOfflineApp(skipOnboarding: true)
+        let bell = empty.buttons["home.bell"].firstMatch
+        XCTAssertTrue(bell.waitForExistence(timeout: 35))
+        bell.tap()
+        XCTAssertTrue(empty.staticTexts["No followed series"].firstMatch.waitForExistence(timeout: 15))
+        capture("M61-Empty", empty)
+        empty.terminate()
+        let app = launchCleanOfflineApp(language: "it", locale: "it_IT", appearance: "dark",
+            skipOnboarding: true, fixture: true, contentSizeCategory: "UICTContentSizeCategoryAccessibilityXL")
+        let italianBell = app.buttons["home.bell"].firstMatch
+        XCTAssertTrue(italianBell.waitForExistence(timeout: 35))
+        italianBell.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["center.event.EPISODE_AIRING.23"].firstMatch.waitForExistence(timeout: 20))
+        capture("M61-Center-it-Dark-Large", app)
+    }
+
+    @MainActor
+    func testM53Insights() {
+        let app = launchCleanOfflineApp(skipOnboarding: true, m33Fixture: true, viewingFixture: true)
+        let tab = tabButton(in: app, named: "Your bingee")
+        XCTAssertTrue(tab.waitForExistence(timeout: 20))
+        tab.tap()
+        let tile = app.buttons["your_bingee.statistics_tile"].firstMatch
+        scrollUntilVisible(tile, in: app)
+        app.swipeUp()
+        capture("Dashboard", app)
+        if !tile.isHittable { app.swipeDown() }
+        tile.tap()
+        XCTAssertTrue(app.navigationBars["Statistics"].waitForExistence(timeout: 12))
+        capture("Lifetime", app)
+        let scope = app.buttons["taste.scope"].firstMatch
+        scrollUntilVisible(scope, in: app)
+        for name in ["Movies", "Series", "All"] {
+            scope.tap()
+            app.buttons[name].firstMatch.tap()
+            capture(name, app)
+        }
+        if app.frame.width < 600 {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.30))
+            start.press(forDuration: 0.1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
+            capture("Radar", app)
+        }
+        let expand = app.buttons["taste.expand"].firstMatch
+        scrollUntilVisible(expand, in: app)
+        expand.tap()
+        capture("Expanded", app)
+        let bucket = app.buttons["ratings.bucket"].firstMatch
+        scrollUntilVisible(bucket, in: app)
+        bucket.tap()
+        let nine = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '9/10'")).firstMatch
+        XCTAssertTrue(nine.waitForExistence(timeout: 5))
+        nine.tap()
+        app.swipeUp()
+        capture("Ratings", app)
+        let northbound = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS %@", "Northbound")).firstMatch
+        XCTAssertTrue(northbound.exists)
+        northbound.tap()
+        XCTAssertTrue(app.buttons["details.favorite"].firstMatch.waitForExistence(timeout: 12))
+    }
+
+    @MainActor
+    func testM53Sparse() {
+        for mode in ["dark", "large", "empty"] {
+            let app = launchCleanOfflineApp(appearance: mode == "dark" ? "dark" : "light",
+                skipOnboarding: true, fixture: mode == "dark", m33Fixture: mode == "large",
+                viewingFixture: mode == "large",
+                contentSizeCategory: mode == "large" ? "UICTContentSizeCategoryAccessibilityXL" : nil)
+            let tab = tabButton(in: app, named: "Your bingee")
+            XCTAssertTrue(tab.waitForExistence(timeout: 20))
+            tab.tap()
+            let tile = app.buttons["your_bingee.statistics_tile"].firstMatch
+            scrollUntilVisible(tile, in: app, maxSwipes: 10)
+            tile.tap()
+            XCTAssertTrue(app.navigationBars["Statistics"].waitForExistence(timeout: 12))
+            let marker = app.staticTexts["No viewing activity"].firstMatch
+            if mode == "empty" {
+                XCTAssertTrue(marker.waitForExistence(timeout: 6))
+            } else {
+                let target = app.buttons[mode == "dark" ? "ratings.bucket" : "taste.scope"].firstMatch
+                scrollUntilVisible(target, in: app, maxSwipes: 10)
+                XCTAssertTrue(target.exists)
+            }
+            capture(mode, app)
+            app.terminate()
+        }
+    }
+
+    @MainActor
+    func testM52Statistics() {
+        for mode in ["light", "dark", "large", "empty"] {
+            let app = launchCleanOfflineApp(appearance: mode == "dark" ? "dark" : "light",
+                skipOnboarding: true, m33Fixture: mode != "empty", viewingFixture: mode != "empty",
+                contentSizeCategory: mode == "large" ? "UICTContentSizeCategoryAccessibilityXL" : nil)
+            let tab = tabButton(in: app, named: "Your bingee")
+            XCTAssertTrue(tab.waitForExistence(timeout: 20))
+            tab.tap()
+            let tile = app.buttons["your_bingee.statistics_tile"].firstMatch
+            scrollUntilVisible(tile, in: app)
+            tile.tap()
+            XCTAssertTrue(app.navigationBars["Statistics"].waitForExistence(timeout: 10))
+            let title = mode == "empty" ? "No viewing activity" : "Watched movies"
+            XCTAssertTrue(app.staticTexts[title].firstMatch.waitForExistence(timeout: 6))
+            capture("Viewing-" + mode, app)
+            if mode == "light" {
+                let year = app.buttons["statistics.year"].firstMatch
+                scrollUntilVisible(year, in: app)
+                year.tap()
+                capture("Viewing-years", app)
+                app.buttons["2025"].firstMatch.tap()
+                let month = app.buttons["statistics.month"].firstMatch
+                scrollUntilVisible(month, in: app)
+                month.tap()
+                capture("Viewing-months", app)
+                app.buttons["June"].firstMatch.tap()
+                app.swipeUp()
+                XCTAssertTrue(app.staticTexts["Known watch time"].firstMatch.exists)
+                capture("Viewing-chart", app)
+            }
+            app.terminate()
+        }
+    }
+
+    @MainActor
+    func testM51History() {
+        for mode in ["light", "dark", "large", "empty"] {
+            let app = launchCleanOfflineApp(appearance: mode == "dark" ? "dark" : "light",
+                skipOnboarding: true, m33Fixture: mode != "empty", hideSpoilers: true,
+                contentSizeCategory: mode == "large" ? "UICTContentSizeCategoryAccessibilityXL" : nil)
+            let tab = tabButton(in: app, named: "Your bingee")
+            XCTAssertTrue(tab.waitForExistence(timeout: 15))
+            tab.tap()
+            let tile = app.buttons["your_bingee.history_tile"].firstMatch
+            scrollUntilVisible(tile, in: app)
+            tile.tap()
+            XCTAssertTrue(app.navigationBars["Viewing History"].waitForExistence(timeout: 8))
+            if mode == "empty" {
+                XCTAssertTrue(app.staticTexts["No viewing history"].waitForExistence(timeout: 5))
+            } else {
+                XCTAssertTrue(app.descendants(matching: .any).matching(
+                    NSPredicate(format: "label CONTAINS %@", "Northbound")).firstMatch.waitForExistence(timeout: 5))
+            }
+            capture("History-" + mode, app)
+            if mode == "light" {
+                let filter = app.buttons["history.filter"].firstMatch
+                filter.tap()
+                app.buttons["Movies"].firstMatch.tap()
+                XCTAssertTrue(app.descendants(matching: .any).matching(
+                    NSPredicate(format: "label CONTAINS %@", "The Glass Observatory")).firstMatch.waitForExistence(timeout: 5))
+                capture("History-films", app)
+                app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "The Glass Observatory")).firstMatch.tap()
+                XCTAssertTrue(app.buttons["details.movie.toggle_watched"].firstMatch.waitForExistence(timeout: 8))
+                app.navigationBars.buttons.firstMatch.tap()
+                filter.tap()
+                app.buttons["TV Series"].firstMatch.tap()
+                let group = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Northbound")).firstMatch
+                XCTAssertTrue(group.waitForExistence(timeout: 5))
+                capture("History-series", app)
+                group.tap()
+                XCTAssertTrue(app.buttons["Series details"].firstMatch.waitForExistence(timeout: 5))
+                capture("History-expanded", app)
+                let child = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'history.episode.'")).firstMatch
+                child.tap()
+                XCTAssertTrue(app.buttons["episode_details.toggle_watched"].firstMatch.waitForExistence(timeout: 8))
+                app.navigationBars.buttons.firstMatch.tap()
+                XCTAssertTrue(child.waitForExistence(timeout: 6))
+                app.buttons["Series details"].firstMatch.tap()
+                XCTAssertTrue(app.buttons["details.favorite"].firstMatch.waitForExistence(timeout: 8))
+            }
+            app.terminate()
+        }
+    }
+
     override func setUpWithError() throws {
         continueAfterFailure = false
     }
@@ -44,6 +337,15 @@ final class BingeeUITests: XCTestCase {
         XCTAssertTrue(searchTab.waitForExistence(timeout: 5))
         searchTab.tap()
         XCTAssertTrue(app.navigationBars["Search"].waitForExistence(timeout: 5))
+
+        // On iOS 26, Tab(role: .search) collapses other tabs into the leading Home pill while Search is active.
+        let collapsedHome = app.tabBars.buttons["Home"].firstMatch
+        if !app.tabBars.buttons["Your bingee"].firstMatch.exists,
+           !app.buttons["Your bingee"].firstMatch.exists,
+           collapsedHome.exists
+        {
+            collapsedHome.tap()
+        }
 
         let yourBingeeTab = tabButton(in: app, named: "Your bingee")
         XCTAssertTrue(yourBingeeTab.waitForExistence(timeout: 5))
@@ -195,7 +497,8 @@ final class BingeeUITests: XCTestCase {
             XCTAssertTrue(northboundPreview.waitForExistence(timeout: 6))
             northboundPreview.tap()
 
-            let season1Header = app.buttons["details.season.header.1"].firstMatch
+            let season1Header = app.descendants(matching: .any)["details.season.header.1"].firstMatch
+            capture("M42-Series-" + appearance, app)
             scrollUntilVisible(season1Header, in: app)
             XCTAssertTrue(season1Header.waitForExistence(timeout: 6))
             season1Header.tap()
@@ -228,7 +531,7 @@ final class BingeeUITests: XCTestCase {
             XCTAssertTrue(ep3Row.waitForExistence(timeout: 6))
 
             if appearance == "light" {
-                // Verify Favorites includes out-of-library Midnight Harbor and History/Statistics show honest M5 destinations.
+                // Verify Favorites includes out-of-library Midnight Harbor and both insights destinations open.
                 app.navigationBars.buttons.firstMatch.tap()
                 let favShortcut = app.buttons["your_bingee.shortcut.favorites"].firstMatch
                 scrollUntilVisible(favShortcut, in: app)
@@ -256,6 +559,32 @@ final class BingeeUITests: XCTestCase {
     }
 
     @MainActor
+    func testAuditSecondaryTargetAndRotation() throws {
+        let app = launchCleanOfflineApp(skipOnboarding: true, m33Fixture: true)
+        let tab = tabButton(in: app, named: "Your bingee")
+        XCTAssertTrue(tab.waitForExistence(timeout: 20))
+        tab.tap()
+        let link = app.descendants(matching: .any)["your_bingee.watching.see_all"].firstMatch
+        XCTAssertTrue(link.waitForExistence(timeout: 8))
+        XCTAssertGreaterThanOrEqual(link.frame.width, 44)
+        XCTAssertGreaterThanOrEqual(link.frame.height, 44)
+        let device = XCUIDevice.shared
+        let original = device.orientation
+        defer { device.orientation = original }
+        for orientation in [UIDeviceOrientation.landscapeLeft, .landscapeRight] {
+            device.orientation = orientation
+            let landscape = XCTNSPredicateExpectation(
+                predicate: NSPredicate { _, _ in
+                    MainActor.assumeIsolated { app.frame.width > app.frame.height }
+                }, object: app
+            )
+            wait(for: [landscape], timeout: 8)
+            scrollUntilVisible(link, in: app)
+            XCTAssertTrue(link.isHittable)
+        }
+    }
+
+    @MainActor
     func testM33SpoilersAndLargeDynamicType() {
         let app = launchCleanOfflineApp(
             appearance: "light",
@@ -276,7 +605,7 @@ final class BingeeUITests: XCTestCase {
         XCTAssertTrue(northboundPreview.waitForExistence(timeout: 6))
         northboundPreview.tap()
 
-        let season1Header = app.buttons["details.season.header.1"].firstMatch
+        let season1Header = app.descendants(matching: .any)["details.season.header.1"].firstMatch
         scrollUntilVisible(season1Header, in: app)
         XCTAssertTrue(season1Header.waitForExistence(timeout: 6))
         season1Header.tap()
@@ -362,7 +691,7 @@ final class BingeeUITests: XCTestCase {
         loadTestBackup.tap()
 
         // Import Preview sheet
-        let restoreButton = app.buttons["backup.preview.restore_button"].firstMatch
+        let restoreButton = app.buttons[BingeeAccessibilityID.restoreButton].firstMatch
         XCTAssertTrue(app.navigationBars["Import preview"].waitForExistence(timeout: 8))
         capture("Backup-Preview-light", app)
 
@@ -379,14 +708,10 @@ final class BingeeUITests: XCTestCase {
         // apply immediately, and the Restore Complete sheet is presented cleanly.
         confirmReplace.tap()
         let doneButton = app.buttons["backup.result.done"].firstMatch
-        XCTAssertTrue(
-            app.navigationBars["Ripristino completato"].waitForExistence(timeout: 10)
-                || app.navigationBars["Restore complete"].waitForExistence(timeout: 2)
-        )
+        XCTAssertTrue(doneButton.waitForExistence(timeout: 25))
         capture("Backup-RestoreResult-light", app)
 
         scrollUntilVisible(doneButton, in: app, maxSwipes: 3)
-        XCTAssertTrue(doneButton.waitForExistence(timeout: 5))
         doneButton.tap()
 
         // Verify navigation reset to Home tab and immediate offline rendering of restored Android data
@@ -397,6 +722,422 @@ final class BingeeUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Titolo episodio nascosto"].waitForExistence(timeout: 6))
         capture("Backup-RestoredHome-it-light", app)
         app.terminate()
+    }
+
+    @MainActor
+    func testAuditOnboardingRestore() throws {
+        let fixture = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("ios-bootstrap-v2/backup/reference/android-reference-full-v3.json")
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).json")
+        try FileManager.default.copyItem(at: fixture, to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let app = launchCleanOfflineApp(m34BackupFile: file.path)
+        let restore = app.buttons["onboarding.restore_backup"].firstMatch
+        for attempt in 1...2 {
+            XCTAssertTrue(restore.waitForExistence(timeout: 20))
+            scrollUntilVisible(restore, in: app)
+            restore.tap()
+            if attempt == 1 {
+                let close = app.buttons["onboarding.restore.done"].firstMatch
+                XCTAssertTrue(close.waitForExistence(timeout: 8))
+                close.tap()
+            }
+        }
+        let load = app.buttons["backup.uitest.load_file"].firstMatch
+        XCTAssertTrue(load.waitForExistence(timeout: 10))
+        load.tap()
+        let confirm = app.buttons[BingeeAccessibilityID.restoreButton].firstMatch
+        XCTAssertTrue(app.navigationBars["Import preview"].waitForExistence(timeout: 15))
+        scrollUntilVisible(confirm, in: app, maxSwipes: 6)
+        XCTAssertTrue(confirm.isHittable)
+        confirm.tap()
+        app.buttons["backup.preview.confirm_replace"].firstMatch.tap()
+        let done = app.buttons["backup.result.done"].firstMatch
+        XCTAssertTrue(done.waitForExistence(timeout: 25))
+        done.tap()
+        XCTAssertTrue(app.staticTexts["Orbite"].waitForExistence(timeout: 15))
+        XCTAssertFalse(restore.exists)
+    }
+
+    @MainActor
+    func testM35EndToEndOfflineBackupJourney() throws {
+        let repoRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let androidFullURL = repoRoot
+            .appendingPathComponent("ios-bootstrap-v2")
+            .appendingPathComponent("backup")
+            .appendingPathComponent("reference")
+            .appendingPathComponent("android-reference-full-v3.json")
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("bingee-m35-e2e-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        let stagedBackupURL = tempDir.appendingPathComponent("android-reference-full-v3.json")
+        let exportOutputURL = tempDir.appendingPathComponent("m35-export.json")
+        try FileManager.default.copyItem(at: androidFullURL, to: stagedBackupURL)
+
+        let app = launchCleanOfflineApp(
+            appearance: nil,
+            skipOnboarding: false,
+            m34BackupFile: stagedBackupURL.path,
+            m35ExportFile: exportOutputURL.path
+        )
+
+        // 1-2. Fresh install -> skip credentials -> offline shell
+        let continueOffline = app.buttons["onboarding.continue_offline"].firstMatch
+        XCTAssertTrue(continueOffline.waitForExistence(timeout: 8))
+        continueOffline.tap()
+        XCTAssertTrue(app.navigationBars["bingee"].waitForExistence(timeout: 8))
+
+        // 3-5. Settings -> Backup & Restore -> preview -> confirm replace
+        tabButton(in: app, named: "Your bingee").tap()
+        app.buttons["your_bingee.settings_button"].firstMatch.tap()
+        app.buttons["settings.row.backup"].firstMatch.tap()
+        let loadBtn = app.buttons["backup.uitest.load_file"].firstMatch
+        XCTAssertTrue(loadBtn.waitForExistence(timeout: 8))
+        loadBtn.tap()
+        let replaceBtn = app.buttons[BingeeAccessibilityID.restoreButton].firstMatch
+        scrollUntilVisible(replaceBtn, in: app, maxSwipes: 4)
+        XCTAssertTrue(replaceBtn.waitForExistence(timeout: 8))
+        replaceBtn.tap()
+        let confirmReplace = app.buttons["Replace all portable data"].firstMatch
+        XCTAssertTrue(confirmReplace.waitForExistence(timeout: 6))
+        confirmReplace.tap()
+        let doneBtn = app.buttons["backup.result.done"].firstMatch
+        XCTAssertTrue(doneBtn.waitForExistence(timeout: 25))
+        scrollUntilVisible(doneBtn, in: app, maxSwipes: 3)
+        doneBtn.tap()
+
+        // 6-7. Verify restored Italian Home, mark Orbite next episode, add Luce to library & rate 10
+        XCTAssertTrue(app.staticTexts["Orbite"].waitForExistence(timeout: 8))
+        app.buttons["home.mark"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["home.undo"].firstMatch.waitForExistence(timeout: 8))
+
+        tabButton(in: app, named: "Il tuo bingee").tap()
+        let favShortcut = app.buttons["your_bingee.shortcut.favorites"].firstMatch
+        scrollUntilVisible(favShortcut, in: app, maxSwipes: 4)
+        XCTAssertTrue(favShortcut.waitForExistence(timeout: 8))
+        favShortcut.tap()
+        let luceItem = app.buttons["collection.item.movie.1399"].firstMatch
+        XCTAssertTrue(luceItem.waitForExistence(timeout: 8))
+        luceItem.tap()
+        let addBtn = app.buttons["details.add_to_library"].firstMatch
+        XCTAssertTrue(addBtn.waitForExistence(timeout: 8))
+        addBtn.tap()
+        XCTAssertTrue(app.buttons["details.remove_from_library"].firstMatch.waitForExistence(timeout: 8))
+        app.buttons["details.rating"].firstMatch.tap()
+        app.buttons[BingeeAccessibilityID.rating(10)].firstMatch.tap()
+        app.buttons["rating.save"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["details.rating"].firstMatch.waitForExistence(timeout: 6))
+
+        // 8-9. Switch Theme/Language/Spoilers live
+        app.navigationBars.buttons.firstMatch.tap()
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["your_bingee.settings_button"].firstMatch.tap()
+        app.buttons["settings.row.appearance"].firstMatch.tap()
+        app.buttons["settings.appearance.theme"].firstMatch.tap()
+        app.buttons["Chiaro"].firstMatch.tap()
+        app.buttons["settings.appearance.language"].firstMatch.tap()
+        app.buttons["English"].firstMatch.tap()
+        let spoilersToggle = app.switches["settings.appearance.spoilers"].firstMatch
+        XCTAssertTrue(spoilersToggle.waitForExistence(timeout: 6))
+        spoilersToggle.tap()
+        app.navigationBars.buttons.firstMatch.tap()
+
+        // 10-11. Export canonical v3 backup & verify facts
+        let backupRowEN = app.buttons["settings.row.backup"].firstMatch
+        XCTAssertTrue(backupRowEN.waitForExistence(timeout: 6))
+        backupRowEN.tap()
+        let exportTestBtn = app.buttons["backup.uitest.export_file"].firstMatch
+        XCTAssertTrue(exportTestBtn.waitForExistence(timeout: 6))
+        exportTestBtn.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["backup.success_banner"].firstMatch.waitForExistence(timeout: 8))
+
+        let exportedData = try Data(contentsOf: exportOutputURL)
+        let root = try XCTUnwrap(JSONSerialization.jsonObject(with: exportedData) as? [String: Any])
+        XCTAssertEqual(root["schemaVersion"] as? Int, 3)
+        let data = try XCTUnwrap(root["data"] as? [String: Any])
+        let ratings = try XCTUnwrap(data["ratings"] as? [[String: Any]])
+        for (kind, expected) in [("MOVIE", 10), ("SERIES", 7)] {
+            let matching = ratings.filter {
+                let ref = $0["mediaRef"] as? [String: String]
+                return $0["mediaType"] as? String == kind && ref?["source"] == "TMDB"
+                    && ref?["externalId"] == "1399"
+            }
+            XCTAssertEqual(matching.count, 1)
+            XCTAssertEqual(matching.first?["rating"] as? Int, expected)
+        }
+        let exportedText = try XCTUnwrap(String(data: exportedData, encoding: .utf8))
+        XCTAssertTrue(exportedText.contains("Luce 東京 🎬"))
+        XCTAssertTrue(exportedText.contains("2026-05-31"))
+        XCTAssertTrue(exportedText.contains("2026-06-01T12:00:00.125001009Z"))
+        app.terminate()
+    }
+
+    @MainActor
+    func testM62ForegroundCalendarRefresh() {
+        let app = launchCleanOfflineApp(skipOnboarding: true, fixture: true, m41SearchFixture: true,
+                                       m62BackgroundFixture: true)
+        let refresh = app.buttons["home.refresh"].firstMatch
+        XCTAssertTrue(refresh.waitForExistence(timeout: 40))
+        let timestamp = app.staticTexts["calendar.timestamp"].firstMatch
+        XCTAssertTrue(timestamp.waitForExistence(timeout: 45))
+        let previous = timestamp.label
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(timestamp.waitForExistence(timeout: 20))
+        XCTAssertEqual(timestamp.label, previous)
+        refresh.tap()
+        let completed = app.staticTexts.matching(NSPredicate(
+            format: "identifier IN %@", ["calendar.success", "calendar.partial"]
+        )).firstMatch
+        XCTAssertTrue(completed.waitForExistence(timeout: 45))
+    }
+
+    @MainActor
+    func testM44Calendar() {
+        let app = launchCleanOfflineApp(skipOnboarding: true, fixture: true, m41SearchFixture: true)
+        let button = app.buttons["home.refresh"].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 40))
+        button.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["calendar.progress"].firstMatch.waitForExistence(timeout: 12))
+        capture("M44-Progress", app)
+        XCTAssertTrue(app.staticTexts["calendar.success"].firstMatch.waitForExistence(timeout: 45))
+        XCTAssertTrue(app.staticTexts["calendar.timestamp"].firstMatch.waitForExistence(timeout: 8))
+        capture("M44-Success", app)
+        button.tap()
+        XCTAssertTrue(app.staticTexts["calendar.partial"].firstMatch.waitForExistence(timeout: 40))
+        capture("M44-Partial", app)
+        app.terminate()
+        let offline = launchCleanOfflineApp(language: "it", locale: "it_IT", appearance: "dark",
+            skipOnboarding: true, fixture: true, m41SearchFixture: true, m41NoToken: true)
+        XCTAssertTrue(offline.staticTexts["home.offline_badge"].firstMatch.waitForExistence(timeout: 40))
+        let refresh = offline.buttons["home.refresh"].firstMatch
+        XCTAssertTrue(refresh.waitForExistence(timeout: 40))
+        refresh.tap()
+        XCTAssertTrue(offline.staticTexts["calendar.missingCredentials"].firstMatch.waitForExistence(timeout: 15))
+        capture("M44-Credentials", offline)
+        offline.terminate()
+    }
+
+    @MainActor
+    func testM43RemoteDetails() {
+        let app = launchCleanOfflineApp(skipOnboarding: true, fixture: true, m41SearchFixture: true)
+        let movie = app.buttons["discover.movie.1399"].firstMatch
+        XCTAssertTrue(movie.waitForExistence(timeout: 45))
+        scrollUntilVisible(movie, in: app)
+        movie.tap()
+        let status = app.staticTexts["metadata.status"].firstMatch
+        XCTAssertTrue(status.waitForExistence(timeout: 15))
+        capture("M43-Movie", app)
+        app.buttons["metadata.refresh"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["metadata.retry"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(status.exists)
+        capture("M43-Offline", app)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        let series = app.buttons["discover.tvSeries.1399"].firstMatch
+        scrollUntilVisible(series, in: app)
+        series.tap()
+        XCTAssertTrue(status.waitForExistence(timeout: 15))
+        capture("M43-Series", app)
+        let header = app.descendants(matching: .any)["details.season.header.1"].firstMatch
+        scrollUntilVisible(header, in: app)
+        header.tap()
+        app.scrollViews.firstMatch.swipeUp()
+        capture("M43-Loading", app)
+        let retry = app.buttons["metadata.retry"].firstMatch
+        XCTAssertTrue(retry.waitForExistence(timeout: 20))
+        capture("M43-Retry", app)
+        retry.tap()
+        let episode = app.descendants(matching: .any)["details.episode.row.1.1"].firstMatch
+        XCTAssertTrue(episode.waitForExistence(timeout: 10))
+        scrollUntilVisible(episode, in: app)
+        capture("M43-Episodes", app)
+    }
+
+    @MainActor
+    func testM42Discover() {
+        let app = launchCleanOfflineApp(skipOnboarding: true, fixture: true, m41SearchFixture: true)
+        let movie = app.buttons["discover.movie.1399"].firstMatch
+        XCTAssertTrue(movie.waitForExistence(timeout: 45))
+        capture("M42-Home", app)
+        let series = app.buttons["discover.tvSeries.1399"].firstMatch
+        XCTAssertTrue(series.waitForExistence(timeout: 30))
+        scrollUntilVisible(series, in: app)
+        XCTAssertTrue(series.isHittable)
+        XCTAssertTrue(movie.isHittable)
+        XCTAssertTrue(app.staticTexts["Discover TV Series"].exists)
+        capture("M42-Discover", app)
+        movie.tap()
+        XCTAssertTrue(app.navigationBars["The Northern Passage"].waitForExistence(timeout: 8))
+        capture("M42-Preview", app)
+    }
+
+    @MainActor
+    func testM41NativeSearchFlow() {
+        // 1. No-token state: verify credential-required UI and accessible route to Privacy & Credentials.
+        do {
+            let app = launchCleanOfflineApp(
+                appearance: "light",
+                skipOnboarding: true,
+                m41SearchFixture: true,
+                m41NoToken: true
+            )
+            let searchTab = tabButton(in: app, named: "Search")
+            XCTAssertTrue(searchTab.waitForExistence(timeout: 8))
+            searchTab.tap()
+
+            let manageBtn = app.buttons["search.manage_credentials"].firstMatch
+            XCTAssertTrue(manageBtn.waitForExistence(timeout: 8))
+            capture("M41-01-Search-NoToken-Light", app)
+
+            manageBtn.tap()
+            XCTAssertTrue(app.navigationBars["Privacy & Credentials"].waitForExistence(timeout: 8))
+            XCTAssertTrue(app.secureTextFields["token.field"].waitForExistence(timeout: 5))
+            app.terminate()
+        }
+
+        // 2. Authenticated fixture Search flow in Light and Dark appearance.
+        for appearance in ["light", "dark"] {
+            let app = launchCleanOfflineApp(
+                appearance: appearance,
+                skipOnboarding: true,
+                m41SearchFixture: true
+            )
+            let searchTab = tabButton(in: app, named: "Search")
+            XCTAssertTrue(searchTab.waitForExistence(timeout: 8))
+            searchTab.tap()
+
+            XCTAssertTrue(app.navigationBars["Search"].waitForExistence(timeout: 8))
+            if appearance == "light" {
+                capture("M41-02-Search-Idle-Light", app)
+            }
+
+            // Search movies ("pagerr" exercises page 1 results, original-title fallback, and page 2 failure -> retry).
+            enterSearchQuery("pagerr", in: app)
+
+            let movie1399Row = app.buttons["search.result.movie.1399"].firstMatch
+            XCTAssertTrue(movie1399Row.waitForExistence(timeout: 10))
+            XCTAssertTrue(app.buttons["search.result.movie.693134"].firstMatch.waitForExistence(timeout: 5))
+            capture("M41-03-Search-MovieResults-\(appearance)", app)
+
+            // Add Movie 1399 to library directly from Search without leaving Search.
+            let movie1399Membership = app.buttons["search.membership.movie.1399"].firstMatch
+            XCTAssertTrue(movie1399Membership.waitForExistence(timeout: 5))
+            movie1399Membership.tap()
+            let addedPredicate = NSPredicate(format: "value == %@", "In library")
+            let addedExpectation = expectation(for: addedPredicate, evaluatedWith: movie1399Membership)
+            wait(for: [addedExpectation], timeout: 8)
+
+            if appearance == "light" {
+                capture("M41-04-Search-MembershipAdded-Light", app)
+
+                // Trigger page 2 failure while preserving page 1 results, then retry page 2.
+                let loadMoreBtn = app.buttons["search.pagination.load_more"].firstMatch
+                let retryPageBtn = app.buttons["search.pagination.retry"].firstMatch
+                scrollUntilVisible(loadMoreBtn, in: app, maxSwipes: 4)
+                if loadMoreBtn.exists && loadMoreBtn.isHittable {
+                    loadMoreBtn.tap()
+                }
+                scrollUntilVisible(retryPageBtn, in: app, maxSwipes: 4)
+                XCTAssertTrue(retryPageBtn.waitForExistence(timeout: 8))
+                capture("M41-05-Search-PaginationError-Light", app)
+
+                retryPageBtn.tap()
+                let page2Item = app.buttons["search.result.movie.700001"].firstMatch
+                scrollUntilVisible(page2Item, in: app, maxSwipes: 4)
+                XCTAssertTrue(page2Item.waitForExistence(timeout: 8))
+
+                // Switch native segmented Picker to TV Series -> verify TV Series 1399 is NOT in library (namespace isolation).
+                let tvSegment = app.segmentedControls.buttons["TV Series"].firstMatch
+                XCTAssertTrue(tvSegment.waitForExistence(timeout: 5))
+                tvSegment.tap()
+
+                let series1399Row = app.buttons["search.result.tvSeries.1399"].firstMatch
+                XCTAssertTrue(series1399Row.waitForExistence(timeout: 8))
+                let series1399Membership = app.buttons["search.membership.tvSeries.1399"].firstMatch
+                XCTAssertTrue(series1399Membership.waitForExistence(timeout: 5))
+                XCTAssertEqual(series1399Membership.value as? String, "Not in library")
+                capture("M41-06-Search-TVResults-Light", app)
+
+                // Open truthful basic Details preview for TV Series 1399 and add to library from Details.
+                series1399Row.tap()
+                let detailsAddBtn = app.buttons["details.add_to_library"].firstMatch
+                XCTAssertTrue(detailsAddBtn.waitForExistence(timeout: 8))
+                capture("M41-07-Search-BasicDetails-Light", app)
+                detailsAddBtn.tap()
+                XCTAssertTrue(app.buttons["details.remove_from_library"].firstMatch.waitForExistence(timeout: 8))
+
+                // Return to Search -> verify observed membership updated on TV Series 1399.
+                app.navigationBars.buttons.firstMatch.tap()
+                XCTAssertTrue(series1399Membership.waitForExistence(timeout: 8))
+                let syncedExpectation = expectation(for: addedPredicate, evaluatedWith: series1399Membership)
+                wait(for: [syncedExpectation], timeout: 8)
+
+                // Error states: 401 unauthorized (with credentials route) and offline.
+                enterSearchQuery("err401", in: app)
+                XCTAssertTrue(app.buttons["search.error.manage_credentials"].firstMatch.waitForExistence(timeout: 8))
+                capture("M41-08-Search-ErrorUnauthorized-Light", app)
+
+                enterSearchQuery("offline", in: app)
+                XCTAssertTrue(app.buttons["search.error.retry"].firstMatch.waitForExistence(timeout: 8))
+                capture("M41-09-Search-ErrorOffline-Light", app)
+
+                // Verify local Home remains usable during provider failures.
+                // On iPadOS 26, an active top-bar search field temporarily hides the floating tab bar until cleared/dismissed.
+                var homeTab = tabButton(in: app, named: "Home")
+                if !homeTab.waitForExistence(timeout: 2) {
+                    let cancelSearch = app.buttons["Cancel"].firstMatch
+                    let clearSearch = app.searchFields.firstMatch.buttons["Clear text"].firstMatch
+                    if cancelSearch.exists && cancelSearch.isHittable {
+                        cancelSearch.tap()
+                    } else if clearSearch.exists && clearSearch.isHittable {
+                        clearSearch.tap()
+                    }
+                    homeTab = tabButton(in: app, named: "Home")
+                }
+                XCTAssertTrue(homeTab.waitForExistence(timeout: 6))
+                homeTab.tap()
+                XCTAssertTrue(app.navigationBars["bingee"].waitForExistence(timeout: 6))
+            }
+
+            app.terminate()
+        }
+    }
+
+    @MainActor
+    private func enterSearchQuery(_ query: String, in app: XCUIApplication) {
+        let searchField = app.searchFields.firstMatch
+        if !searchField.waitForExistence(timeout: 2) {
+            let navSearchButton = app.navigationBars.buttons["Search"].firstMatch
+            if navSearchButton.waitForExistence(timeout: 4) {
+                navSearchButton.tap()
+            }
+        }
+        XCTAssertTrue(searchField.waitForExistence(timeout: 8), "Expected native search field")
+        searchField.tap()
+
+        let clearButton = searchField.buttons["Clear text"].firstMatch
+        if clearButton.exists && clearButton.isHittable {
+            clearButton.tap()
+            if !searchField.waitForExistence(timeout: 2) {
+                let navSearchButton = app.navigationBars.buttons["Search"].firstMatch
+                if navSearchButton.waitForExistence(timeout: 4) {
+                    navSearchButton.tap()
+                }
+                XCTAssertTrue(searchField.waitForExistence(timeout: 6))
+                searchField.tap()
+            }
+        } else if let current = searchField.value as? String,
+                  !current.isEmpty,
+                  current != searchField.placeholderValue
+        {
+            let deletes = String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count)
+            searchField.typeText(deletes)
+        }
+
+        searchField.typeText(query + "\n")
     }
 
     @MainActor
@@ -424,26 +1165,36 @@ final class BingeeUITests: XCTestCase {
     private func launchCleanOfflineApp(
         language: String = "en",
         locale: String = "en_US",
-        appearance: String = "light",
+        appearance: String? = "light",
         skipOnboarding: Bool = false,
         fixture: Bool = false,
         m33Fixture: Bool = false,
+        viewingFixture: Bool = false,
         hideSpoilers: Bool = false,
         contentSizeCategory: String? = nil,
-        m34BackupFile: String? = nil
+        m34BackupFile: String? = nil,
+        m35ExportFile: String? = nil,
+        m41SearchFixture: Bool = false,
+        m41NoToken: Bool = false,
+        m62BackgroundFixture: Bool = false,
+        notificationArgument: String? = nil
     ) -> XCUIApplication {
         let app = XCUIApplication()
         var args = [
             "-bingee-ui-testing",
             "-bingee-reset-state",
-            "-bingee-appearance", appearance,
             "-AppleLanguages", "(\(language))",
             "-AppleLocale", locale
         ]
+        if let appearance {
+            args.append(contentsOf: ["-bingee-appearance", appearance])
+        }
         if skipOnboarding {
             args.append("-bingee-skip-onboarding")
         }
         if fixture { args.append("-bingee-home-fixture") }
+        if let notificationArgument { args.append(notificationArgument) }
+        if viewingFixture { args.append("-bingee-m52-fixture") }
         if m33Fixture { args.append("-bingee-m33-fixture") }
         if hideSpoilers { args.append("-bingee-hide-spoilers") }
         if let contentSizeCategory {
@@ -452,6 +1203,12 @@ final class BingeeUITests: XCTestCase {
         if let m34BackupFile {
             args.append(contentsOf: ["-bingee-m34-backup-file", m34BackupFile])
         }
+        if let m35ExportFile {
+            args.append(contentsOf: ["-bingee-m35-export-file", m35ExportFile])
+        }
+        if m41SearchFixture { args.append("-bingee-m41-search-fixture") }
+        if m41NoToken { args.append("-bingee-m41-no-token") }
+        if m62BackgroundFixture { args.append("-bingee-m62-background-fixture") }
         app.launchArguments = args
         app.launch()
         return app

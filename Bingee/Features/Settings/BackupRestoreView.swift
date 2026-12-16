@@ -9,7 +9,10 @@ struct BackupRestoreView: View {
     let exportService: BackupExportService
     let restoreService: BackupRestoreService
     let trackingStore: PersonalTrackingStore
-    let onRestoreCommitted: (BackupRestoreCommitSummary) -> Void
+    // Settings navigation can disappear as soon as the restore generation changes.
+    // Onboarding stays mounted and presents its result after the preview closes.
+    var waitForPreviewDismissal = false
+    let onRestoreCommitted: (BackupRestoreCommitSummary, Bool) -> Void
 
     @Environment(\.locale) private var locale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -28,6 +31,7 @@ struct BackupRestoreView: View {
 
     // Import & Preview presentation state
     @State private var isShowingFileImporter = false
+    @State private var committedResult: (BackupRestoreCommitSummary, Bool)?
     @State private var preparedPlan: PreparedBackupImportPlan?
 
     // Feedback state
@@ -49,6 +53,15 @@ struct BackupRestoreView: View {
         let args = ProcessInfo.processInfo.arguments
         guard args.contains("-bingee-ui-testing"),
               let index = args.firstIndex(of: "-bingee-m34-backup-file"),
+              args.indices.contains(index + 1)
+        else { return nil }
+        return URL(fileURLWithPath: args[index + 1])
+    }
+
+    private var uiTestExportFileURL: URL? {
+        let args = ProcessInfo.processInfo.arguments
+        guard args.contains("-bingee-ui-testing"),
+              let index = args.firstIndex(of: "-bingee-m35-export-file"),
               args.indices.contains(index + 1)
         else { return nil }
         return URL(fileURLWithPath: args[index + 1])
@@ -99,9 +112,7 @@ struct BackupRestoreView: View {
                 }
             }
         }
-        .scrollContentBackground(.hidden)
-        .background(BingeeStyle.canvas)
-        .navigationTitle("Backup & Restore")
+        .navigationTitle(L10n.string("Backup & Restore", locale: locale))
         .navigationBarTitleDisplayMode(.inline)
         .fileExporter(
             isPresented: $isShowingFileExporter,
@@ -118,7 +129,7 @@ struct BackupRestoreView: View {
                 if (error as NSError).code == NSUserCancelledError {
                     successMessage = nil
                 } else {
-                    errorMessage = String(localized: "Unable to save the backup file.")
+                    errorMessage = L10n.string("Unable to save the backup file.", locale: currentLanguage.locale)
                 }
             }
         }
@@ -132,7 +143,7 @@ struct BackupRestoreView: View {
                 guard let url = urls.first else { return }
                 startPrepareImport(from: url, requireSecurityScope: false)
             case .failure:
-                errorMessage = String(localized: "Unable to access the selected file.")
+                errorMessage = L10n.string("Unable to access the selected file.", locale: currentLanguage.locale)
             }
         }
         .sheet(isPresented: Binding(
@@ -151,6 +162,11 @@ struct BackupRestoreView: View {
             }
         }
         .sheet(item: $preparedPlan, onDismiss: {
+            if let (summary, warning) = committedResult {
+                committedResult = nil
+                onRestoreCommitted(summary, warning)
+                return
+            }
             // If user swiped down to dismiss without confirming, cancel the unused plan cleanly.
             if let plan = preparedPlan {
                 Task { _ = try? await restoreService.cancelImport(plan) }
@@ -164,9 +180,13 @@ struct BackupRestoreView: View {
                     preparedPlan = nil
                     successMessage = nil
                 },
-                onCommitted: { summary in
+                onCommitted: { summary, warning in
                     preparedPlan = nil
-                    onRestoreCommitted(summary)
+                    if waitForPreviewDismissal {
+                        committedResult = (summary, warning)
+                    } else {
+                        onRestoreCommitted(summary, warning)
+                    }
                 }
             )
         }
@@ -262,6 +282,19 @@ struct BackupRestoreView: View {
                 }
                 .disabled(!eligibility.isExportable || isBusy)
                 .accessibilityIdentifier("backup.export.share")
+
+                #if DEBUG
+                if let testExportURL = uiTestExportFileURL {
+                    Button {
+                        startExportToURL(testExportURL)
+                    } label: {
+                        Label("Export test backup", systemImage: "arrow.down.doc")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .disabled(!eligibility.isExportable || isBusy)
+                    .accessibilityIdentifier("backup.uitest.export_file")
+                }
+                #endif
             }
         } header: {
             Text("Export backup")
@@ -363,7 +396,9 @@ struct BackupRestoreView: View {
             return
         } catch {
             guard !Task.isCancelled else { return }
-            eligibilityState = .failed(String(localized: "Unable to check export eligibility right now."))
+            eligibilityState = .failed(
+                L10n.string("Unable to check export eligibility right now.", locale: currentLanguage.locale)
+            )
         }
     }
 
@@ -385,16 +420,46 @@ struct BackupRestoreView: View {
                 isShowingFileExporter = true
             } catch BackupOperationalExportError.blocked(let eligibility) {
                 eligibilityState = .ready(eligibility)
-                errorMessage = String(localized: "Export is currently blocked. Review the eligibility details above.")
+                errorMessage = L10n.string("Export is currently blocked. Review the eligibility details above.", locale: currentLanguage.locale)
             } catch BackupOperationalExportError.cancelled {
                 return
             } catch is CancellationError {
                 return
             } catch {
-                errorMessage = String(localized: "Unable to export backup.")
+                errorMessage = L10n.string("Unable to export backup.", locale: currentLanguage.locale)
             }
         }
     }
+
+    #if DEBUG
+    private func startExportToURL(_ destinationURL: URL) {
+        cancelActiveTask()
+        errorMessage = nil
+        successMessage = nil
+        activeProgressLabel = "Preparing canonical v3 backup…"
+
+        busyTask = Task {
+            defer {
+                if !Task.isCancelled { activeProgressLabel = nil }
+            }
+            do {
+                _ = try await exportService.exportCanonicalV3(to: destinationURL)
+                guard !Task.isCancelled else { return }
+                errorMessage = nil
+                successMessage = "Backup exported."
+            } catch BackupOperationalExportError.blocked(let eligibility) {
+                eligibilityState = .ready(eligibility)
+                errorMessage = L10n.string("Export is currently blocked. Review the eligibility details above.", locale: currentLanguage.locale)
+            } catch BackupOperationalExportError.cancelled {
+                return
+            } catch is CancellationError {
+                return
+            } catch {
+                errorMessage = L10n.string("Unable to export backup.", locale: currentLanguage.locale)
+            }
+        }
+    }
+    #endif
 
     private func startShareBackup() {
         cancelActiveTask()
@@ -415,13 +480,13 @@ struct BackupRestoreView: View {
                 shareFileURL = staged.url
             } catch BackupOperationalExportError.blocked(let eligibility) {
                 eligibilityState = .ready(eligibility)
-                errorMessage = String(localized: "Export is currently blocked. Review the eligibility details above.")
+                errorMessage = L10n.string("Export is currently blocked. Review the eligibility details above.", locale: currentLanguage.locale)
             } catch BackupOperationalExportError.cancelled {
                 return
             } catch is CancellationError {
                 return
             } catch {
-                errorMessage = String(localized: "Unable to prepare backup for sharing.")
+                errorMessage = L10n.string("Unable to prepare backup for sharing.", locale: currentLanguage.locale)
             }
         }
     }
@@ -450,11 +515,11 @@ struct BackupRestoreView: View {
             } catch is CancellationError {
                 return
             } catch BackupFileAccessError.securityScopeDenied, BackupFileAccessError.fileProviderUnavailable {
-                errorMessage = String(localized: "Unable to access the selected file from its provider.")
+                errorMessage = L10n.string("Unable to access the selected file from its provider.", locale: currentLanguage.locale)
             } catch let failure as BackupRestoreFailure {
                 errorMessage = BackupRestoreErrorPresentation.describe(failure, language: currentLanguage)
             } catch {
-                errorMessage = String(localized: "Unable to read the selected backup file.")
+                errorMessage = L10n.string("Unable to read the selected backup file.", locale: currentLanguage.locale)
             }
         }
     }
@@ -484,7 +549,7 @@ struct BackupRestorePreviewSheet: View {
     let language: PortablePreferences.Language
     let restoreService: BackupRestoreService
     let onCancelled: () -> Void
-    let onCommitted: (BackupRestoreCommitSummary) -> Void
+    let onCommitted: (BackupRestoreCommitSummary, Bool) -> Void
 
     @State private var importOnlyAcknowledged = false
     @State private var isConfirmingReplace = false
@@ -625,10 +690,10 @@ struct BackupRestorePreviewSheet: View {
                             .fontWeight(.semibold)
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .bingeeProminentButtonStyle()
                     .controlSize(.large)
                     .disabled(!canProceedToConfirm)
-                    .accessibilityIdentifier("backup.preview.restore_button")
+                    .accessibilityIdentifier(BingeeAccessibilityID.restoreButton)
                 }
             }
             .navigationTitle("Import preview")
@@ -695,17 +760,19 @@ struct BackupRestorePreviewSheet: View {
             do {
                 let outcome = try await restoreService.applyRestore(plan: plan, confirmation: confirmation)
                 switch outcome {
-                case .committed(let summary), .committedWithPostCommitFailure(let summary, _):
-                    onCommitted(summary)
+                case .committed(let summary):
+                    onCommitted(summary, false)
+                case .committedWithPostCommitFailure(let summary, _):
+                    onCommitted(summary, true)
                 case .cancelledBeforeAdmission, .cancelledAfterAdmissionRolledBack:
-                    errorMessage = String(localized: "Restore cancelled. Your existing library was kept unchanged.")
+                    errorMessage = L10n.string("Restore cancelled. Your existing library was kept unchanged.", locale: language.locale)
                 }
             } catch let failure as BackupRestoreFailure {
                 errorMessage = BackupRestoreErrorPresentation.describe(failure, language: language)
             } catch is CancellationError {
-                errorMessage = String(localized: "Restore cancelled. Your existing library was kept unchanged.")
+                errorMessage = L10n.string("Restore cancelled. Your existing library was kept unchanged.", locale: language.locale)
             } catch {
-                errorMessage = String(localized: "Restore failed. Your existing library was kept unchanged.")
+                errorMessage = L10n.string("Restore failed. Your existing library was kept unchanged.", locale: language.locale)
             }
         }
     }
@@ -715,6 +782,7 @@ struct BackupRestorePreviewSheet: View {
 
 struct BackupRestoreResultSheet: View {
     let summary: BackupRestoreCommitSummary
+    let notificationWarning: Bool
     let onDismiss: () -> Void
 
     var body: some View {
@@ -751,6 +819,14 @@ struct BackupRestoreResultSheet: View {
                     .padding(.vertical, 8)
                 }
 
+                if notificationWarning {
+                    Section {
+                        Label("Release notifications could not be updated. Bingee will retry when you return to the app.",
+                              systemImage: "bell.slash")
+                            .accessibilityIdentifier("backup.result.notifications_warning")
+                    }
+                }
+
                 Section("Restored snapshot") {
                     LabeledContent("Source format", value: "v\(summary.sourceVersion.rawValue)")
                     LabeledContent("Titles", value: presentation.titleCountText)
@@ -776,7 +852,7 @@ struct BackupRestoreResultSheet: View {
                             .fontWeight(.semibold)
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .bingeeProminentButtonStyle()
                     .tint(BingeeStyle.accent)
                     .foregroundStyle(BingeeStyle.accentForeground)
                     .controlSize(.large)
@@ -787,7 +863,7 @@ struct BackupRestoreResultSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(String(localized: "Done")) {
+                    Button("Done") {
                         onDismiss()
                     }
                     .accessibilityIdentifier("backup.result.done")
@@ -811,16 +887,18 @@ enum BackupRestoreErrorPresentation {
         case .stalePlan, .planAlreadyConsumed, .planCancelled, .unknownPlan, .planFailedPreviously:
             return BackupPreviewPresenter.describeStalePlan(language: language)
         case .restoreAlreadyInProgress:
-            return String(localized: "A restore is already in progress.")
+            return L10n.string("A restore is already in progress.", locale: language.locale)
         case .confirmationInvalid:
-            return String(localized: "Confirmation did not match the prepared backup plan. Please select the file again.")
+            return L10n.string("Confirmation did not match the prepared backup plan. Please select the file again.", locale: language.locale)
         case .wrongDatabase, .storageFailureBeforeCommit, .transactionRolledBack, .transactionRolledBackExitCleanupFailed:
-            return String(localized: "Restore failed and was rolled back. Your existing library was kept unchanged.")
+            return L10n.string("Restore failed and was rolled back. Your existing library was kept unchanged.", locale: language.locale)
         }
     }
 }
 
 // MARK: - Native UIKit Share Sheet Bridge
+// Uses Apple's native `UIActivityViewController` instead of `ShareLink` so canonical v3 export runs
+// asynchronously on user demand and the owned temporary file is deterministically cleaned up on completion.
 
 private struct ActivityShareSheet: UIViewControllerRepresentable {
     let activityItems: [Any]

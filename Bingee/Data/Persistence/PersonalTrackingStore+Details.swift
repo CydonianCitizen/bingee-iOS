@@ -63,6 +63,8 @@ struct MediaDetailsSnapshot: Equatable, Sendable {
     /// Optional rich cache fields (populated by M4; `nil` in offline portable M3.3).
     let backdropURL: ExactText?
     let productionStatus: String?
+    var seasonCount: Int32?
+    var episodeCount: Int32?
 
     var primaryReference: MediaReference { metadata.aliases.primary }
     var kind: MediaKind { primaryReference.kind }
@@ -291,6 +293,8 @@ extension PersonalTrackingStore {
             seriesProgress: seriesProgress
         )
 
+        let rich = try Row.fetchOne(db, sql: "SELECT * FROM media_details WHERE media_id=?", arguments: [mediaID.value])
+        let backdrop: String? = rich?["backdrop"]
         return MediaDetailsSnapshot(
             restoreGeneration: coords.generation,
             mutationRevision: coords.revision,
@@ -304,8 +308,10 @@ extension PersonalTrackingStore {
             seasons: seasons,
             nextEligibleEpisode: nextEligibleEpisode,
             hideEpisodeSpoilers: preferences.hideEpisodeSpoilers,
-            backdropURL: nil,
-            productionStatus: nil
+            backdropURL: backdrop.map { ExactText($0) },
+            productionStatus: rich?["status"],
+            seasonCount: rich?["season_count"],
+            episodeCount: rich?["episode_count"]
         )
     }
 

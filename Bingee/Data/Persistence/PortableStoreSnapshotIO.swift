@@ -408,7 +408,13 @@ extension PortableStore {
         }
         let cacheCount = try Int.fetchOne(db, sql: "SELECT count(*) FROM season_cache_state") ?? -1
         let shellCount = try Int.fetchOne(db, sql: "SELECT count(*) FROM foundation_media_items") ?? -1
-        guard cacheCount == 0 && shellCount == 0 else {
+        let detailCount = try Int.fetchOne(db, sql: "SELECT count(*) FROM media_details") ?? -1
+        let refreshCount = try Int.fetchOne(db, sql: """
+            SELECT (SELECT count(*) FROM background_refresh_titles)
+                 + (SELECT count(*) FROM background_refresh_schedule)
+                 + (SELECT count(*) FROM calendar_refresh)
+            """)
+        guard cacheCount == 0 && shellCount == 0 && detailCount == 0 && refreshCount == 0 else {
             throw PersistenceError.invalidRecord
         }
         // Check deferred and immediate foreign-key constraints before committing.

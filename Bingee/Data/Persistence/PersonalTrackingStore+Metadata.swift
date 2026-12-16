@@ -7,11 +7,13 @@ struct SeasonResponse: Sendable {
     var declared: Int32?
     // nil means no episode response. Only [] can establish new empty evidence.
     var episodes: [EpisodeResponse]?
+    var retainDate = false
 }
 
 struct EpisodeResponse: Sendable {
     let identity: EpisodeIdentity
     var metadata: PortableStore.EpisodeMetadata
+    var retainDate = false
 }
 
 extension PersonalTrackingStore {
@@ -44,20 +46,27 @@ extension PersonalTrackingStore {
     @discardableResult
     func reconcileMetadata(
         _ media: MediaItem.PortableMetadata, seasons: [SeasonResponse],
-        expecting fence: WriteFence
+        expecting fence: WriteFence, clearReleaseDate: Bool = false, cache: MetadataCacheUpdate? = nil
     ) async throws -> Bool {
         guard fence.language != nil, fence.revision != nil else { throw PersistenceError.invalidRecord }
         let base = try Self.sanitizeLocalMetadata(media)
-        return try await database.writeConditional(expecting: fence) { db in
-            // A newly supplied alias can sort before the existing primary.
-            guard
-                try base.aliases.references.contains(where: {
-                    try PortableStore.resolveMedia(db, reference: $0) != nil
-                })
-            else {
-                throw PersistenceError.missingParent
+        let job = cache?.calendarJob
+        let scope = WriteFence(generation: fence.generation, language: fence.language, revision: nil)
+        return try await database.writeConditional(expecting: job == nil ? fence : scope) { db in
+            if let job, let expected = fence.revision {
+                try CalendarRun.admitCommit(db, job: job, expected: expected)
             }
-            let (parent, updated) = try Self.ensureMedia(db, metadata: base)
+            try cache?.validate()
+            if let owner = cache?.backgroundOwner {
+                try CalendarRun.requireMember(db, owner)
+            }
+            // A newly supplied alias can sort before the existing primary.
+            if cache?.isTitle != true {
+                guard try base.aliases.references.contains(where: {
+                    try PortableStore.resolveMedia(db, reference: $0) != nil
+                }) else { throw PersistenceError.missingParent }
+            }
+            let (parent, updated) = try Self.ensureMedia(db, metadata: base, clearReleaseDate: clearReleaseDate)
             var changed = updated
             var seasonTargets = Targets()
             var episodeTargets = Targets()
@@ -88,6 +97,7 @@ extension PersonalTrackingStore {
                     local = SeasonLocalID(id)
                     try PortableStore.validateText(m.name, m.overview, artwork: m.posterURL)
                     let old = try PortableStore.season(db, reference: key.reference)
+                    if season.retainDate { m.airDate = try Row.fetchOne(db, sql: "SELECT air_day FROM seasons WHERE id=?", arguments: [id])?.civilDate("air_day") }
                     if old?.metadata != m || old?.position != key.number {
                         try db.execute(
                             sql: """
@@ -113,6 +123,9 @@ extension PersonalTrackingStore {
                     && (season.episodes?.isEmpty ?? (prior.declared?.isKnownEmpty == true))
                 let coverage = count.flatMap { SeasonCoverage(declaredEpisodeCount: $0, isKnownEmpty: empty) }
                 if prior.declared != coverage {
+                    if cache?.isTitle == true {
+                        try db.execute(sql: "DELETE FROM season_cache_state WHERE season_id=?", arguments: [local.value])
+                    }
                     try PortableStore.setCoverage(db, season: local, coverage: coverage)
                     changed = true
                 }
@@ -123,6 +136,7 @@ extension PersonalTrackingStore {
                     if let target {
                         try PortableStore.validateText(e.title, e.overview, artwork: e.stillURL)
                         let old = try PortableStore.episode(db, reference: identity.reference)
+                        if child.retainDate { e.airDate = try Row.fetchOne(db, sql: "SELECT air_day FROM episodes WHERE id=?", arguments: [target])?.civilDate("air_day") }
                         if old?.metadata == e && old?.position == identity.number { continue }
                         try db.execute(
                             sql: """
@@ -140,16 +154,24 @@ extension PersonalTrackingStore {
                     changed = true
                 }
             }
-            if changed {
+            if changed, base.aliases.primary.kind == .tvSeries {
                 try db.execute(sql: "DELETE FROM release_events WHERE media_id=?", arguments: [parent.value])
                 try db.execute(
                     sql: """
                         INSERT INTO release_events(media_id,season_id,episode_id,event_type,event_day)
-                        SELECT id,NULL,NULL,'MOVIE_RELEASE',release_day FROM media WHERE id=? AND kind='MOVIE' AND release_day IS NOT NULL
-                        UNION ALL SELECT media_id,id,NULL,'SEASON_PREMIERE',air_day FROM seasons WHERE media_id=? AND air_day IS NOT NULL
+                        SELECT media_id,id,NULL,'SEASON_PREMIERE',air_day FROM seasons WHERE media_id=? AND air_day IS NOT NULL
                         UNION ALL SELECT s.media_id,s.id,e.id,'EPISODE_AIRING',e.air_day FROM seasons s JOIN episodes e
                           ON e.season_id=s.id WHERE s.media_id=? AND e.air_day IS NOT NULL
-                        """, arguments: [parent.value, parent.value, parent.value])
+                        """, arguments: [parent.value, parent.value])
+            }
+            if let cache {
+                try cache.persist(db, parent: parent)
+                if cache.backgroundOwner != nil, let job {
+                    try db.execute(sql: "UPDATE calendar_refresh SET succeeded=? WHERE job=?",
+                                   arguments: [cache.stamp.fetched.iso8601, job])
+                }
+                try cache.validate()
+                changed = true
             }
             return (changed, changed)
         }

@@ -58,7 +58,7 @@ struct HomeM32Tests {
             timeZone: { HomeFixture.zone }
         )
 
-        // Add boundary movies at day - 8 (excluded), day - 7 (included), day + 30 (included), day + 31 (excluded),
+        // Add boundary movies at day - 8 (excluded), day - 7 (included), day + 30 (included), day + 31 (included),
         // plus same-day mixed-case titles to verify Unicode case-folded ordering.
         try await database.write { db in
             let extras: [(Int, String, Int64)] = [
@@ -95,11 +95,11 @@ struct HomeM32Tests {
         // Non-member excluded.
         #expect(!today.available.contains { $0.title == "After the Tide" })
         #expect(!today.upcoming.contains { $0.title == "Northbound" })
-        // Window bounds enforced inclusively [-7, +30].
+        // Home starts at -7 and has no upper bound.
         #expect(today.available.contains { $0.title == "Edge Past" })
         #expect(!today.available.contains { $0.title == "Too Old" })
         #expect(today.upcoming.contains { $0.title == "Edge Future" })
-        #expect(!today.upcoming.contains { $0.title == "Too Far" })
+        #expect(today.upcoming.contains { $0.title == "Too Far" })
         // Case-insensitive ordering on same date ("alpha Tie" before "Beta Tie").
         let day5Titles = today.upcoming.filter { $0.date == HomeFixture.day.adding(days: 5) }.map(\.title)
         #expect(day5Titles == ["alpha Tie", "Beta Tie"])

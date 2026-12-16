@@ -1,8 +1,9 @@
 import SwiftUI
 
 struct OnboardingView: View {
-    let repository: any CredentialRepository
+    let container: AppContainer
     let finish: () -> Void
+    @State private var isShowingBackupRestore = false
 
     var body: some View {
         ScrollView {
@@ -13,13 +14,70 @@ struct OnboardingView: View {
                 Text(L10n.onboardingTitle).font(BingeeStyle.heading)
                     .accessibilityAddTraits(.isHeader)
                 Text(L10n.onboardingSubtitle).multilineTextAlignment(.center)
-                CredentialEditor(repository: repository, completed: finish)
-                    .padding().background(.background, in: RoundedRectangle(cornerRadius: 20))
+                CredentialEditor(repository: container.credentialRepository, completed: finish)
+                    .padding()
+                    .bingeeCardSurface(cornerRadius: 20)
+                Button {
+                    isShowingBackupRestore = true
+                } label: {
+                    Label("Restore from backup…", systemImage: "doc.badge.arrow.up")
+                        .frame(maxWidth: .infinity)
+                        .frame(minHeight: 44)
+                }
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("onboarding.restore_backup")
             }
             .padding(24).frame(maxWidth: 520)
             .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
         .background(BingeeStyle.canvas)
+        .sheet(isPresented: $isShowingBackupRestore) {
+            OnboardingBackupRestoreFlow(container: container, onFinish: finish) {
+                isShowingBackupRestore = false
+            }
+        }
+    }
+}
+
+private struct OnboardingBackupRestoreFlow: View {
+    private struct Result: Identifiable {
+        let id = UUID()
+        let summary: BackupRestoreCommitSummary
+        let notificationWarning: Bool
+    }
+
+    let container: AppContainer
+    let onFinish: () -> Void
+    let onClose: () -> Void
+
+    @State private var result: Result?
+
+    var body: some View {
+        NavigationStack {
+            BackupRestoreView(
+                exportService: container.backupExportService,
+                restoreService: container.backupRestoreService,
+                trackingStore: container.tracking,
+                waitForPreviewDismissal: true,
+                onRestoreCommitted: { summary, notificationWarning in
+                    result = Result(summary: summary, notificationWarning: notificationWarning)
+                }
+            )
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Done", action: onClose)
+                        .accessibilityIdentifier("onboarding.restore.done")
+                }
+            }
+        }
+        .sheet(item: $result, onDismiss: onFinish) { result in
+            BackupRestoreResultSheet(
+                summary: result.summary,
+                notificationWarning: result.notificationWarning,
+                onDismiss: { self.result = nil }
+            )
+        }
+
     }
 }
