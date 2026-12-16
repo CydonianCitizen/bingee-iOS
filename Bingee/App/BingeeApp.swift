@@ -178,6 +178,31 @@ struct BingeeApp: App {
         return false
     }
 
+    private static func parsePreferredColorScheme(from arguments: [String]) -> ColorScheme? {
+        guard let index = arguments.firstIndex(of: "-bingee-appearance"),
+              arguments.indices.contains(index + 1) else {
+            return nil
+        }
+        switch arguments[index + 1].lowercased() {
+        case "light":
+            return .light
+        case "dark":
+            return .dark
+        default:
+            return nil
+        }
+    }
+
+    @Environment(\.scenePhase) private var phase
+    @State private var theme: PortablePreferences.Theme = .systemDefault
+    @State private var observedLanguage: PortablePreferences.Language?
+    @State private var localeOverride: Locale?
+
+    private var observationKey: Bool {
+        if case .ready = startupState { return true }
+        return false
+    }
+
     var body: some Scene {
         WindowGroup {
             contentView
@@ -315,6 +340,82 @@ struct BingeeApp: App {
                     .disabled(startupAttempt != nil)
                     .accessibilityIdentifier("startup.retry")
             }
+        #if DEBUG
+        case .preparing(let container):
+            ProgressView().task {
+                do {
+                    let args = ProcessInfo.processInfo.arguments
+                    if args.contains("-bingee-m33-fixture") {
+                        try await HomeFixture.seedM33(
+                            container.database,
+                            hideSpoilers: args.contains("-bingee-hide-spoilers")
+                        )
+                        if args.contains("-bingee-m52-fixture") {
+                            try await HomeFixture.seedViewing(container.database)
+                        }
+                    } else {
+                        try await HomeFixture.seed(container.database)
+                    }
+                    startupState = .ready(container)
+                } catch { startupState = .failed }
+            }
+        #endif
+        case .failed:
+            ContentUnavailableView(
+                "Database Unavailable",
+                systemImage: "exclamationmark.triangle",
+                description: Text("Unable to load your library.")
+            )
+        }
+    }
+}
+
+private struct OptionalLocaleModifier: ViewModifier {
+    @Environment(\.locale) private var inheritedLocale
+    let locale: Locale?
+
+    func body(content: Content) -> some View {
+        content.environment(\.locale, locale ?? inheritedLocale)
+    }
+}
+
+private struct OptionalDynamicTypeModifier: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var inheritedSize
+    let size: DynamicTypeSize?
+
+    func body(content: Content) -> some View {
+        content.dynamicTypeSize(size ?? inheritedSize)
+    }
+}
+
+@MainActor
+enum ProjectionLifecycle {
+    static func phaseChanged(_ phase: ScenePhase, store: PersonalTrackingStore) {
+        if phase == .active { store.refreshProjections() }
+    }
+
+    static func changes(in center: NotificationCenter) -> some Publisher<Notification, Never> {
+        Publishers.Merge3(center.publisher(for: UIApplication.significantTimeChangeNotification),
+                          center.publisher(for: .NSCalendarDayChanged),
+                          center.publisher(for: .NSSystemTimeZoneDidChange))
+    }
+}
+
+extension PortablePreferences.Theme {
+    var scheme: ColorScheme? {
+        switch self {
+        case .systemDefault: nil
+        case .light: .light
+        case .dark: .dark
+        }
+    }
+}
+
+extension PortablePreferences.Language {
+    var locale: Locale {
+        switch self {
+        case .english: Locale(identifier: "en")
+        case .italian: Locale(identifier: "it")
         }
     }
 }
