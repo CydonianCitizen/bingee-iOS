@@ -700,8 +700,41 @@ struct HomeView: View {
                                 setReleasePage(page + 1, for: period)
                             }
                         }
+                        calendarStatus(snapshot)
+                        shelf(snapshot)
+                        releases(snapshot)
+                        DiscoverView(service: discover, store: store, credentials: credentialRepository,
+                                     language: snapshot.language)
+                            .id(snapshot.restoreGeneration)
+                    }
+                    .padding(BingeeStyle.gap)
+                    .padding(.bottom, message == nil ? 12 : 84)
+                    .frame(maxWidth: 1120)
+                    .frame(maxWidth: .infinity)
+                }
+                .refreshable {
+                    await refreshCalendar()
+                }
+            } else {
+                StatusMessage(error: nil)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(BingeeStyle.canvas)
+        .navigationTitle(L10n.appName)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Refresh calendar", systemImage: "arrow.clockwise") {
+                    updateOfflineStatus()
+                    if failed {
+                        failed = false
+                        retry += 1
+                    } else {
+                        requested = true
                     }
                 }
+                .disabled(refreshing || requested)
+                .accessibilityIdentifier("home.refresh")
             }
         }
         .padding(16)
