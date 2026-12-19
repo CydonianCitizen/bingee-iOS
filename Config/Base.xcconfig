@@ -1,8 +1,8 @@
 // Shared build settings for Bingee (iOS)
 // Local signing overrides belong in Config/Signing.local.xcconfig (ignored by Git).
 
-MARKETING_VERSION = 0.1.0
-CURRENT_PROJECT_VERSION = 1
+MARKETING_VERSION = 0.5.1
+CURRENT_PROJECT_VERSION = 2
 
 IPHONEOS_DEPLOYMENT_TARGET = 17.0
 SWIFT_VERSION = 6.0

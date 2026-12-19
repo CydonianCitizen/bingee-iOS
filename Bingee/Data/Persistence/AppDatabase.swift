@@ -142,6 +142,11 @@ struct AppDatabase: Sendable {
         try await writer.read(fetch)
     }
 
+    // Serialize the short publication boundary with replacement without modifying SQLite.
+    func publishProjection(_ publish: @Sendable (Database) throws -> Bool) async throws -> Bool {
+        try await writer.writeWithoutTransaction(publish)
+    }
+
     func observe<Value: Sendable>(
         _ fetch: @escaping @Sendable (Database) throws -> Value
     ) -> AsyncValueObservation<Value> {

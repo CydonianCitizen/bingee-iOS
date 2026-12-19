@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct HistoryView: View {
+    @Environment(\.palette) private var palette
     let store: PersonalTrackingStore
     @Binding var filter: HistoryFilter
     @Environment(\.locale) private var locale
@@ -98,11 +99,14 @@ struct HistoryView: View {
                     } header: {
                         Text(verbatim: CivilDatePickerBridge.formattedDate(day, style: .long, locale: locale))
                     }
+                    .listRowBackground(palette.navy ? palette.surface : nil)
                 }
                 if page.later {
                     Button("Later activity") { load(page.request(.later), keeping: page.entries.last?.id, at: .bottom) }
                 }
             }
+            .scrollContentBackground(palette.navy ? .hidden : .automatic)
+            .background(palette.navy ? palette.canvas : Color.clear)
             .onChange(of: position, initial: true) {
                 guard let position else { return }
                 reader.scrollTo(position, anchor: alignment)

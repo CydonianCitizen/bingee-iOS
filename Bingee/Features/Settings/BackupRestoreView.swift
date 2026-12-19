@@ -6,13 +6,16 @@ import UniformTypeIdentifiers
 /// Native M3.10 Backup Export & Restore screen reusing `BackupExportService`,
 /// `BackupRestoreService`, `BackupPreviewPresenter`, and `BackupFileAccessCoordinator`.
 struct BackupRestoreView: View {
+    @Environment(\.palette) private var palette
     let exportService: BackupExportService
     let restoreService: BackupRestoreService
     let trackingStore: PersonalTrackingStore
-    // Settings navigation can disappear as soon as the restore generation changes.
-    // Onboarding stays mounted and presents its result after the preview closes.
-    var waitForPreviewDismissal = false
-    let onRestoreCommitted: (BackupRestoreCommitSummary, Bool) -> Void
+    enum PreviewPresentation {
+        case local(onCommitted: (BackupRestoreCommitSummary, Bool) -> Void)
+        case parent(onPrepared: (PreparedBackupImportPlan, PortablePreferences.Language) -> Void)
+    }
+
+    let previewPresentation: PreviewPresentation
 
     @Environment(\.locale) private var locale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -86,6 +89,7 @@ struct BackupRestoreView: View {
                         .accessibilityIdentifier("backup.operation.cancel")
                     }
                 }
+                .listRowBackground(palette.navy ? palette.surface : nil)
             }
 
             if let errorMessage {
@@ -102,6 +106,7 @@ struct BackupRestoreView: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("backup.error_banner")
                 }
+                .listRowBackground(palette.navy ? palette.surface : nil)
             }
 
             if let successMessage {
@@ -110,8 +115,11 @@ struct BackupRestoreView: View {
                         .foregroundStyle(BingeeStyle.accent)
                         .accessibilityIdentifier("backup.success_banner")
                 }
+                .listRowBackground(palette.navy ? palette.surface : nil)
             }
         }
+        .scrollContentBackground(palette.navy ? .hidden : .automatic)
+        .background(palette.navy ? palette.canvas : Color.clear)
         .navigationTitle(L10n.string("Backup & Restore", locale: locale))
         .navigationBarTitleDisplayMode(.inline)
         .fileExporter(
@@ -162,9 +170,10 @@ struct BackupRestoreView: View {
             }
         }
         .sheet(item: $preparedPlan, onDismiss: {
-            if let (summary, warning) = committedResult {
+            if let (summary, warning) = committedResult,
+               case .local(let onCommitted) = previewPresentation {
                 committedResult = nil
-                onRestoreCommitted(summary, warning)
+                onCommitted(summary, warning)
                 return
             }
             // If user swiped down to dismiss without confirming, cancel the unused plan cleanly.
@@ -181,12 +190,8 @@ struct BackupRestoreView: View {
                     successMessage = nil
                 },
                 onCommitted: { summary, warning in
+                    committedResult = (summary, warning)
                     preparedPlan = nil
-                    if waitForPreviewDismissal {
-                        committedResult = (summary, warning)
-                    } else {
-                        onRestoreCommitted(summary, warning)
-                    }
                 }
             )
         }
@@ -299,8 +304,9 @@ struct BackupRestoreView: View {
         } header: {
             Text("Export backup")
         } footer: {
-            Text("Exports a single consistent canonical v3 JSON snapshot of your library, watch progress, ratings, favorites, and portable preferences. Your TMDB token and device-local settings are never exported.")
+            Text("Exports a single consistent canonical v3 JSON snapshot of your collection, watch progress, ratings, favorites, and portable preferences. Your TMDB token and device-local settings are never exported.")
         }
+        .listRowBackground(palette.navy ? palette.surface : nil)
     }
 
     private func blockerNotice(
@@ -366,8 +372,9 @@ struct BackupRestoreView: View {
         } header: {
             Text("Restore backup")
         } footer: {
-            Text("Reads and validates v1, v2, or v3 Bingee JSON backups completely before asking for confirmation. Restoring replaces portable data atomically while keeping your Keychain credentials and device-local settings intact.")
+            Text("Reads and validates v1, v2, or v3 bingee JSON backups completely before asking for confirmation. Restoring replaces portable data atomically while keeping your Keychain credentials and device-local settings intact.")
         }
+        .listRowBackground(palette.navy ? palette.surface : nil)
     }
 
     // MARK: - Actions & Lifecycle
@@ -511,7 +518,12 @@ struct BackupRestoreView: View {
                     _ = try? await restoreService.cancelImport(plan)
                     return
                 }
-                preparedPlan = plan
+                switch previewPresentation {
+                case .local:
+                    preparedPlan = plan
+                case .parent(let onPrepared):
+                    onPrepared(plan, currentLanguage)
+                }
             } catch is CancellationError {
                 return
             } catch BackupFileAccessError.securityScopeDenied, BackupFileAccessError.fileProviderUnavailable {
@@ -545,6 +557,7 @@ extension PreparedBackupImportPlan: Identifiable {}
 // MARK: - Import Preview & Explicit Confirmation Sheet
 
 struct BackupRestorePreviewSheet: View {
+    @Environment(\.palette) private var palette
     let plan: PreparedBackupImportPlan
     let language: PortablePreferences.Language
     let restoreService: BackupRestoreService
@@ -576,6 +589,7 @@ struct BackupRestorePreviewSheet: View {
                     LabeledContent("Format version", value: "v\(plan.preview.sourceVersion.rawValue)")
                     LabeledContent("Exported", value: plan.preview.exportedAt.iso8601)
                 }
+                .listRowBackground(palette.navy ? palette.surface : nil)
 
                 Section("Contents to restore") {
                     countRow(presentation.titleCountText, systemImage: "film.stack")
@@ -589,6 +603,7 @@ struct BackupRestorePreviewSheet: View {
                     countRow(presentation.episodeProgressCountText, systemImage: "list.bullet.rectangle")
                     countRow(presentation.abandonedSeriesCountText, systemImage: "pause.circle")
                 }
+                .listRowBackground(palette.navy ? palette.surface : nil)
 
                 if !presentation.normalizationDescriptions.isEmpty {
                     Section("Normalizations") {
@@ -603,6 +618,7 @@ struct BackupRestorePreviewSheet: View {
                             }
                         }
                     }
+                    .listRowBackground(palette.navy ? palette.surface : nil)
                 }
 
                 if let importOnlyWarning = presentation.importOnlyWarning {
@@ -637,6 +653,7 @@ struct BackupRestorePreviewSheet: View {
                     } header: {
                         Text("Import-only restrictions")
                     }
+                    .listRowBackground(palette.navy ? palette.surface : nil)
                 }
 
                 Section {
@@ -653,6 +670,7 @@ struct BackupRestorePreviewSheet: View {
                 } header: {
                     Text("Destructive replacement")
                 }
+                .listRowBackground(palette.navy ? palette.surface : nil)
 
                 if isApplying {
                     Section {
@@ -666,6 +684,7 @@ struct BackupRestorePreviewSheet: View {
                             }
                         }
                     }
+                    .listRowBackground(palette.navy ? palette.surface : nil)
                 }
 
                 if let errorMessage {
@@ -680,6 +699,7 @@ struct BackupRestorePreviewSheet: View {
                         }
                         .accessibilityIdentifier("backup.preview.error")
                     }
+                    .listRowBackground(palette.navy ? palette.surface : nil)
                 }
 
                 Section {
@@ -695,7 +715,10 @@ struct BackupRestorePreviewSheet: View {
                     .disabled(!canProceedToConfirm)
                     .accessibilityIdentifier(BingeeAccessibilityID.restoreButton)
                 }
+                .listRowBackground(palette.navy ? palette.surface : nil)
             }
+            .scrollContentBackground(palette.navy ? .hidden : .automatic)
+            .background(palette.navy ? palette.canvas : Color.clear)
             .navigationTitle("Import preview")
             .navigationBarTitleDisplayMode(.inline)
             .interactiveDismissDisabled(isApplying)
@@ -765,14 +788,14 @@ struct BackupRestorePreviewSheet: View {
                 case .committedWithPostCommitFailure(let summary, _):
                     onCommitted(summary, true)
                 case .cancelledBeforeAdmission, .cancelledAfterAdmissionRolledBack:
-                    errorMessage = L10n.string("Restore cancelled. Your existing library was kept unchanged.", locale: language.locale)
+                    errorMessage = L10n.string("Restore cancelled. Your existing collection was kept unchanged.", locale: language.locale)
                 }
             } catch let failure as BackupRestoreFailure {
                 errorMessage = BackupRestoreErrorPresentation.describe(failure, language: language)
             } catch is CancellationError {
-                errorMessage = L10n.string("Restore cancelled. Your existing library was kept unchanged.", locale: language.locale)
+                errorMessage = L10n.string("Restore cancelled. Your existing collection was kept unchanged.", locale: language.locale)
             } catch {
-                errorMessage = L10n.string("Restore failed. Your existing library was kept unchanged.", locale: language.locale)
+                errorMessage = L10n.string("Restore failed. Your existing collection was kept unchanged.", locale: language.locale)
             }
         }
     }
@@ -781,6 +804,7 @@ struct BackupRestorePreviewSheet: View {
 // MARK: - Restore Result Sheet (Presented on RootTabView after Navigation Reset)
 
 struct BackupRestoreResultSheet: View {
+    @Environment(\.palette) private var palette
     let summary: BackupRestoreCommitSummary
     let notificationWarning: Bool
     let onDismiss: () -> Void
@@ -810,7 +834,7 @@ struct BackupRestoreResultSheet: View {
                         Text("Backup restored")
                             .font(.title2.bold())
                             .accessibilityAddTraits(.isHeader)
-                        Text("Your portable library and preferences are now active offline. Keychain credentials and device-local settings were preserved.")
+                        Text("Your portable collection and preferences are now active offline. Keychain credentials and device-local settings were preserved.")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
@@ -818,23 +842,26 @@ struct BackupRestoreResultSheet: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
                 }
+                .listRowBackground(palette.navy ? palette.surface : nil)
 
                 if notificationWarning {
                     Section {
-                        Label("Release notifications could not be updated. Bingee will retry when you return to the app.",
+                        Label("Release notifications could not be updated. bingee will retry when you return to the app.",
                               systemImage: "bell.slash")
                             .accessibilityIdentifier("backup.result.notifications_warning")
                     }
+                    .listRowBackground(palette.navy ? palette.surface : nil)
                 }
 
                 Section("Restored snapshot") {
                     LabeledContent("Source format", value: "v\(summary.sourceVersion.rawValue)")
                     LabeledContent("Titles", value: presentation.titleCountText)
-                    LabeledContent("Library", value: presentation.libraryCountText)
+                    LabeledContent("Collection", value: presentation.libraryCountText)
                     LabeledContent("Favorites", value: presentation.favoriteCountText)
                     LabeledContent("Ratings", value: presentation.ratingCountText)
                     LabeledContent("Episodes watched", value: presentation.episodeProgressCountText)
                 }
+                .listRowBackground(palette.navy ? palette.surface : nil)
 
                 if summary.exportEligibility.isImportOnly {
                     Section {
@@ -842,6 +869,7 @@ struct BackupRestoreResultSheet: View {
                             .font(.footnote)
                             .foregroundStyle(.orange)
                     }
+                    .listRowBackground(palette.navy ? palette.surface : nil)
                 }
 
                 Section {
@@ -858,7 +886,10 @@ struct BackupRestoreResultSheet: View {
                     .controlSize(.large)
                     .accessibilityIdentifier("backup.result.done_bottom")
                 }
+                .listRowBackground(palette.navy ? palette.surface : nil)
             }
+            .scrollContentBackground(palette.navy ? .hidden : .automatic)
+            .background(palette.navy ? palette.canvas : Color.clear)
             .navigationTitle(Text("Restore complete"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -891,7 +922,7 @@ enum BackupRestoreErrorPresentation {
         case .confirmationInvalid:
             return L10n.string("Confirmation did not match the prepared backup plan. Please select the file again.", locale: language.locale)
         case .wrongDatabase, .storageFailureBeforeCommit, .transactionRolledBack, .transactionRolledBackExitCleanupFailed:
-            return L10n.string("Restore failed and was rolled back. Your existing library was kept unchanged.", locale: language.locale)
+            return L10n.string("Restore failed and was rolled back. Your existing collection was kept unchanged.", locale: language.locale)
         }
     }
 }

@@ -1,0 +1,136 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Continue Watching": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continua a guardare"
+          }
+        }
+      }
+    },
+    "Upcoming Releases": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prossime uscite"
+          }
+        }
+      }
+    },
+    "Open Details": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri dettagli"
+          }
+        }
+      }
+    },
+    "Mark watched in bingee.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segna come visto in bingee."
+          }
+        }
+      }
+    },
+    "Open bingee to refresh": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri bingee per aggiornare"
+          }
+        }
+      }
+    },
+    "No episodes to continue": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun episodio da continuare"
+          }
+        }
+      }
+    },
+    "No upcoming releases": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessuna uscita in programma"
+          }
+        }
+      }
+    },
+    "Today": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oggi"
+          }
+        }
+      }
+    },
+    "Tomorrow": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Domani"
+          }
+        }
+      }
+    },
+    "See your next episode and upcoming releases offline.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vedi il prossimo episodio e le prossime uscite offline."
+          }
+        }
+      }
+    },
+    "Season %d, episode %d": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stagione %d, episodio %d"
+          }
+        }
+      }
+    },
+    "Season %d": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stagione %d"
+          }
+        }
+      }
+    },
+    "S%d E%d": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S%d E%d"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

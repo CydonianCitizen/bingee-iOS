@@ -35,6 +35,22 @@ struct SettingsAndBackupM34Tests {
         return url
     }
 
+    @MainActor
+    @Test func localAppearanceSurvivesReopening() throws {
+        let (settings, suite) = try makeIsolatedSettingsStore()
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        #expect(settings.textSizePreference == .system)
+        #expect(!settings.navy)
+        settings.navy = true
+        for size in AppTextSizePreference.allCases {
+            settings.textSizePreference = size
+            let reopened = AppSettingsStore(defaults: defaults)
+            #expect(reopened.navy)
+            #expect(reopened.textSizePreference == size)
+        }
+    }
+
     @Test func portableAndDeviceLocalPreferencesStaySeparateAndObservable() async throws {
         let database = try AppDatabase.makeDatabase(inMemory: true)
         let store = PersonalTrackingStore(
@@ -82,6 +98,8 @@ struct SettingsAndBackupM34Tests {
 
         // Device-local settings live exclusively in UserDefaults and never enter canonical v3 export.
         await MainActor.run {
+            #expect(!settingsStore.navy)
+            settingsStore.navy = true
             settingsStore.localNotificationsEnabled = true
             settingsStore.textSizePreference = .accessibility
             settingsStore.hasCompletedOnboarding = true
@@ -95,6 +113,7 @@ struct SettingsAndBackupM34Tests {
         #expect(jsonString.contains("\"hideEpisodeSpoilers\":true"))
         #expect(jsonString.contains("\"notificationLeadDays\":7"))
         #expect(!jsonString.contains("localNotificationsEnabled"))
+        #expect(!jsonString.contains("navy"))
         #expect(!jsonString.contains("textSizePreference"))
         #expect(!jsonString.contains("hasCompletedOnboarding"))
     }
@@ -124,6 +143,8 @@ struct SettingsAndBackupM34Tests {
         let (settingsStore, suite) = try await MainActor.run { try makeIsolatedSettingsStore() }
         defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
         await MainActor.run {
+            #expect(!settingsStore.navy)
+            settingsStore.navy = true
             settingsStore.localNotificationsEnabled = true
             settingsStore.textSizePreference = .large
             settingsStore.hasCompletedOnboarding = true
@@ -178,6 +199,7 @@ struct SettingsAndBackupM34Tests {
         #expect(try tokenStore.readToken() == sentinelToken)
         await MainActor.run {
             #expect(settingsStore.localNotificationsEnabled == true)
+            #expect(settingsStore.navy)
             #expect(settingsStore.textSizePreference == .large)
             #expect(settingsStore.hasCompletedOnboarding == true)
         }

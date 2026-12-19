@@ -34,6 +34,7 @@ struct HomeRelease: Identifiable, Hashable, Sendable {
     let eventKind: HomeReleaseEventKind
     let date: CivilDate
     let season: Int32?
+    let seasonExternalID: Int64?
     let episode: EpisodeReference?
     let number: Int32?
     let watched: Bool
@@ -139,7 +140,7 @@ extension PersonalTrackingStore {
         let upper = center ? today.adding(days: 30) ?? .max : .max
         let rows = try Row.fetchAll(db, sql: """
             SELECT r.event_type, r.event_day, r.media_id, r.season_id, r.episode_id,
-                   s.position AS season, s.name AS season_name, e.position AS number,
+                   s.position AS season, s.external_id AS season_external_id, s.name AS season_name, e.position AS number,
                    EXISTS(SELECT 1 FROM episode_viewing v WHERE v.episode_id=e.id) AS watched,
                    e.external_id AS episode, e.title AS episode_title, m.kind, m.title, m.poster_url,
                    (SELECT min(CAST(a.external_id AS TEXT)) FROM media_aliases a
@@ -182,6 +183,7 @@ extension PersonalTrackingStore {
                 eventKind: eventKind,
                 date: date,
                 season: row["season"],
+                seasonExternalID: row["season_external_id"],
                 episode: try episode.map { EpisodeReference(identifier: try PortableStore.tmdbIdentifier($0)) },
                 number: row["number"],
                 watched: row["watched"],

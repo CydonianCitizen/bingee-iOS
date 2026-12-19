@@ -3,6 +3,7 @@ import SwiftUI
 // MARK: - M3.09 Native Settings Index
 
 struct SettingsView: View {
+    @Environment(\.palette) private var palette
     let store: PersonalTrackingStore
     let settingsStore: AppSettingsStore
     let credentialRepository: any CredentialRepository
@@ -33,13 +34,14 @@ struct SettingsView: View {
                     settingsRow(
                         title: "Notifications",
                         subtitle: settingsStore.localNotificationsEnabled
-                            ? "Enabled in Bingee"
-                            : "Disabled in Bingee",
+                            ? "Enabled in bingee"
+                            : "Disabled in bingee",
                         systemImage: "bell"
                     )
                 }
                 .accessibilityIdentifier("settings.row.notifications")
             }
+            .listRowBackground(palette.navy ? palette.surface : nil)
 
             Section("Data & Portability") {
                 NavigationLink(value: ShellNavigation.Route.settingsBackupRestore) {
@@ -51,6 +53,7 @@ struct SettingsView: View {
                 }
                 .accessibilityIdentifier("settings.row.backup")
             }
+            .listRowBackground(palette.navy ? palette.surface : nil)
 
             Section("Privacy & TMDB") {
                 NavigationLink(value: ShellNavigation.Route.settingsPrivacyCredentials) {
@@ -66,11 +69,12 @@ struct SettingsView: View {
                 }
                 .accessibilityIdentifier("settings.row.privacy_credentials")
             }
+            .listRowBackground(palette.navy ? palette.surface : nil)
 
             Section("About") {
                 NavigationLink(value: ShellNavigation.Route.settingsAbout) {
                     HStack {
-                        Label("About Bingee", systemImage: "info.circle")
+                        Label("About bingee", systemImage: "info.circle")
                             .foregroundStyle(.primary)
                         Spacer()
                         Text(verbatim: appVersionLabel)
@@ -80,8 +84,12 @@ struct SettingsView: View {
                 }
                 .accessibilityIdentifier("settings.row.about")
             }
+            .listRowBackground(palette.navy ? palette.surface : nil)
         }
+        .scrollContentBackground(palette.navy ? .hidden : .automatic)
+        .background(palette.navy ? palette.canvas : Color.clear)
         .navigationTitle(L10n.string("settings.title", locale: locale))
+        .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             refreshTokenStatus()
         }
@@ -104,8 +112,8 @@ struct SettingsView: View {
         case (.systemDefault, .italian): return "System · Italiano"
         case (.light, .english): return "Light · English"
         case (.light, .italian): return "Light · Italiano"
-        case (.dark, .english): return "Dark · English"
-        case (.dark, .italian): return "Dark · Italiano"
+        case (.dark, .english): return settingsStore.navy ? "Dark · English" : "Midnight · English"
+        case (.dark, .italian): return settingsStore.navy ? "Dark · Italiano" : "Midnight · Italiano"
         }
     }
 
@@ -134,6 +142,7 @@ struct SettingsView: View {
 // MARK: - Appearance & Language Settings
 
 struct AppearanceSettingsView: View {
+    @Environment(\.palette) private var palette
     let store: PersonalTrackingStore
     @Bindable var settingsStore: AppSettingsStore
 
@@ -147,9 +156,10 @@ struct AppearanceSettingsView: View {
             if let preferences {
                 Section {
                     Picker("Theme", selection: themeBinding(preferences)) {
-                        Text("System").tag(PortablePreferences.Theme.systemDefault)
-                        Text("Light").tag(PortablePreferences.Theme.light)
-                        Text("Dark").tag(PortablePreferences.Theme.dark)
+                        Text("System").tag(Appearance.systemDefault)
+                        Text("Light").tag(Appearance.light)
+                        Text("Midnight").tag(Appearance.midnight)
+                        Text("Dark").tag(Appearance.navy)
                     }
                     .disabled(isMutating)
                     .accessibilityIdentifier("settings.appearance.theme")
@@ -168,21 +178,19 @@ struct AppearanceSettingsView: View {
                 } header: {
                     Text("Portable preferences")
                 } footer: {
+                    Text("Midnight and Dark both back up as Dark. The navy palette stays on this device.")
                     Text("Theme, language, spoiler protection, and the six collection layout modes are saved in SQLite and included in portable backups.")
                 }
+                .listRowBackground(palette.navy ? palette.surface : nil)
 
                 Section {
-                    Picker("Text size", selection: $settingsStore.textSizePreference) {
-                        ForEach(AppTextSizePreference.allCases, id: \.self) { size in
-                            Text(size.localizedTitle).tag(size)
-                        }
-                    }
-                    .accessibilityIdentifier("settings.appearance.text_size")
+                    TextSizeSlider(settings: settingsStore)
                 } header: {
                     Text("Accessibility (this device)")
                 } footer: {
                     Text("Follows iOS Dynamic Type by default. Text size stays on this device and is never exported in portable backups.")
                 }
+                .listRowBackground(palette.navy ? palette.surface : nil)
 
                 Section {
                     displayModePicker("Watched Movies", preference: .watchedMovies, modes: preferences.displayModes)
@@ -196,18 +204,23 @@ struct AppearanceSettingsView: View {
                 } footer: {
                     Text("Each of these six list/grid settings is stored independently and preserved across portable backup restore.")
                 }
+                .listRowBackground(palette.navy ? palette.surface : nil)
             } else {
                 Section {
                     StatusMessage(error: nil)
                 }
+                .listRowBackground(palette.navy ? palette.surface : nil)
             }
 
             if let errorMessage {
                 Section {
                     StatusMessage(error: errorMessage)
                 }
+                .listRowBackground(palette.navy ? palette.surface : nil)
             }
         }
+        .scrollContentBackground(palette.navy ? .hidden : .automatic)
+        .background(palette.navy ? palette.canvas : Color.clear)
         .navigationTitle(L10n.string("Appearance & Language", locale: locale))
         .navigationBarTitleDisplayMode(.inline)
         .task {
@@ -224,14 +237,28 @@ struct AppearanceSettingsView: View {
         }
     }
 
-    private func themeBinding(_ current: PortablePreferences) -> Binding<PortablePreferences.Theme> {
-        Binding(
-            get: { current.theme },
-            set: { newValue in
-                guard newValue != current.theme else { return }
-                mutate { _ = try await store.setTheme(newValue) }
+    private enum Appearance {
+        case systemDefault, light, midnight, navy
+    }
+
+    private func themeBinding(_ current: PortablePreferences) -> Binding<Appearance> {
+        Binding {
+            switch current.theme {
+            case .systemDefault: .systemDefault
+            case .light: .light
+            case .dark: settingsStore.navy ? .navy : .midnight
             }
-        )
+        } set: { choice in
+            let theme: PortablePreferences.Theme = switch choice {
+            case .systemDefault: .systemDefault
+            case .light: .light
+            case .midnight, .navy: .dark
+            }
+            mutate {
+                if theme != current.theme { _ = try await store.setTheme(theme) }
+                if theme == .dark { settingsStore.navy = choice == .navy }
+            }
+        }
     }
 
     private func languageBinding(_ current: PortablePreferences) -> Binding<PortablePreferences.Language> {
@@ -292,9 +319,55 @@ struct AppearanceSettingsView: View {
     }
 }
 
+private struct TextSizeSlider: View {
+    let settings: AppSettingsStore
+    @State private var draft: AppTextSizePreference?
+    @State private var dragging = false
+    private let steps: [AppTextSizePreference] = [.compact, .system, .standard, .large, .extraLarge, .accessibility]
+
+    private var size: AppTextSizePreference { draft ?? settings.textSizePreference }
+
+    private var position: Binding<Double> {
+        Binding {
+            Double(steps.firstIndex(of: size) ?? 1)
+        } set: { value in
+            let next = steps[Int(value.rounded())]
+            if dragging { draft = next }
+            else if next != settings.textSizePreference { settings.textSizePreference = next }
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            Text("Text size")
+            Text(size.localizedTitle)
+                .dynamicTypeSize(size.dynamicTypeSizeOverride ?? systemSize)
+                .fixedSize(horizontal: false, vertical: true)
+            Slider(value: position, in: 0...Double(steps.count - 1), step: 1) {
+                Text("Text size")
+            } minimumValueLabel: {
+                Text(verbatim: "A").font(.caption).accessibilityHidden(true)
+            } maximumValueLabel: {
+                Text(verbatim: "A").font(.title).accessibilityHidden(true)
+            } onEditingChanged: { editing in
+                dragging = editing
+                if !editing {
+                    if let draft, draft != settings.textSizePreference { settings.textSizePreference = draft }
+                    draft = nil
+                }
+            }
+            .accessibilityValue(Text(size.localizedTitle))
+            .accessibilityIdentifier("settings.appearance.text_size")
+        }
+    }
+
+    @Environment(\.systemTextSize) private var systemSize
+}
+
 // MARK: - Notification Preferences (Configuration Only · Delivery in M6)
 
 struct NotificationSettingsView: View {
+    @Environment(\.palette) private var palette
     let store: PersonalTrackingStore
     @Bindable var settingsStore: AppSettingsStore
     let notifications: ReleaseNotificationCoordinator
@@ -317,6 +390,7 @@ struct NotificationSettingsView: View {
             } footer: {
                 Text("This switch stays on this device. Release notifications also need iOS permission. Focus and Scheduled Summary can affect when you see them.")
             }
+            .listRowBackground(palette.navy ? palette.surface : nil)
 
             Section("iOS authorization") {
                 Label(authorizationMessage, systemImage: "bell")
@@ -338,10 +412,11 @@ struct NotificationSettingsView: View {
                         .accessibilityIdentifier("settings.notifications.open_settings")
                 }
                 if notifications.schedulingFailed {
-                    Label("Release notifications could not be updated. Bingee will retry when you return to the app.",
+                    Label("Release notifications could not be updated. bingee will retry when you return to the app.",
                           systemImage: "exclamationmark.triangle")
                 }
             }
+            .listRowBackground(palette.navy ? palette.surface : nil)
 
             if let preferences {
                 Section {
@@ -393,18 +468,23 @@ struct NotificationSettingsView: View {
                 } footer: {
                     Text("Category and lead-time choices travel with portable backups.")
                 }
+                .listRowBackground(palette.navy ? palette.surface : nil)
             } else {
                 Section {
                     StatusMessage(error: nil)
                 }
+                .listRowBackground(palette.navy ? palette.surface : nil)
             }
 
             if let errorMessage {
                 Section {
                     StatusMessage(error: errorMessage)
                 }
+                .listRowBackground(palette.navy ? palette.surface : nil)
             }
         }
+        .scrollContentBackground(palette.navy ? .hidden : .automatic)
+        .background(palette.navy ? palette.canvas : Color.clear)
         .navigationTitle(L10n.string("Notifications", locale: locale))
         .navigationBarTitleDisplayMode(.inline)
         .task {
@@ -424,7 +504,7 @@ struct NotificationSettingsView: View {
     private var authorizationMessage: LocalizedStringKey {
         switch notifications.permission?.authorization {
         case .undetermined: "Choose whether iOS can send release alerts."
-        case .denied: "iOS notifications are off for Bingee."
+        case .denied: "iOS notifications are off for bingee."
         case .authorized: "iOS allows release notifications."
         case .provisional: "iOS allows quiet delivery to Notification Center."
         case .unavailable: "iOS notification authorization is unavailable."
@@ -451,6 +531,7 @@ struct NotificationSettingsView: View {
 // MARK: - Privacy & TMDB Credentials
 
 struct PrivacyAndCredentialsView: View {
+    @Environment(\.palette) private var palette
     let credentialRepository: any CredentialRepository
     @Environment(\.locale) private var locale
 
@@ -459,16 +540,17 @@ struct PrivacyAndCredentialsView: View {
             Section("TMDB Credentials") {
                 CredentialEditor(repository: credentialRepository)
             }
+            .listRowBackground(palette.navy ? palette.surface : nil)
 
             Section("Local Storage & Privacy") {
                 privacyRow(
                     title: "Offline-first local storage",
-                    detail: "Your library, watch progress, personal ratings, favorites, and portable preferences are stored locally on this device in an app-private SQLite database.",
+                    detail: "Your collection, watch progress, personal ratings, favorites, and portable preferences are stored locally on this device in an app-private SQLite database.",
                     systemImage: "internaldrive"
                 )
                 privacyRow(
                     title: "No accounts or tracking",
-                    detail: "Bingee has no account system, proprietary cloud sync, analytics, or advertising SDKs.",
+                    detail: "bingee has no account system, proprietary cloud sync, analytics, or advertising SDKs.",
                     systemImage: "hand.raised.shield"
                 )
                 privacyRow(
@@ -478,11 +560,14 @@ struct PrivacyAndCredentialsView: View {
                 )
                 privacyRow(
                     title: "Network usage",
-                    detail: "Your library works offline. Token validation, online search and metadata updates connect to TMDB.",
+                    detail: "Your collection works offline. Token validation, online search and metadata updates connect to TMDB.",
                     systemImage: "network"
                 )
             }
+            .listRowBackground(palette.navy ? palette.surface : nil)
         }
+        .scrollContentBackground(palette.navy ? .hidden : .automatic)
+        .background(palette.navy ? palette.canvas : Color.clear)
         .navigationTitle(L10n.string("Privacy & Credentials", locale: locale))
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -512,15 +597,27 @@ struct PrivacyAndCredentialsView: View {
 
 // MARK: - About & Attribution
 
-struct AboutSettingsView: View {
-    @Environment(\.locale) private var locale
-    private var versionText: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"
-    }
+/// Facts shown by About. Version and build come from the bundle only; links are the approved set.
+enum AboutInfo {
+    /// Approved official links. There is no approved privacy URL, website, App Store listing or
+    /// update channel (D-05 pending), so none is listed.
+    static let officialLinks: [(title: String, url: URL)] = [
+        ("TMDB website", URL(string: "https://www.themoviedb.org")!),
+        ("TMDB API terms of use", URL(string: "https://www.themoviedb.org/documentation/api/terms-of-use")!),
+        ("bingee on GitHub", URL(string: "https://github.com/CydonianCitizen/bingee-ios")!),
+    ]
 
-    private var buildText: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
+    static func value(_ key: String, bundle: Bundle = .main) -> String? {
+        guard let value = bundle.object(forInfoDictionaryKey: key) as? String, !value.isEmpty else { return nil }
+        return value
     }
+}
+
+struct AboutSettingsView: View {
+    @Environment(\.palette) private var palette
+    @Environment(\.locale) private var locale
+    private var versionText: String { AboutInfo.value("CFBundleShortVersionString") ?? L10n.string("Unavailable", locale: locale) }
+    private var buildText: String { AboutInfo.value("CFBundleVersion") ?? L10n.string("Unavailable", locale: locale) }
 
     var body: some View {
         Form {
@@ -530,7 +627,7 @@ struct AboutSettingsView: View {
                         .resizable()
                         .scaledToFit()
                         .frame(width: 80, height: 80)
-                        .accessibilityLabel(Text(L10n.appName))
+                        .accessibilityHidden(true)
 
                     Text(L10n.appName)
                         .font(.title2.bold())
@@ -542,13 +639,20 @@ struct AboutSettingsView: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 8)
+                .accessibilityElement(children: .combine)
 
                 LabeledContent("Version", value: versionText)
                 LabeledContent("Build", value: buildText)
             }
+            .listRowBackground(palette.navy ? palette.surface : nil)
 
             Section("TMDB Attribution") {
                 VStack(alignment: .leading, spacing: 6) {
+                    Image("TMDBLogo")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(maxWidth: 120, maxHeight: 24)
+                        .accessibilityHidden(true)
                     Text("This product uses the TMDB API but is not endorsed or certified by TMDB.")
                         .font(.subheadline)
                         .foregroundStyle(.primary)
@@ -557,9 +661,20 @@ struct AboutSettingsView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
+
                 }
                 .padding(.vertical, 2)
             }
+            .listRowBackground(palette.navy ? palette.surface : nil)
+
+            Section("Links") {
+                ForEach(AboutInfo.officialLinks, id: \.url) { link in
+                    Link(destination: link.url) {
+                        Label(LocalizedStringKey(link.title), systemImage: "arrow.up.right.square")
+                    }
+                }
+            }
+            .listRowBackground(palette.navy ? palette.surface : nil)
 
             Section("Third-Party Notices") {
                 VStack(alignment: .leading, spacing: 4) {
@@ -582,15 +697,23 @@ struct AboutSettingsView: View {
                 }
                 .padding(.vertical, 2)
             }
+            .listRowBackground(palette.navy ? palette.surface : nil)
 
             Section("Privacy") {
+                Text("bingee does not collect analytics. Online catalog features send search terms and catalog identifiers to TMDB when configured.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text("All personal tracking data stays locally on your device. Backups are exported and imported only when you explicitly choose a file in Files or the system share sheet.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            .listRowBackground(palette.navy ? palette.surface : nil)
         }
-        .navigationTitle(L10n.string("About Bingee", locale: locale))
+        .scrollContentBackground(palette.navy ? .hidden : .automatic)
+        .background(palette.navy ? palette.canvas : Color.clear)
+        .navigationTitle(L10n.string("About bingee", locale: locale))
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -675,7 +798,7 @@ struct CredentialEditor: View {
                     .frame(minHeight: 44)
                     .confirmationDialog("Remove the saved token?", isPresented: $confirming, titleVisibility: .visible) {
                         Button("Remove token", role: .destructive) { begin(.remove) }
-                    } message: { Text("Your local library and history will stay on this device.") }
+                    } message: { Text("Your local collection and history will stay on this device.") }
             }
         }
         .onAppear { readStatus() }

@@ -138,11 +138,11 @@ private struct DiscoverShelf: View {
     private func card(_ item: TMDBSearchResultItem) -> some View {
         let width: CGFloat = type.isAccessibilitySize ? 200 : (size == .regular ? 152 : 116)
         let member = controller.isInLibrary(item.reference)
-        return VStack(alignment: .leading) {
+        return VStack(alignment: .leading, spacing: 0) {
             NavigationLink(value: HomeRoute.title(item.reference, item.title.string, item.metadata, item.backdropURL)) {
                 VStack(alignment: .leading) {
                     MediaPosterView(kind: kind, title: item.title.string, posterURL: item.posterURL, width: width)
-                    Text(verbatim: item.title.string).font(.headline).lineLimit(type.isAccessibilitySize ? nil : 2)
+                    Text(verbatim: item.title.string).font(.headline).lineLimit(2, reservesSpace: true)
                 }
             }
             .buttonStyle(.plain)
@@ -150,11 +150,11 @@ private struct DiscoverShelf: View {
             Button {
                 Task { await controller.toggleLibraryMembership(for: item) }
             } label: {
-                Label(member ? LocalizedStringKey("In library") : "Add", systemImage: member ? "checkmark" : "plus")
+                Label(member ? LocalizedStringKey("In collection") : "Add", systemImage: member ? "checkmark" : "plus")
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .secondaryActionTarget()
             }
-            .accessibilityLabel(member ? Text("Remove \(item.title.string) from library") : Text("Add \(item.title.string) to library"))
+            .accessibilityLabel(member ? Text("Remove \(item.title.string) from My Collection") : Text("Add \(item.title.string) to My Collection"))
             .disabled(controller.mutatingReferences.contains(item.reference))
         }.frame(width: width, alignment: .leading)
     }

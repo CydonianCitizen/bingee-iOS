@@ -6,6 +6,7 @@ import SwiftUI
 /// Enforces `EpisodeSpoilerPolicy` across visible UI, still placeholders, and VoiceOver semantics,
 /// and uses compare-and-update (`editEpisodeWatchedDate`) for viewing-date edits.
 struct EpisodeDetailsView: View {
+    @Environment(\.palette) private var palette
     let seriesReference: MediaReference
     let episodeReference: EpisodeReference
     let fallbackCode: String
@@ -58,7 +59,7 @@ struct EpisodeDetailsView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(BingeeStyle.canvas)
+        .background(palette.canvas)
         .navigationTitle(navigationCodeTitle)
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
@@ -235,7 +236,7 @@ struct EpisodeDetailsView: View {
                             .foregroundStyle(.secondary)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 4)
-                            .background(BingeeStyle.surfaceSecondary, in: Capsule())
+                            .background(palette.surfaceSecondary, in: Capsule())
                     }
 
                     if episode.isFuture {
@@ -244,7 +245,7 @@ struct EpisodeDetailsView: View {
                             .foregroundStyle(.secondary)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 4)
-                            .background(BingeeStyle.surfaceSecondary, in: Capsule())
+                            .background(palette.surfaceSecondary, in: Capsule())
                     }
                 }
 
@@ -446,7 +447,7 @@ struct EpisodeDetailsView: View {
         ContentUnavailableView {
             Label("Episode unavailable offline", systemImage: "play.rectangle")
         } description: {
-            Text("This episode is not currently stored in your local library.")
+            Text("This episode is not currently stored in your local collection.")
         }
         .padding()
     }

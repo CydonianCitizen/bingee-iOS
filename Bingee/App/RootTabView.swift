@@ -38,39 +38,91 @@ struct RootTabView: View {
     let container: AppContainer
     let notificationInbox: ReleaseNotificationInbox
     @State private var unavailableNotification = false
-    @State private var restoreNotificationWarning = false
+    @Environment(\.scenePhase) private var scenePhase
     @State private var navigation = ShellNavigation()
     @State private var historyFilter = HistoryFilter.all
     @State private var observationFailed = false
-    @State private var completedRestoreSummary: BackupRestoreCommitSummary?
-    @State private var pendingRestoreSummaryTask: Task<Void, Never>?
+    @State private var restorePreview: RestorePreview?
+    @State private var restoreResult: RestoreResult?
+
+    private struct RestorePreview: Identifiable {
+        let plan: PreparedBackupImportPlan
+        let language: PortablePreferences.Language
+        var id: UUID { plan.id }
+    }
+
+    private struct RestoreResult {
+        let summary: BackupRestoreCommitSummary
+        let notificationWarning: Bool
+    }
+
+    private struct RestoreFlowSheet: View {
+        let preview: RestorePreview
+        let restoreService: BackupRestoreService
+        @Binding var result: RestoreResult?
+        let onClose: () -> Void
+
+        var body: some View {
+            if let result {
+                BackupRestoreResultSheet(summary: result.summary, notificationWarning: result.notificationWarning) {
+                    onClose()
+                }
+            } else {
+                BackupRestorePreviewSheet(
+                    plan: preview.plan,
+                    language: preview.language,
+                    restoreService: restoreService,
+                    onCancelled: onClose,
+                    onCommitted: { summary, warning in
+                        result = RestoreResult(summary: summary, notificationWarning: warning)
+                    }
+                )
+            }
+        }
+    }
+
+    private var restorePreviewBinding: Binding<RestorePreview?> {
+        Binding(
+            get: { restorePreview },
+            set: { preview in
+                if preview == nil, let plan = restorePreview?.plan, restoreResult == nil {
+                    Task { _ = try? await container.backupRestoreService.cancelImport(plan) }
+                }
+                restorePreview = preview
+            }
+        )
+    }
 
     var body: some View {
         tabShell
-            .sheet(isPresented: Binding(
-                get: { completedRestoreSummary != nil },
-                set: { if !$0 { completedRestoreSummary = nil } }
-            )) {
-                if let summary = completedRestoreSummary {
-                    BackupRestoreResultSheet(summary: summary, notificationWarning: restoreNotificationWarning) {
-                        completedRestoreSummary = nil
-                    }
-                }
+            // Keep the sheet mounted when the committed generation resets Settings navigation.
+            .sheet(item: restorePreviewBinding, onDismiss: { restoreResult = nil }) { preview in
+                RestoreFlowSheet(
+                    preview: preview,
+                    restoreService: container.backupRestoreService,
+                    result: $restoreResult,
+                    onClose: { restorePreview = nil }
+                )
             }
             .alert("Release unavailable", isPresented: $unavailableNotification) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text("This release’s title is no longer available in your library.")
+                Text("This release’s title is no longer available in your collection.")
             }
-            .task(id: notificationInbox.next?.id) {
-                guard let tap = notificationInbox.next else { return }
-                await openNotification(tap)
-            }
-            .onDisappear {
-                pendingRestoreSummaryTask?.cancel()
+            .task(id: InboxKey(id: notificationInbox.next?.id, active: scenePhase == .active)) {
+                // Only the foreground scene claims a queued destination, so other scenes never navigate.
+                guard scenePhase == .active, let tap = notificationInbox.next else { return }
+                if let destination = tap.destination {
+                    await openDestination(destination, tap: tap)
+                } else if let url = tap.widgetURL {
+                    defer { if !Task.isCancelled { notificationInbox.consume(tap) } }
+                    await openWidget(url)
+                } else {
+                    await openNotification(tap)
+                }
             }
             .safeAreaInset(edge: .top) {
-                if observationFailed { StatusMessage(error: "Unable to load your library.") }
+                if observationFailed { StatusMessage(error: "Unable to load your collection.") }
             }
             .task {
                 do {
@@ -110,6 +162,52 @@ struct RootTabView: View {
         } catch {
             if !Task.isCancelled { unavailableNotification = true }
         }
+    }
+
+    private struct InboxKey: Equatable {
+        let id: String?
+        let active: Bool
+    }
+
+    /// Resolves data-free system destinations after the database fence (which recovers an interrupted
+    /// restore). Onboarding and startup recovery gate this view, so the queue simply waits for them.
+    private func openDestination(_ destination: SystemDestination, tap: ReleaseNotificationInbox.Tap) async {
+        let generation = await notificationInbox.claimDestination(tap, isActive: { scenePhase == .active }) {
+            do {
+                return try await container.database.captureFence().generation
+            } catch PersistenceError.restoreActive {
+                return try await container.database.restoreGenerations()
+                    .first(where: { @Sendable generation in generation.isMultiple(of: 2) })
+            }
+        }
+        guard let generation else { return }
+        navigation.receive(generation)
+        switch destination {
+        case .search:
+            navigation.tab = .search
+        case .watching, .watchLater:
+            let route = ShellNavigation.Route.collection(destination == .watching ? .watching : .watchLater)
+            navigation.tab = .personal
+            if navigation.personal.last != route { navigation.personal = [route] }
+        }
+    }
+
+    private func openWidget(_ url: URL) async {
+        let destination: (HomeRoute, Int64)?
+        if let route = WidgetRoute(url) {
+            destination = try? await container.tracking.widgetDestination(route)
+        } else {
+            destination = nil
+        }
+        guard !Task.isCancelled else { return }
+        navigation.tab = .home
+        guard let (route, generation) = destination,
+              navigation.generation.map({ $0 <= generation }) ?? true else {
+            navigation.home = []
+            return
+        }
+        navigation.receive(generation)
+        if navigation.home != [route] { navigation.home = [route] }
     }
 
     @ViewBuilder
@@ -238,15 +336,9 @@ struct RootTabView: View {
                         exportService: container.backupExportService,
                         restoreService: container.backupRestoreService,
                         trackingStore: container.tracking,
-                        onRestoreCommitted: { summary, warning in
-                            pendingRestoreSummaryTask?.cancel()
-                            pendingRestoreSummaryTask = Task { @MainActor in
-                                try? await Task.sleep(for: .milliseconds(550))
-                                guard !Task.isCancelled else { return }
-                                restoreNotificationWarning = warning
-                                completedRestoreSummary = summary
-                            }
-                        }
+                        previewPresentation: .parent(onPrepared: { plan, language in
+                            restorePreview = RestorePreview(plan: plan, language: language)
+                        })
                     )
                 case .settingsPrivacyCredentials:
                     PrivacyAndCredentialsView(credentialRepository: container.credentialRepository)

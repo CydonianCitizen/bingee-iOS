@@ -52,3 +52,13 @@ playground.xcworkspace
 # File di configurazione locale / chiavi API
 .env
 *.local.xcconfig
+
+# Log, report, documentazione interna e file per agenti
+*.log
+conformance-runs/
+docs/
+ios-bootstrap-v2/
+AGENTS.md
+IMPLEMENTATION_PLAN.md
+ARCHITECTURE.md
+M0_REPORT.md

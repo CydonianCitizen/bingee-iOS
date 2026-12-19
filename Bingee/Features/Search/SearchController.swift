@@ -278,14 +278,14 @@ final class SearchController {
                     memberReferences = updated
                 }
                 if removed {
-                    feedbackMessage = "Removed from library"
+                    feedbackMessage = "Removed from your collection"
                 }
             } else {
                 _ = try await trackingStore.addToLibrary(metadata: item.metadata)
                 if let updated = try? await trackingStore.memberReferences() {
                     memberReferences = updated
                 }
-                feedbackMessage = "Added to library"
+                feedbackMessage = "Added to your collection"
             }
         } catch is CancellationError {
             // Never surface cancellation as an error.

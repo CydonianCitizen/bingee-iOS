@@ -63,6 +63,7 @@ final class ArtworkTransport: NSObject, URLSessionTaskDelegate {
 }
 
 actor ArtworkService {
+    static let didCacheArtwork = Notification.Name("Bingee.didCacheArtwork")
     typealias Fetch = @Sendable (URL) async throws -> Data
     static let shared: ArtworkService = {
         #if DEBUG
@@ -160,6 +161,13 @@ actor ArtworkService {
         }
     }
 
+    func cachedData(_ key: ArtworkRequest) -> Data? {
+        guard let file = directory?.appending(path: key.filename),
+              let handle = try? FileHandle(forReadingFrom: file) else { return nil }
+        defer { try? handle.close() }
+        return try? handle.read(upToCount: ArtworkTransport.byteLimit + 1)
+    }
+
     private func load(_ key: ArtworkRequest) async -> CGImage? {
         let file = directory?.appending(path: key.filename)
         if let file, let handle = try? FileHandle(forReadingFrom: file) {
@@ -170,7 +178,9 @@ actor ArtworkService {
         }
         guard !Task.isCancelled, let data = try? await fetch(key.url), !Task.isCancelled,
               let image = Self.decode(data, pixels: jobs[key]?.largest.pixels ?? key.pixels) else { return nil }
-        if let file { try? publish(data, to: file) }
+        if let file, (try? publish(data, to: file)) != nil {
+            NotificationCenter.default.post(name: Self.didCacheArtwork, object: nil)
+        }
         return image
     }
 

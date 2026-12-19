@@ -61,6 +61,7 @@ private extension ContinueWatchingEpisodeSummary {
 }
 
 struct HomeView: View {
+    @Environment(\.palette) private var palette
     let store: PersonalTrackingStore
     let credentialRepository: any CredentialRepository
     let discover: TMDBSearchService
@@ -71,8 +72,7 @@ struct HomeView: View {
     @Environment(\.locale) private var locale
 
     @Environment(\.metadataRefresh) private var coordinator
-    @State private var refreshing = false
-    @State private var requested = false
+    @State private var calendarTask: Task<Void, Never>?
     @State private var calendarResult: CalendarResult?
     @State private var snapshot: HomeSnapshot?
     @State private var failed = false
@@ -112,34 +112,22 @@ struct HomeView: View {
                     .frame(maxWidth: .infinity)
                 }
                 .refreshable {
-                    await refreshCalendar()
+                    await requestCalendarRefresh().value
                 }
             } else {
                 StatusMessage(error: nil)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(BingeeStyle.canvas)
+        .background(palette.canvas)
         .navigationTitle(L10n.appName)
+        .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink(value: HomeRoute.releaseCenter) {
                     Label("Notification Center", systemImage: "bell")
                 }
                 .accessibilityIdentifier("home.bell")
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("Refresh calendar", systemImage: "arrow.clockwise") {
-                    updateOfflineStatus()
-                    if failed {
-                        failed = false
-                        retry += 1
-                    } else {
-                        requested = true
-                    }
-                }
-                .disabled(refreshing || requested)
-                .accessibilityIdentifier("home.refresh")
             }
         }
         .safeAreaInset(edge: .bottom) {
@@ -153,12 +141,6 @@ struct HomeView: View {
                     isBusy: action != nil,
                     accessibilityPrefix: "home"
                 )
-            }
-        }
-        .task(id: requested) {
-            if requested {
-                await refreshCalendar()
-                requested = false
             }
         }
         .task {
@@ -199,14 +181,26 @@ struct HomeView: View {
             updateOfflineStatus()
         }
         .onDisappear {
+            calendarTask?.cancel()
             action = nil
         }
     }
 
+    // A Home projection update can cancel SwiftUI’s pull task. Keep one operation
+    // alive until completion or disappearance and let each pull await it.
+    @discardableResult
+    private func requestCalendarRefresh() -> Task<Void, Never> {
+        if let calendarTask { return calendarTask }
+        let task = Task {
+            defer { calendarTask = nil }
+            await refreshCalendar()
+        }
+        calendarTask = task
+        return task
+    }
+
     private func refreshCalendar() async {
-        guard !refreshing, let coordinator, let original = snapshot else { return }
-        refreshing = true
-        defer { refreshing = false }
+        guard !Task.isCancelled, let coordinator, let original = snapshot else { return }
         let revision = credentialRepository.credentialRevision
         calendarResult = nil
         updateOfflineStatus()
@@ -220,8 +214,8 @@ struct HomeView: View {
 
     private func calendarStatus(_ snapshot: HomeSnapshot) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            if refreshing {
-                ProgressView("Refreshing calendar…")
+            if calendarTask != nil {
+                Text("Refreshing calendar…")
                     .accessibilityIdentifier("calendar.progress")
             } else if let result = calendarResult {
                 Text(result.message)
@@ -236,7 +230,7 @@ struct HomeView: View {
                 }
                 if result.outcome == .failure || result.outcome == .partial {
                     Button {
-                        requested = true
+                        requestCalendarRefresh()
                     } label: {
                         Text("Retry")
                             .secondaryActionTarget()
@@ -259,7 +253,7 @@ struct HomeView: View {
 
     private var errorState: some View {
         ContentUnavailableView {
-            Label("Unable to load your library.", systemImage: "exclamationmark.triangle")
+            Label("Unable to load your collection.", systemImage: "exclamationmark.triangle")
         } description: {
             Text("Check your local storage and try again.")
         } actions: {
@@ -279,7 +273,7 @@ struct HomeView: View {
     }
 
     private var offlineBadge: some View {
-        Label("Offline mode · Local library only", systemImage: "wifi.slash")
+        Label("Offline mode · Local collection only", systemImage: "wifi.slash")
             .font(.footnote.weight(.medium))
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -323,7 +317,7 @@ struct HomeView: View {
                 if case .marked(let mark) = result, mark.didInsert {
                     setFeedback("Episode marked as watched", undoToken: mark.undoToken)
                 } else {
-                    setFeedback("Your library changed. Check the next episode.")
+                    setFeedback("Your collection changed. Check the next episode.")
                     store.refreshProjections()
                 }
             case .revert(let token):
@@ -347,6 +341,9 @@ struct HomeView: View {
         return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 heading(L10n.homeContinueWatchingTitle)
+                    .accessibilityAction(named: Text("Refresh calendar")) {
+                        requestCalendarRefresh()
+                    }
                 if !entries.isEmpty {
                     countBadge(entries.count)
                 }
@@ -503,7 +500,7 @@ struct HomeView: View {
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-                .background(BingeeStyle.surfaceSecondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(palette.surfaceSecondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -552,7 +549,7 @@ struct HomeView: View {
             .foregroundStyle(.secondary)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
-            .background(BingeeStyle.surfaceSecondary, in: Capsule())
+            .background(palette.surfaceSecondary, in: Capsule())
     }
 
     private func releases(_ value: HomeSnapshot) -> some View {
@@ -700,41 +697,8 @@ struct HomeView: View {
                                 setReleasePage(page + 1, for: period)
                             }
                         }
-                        calendarStatus(snapshot)
-                        shelf(snapshot)
-                        releases(snapshot)
-                        DiscoverView(service: discover, store: store, credentials: credentialRepository,
-                                     language: snapshot.language)
-                            .id(snapshot.restoreGeneration)
-                    }
-                    .padding(BingeeStyle.gap)
-                    .padding(.bottom, message == nil ? 12 : 84)
-                    .frame(maxWidth: 1120)
-                    .frame(maxWidth: .infinity)
-                }
-                .refreshable {
-                    await refreshCalendar()
-                }
-            } else {
-                StatusMessage(error: nil)
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(BingeeStyle.canvas)
-        .navigationTitle(L10n.appName)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("Refresh calendar", systemImage: "arrow.clockwise") {
-                    updateOfflineStatus()
-                    if failed {
-                        failed = false
-                        retry += 1
-                    } else {
-                        requested = true
                     }
                 }
-                .disabled(refreshing || requested)
-                .accessibilityIdentifier("home.refresh")
             }
         }
         .padding(16)
@@ -794,7 +758,7 @@ struct HomeView: View {
                         .background(
                             item.date == snapshot.evaluatedOn
                                 ? BingeeStyle.accent.opacity(0.14)
-                                : BingeeStyle.surfaceSecondary,
+                                : palette.surfaceSecondary,
                             in: Capsule()
                         )
                     Image(systemName: "chevron.right")
@@ -844,7 +808,7 @@ extension CalendarResult {
         case .success: "Calendar updated"
         case .partial: "Calendar partially updated. Some data may be out of date."
         case .failure: "Couldn’t update the calendar. Saved releases are still available."
-        case .empty: "Add a title to your library or favorites to refresh the calendar."
+        case .empty: "Add a title to your collection or favorites to refresh the calendar."
         case .missingCredentials: "Connect TMDB to refresh your calendar."
         case .skipped: "Calendar refresh already in progress."
         case .cancelled, .obsolete: "Calendar refresh interrupted."

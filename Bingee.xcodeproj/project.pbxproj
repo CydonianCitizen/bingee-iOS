@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		B10000022D00000100000001 /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = BF0000012D00000100000001 /* GRDB */; };
+		B10000032D00000100000001 /* BingeeWidgets.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = B20000022D00000100000001 /* BingeeWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -34,6 +35,18 @@
 		};
 /* End PBXContainerItemProxy section */
 
+
+/* Begin PBXCopyFilesBuildPhase section */
+		B40000012D00000100000001 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (B10000032D00000100000001 /* BingeeWidgets.appex in Embed App Extensions */, );
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		B20000012D00000100000001 /* Bingee.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Bingee.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -73,6 +86,7 @@
 			sourceTree = "<group>";
 		};
 		B60000052D00000100000001 /* SharedUI */ = {isa = PBXFileSystemSynchronizedRootGroup; path = SharedUI; sourceTree = "<group>"; };
+		B60000062D00000100000001 /* SharedWidgets */ = {isa = PBXFileSystemSynchronizedRootGroup; path = SharedWidgets; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -116,6 +130,7 @@
 				B60000032D00000100000001 /* BingeeTests */,
 				B60000042D00000100000001 /* BingeeUITests */,
 				B60000052D00000100000001 /* SharedUI */,
+				B60000062D00000100000001 /* SharedWidgets */,
 				B80000032D00000100000001 /* Config */,
 				B20000202D00000100000001 /* README.md */,
 				B20000212D00000100000001 /* LICENSE */,
@@ -158,6 +173,7 @@
 				B90000012D00000100000001 /* Sources */,
 				B70000012D00000100000001 /* Frameworks */,
 				BA0000012D00000100000001 /* Resources */,
+				B40000012D00000100000001 /* Embed App Extensions */,
 			);
 			buildRules = (
 			);
@@ -167,6 +183,7 @@
 			fileSystemSynchronizedGroups = (
 				B60000012D00000100000001 /* Bingee */,
 				B60000052D00000100000001 /* SharedUI */,
+				B60000062D00000100000001 /* SharedWidgets */,
 			);
 			name = Bingee;
 			packageProductDependencies = (
@@ -190,6 +207,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				B60000022D00000100000001 /* BingeeWidgets */,
+				B60000062D00000100000001 /* SharedWidgets */,
 			);
 			name = BingeeWidgets;
 			productName = BingeeWidgets;

@@ -2,6 +2,7 @@ import Charts
 import SwiftUI
 
 struct ViewingStatisticsView: View {
+    @Environment(\.palette) private var palette
     let store: PersonalTrackingStore
     @Environment(\.locale) private var locale
     @State private var report: ViewingStatistics?
@@ -32,12 +33,16 @@ struct ViewingStatisticsView: View {
                         Section("Viewing · Lifetime") {
                             breakdown(report.lifetime, completed: report.completedSeries)
                         }
+                        .listRowBackground(palette.navy ? palette.surface : nil)
                         Section("Monthly watch time") {
                             periods(report)
                         }
+                        .listRowBackground(palette.navy ? palette.surface : nil)
                         TasteSection(rankings: report.taste)
                         RatingsSection(data: report.ratings)
                     }
+                    .scrollContentBackground(palette.navy ? .hidden : .automatic)
+                    .background(palette.navy ? palette.canvas : Color.clear)
                 }
             } else {
                 ProgressView()

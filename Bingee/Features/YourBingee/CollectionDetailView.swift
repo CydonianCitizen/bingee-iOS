@@ -27,11 +27,11 @@ extension CollectionKind {
         case .watching:
             "Series you are actively watching will appear here."
         case .watchLater:
-            "Titles in your library that you haven't started yet will appear here."
+            "Titles in your collection that you haven't started yet will appear here."
         case .watched:
             "Completed movies and series will appear here."
         case .favorites:
-            "Titles you mark as favorites will appear here, even if they are not in your library."
+            "Titles you mark as favorites will appear here, even if they are not in your collection."
         case .abandoned:
             "Series you choose to pause or abandon will appear here."
         }
@@ -62,6 +62,7 @@ extension CollectionMediaFilter {
 /// Native offline Collection destination for Watching, Watch Later, Watched, Favorites, and Abandoned (M3.08).
 /// Reuses `CollectionProjectionPolicy`, `CollectionDisplayModePolicy`, and `PersonalTrackingStore`.
 struct CollectionDetailView: View {
+    @Environment(\.palette) private var palette
     let collection: CollectionKind
     let store: PersonalTrackingStore
 
@@ -132,9 +133,9 @@ struct CollectionDetailView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(BingeeStyle.canvas)
+        .background(palette.canvas)
         .navigationTitle(collection.localizedTitle)
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
         .searchable(
             text: $searchQuery,
             placement: .navigationBarDrawer(displayMode: .automatic),
@@ -382,7 +383,7 @@ struct CollectionDetailView: View {
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 7)
                 .padding(.vertical, 3)
-                .background(BingeeStyle.surfaceSecondary, in: Capsule())
+                .background(palette.surfaceSecondary, in: Capsule())
 
             if let releaseDate = item.releaseDate {
                 Text(verbatim: "\(releaseDate.year)")
@@ -575,7 +576,7 @@ struct CollectionDetailView: View {
             Button(role: .destructive) {
                 pendingDialog = .removeFromLibrary(item)
             } label: {
-                Label("Remove from library", systemImage: "trash")
+                Label("Remove from My Collection", systemImage: "trash")
             }
         } else {
             Button {
@@ -584,10 +585,10 @@ struct CollectionDetailView: View {
                         reference: item.primaryReference,
                         expecting: snapshot.writeFence
                     )
-                    return "Added to library"
+                    return "Added to your collection"
                 }
             } label: {
-                Label("Add to library", systemImage: "plus.circle")
+                Label("Add to My Collection", systemImage: "plus.circle")
             }
         }
     }
@@ -596,7 +597,7 @@ struct CollectionDetailView: View {
 
     private var dialogTitle: LocalizedStringKey {
         switch pendingDialog {
-        case .removeFromLibrary: "Remove from library?"
+        case .removeFromLibrary: "Remove from My Collection?"
         case .abandonSeries: "Abandon series?"
         case nil: ""
         }
@@ -606,7 +607,7 @@ struct CollectionDetailView: View {
     private var dialogMessage: some View {
         switch pendingDialog {
         case .removeFromLibrary:
-            Text("Removing from your library clears library membership and abandonment status. Your rating, favorite, and viewing progress are preserved.")
+            Text("Removing this title from your collection also clears its abandoned status. Your rating, favorite, and viewing progress are preserved.")
         case .abandonSeries:
             Text("This moves the series to Abandoned while keeping your watched episodes, rating, and favorite status.")
         case nil:
@@ -619,13 +620,13 @@ struct CollectionDetailView: View {
         if let snapshot, let dialog = pendingDialog {
             switch dialog {
             case .removeFromLibrary(let item):
-                Button("Remove from library", role: .destructive) {
+                Button("Remove from My Collection", role: .destructive) {
                     performMutation {
                         _ = try await store.removeFromLibrary(
                             reference: item.primaryReference,
                             expecting: snapshot.writeFence
                         )
-                        return "Removed from library"
+                        return "Removed from your collection"
                     }
                 }
             case .abandonSeries(let item):
@@ -645,7 +646,7 @@ struct CollectionDetailView: View {
 
     private var errorView: some View {
         ContentUnavailableView {
-            Label("Unable to load your library.", systemImage: "exclamationmark.triangle")
+            Label("Unable to load your collection.", systemImage: "exclamationmark.triangle")
         } description: {
             Text("Check your local storage and try again.")
         } actions: {

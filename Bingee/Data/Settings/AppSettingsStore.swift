@@ -43,6 +43,7 @@ final class AppSettingsStore {
     private enum Keys {
         static let hasCompletedOnboarding = "bingee.onboarding.completed"
         static let localNotificationsEnabled = "bingee.notifications.local_enabled"
+        static let navy = "bingee.appearance.navy"
         static let textSizePreference = "bingee.appearance.text_size"
     }
 
@@ -69,8 +70,14 @@ final class AppSettingsStore {
         }
     }
 
+    // Portable DARK uses the native palette unless this device opts into navy.
+    var navy: Bool {
+        didSet { defaults.set(navy, forKey: Keys.navy) }
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        navy = defaults.bool(forKey: Keys.navy)
         self.hasCompletedOnboarding = defaults.bool(forKey: Keys.hasCompletedOnboarding)
         self.localNotificationsEnabled = defaults.bool(forKey: Keys.localNotificationsEnabled)
         if let raw = defaults.string(forKey: Keys.textSizePreference),

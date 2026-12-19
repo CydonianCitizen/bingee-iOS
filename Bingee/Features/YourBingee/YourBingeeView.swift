@@ -5,6 +5,7 @@ import SwiftUI
 /// for accurate single-snapshot counts and 7-item Watching/Favorites poster previews,
 /// plus Viewing History and a Statistics destination.
 struct YourBingeeView: View {
+    @Environment(\.palette) private var palette
     let store: PersonalTrackingStore
     let onOpenSearch: () -> Void
 
@@ -39,8 +40,9 @@ struct YourBingeeView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(BingeeStyle.canvas)
+        .background(palette.canvas)
         .navigationTitle(L10n.yourBingeeTitle)
+        .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink(value: ShellNavigation.Route.settings) {
@@ -124,7 +126,7 @@ struct YourBingeeView: View {
                     .foregroundStyle(BingeeStyle.accent)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Your library is empty")
+                    Text("Your collection is empty")
                         .font(.headline)
                         .foregroundStyle(.primary)
                     Text(L10n.yourBingeeEmptySubtitle)
@@ -409,12 +411,12 @@ struct YourBingeeView: View {
             .foregroundStyle(.secondary)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
-            .background(BingeeStyle.surfaceSecondary, in: Capsule())
+            .background(palette.surfaceSecondary, in: Capsule())
     }
 
     private var errorView: some View {
         ContentUnavailableView {
-            Label("Unable to load your library.", systemImage: "exclamationmark.triangle")
+            Label("Unable to load your collection.", systemImage: "exclamationmark.triangle")
         } description: {
             Text("Check your local storage and try again.")
         } actions: {

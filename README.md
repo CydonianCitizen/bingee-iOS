@@ -6,18 +6,19 @@ Its core promise is local-first ownership: a user's history must remain usable w
 
 ## Project status
 
-The iOS port is currently in **initial development (bootstrap phase)**. The goal is to reach feature and data-format parity with the Android app while following native iOS platform conventions.
+The iOS port is currently in **initial development (bootstrap phase)**. The goal is to share the approved core features and backup format with Android while following native iOS platform conventions.
 
 Planned core scope:
 - Local-first SwiftUI app with **Home**, **Search**, and the **Your bingee** personal dashboard
 - **Continue Watching** with one-tap episode tracking and undo
 - **Details** for Movies, TV Series, and Episodes with offline watched-date editing and 1–10 personal ratings
 - **History** alternating horizontal timeline and **Statistics** (taste radar, genre ranking, monthly viewing and ratings histograms)
-- **Home Screen Widgets** (`systemSmall` and `systemMedium`) powered by WidgetKit and App Intents
+- **Home Screen Widgets** (`systemSmall` and `systemMedium`) with Continue Watching, upcoming releases and links into Bingee Details
 - **Local Release Calendar** and optional approximate local notifications
 - **Cross-platform JSON Backup & Restore** compatible with Android's versioned backup schema (v3 export, v1/v2/v3 import)
-- **Additive TV Time ZIP importer** (`TVTIME-SAMPLE-001` profile)
 - **English and Italian** localization
+
+Direct TV Time import is available on Android. To migrate to iOS, import into Bingee Android, export a Bingee JSON backup, and restore it in Bingee iOS.
 
 Remote metadata uses a user-supplied TMDB API Read Access Token. It is optional for opening the local shell. Preview/debug fixtures are architectural test doubles and are not wired into production navigation.
 
@@ -30,7 +31,7 @@ Published releases will be listed in [GitHub releases](https://github.com/Cydoni
 - **SwiftData** (or SQLite/GRDB) for local-first persistence
 - **URLSession** for isolated TMDB networking
 - **Keychain Services** for secure TMDB credential storage
-- **WidgetKit** and **AppIntents** for interactive Home Screen widgets
+- **WidgetKit** for local Home Screen timelines and typed Details links
 - **UserNotifications** and **BackgroundTasks** (`BGAppRefreshTask`) for deferrable refresh and local alerts
 - **Swift Package Manager (SPM)** for dependency management (`Package.resolved` tracked in Git)
 - **Swift Testing / XCTest** for unit and UI tests
@@ -110,7 +111,7 @@ Bingee/
   Features/     Onboarding, Home, Search, Details, YourBingee (Profile/Collection/History/Statistics), and Settings
   Resources/    assets, String Catalogs (.xcstrings), and bundled fonts
 
-BingeeWidgets/  WidgetKit extension (2×2 / 4×2 equivalents) sharing local storage via App Group
+BingeeWidgets/  WidgetKit extension reading a bounded App Group projection
 BingeeTests/    unit tests and deterministic repository fixtures
 BingeeUITests/  localized UI and accessibility (VoiceOver) tests
 ```

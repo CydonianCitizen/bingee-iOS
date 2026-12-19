@@ -13,6 +13,7 @@ final class AppContainer {
     let searchService: any TMDBSearchProviding
     let releaseNotifications: ReleaseNotificationCoordinator
     let settingsStore: AppSettingsStore
+    let widgetPublication: WidgetPublication?
 
     init(
         inMemory: Bool = false,
@@ -59,8 +60,11 @@ final class AppContainer {
             clock: clock, timeZone: timeZone
         )
         self.releaseNotifications = notifications
+        let projectionFile = inMemory ? nil : WidgetProjectionFile.shared()
+        self.widgetPublication = projectionFile.map { WidgetPublication(file: $0) }
         self.backupRestoreService = BackupRestoreService(
-            database: database, clock: clock, timeZone: timeZone, postCommitHandler: notifications
+            database: database, clock: clock, timeZone: timeZone, postCommitHandler: notifications,
+            invalidateProjection: { try projectionFile?.invalidate() }
         )
     }
 }

@@ -4,13 +4,17 @@ enum BingeeStyle {
     static let gap: CGFloat = 16
     static let heading = Font.title.bold()
 
-    // Brand accent palette (high-contrast amber/gold); all structural surfaces use Apple semantic colors.
+    // Brand accent palette (high-contrast amber/gold).
     static let accent = adaptive(0x7A5B00, 0xFFCC33)
     static let accentForeground = adaptive(0xFFFFFF, 0x141824)
 
-    static let canvas = Color(uiColor: .systemGroupedBackground)
-    static let surface = Color(uiColor: .secondarySystemGroupedBackground)
-    static let surfaceSecondary = Color(uiColor: .tertiarySystemFill)
+    struct Palette {
+        let navy: Bool
+        var canvas: Color { navy ? Color(red: 11/255, green: 17/255, blue: 32/255) : Color(uiColor: .systemGroupedBackground) }
+        var surface: Color { navy ? Color(red: 21/255, green: 31/255, blue: 50/255) : Color(uiColor: .secondarySystemGroupedBackground) }
+        var surfaceSecondary: Color { navy ? Color(red: 28/255, green: 41/255, blue: 64/255) : Color(uiColor: .tertiarySystemFill) }
+    }
+
     static let surfaceBorder = Color(uiColor: .separator)
 
     private static func adaptive(_ light: Int, _ dark: Int) -> Color {
@@ -22,8 +26,22 @@ enum BingeeStyle {
     }
 }
 
+extension EnvironmentValues {
+    @Entry var palette = BingeeStyle.Palette(navy: false)
+}
+
+private struct CardBackground: View {
+    @Environment(\.palette) private var palette
+    let cornerRadius: CGFloat
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous).fill(palette.surface)
+    }
+}
+
 /// Offline-safe 2:3 poster with a stable placeholder.
 struct MediaPosterView: View {
+    @Environment(\.palette) private var palette
     let kind: MediaKind
     let title: String
     let posterURL: ExactText?
@@ -42,7 +60,7 @@ struct MediaPosterView: View {
         ZStack {
             LinearGradient(
                 colors: [
-                    BingeeStyle.surfaceSecondary,
+                    palette.surfaceSecondary,
                     BingeeStyle.accent.opacity(0.16)
                 ],
                 startPoint: .topLeading,
@@ -148,12 +166,11 @@ extension View {
         }
     }
 
-    /// Native grouped content card surface using Apple's semantic `.secondarySystemGroupedBackground`.
+    /// Grouped content card surface.
     func bingeeCardSurface(cornerRadius: CGFloat = 20) -> some View {
-        self.background(
-            BingeeStyle.surface,
-            in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        )
+        background {
+            CardBackground(cornerRadius: cornerRadius)
+        }
     }
 }
 

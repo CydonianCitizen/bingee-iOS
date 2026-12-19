@@ -234,7 +234,10 @@ struct PersistenceTests {
     }
 }
 
-func withDatabaseLocation<T>(_ operation: (URL) async throws -> T) async throws -> T {
+func withDatabaseLocation<T>(
+    isolation: isolated (any Actor)? = #isolation,
+    _ operation: (URL) async throws -> T
+) async throws -> T {
     let manager = FileManager.default
     let directory = manager.temporaryDirectory.appendingPathComponent("bingee-m12-\(UUID().uuidString)", isDirectory: true)
     try manager.createDirectory(at: directory, withIntermediateDirectories: false)

@@ -8,7 +8,7 @@ enum PersonalTrackingErrorPresentation {
         if let persistenceError = error as? PersistenceError {
             switch persistenceError {
             case .staleGeneration, .staleRevision, .restoreActive:
-                return "Your library changed. Please try again."
+                return "Your collection changed. Please try again."
             default:
                 return "Unable to save changes."
             }
@@ -32,7 +32,7 @@ enum PersonalTrackingErrorPresentation {
             case .seriesCompletionNotFound:
                 return "Complete the series before setting a completion date."
             case .libraryMembershipRequired:
-                return "Add this title to your library first."
+                return "Add this title to your collection first."
             case .titleNotFound, .seasonNotFound, .episodeNotFound:
                 return "This item is no longer available locally."
             default:
@@ -100,6 +100,7 @@ struct TrackingFeedbackToast: View {
 /// Offline-safe 16:9 episode still placeholder (remote image loading is deferred to M4).
 /// Respects spoiler protection by rendering a shielded presentation when `isSpoilerHidden` is true.
 struct EpisodeStillPlaceholderView: View {
+    @Environment(\.palette) private var palette
     let stillURL: ExactText?
     let isSpoilerHidden: Bool
     var cornerRadius: CGFloat = 14
@@ -110,7 +111,7 @@ struct EpisodeStillPlaceholderView: View {
             if isSpoilerHidden {
                 LinearGradient(
                     colors: [
-                        BingeeStyle.surfaceSecondary,
+                        palette.surfaceSecondary,
                         BingeeStyle.surfaceBorder
                     ],
                     startPoint: .topLeading,
@@ -127,7 +128,7 @@ struct EpisodeStillPlaceholderView: View {
             } else {
                 LinearGradient(
                     colors: [
-                        BingeeStyle.surfaceSecondary,
+                        palette.surfaceSecondary,
                         BingeeStyle.accent.opacity(0.16)
                     ],
                     startPoint: .topLeading,
@@ -149,6 +150,7 @@ struct EpisodeStillPlaceholderView: View {
 // MARK: - Personal Rating Sheet (1...10 + Remove)
 
 struct RatingPickerSheet: View {
+    @Environment(\.palette) private var palette
     let title: String
     let currentRating: Int32?
     let onSave: (Int32) async -> LocalizedStringKey?
@@ -263,6 +265,7 @@ struct RatingPickerSheet: View {
                 }
                 .padding(BingeeStyle.gap)
             }
+            .background(palette.navy ? palette.canvas : Color.clear)
             .navigationTitle("Personal rating")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -312,6 +315,7 @@ struct RatingPickerSheet: View {
 // MARK: - Civil Date Editor Sheet (Movies, Series Completion, Episodes)
 
 struct CivilDateEditorSheet: View {
+    @Environment(\.palette) private var palette
     enum Mode {
         case movieViewing(releaseDate: CivilDate?, hasManualDate: Bool)
         case seriesCompletion(releaseDate: CivilDate?, hasManualDate: Bool)
@@ -445,6 +449,7 @@ struct CivilDateEditorSheet: View {
                         .accessibilityIdentifier("date_editor.preset.release")
                     }
                 }
+                .listRowBackground(palette.navy ? palette.surface : nil)
 
                 Section("Choose date") {
                     if let range = pickerRange {
@@ -472,11 +477,13 @@ struct CivilDateEditorSheet: View {
                         .accessibilityIdentifier("date_editor.picker")
                     }
                 }
+                .listRowBackground(palette.navy ? palette.surface : nil)
 
                 if let errorMessage {
                     Section {
                         StatusMessage(error: errorMessage)
                     }
+                    .listRowBackground(palette.navy ? palette.surface : nil)
                 }
 
                 if mode.canClearManualDate, let onClear {
@@ -498,8 +505,11 @@ struct CivilDateEditorSheet: View {
                         .disabled(isSubmitting)
                         .accessibilityIdentifier("date_editor.clear")
                     }
+                    .listRowBackground(palette.navy ? palette.surface : nil)
                 }
             }
+            .scrollContentBackground(palette.navy ? .hidden : .automatic)
+            .background(palette.navy ? palette.canvas : Color.clear)
             .navigationTitle(mode.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

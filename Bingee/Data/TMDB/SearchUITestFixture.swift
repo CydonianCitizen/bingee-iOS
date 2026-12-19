@@ -71,6 +71,8 @@ final class SearchUITestURLProtocol: URLProtocol, @unchecked Sendable {
         switch components.path {
         case "/3/movie/1399":
             if attempt > 1 {
+                // Keep the native refresh indicator observable before the synthetic offline failure.
+                Thread.sleep(forTimeInterval: 9)
                 client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
                 return
             }

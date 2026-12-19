@@ -178,31 +178,6 @@ struct BingeeApp: App {
         return false
     }
 
-    private static func parsePreferredColorScheme(from arguments: [String]) -> ColorScheme? {
-        guard let index = arguments.firstIndex(of: "-bingee-appearance"),
-              arguments.indices.contains(index + 1) else {
-            return nil
-        }
-        switch arguments[index + 1].lowercased() {
-        case "light":
-            return .light
-        case "dark":
-            return .dark
-        default:
-            return nil
-        }
-    }
-
-    @Environment(\.scenePhase) private var phase
-    @State private var theme: PortablePreferences.Theme = .systemDefault
-    @State private var observedLanguage: PortablePreferences.Language?
-    @State private var localeOverride: Locale?
-
-    private var observationKey: Bool {
-        if case .ready = startupState { return true }
-        return false
-    }
-
     var body: some Scene {
         WindowGroup {
             contentView
@@ -210,6 +185,8 @@ struct BingeeApp: App {
                     guard !didBeginInitialStartup else { return }
                     startStartupAttempt()
                 }
+                .onOpenURL { notificationLifecycle.inbox.receive(widgetURL: $0) }
+                .environment(\.palette, BingeeStyle.Palette(navy: usesNavy))
                 .tint(BingeeStyle.accent)
                 .preferredColorScheme(preferredColorScheme ?? theme.scheme)
                 .modifier(OptionalLocaleModifier(locale: localeOverride))
@@ -229,6 +206,7 @@ struct BingeeApp: App {
                                 localeOverride = prefs.language.locale
                             }
                             observedLanguage = prefs.language
+                            QuickActionCatalog.install(locale: prefs.language.locale)
                         }
                     } catch {
                         theme = .systemDefault
@@ -248,6 +226,15 @@ struct BingeeApp: App {
                         if !Task.isCancelled { _ = container.releaseNotifications.enqueue() }
                     }
                 }
+                .task(id: observationKey) {
+                    guard case .ready(let container) = startupState else { return }
+                    await container.widgetPublication?.observe(container.tracking)
+                }
+                .onReceive(ProjectionLifecycle.artworkChanges(in: .default)) { _ in
+                    if case .ready(let container) = startupState, let widgets = container.widgetPublication {
+                        widgets.refresh(store: container.tracking)
+                    }
+                }
                 .onChange(of: localNotificationsEnabled) {
                     if case .ready(let container) = startupState {
                         _ = container.releaseNotifications.enqueue()
@@ -257,6 +244,7 @@ struct BingeeApp: App {
                     if case .ready(let container) = startupState {
                         ProjectionLifecycle.phaseChanged(phase, store: container.tracking)
                         if phase == .active {
+                            container.widgetPublication?.refresh(store: container.tracking)
                             backgroundRefresh?.sceneActivated()
                             _ = container.releaseNotifications.enqueue()
                         }
@@ -269,6 +257,7 @@ struct BingeeApp: App {
                     if case .ready(let container) = startupState {
                         container.tracking.refreshProjections()
                         container.releaseNotifications.calendarChanged()
+                        container.widgetPublication?.refresh(store: container.tracking)
                     }
                 }
         }
@@ -277,6 +266,12 @@ struct BingeeApp: App {
     private var localNotificationsEnabled: Bool {
         guard case .ready(let container) = startupState else { return false }
         return container.settingsStore.localNotificationsEnabled
+    }
+
+    private var usesNavy: Bool {
+        guard theme == .dark, preferredColorScheme != .light,
+              case .ready(let container) = startupState else { return false }
+        return container.settingsStore.navy
     }
 
     private var textSizeOverride: DynamicTypeSize? {
@@ -288,7 +283,7 @@ struct BingeeApp: App {
     private var contentView: some View {
         switch startupState {
         case .starting:
-            ProgressView("Opening your library…")
+            ProgressView("Opening your collection…")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .ready(let container):
             if container.settingsStore.hasCompletedOnboarding {
@@ -299,7 +294,7 @@ struct BingeeApp: App {
             }
         #if DEBUG
         case .preparing(let container):
-            ProgressView("Preparing your library…").task {
+            ProgressView("Preparing your collection…").task {
                 do {
                     let args = launchArguments
                     if args.contains("-bingee-m33-fixture") {
@@ -328,11 +323,11 @@ struct BingeeApp: App {
         #endif
         case .failed:
             ContentUnavailableView {
-                Label("Your library couldn’t be opened", systemImage: "exclamationmark.triangle")
+                Label("Your collection couldn’t be opened", systemImage: "exclamationmark.triangle")
             } description: {
                 VStack(spacing: 8) {
                     Text("Retrying does not erase your data.")
-                    Text("If the problem continues, contact the Bingee team before reinstalling the app.")
+                    Text("If the problem continues, contact the bingee team before reinstalling the app.")
                 }
             } actions: {
                 Button("Retry", action: startStartupAttempt)
@@ -340,32 +335,6 @@ struct BingeeApp: App {
                     .disabled(startupAttempt != nil)
                     .accessibilityIdentifier("startup.retry")
             }
-        #if DEBUG
-        case .preparing(let container):
-            ProgressView().task {
-                do {
-                    let args = ProcessInfo.processInfo.arguments
-                    if args.contains("-bingee-m33-fixture") {
-                        try await HomeFixture.seedM33(
-                            container.database,
-                            hideSpoilers: args.contains("-bingee-hide-spoilers")
-                        )
-                        if args.contains("-bingee-m52-fixture") {
-                            try await HomeFixture.seedViewing(container.database)
-                        }
-                    } else {
-                        try await HomeFixture.seed(container.database)
-                    }
-                    startupState = .ready(container)
-                } catch { startupState = .failed }
-            }
-        #endif
-        case .failed:
-            ContentUnavailableView(
-                "Database Unavailable",
-                systemImage: "exclamationmark.triangle",
-                description: Text("Unable to load your library.")
-            )
         }
     }
 }
@@ -379,54 +348,8 @@ private struct OptionalLocaleModifier: ViewModifier {
     }
 }
 
-private struct OptionalDynamicTypeModifier: ViewModifier {
-    @Environment(\.dynamicTypeSize) private var inheritedSize
-    let size: DynamicTypeSize?
-
-    func body(content: Content) -> some View {
-        content.dynamicTypeSize(size ?? inheritedSize)
-    }
-}
-
-@MainActor
-enum ProjectionLifecycle {
-    static func phaseChanged(_ phase: ScenePhase, store: PersonalTrackingStore) {
-        if phase == .active { store.refreshProjections() }
-    }
-
-    static func changes(in center: NotificationCenter) -> some Publisher<Notification, Never> {
-        Publishers.Merge3(center.publisher(for: UIApplication.significantTimeChangeNotification),
-                          center.publisher(for: .NSCalendarDayChanged),
-                          center.publisher(for: .NSSystemTimeZoneDidChange))
-    }
-}
-
-extension PortablePreferences.Theme {
-    var scheme: ColorScheme? {
-        switch self {
-        case .systemDefault: nil
-        case .light: .light
-        case .dark: .dark
-        }
-    }
-}
-
-extension PortablePreferences.Language {
-    var locale: Locale {
-        switch self {
-        case .english: Locale(identifier: "en")
-        case .italian: Locale(identifier: "it")
-        }
-    }
-}
-
-private struct OptionalLocaleModifier: ViewModifier {
-    @Environment(\.locale) private var inheritedLocale
-    let locale: Locale?
-
-    func body(content: Content) -> some View {
-        content.environment(\.locale, locale ?? inheritedLocale)
-    }
+extension EnvironmentValues {
+    @Entry var systemTextSize = DynamicTypeSize.large
 }
 
 private struct OptionalDynamicTypeModifier: ViewModifier {
@@ -435,11 +358,17 @@ private struct OptionalDynamicTypeModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content.dynamicTypeSize(size ?? inheritedSize)
+            .environment(\.systemTextSize, inheritedSize)
     }
 }
 
 @MainActor
 enum ProjectionLifecycle {
+    static func artworkChanges(in center: NotificationCenter) -> some Publisher<Notification, Never> {
+        center.publisher(for: ArtworkService.didCacheArtwork)
+            .receive(on: DispatchQueue.main)
+    }
+
     static func phaseChanged(_ phase: ScenePhase, store: PersonalTrackingStore) {
         if phase == .active { store.refreshProjections() }
     }

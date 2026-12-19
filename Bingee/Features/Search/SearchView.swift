@@ -6,6 +6,7 @@ import SwiftUI
 /// `ProgressView`, `ContentUnavailableView`, SF Symbols) with automatic Liquid Glass on iOS 26+
 /// and native materials/controls on iOS 17/18.
 struct SearchView: View {
+    @Environment(\.palette) private var palette
     @State private var controller: SearchController
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -50,8 +51,9 @@ struct SearchView: View {
             stateContent
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .background(BingeeStyle.canvas)
+        .background(palette.canvas)
         .navigationTitle(L10n.string("search.title", locale: locale))
+        .navigationBarTitleDisplayMode(.large)
         .searchable(
             text: $controller.query,
             prompt: Text(verbatim: searchPrompt)
@@ -140,7 +142,7 @@ struct SearchView: View {
         ContentUnavailableView {
             Label("TMDB token required", systemImage: "key.slash")
         } description: {
-            Text("Configure a TMDB API Read Access Token to search online. Your local library, Home, and Your Bingee remain available offline.")
+            Text("Configure a TMDB API Read Access Token to search online. Your local collection, Home, and Your bingee remain available offline.")
         } actions: {
             NavigationLink(value: SearchRoute.privacyCredentials) {
                 Label("Manage TMDB credentials", systemImage: "lock.shield")
@@ -160,7 +162,7 @@ struct SearchView: View {
                 systemImage: controller.selectedKind == .movie ? "film" : "tv"
             )
         } description: {
-            Text("Enter a title in the search bar to find movies and TV series on TMDB and add them to your library.")
+            Text("Enter a title in the search bar to find movies and TV series on TMDB and add them to your collection.")
         }
         .padding()
     }
@@ -310,7 +312,7 @@ struct SearchView: View {
                                 .foregroundStyle(.secondary)
                                 .padding(.horizontal, 7)
                                 .padding(.vertical, 3)
-                                .background(BingeeStyle.surfaceSecondary, in: Capsule())
+                                .background(palette.surfaceSecondary, in: Capsule())
 
                             if let releaseDate = item.releaseDate {
                                 Text(verbatim: CivilDatePickerBridge.formattedDate(releaseDate, style: .abbreviated, locale: locale))
@@ -363,11 +365,11 @@ struct SearchView: View {
             }
         }
         let accessibleLabel = inLibrary
-            ? L10n.string("Remove \(item.title.string) from library", locale: locale)
-            : L10n.string("Add \(item.title.string) to library", locale: locale)
+            ? L10n.string("Remove \(item.title.string) from My Collection", locale: locale)
+            : L10n.string("Add \(item.title.string) to My Collection", locale: locale)
         let accessibleValue = inLibrary
-            ? L10n.string("In library", locale: locale)
-            : L10n.string("Not in library", locale: locale)
+            ? L10n.string("In collection", locale: locale)
+            : L10n.string("Not in collection", locale: locale)
 
         if inLibrary {
             Button(action: action) {
@@ -375,7 +377,7 @@ struct SearchView: View {
                     ProgressView()
                         .controlSize(.small)
                 } else {
-                    Label("In library", systemImage: "checkmark")
+                    Label("In collection", systemImage: "checkmark")
                         .font(.subheadline.weight(.semibold))
                 }
             }
@@ -496,11 +498,11 @@ struct SearchErrorPresentation {
         switch errorKind {
         case .missingCredentials:
             title = "TMDB token required"
-            message = "Configure a TMDB API Read Access Token to search online. Your local library remains available offline."
+            message = "Configure a TMDB API Read Access Token to search online. Your local collection remains available offline."
             systemImage = "key.slash"
         case .unauthorized:
             title = "TMDB rejected your token"
-            message = "Update or revalidate your TMDB API Read Access Token in Privacy & Credentials. Your local library remains available offline."
+            message = "Update or revalidate your TMDB API Read Access Token in Privacy & Credentials. Your local collection remains available offline."
             systemImage = "exclamationmark.shield"
         case .missingData:
             title = "Search service unavailable"
@@ -516,11 +518,11 @@ struct SearchErrorPresentation {
             systemImage = "exclamationmark.triangle"
         case .remoteServiceFailure:
             title = "TMDB is temporarily unavailable"
-            message = "The remote TMDB service returned an error. Your local library remains available offline."
+            message = "The remote TMDB service returned an error. Your local collection remains available offline."
             systemImage = "server.rack"
         case .networkUnavailable:
             title = "No network connection"
-            message = "Unable to reach TMDB. Check your connection and try again. Your local library remains available offline."
+            message = "Unable to reach TMDB. Check your connection and try again. Your local collection remains available offline."
             systemImage = "wifi.slash"
         case .unknown:
             title = "Search failed"

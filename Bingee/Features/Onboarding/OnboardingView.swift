@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct OnboardingView: View {
+    @Environment(\.palette) private var palette
     let container: AppContainer
     let finish: () -> Void
     @State private var isShowingBackupRestore = false
@@ -31,7 +32,7 @@ struct OnboardingView: View {
             .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(BingeeStyle.canvas)
+        .background(palette.canvas)
         .sheet(isPresented: $isShowingBackupRestore) {
             OnboardingBackupRestoreFlow(container: container, onFinish: finish) {
                 isShowingBackupRestore = false
@@ -59,10 +60,9 @@ private struct OnboardingBackupRestoreFlow: View {
                 exportService: container.backupExportService,
                 restoreService: container.backupRestoreService,
                 trackingStore: container.tracking,
-                waitForPreviewDismissal: true,
-                onRestoreCommitted: { summary, notificationWarning in
+                previewPresentation: .local(onCommitted: { summary, notificationWarning in
                     result = Result(summary: summary, notificationWarning: notificationWarning)
-                }
+                })
             )
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

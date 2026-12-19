@@ -9,6 +9,7 @@ struct BackupRestoreService: Sendable {
     private let clock: @Sendable () -> PortableInstant
     private let timeZone: @Sendable () -> TimeZone
     private let postCommitHandler: any BackupPostCommitHandling
+    private let invalidateProjection: (@Sendable () throws -> Void)?
     private let maxEncodedBytes: Int
     private let ledger = ImportPlanLedger()
     private let faultInjector: RestoreFaultInjector?
@@ -19,13 +20,15 @@ struct BackupRestoreService: Sendable {
         clock: @escaping @Sendable () -> PortableInstant = BackupSystemClock.now,
         timeZone: @escaping @Sendable () -> TimeZone = { .current },
         postCommitHandler: any BackupPostCommitHandling = NoOpBackupPostCommitHandler(),
-        maxEncodedBytes: Int = BackupLimits.maxEncodedBytes
+        maxEncodedBytes: Int = BackupLimits.maxEncodedBytes,
+        invalidateProjection: (@Sendable () throws -> Void)? = nil
     ) {
         self.database = database
         self.clock = clock
         self.timeZone = timeZone
         self.postCommitHandler = postCommitHandler
         self.maxEncodedBytes = min(maxEncodedBytes, BackupLimits.maxEncodedBytes)
+        self.invalidateProjection = invalidateProjection
         self.faultInjector = nil
     }
 
@@ -43,6 +46,7 @@ struct BackupRestoreService: Sendable {
         self.timeZone = timeZone
         self.postCommitHandler = postCommitHandler
         self.maxEncodedBytes = min(maxEncodedBytes, BackupLimits.maxEncodedBytes)
+        self.invalidateProjection = nil
         self.faultInjector = faultInjector
     }
 
@@ -183,16 +187,20 @@ struct BackupRestoreService: Sendable {
             )
         }
 
+        let invalidateProjection = invalidateProjection
         let executionResult = await database.replaceDetailed(
             expecting: plan.capturedFence,
             faultHooks: replaceHooks
         ) { db, isCancelled -> (retainedRowCount: Int, releaseEventCount: Int) in
-            try Self.executeReplacementTransaction(
+            let result = try Self.executeReplacementTransaction(
                 db,
                 snapshot: snapshot,
                 isCancelled: isCancelled,
                 faultInjector: injector
             )
+            // Make the previous generation unreadable before SQLite can commit the replacement.
+            if !isCancelled() { try invalidateProjection?() }
+            return result
         }
 
         switch executionResult {

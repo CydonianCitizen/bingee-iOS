@@ -5,6 +5,7 @@ import SwiftUI
 /// Observes one coherent GRDB snapshot (`MediaDetailsSnapshot`) and delegates all mutations
 /// to `PersonalTrackingStore` with explicit `(restoreGeneration, mutationRevision)` fencing.
 struct MediaDetailsView<EpisodeRoute: Hashable>: View {
+    @Environment(\.palette) private var palette
     let reference: MediaReference
     let fallbackTitle: String
     let store: PersonalTrackingStore
@@ -101,31 +102,11 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(BingeeStyle.canvas)
-        .navigationTitle(currentSnapshot?.metadata.title.string ?? previewMetadata?.title.string ?? fallbackTitle)
+        .background(palette.canvas)
+        .navigationTitle(currentSnapshot == nil && previewMetadata == nil ? fallbackTitle : "")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(.hidden, for: .navigationBar)
         .modifier(RefreshTask(reference: reference, state: $refresh))
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                if refresh.loading {
-                    ProgressView()
-                } else {
-                    Button { refresh.request(force: true) } label: {
-                        Label("Refresh details", systemImage: "arrow.clockwise").secondaryActionTarget()
-                    }
-                        .accessibilityIdentifier("metadata.refresh")
-                }
-            }
-            if let snapshot = currentSnapshot {
-                ToolbarItem(placement: .topBarTrailing) {
-                    toolbarActionsMenu(snapshot)
-                }
-            } else if let metadata = previewMetadata {
-                ToolbarItem(placement: .topBarTrailing) {
-                    previewToolbarActionsMenu(metadata)
-                }
-            }
-        }
         .safeAreaInset(edge: .bottom) {
             if let feedbackMessage {
                 TrackingFeedbackToast(
@@ -220,9 +201,8 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
 
     private func content(_ snapshot: MediaDetailsSnapshot) -> some View {
         ScrollViewReader { proxy in
-            ScrollView {
+            detailScroll(snapshot.metadata, snapshot: snapshot) {
                 VStack(alignment: .leading, spacing: 20) {
-                    heroCard(snapshot)
                     RefreshFailure(state: $refresh)
                     personalActionsSection(snapshot)
 
@@ -251,6 +231,24 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                 .frame(maxWidth: 1040)
                 .frame(maxWidth: .infinity)
             }
+        }
+    }
+
+    // MARK: - Adaptive Hero
+
+    private func detailScroll<Content: View>(
+        _ metadata: MediaItem.PortableMetadata,
+        snapshot: MediaDetailsSnapshot? = nil,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        let sections = content()
+        return GeometryReader { viewport in
+            ScrollView {
+                VStack(spacing: 0) {
+                    detailHeader(metadata, snapshot: snapshot, viewport: viewport)
+                    sections
+                }
+            }
             .refreshable {
                 store.refreshProjections()
                 await performMetadataRefresh(
@@ -263,131 +261,98 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
         }
     }
 
-    // MARK: - Adaptive Hero
+    private func detailHeader(
+        _ metadata: MediaItem.PortableMetadata,
+        snapshot: MediaDetailsSnapshot?,
+        viewport: GeometryProxy
+    ) -> some View {
+        let kind = metadata.aliases.primary.kind
+        let posterWidth = min(viewport.size.width * 0.28, 180)
+        let overlap = posterWidth * 0.75
+        // The scroll view respects the top safe area, so the backdrop starts below the navigation bar.
+        let backdropHeight = max(viewport.size.height / 4, overlap + 8)
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
+            : AnyLayout(HStackLayout(alignment: .bottom, spacing: 16))
+        let type = kind == .movie ? String(localized: "Movie", locale: locale)
+            : String(localized: "TV Series", locale: locale)
+        let facts = [
+            type,
+            metadata.releaseDate.map { String($0.year) },
+            metadata.runtime.map { Duration.seconds(Int64($0.value) * 60)
+                .formatted(.units(allowed: [.minutes], width: .abbreviated).locale(locale)) }
+        ].compactMap { $0 }.joined(separator: " · ")
 
-    private func heroCard(_ snapshot: MediaDetailsSnapshot) -> some View {
-        let metadata = snapshot.metadata
-        let headerLayout = wideLayout
-            ? AnyLayout(HStackLayout(alignment: .top, spacing: 20))
-            : AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
-        let posterWidth: CGFloat = wideLayout ? 132 : (dynamicTypeSize.isAccessibilitySize ? 96 : 112)
-
-        return VStack(alignment: .leading, spacing: 0) {
-            ZStack(alignment: .bottomLeading) {
-                LinearGradient(
-                    colors: [
-                        BingeeStyle.accent.opacity(0.22),
-                        BingeeStyle.surfaceSecondary,
-                        BingeeStyle.surface
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-                .frame(height: (snapshot.backdropURL ?? initialBackdrop) == nil ? (wideLayout ? 92 : 68) : (wideLayout ? 280 : 180))
-                .overlay { ArtworkLayer(source: (snapshot.backdropURL ?? initialBackdrop), size: .w780) }
-                .accessibilityHidden(true)
-            }
-
-            headerLayout {
-                MediaPosterView(
-                    kind: snapshot.kind,
-                    title: metadata.title.string,
-                    posterURL: metadata.posterURL,
-                    artworkSize: .w500,
-                    width: posterWidth,
-                    cornerRadius: 14
-                )
-
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(verbatim: metadata.title.string)
-                        .font(.title2.bold())
-                        .foregroundStyle(.primary)
-                        .multilineTextAlignment(.leading)
-                        .accessibilityAddTraits(.isHeader)
-
-                    if let originalTitle = metadata.originalTitle,
-                       !originalTitle.string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-                       originalTitle != metadata.title
-                    {
-                        Text(verbatim: originalTitle.string)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.leading)
-                    }
-
-                    WrappingChipLayout(horizontalSpacing: 8, verticalSpacing: 8) {
-                        metadataPill(
-                            text: snapshot.kind == .movie ? "Movie" : "TV Series",
-                            systemImage: snapshot.kind == .movie ? "film" : "tv"
-                        )
-
-                        if let status = snapshot.trackingStatus {
-                            statusPill(status)
-                        } else {
-                            metadataPill(text: "Not in library", systemImage: "tray")
-                        }
-
-                        if let rating = snapshot.facts.rating {
-                            ratingPill(rating.value)
-                        }
-
-                        if snapshot.isFavorite {
-                            favoritePill
-                        }
-                    }
-
-                    metadataFactsRow(snapshot)
-                    if let status = snapshot.productionStatus {
-                        Text(LocalizedStringKey(status)).accessibilityIdentifier("metadata.status")
-                    }
-                    if let count = snapshot.seasonCount {
-                        LabeledContent("Seasons", value: String(count))
-                    }
-                    if let count = snapshot.episodeCount {
-                        LabeledContent("Episodes", value: String(count))
-                    }
+        return VStack(spacing: 0) {
+            palette.canvas
+                .frame(height: backdropHeight)
+                .overlay { ArtworkLayer(source: snapshot?.backdropURL ?? initialBackdrop, size: .w780) }
+                .overlay {
+                    LinearGradient(stops: [
+                        .init(color: .clear, location: 0),
+                        .init(color: .clear, location: 0.45),
+                        .init(color: palette.canvas, location: 1)
+                    ], startPoint: .top, endPoint: .bottom)
                 }
+                .clipped()
+                .accessibilityHidden(true)
+
+            layout {
+                MediaPosterView(kind: kind, title: metadata.title.string, posterURL: metadata.posterURL,
+                                artworkSize: .w500, width: posterWidth, cornerRadius: 16)
+                    .shadow(color: .black.opacity(0.2), radius: 8, y: 4)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(verbatim: metadata.title.string)
+                        .font(BingeeStyle.heading.width(.condensed))
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityAction(named: Text("Refresh details")) {
+                            guard !refresh.loading else { return }
+                            store.refreshProjections()
+                            refresh.request(force: true)
+                        }
+                    Text(verbatim: facts)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(16)
-            .padding(.top, wideLayout ? 0 : -36)
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .bingeeCardSurface(cornerRadius: 22)
-    }
+            .padding(.horizontal, 24)
+            .padding(.top, -overlap)
 
-    @ViewBuilder
-    private func metadataFactsRow(_ snapshot: MediaDetailsSnapshot) -> some View {
-        let releaseText = snapshot.metadata.releaseDate.map {
-            CivilDatePickerBridge.formattedDate($0, style: .abbreviated, locale: locale)
-        }
-        let runtimeText: String? = if snapshot.kind == .movie, let runtime = snapshot.metadata.runtime {
-            CivilDatePickerBridge.formattedRuntime(runtime, locale: locale)
-        } else {
-            nil
-        }
-
-        if releaseText != nil || runtimeText != nil {
-            WrappingChipLayout(horizontalSpacing: 14, verticalSpacing: 6) {
-                if let releaseText {
-                    Label {
-                        Text(verbatim: releaseText)
-                    } icon: {
-                        Image(systemName: "calendar")
-                    }
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 10) {
+                if let original = metadata.originalTitle, original != metadata.title,
+                   !original.string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Text(verbatim: original.string).font(.subheadline).foregroundStyle(.secondary)
                 }
-                if let runtimeText {
-                    Label {
-                        Text(verbatim: runtimeText)
-                    } icon: {
-                        Image(systemName: "clock")
+                Group {
+                    if let status = snapshot?.trackingStatus {
+                        statusPill(status)
+                    } else {
+                        metadataPill(text: "Not in collection", systemImage: "tray")
                     }
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(.secondary)
+                }
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                if snapshot?.facts.rating != nil || snapshot?.isFavorite == true {
+                    WrappingChipLayout(horizontalSpacing: 8, verticalSpacing: 8) {
+                        if let rating = snapshot?.facts.rating { ratingPill(rating.value) }
+                        if snapshot?.isFavorite == true { favoritePill }
+                    }
+                }
+                if let status = snapshot?.productionStatus {
+                    Text(LocalizedStringKey(status)).accessibilityIdentifier("metadata.status")
+                }
+                if let count = snapshot?.seasonCount {
+                    LabeledContent("Seasons", value: String(count))
+                }
+                if let count = snapshot?.episodeCount {
+                    LabeledContent("Episodes", value: String(count))
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 24)
+            .padding(.top, 16)
         }
     }
 
@@ -397,7 +362,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
             .foregroundStyle(.secondary)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
-            .background(BingeeStyle.surfaceSecondary, in: Capsule())
+            .background(palette.surfaceSecondary, in: Capsule())
     }
 
     private func statusPill(_ status: LibraryTrackingStatus) -> some View {
@@ -407,7 +372,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
             .background(
-                (status == .abandoned ? BingeeStyle.surfaceSecondary : BingeeStyle.accent.opacity(0.15)),
+                (status == .abandoned ? palette.surfaceSecondary : BingeeStyle.accent.opacity(0.15)),
                 in: Capsule()
             )
             .accessibilityIdentifier("details.status_badge")
@@ -465,13 +430,16 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
             }
 
             if !snapshot.isInLibrary {
+                let watchLater = snapshot.kind == .movie
+                    ? snapshot.facts.movieViewing == nil
+                    : snapshot.seriesProgress?.watchedRegularEpisodeCount == 0
                 Button {
                     performMutation {
                         _ = try await store.addToLibrary(reference: snapshot.primaryReference, expecting: snapshot.writeFence)
-                        return "Added to library"
+                        return "Added to your collection"
                     }
                 } label: {
-                    Label("Add to library", systemImage: "plus.circle.fill")
+                    Label(watchLater ? "Add to Watch Later" : "Add to My Collection", systemImage: "plus.circle.fill")
                         .fontWeight(.semibold)
                         .frame(maxWidth: .infinity)
                 }
@@ -541,10 +509,22 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
             }
 
             if snapshot.isInLibrary {
+                if snapshot.kind == .tvSeries && !snapshot.isAbandoned {
+                    Button {
+                        pendingDialog = .abandonSeries
+                    } label: {
+                        Label("Abandon series", systemImage: "pause.circle")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .bingeeSecondaryButtonStyle()
+                    .disabled(isMutating)
+                    .accessibilityIdentifier("details.series.abandon")
+                }
+
                 Button(role: .destructive) {
                     pendingDialog = .removeFromLibrary
                 } label: {
-                    Label("Remove from library", systemImage: "trash")
+                    Label("Remove from My Collection", systemImage: "trash")
                         .fontWeight(.semibold)
                         .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
                         .minimumScaleFactor(0.85)
@@ -553,7 +533,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                 .bingeeSecondaryButtonStyle()
                 .controlSize(.regular)
                 .disabled(isMutating)
-                .accessibilityLabel(Text("Remove from library"))
+                .accessibilityLabel(Text("Remove from My Collection"))
                 .accessibilityIdentifier("details.remove_from_library")
             }
         }
@@ -843,7 +823,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(BingeeStyle.surfaceSecondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(palette.surfaceSecondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -985,7 +965,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                         .foregroundStyle(.primary)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
-                        .background(BingeeStyle.surfaceSecondary, in: Capsule())
+                        .background(palette.surfaceSecondary, in: Capsule())
                 }
             }
         }
@@ -1024,7 +1004,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                         .foregroundStyle(.secondary)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
-                        .background(BingeeStyle.surfaceSecondary, in: Capsule())
+                        .background(palette.surfaceSecondary, in: Capsule())
                 }
                 Spacer(minLength: 0)
             }
@@ -1343,7 +1323,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                                 .foregroundStyle(.secondary)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
-                                .background(BingeeStyle.surfaceSecondary, in: Capsule())
+                                .background(palette.surfaceSecondary, in: Capsule())
                         }
                     }
 
@@ -1446,59 +1426,8 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
         }
     }
 
-    // MARK: - Toolbar Menu, Sheets & Confirmation Dialogs
+    // MARK: - Sheets & Confirmation Dialogs
 
-    private func toolbarActionsMenu(_ snapshot: MediaDetailsSnapshot) -> some View {
-        Menu {
-            if snapshot.isInLibrary {
-                if snapshot.kind == .tvSeries {
-                    if snapshot.isAbandoned {
-                        Button {
-                            performMutation {
-                                _ = try await store.resumeSeries(reference: snapshot.primaryReference, expecting: snapshot.writeFence)
-                                return "Series resumed"
-                            }
-                        } label: {
-                            Label("Resume series", systemImage: "play.fill")
-                        }
-                    } else {
-                        Button {
-                            pendingDialog = .abandonSeries
-                        } label: {
-                            Label("Abandon series", systemImage: "pause.circle")
-                        }
-                    }
-                }
-                Button(role: .destructive) {
-                    pendingDialog = .removeFromLibrary
-                } label: {
-                    Label("Remove from library", systemImage: "trash")
-                }
-            } else {
-                Button {
-                    performMutation {
-                        _ = try await store.addToLibrary(reference: snapshot.primaryReference, expecting: snapshot.writeFence)
-                        return "Added to library"
-                    }
-                } label: {
-                    Label("Add to library", systemImage: "plus.circle")
-                }
-            }
-
-            Button {
-                isShowingRatingSheet = true
-            } label: {
-                Label(
-                    snapshot.facts.rating != nil ? "Edit rating" : "Rate title",
-                    systemImage: "star"
-                )
-            }
-        } label: {
-            Label("More actions", systemImage: "ellipsis.circle")
-        }
-        .disabled(isMutating)
-        .accessibilityIdentifier("details.more_menu")
-    }
 
     @ViewBuilder
     private func dateEditorSheet(for kind: DateSheetKind, snapshot: MediaDetailsSnapshot) -> some View {
@@ -1547,7 +1476,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
     private var dialogTitle: LocalizedStringKey {
         switch pendingDialog {
         case .removeFromLibrary:
-            "Remove from library?"
+            "Remove from My Collection?"
         case .abandonSeries:
             "Abandon series?"
         case .markSeasonWatched(let season):
@@ -1569,7 +1498,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
     private var dialogMessage: some View {
         switch pendingDialog {
         case .removeFromLibrary:
-            Text("Removing from your library clears library membership and abandonment status. Your rating, favorite, and viewing progress are preserved.")
+            Text("Removing this title from your collection also clears its abandoned status. Your rating, favorite, and viewing progress are preserved.")
         case .abandonSeries:
             Text("This moves the series to Abandoned while keeping your watched episodes, rating, and favorite status.")
         case .markSeasonWatched(let season):
@@ -1592,13 +1521,13 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
         if let snapshot = currentSnapshot, let dialog = pendingDialog {
             switch dialog {
             case .removeFromLibrary:
-                Button("Remove from library", role: .destructive) {
+                Button("Remove from My Collection", role: .destructive) {
                     performMutation {
                         _ = try await store.removeFromLibrary(
                             reference: snapshot.primaryReference,
                             expecting: snapshot.writeFence
                         )
-                        return "Removed from library"
+                        return "Removed from your collection"
                     }
                 }
             case .abandonSeries:
@@ -1650,94 +1579,21 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
 
     private func previewContent(_ metadata: MediaItem.PortableMetadata) -> some View {
         let kind = metadata.aliases.primary.kind
-        let headerLayout = wideLayout
-            ? AnyLayout(HStackLayout(alignment: .top, spacing: 20))
-            : AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
-        let posterWidth: CGFloat = wideLayout ? 132 : (dynamicTypeSize.isAccessibilitySize ? 96 : 112)
         let primaryRowLayout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(spacing: 10))
             : AnyLayout(HStackLayout(spacing: 10))
 
-        return ScrollView {
+        return detailScroll(metadata) {
             VStack(alignment: .leading, spacing: 20) {
                 RefreshFailure(state: $refresh)
-                VStack(alignment: .leading, spacing: 0) {
-                    ZStack(alignment: .bottomLeading) {
-                        LinearGradient(
-                            colors: [
-                                BingeeStyle.accent.opacity(0.22),
-                                BingeeStyle.surfaceSecondary,
-                                BingeeStyle.surface
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                        .frame(height: initialBackdrop == nil ? (wideLayout ? 92 : 68) : (wideLayout ? 280 : 180))
-                        .overlay { ArtworkLayer(source: initialBackdrop, size: .w780) }
-                        .accessibilityHidden(true)
-                    }
-
-                    headerLayout {
-                        MediaPosterView(
-                            kind: kind,
-                            title: metadata.title.string,
-                            posterURL: metadata.posterURL,
-                            artworkSize: .w500,
-                            width: posterWidth,
-                            cornerRadius: 14
-                        )
-
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text(verbatim: metadata.title.string)
-                                .font(.title2.bold())
-                                .foregroundStyle(.primary)
-                                .multilineTextAlignment(.leading)
-                                .accessibilityAddTraits(.isHeader)
-
-                            if let originalTitle = metadata.originalTitle,
-                               !originalTitle.string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-                               originalTitle != metadata.title
-                            {
-                                Text(verbatim: originalTitle.string)
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                                    .multilineTextAlignment(.leading)
-                            }
-
-                            WrappingChipLayout(horizontalSpacing: 8, verticalSpacing: 8) {
-                                metadataPill(
-                                    text: kind == .movie ? "Movie" : "TV Series",
-                                    systemImage: kind == .movie ? "film" : "tv"
-                                )
-                                metadataPill(text: "Not in library", systemImage: "tray")
-                            }
-
-                            if let releaseDate = metadata.releaseDate {
-                                Label {
-                                    Text(verbatim: CivilDatePickerBridge.formattedDate(releaseDate, style: .abbreviated, locale: locale))
-                                } icon: {
-                                    Image(systemName: "calendar")
-                                }
-                                .font(.footnote.weight(.medium))
-                                .foregroundStyle(.secondary)
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .padding(16)
-                    .padding(.top, wideLayout ? 0 : -36)
-                }
-                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                .bingeeCardSurface(cornerRadius: 22)
-
                 VStack(alignment: .leading, spacing: 10) {
                     Button {
                         performMutation {
                             _ = try await store.addToLibrary(metadata: metadata)
-                            return "Added to library"
+                            return "Added to your collection"
                         }
                     } label: {
-                        Label("Add to library", systemImage: "plus.circle.fill")
+                        Label("Add to Watch Later", systemImage: "plus.circle.fill")
                             .fontWeight(.semibold)
                             .frame(maxWidth: .infinity)
                     }
@@ -1849,29 +1705,6 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
         }
     }
 
-    private func previewToolbarActionsMenu(_ metadata: MediaItem.PortableMetadata) -> some View {
-        Menu {
-            Button {
-                performMutation {
-                    _ = try await store.addToLibrary(metadata: metadata)
-                    return "Added to library"
-                }
-            } label: {
-                Label("Add to library", systemImage: "plus.circle")
-            }
-
-            Button {
-                isShowingRatingSheet = true
-            } label: {
-                Label("Rate title", systemImage: "star")
-            }
-        } label: {
-            Label("More actions", systemImage: "ellipsis.circle")
-        }
-        .disabled(isMutating)
-        .accessibilityIdentifier("details.more_menu")
-    }
-
     private func saveRating(_ value: Int32, previewMetadata metadata: MediaItem.PortableMetadata) async -> LocalizedStringKey? {
         do {
             _ = try await store.setRating(value, metadata: metadata)
@@ -1890,7 +1723,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
         ContentUnavailableView {
             Label("Title unavailable offline", systemImage: reference.kind == .tvSeries ? "tv" : "film")
         } description: {
-            Text("This title is not currently stored in your local library.")
+            Text("This title is not currently stored in your local collection.")
         }
         .padding()
     }

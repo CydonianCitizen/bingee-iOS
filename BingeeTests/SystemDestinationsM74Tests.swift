@@ -1,0 +1,183 @@
+import Foundation
+import Testing
+import UIKit
+@testable import Bingee
+
+@Suite(.serialized)
+@MainActor
+struct SystemDestinationsM74Tests {
+    private static let repoRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+
+    @Test func destinationsRoundTripThroughShortcutTypeAndCanonicalURL() {
+        #expect(SystemDestination.allCases.count == 3)
+        for destination in SystemDestination.allCases {
+            #expect(SystemDestination(shortcutType: destination.shortcutType) == destination)
+            #expect(SystemDestination(url: destination.url) == destination)
+        }
+    }
+
+    @Test func invalidAndDecoratedLinksAreRejected() {
+        for text in ["bingee-widget://open/v1/destination/search?x=1", "bingee-widget://open/v1/destination/Search",
+                     "bingee-widget://open/v1/destination/history", "bingee-widget://open/v1/destination/",
+                     "bingee-widget://other/v1/destination/search", "https://open/v1/destination/search",
+                     "bingee-widget://open/v1/destination/search/extra"] {
+            #expect(SystemDestination(url: URL(string: text)!) == nil, "\(text)")
+        }
+        #expect(SystemDestination(shortcutType: "com.cydoniancitizen.bingee.shortcut.history") == nil)
+        #expect(SystemDestination(shortcutType: "other.search") == nil)
+    }
+
+    @Test func inboxQueuesMinimalDestinationAndDeduplicatesRepeatedCallbacks() {
+        let inbox = ReleaseNotificationInbox()
+        inbox.receive(destination: .watching)
+        inbox.receive(destination: .watching)
+        inbox.receive(widgetURL: SystemDestination.watching.url)
+        inbox.receive(destination: .search)
+        inbox.receive(destination: .search)
+        let first = inbox.next
+        #expect(first?.destination == .watching)
+        #expect(first?.link == nil && first?.widgetURL == nil)
+        inbox.consume(first!)
+        #expect(inbox.next?.destination == .search)
+        inbox.consume(inbox.next!)
+        #expect(inbox.next == nil)
+        inbox.receive(destination: .watching)
+        #expect(inbox.next?.destination == .watching)
+    }
+
+    @Test func onlyConsecutiveDestinationsCollapse() throws {
+        let inbox = ReleaseNotificationInbox()
+        inbox.receive(destination: .search)
+        inbox.receive(destination: .watching)
+        inbox.receive(widgetURL: SystemDestination.search.url)
+        inbox.receive(destination: .search)
+        for expected in [SystemDestination.search, .watching, .search] {
+            let tap = try #require(inbox.next)
+            #expect(tap.destination == expected)
+            inbox.consume(tap)
+        }
+        #expect(inbox.next == nil)
+    }
+
+    @Test func failedFenceAdvancesQueueButCancellationAndInactiveScenesKeepRequest() async throws {
+        let inbox = ReleaseNotificationInbox()
+        inbox.receive(destination: .search)
+        inbox.receive(destination: .watching)
+        let first = try #require(inbox.next)
+        let cancelled = await inbox.claimDestination(first, isActive: { true }) { throw CancellationError() }
+        #expect(cancelled == nil && inbox.next == first)
+        let inactive = await inbox.claimDestination(first, isActive: { false }) { 2 }
+        #expect(inactive == nil && inbox.next == first)
+        let failed = await inbox.claimDestination(first, isActive: { true }) { throw CocoaError(.fileReadUnknown) }
+        #expect(failed == nil)
+        let second = try #require(inbox.next)
+        #expect(second.destination == .watching)
+        let generation = await inbox.claimDestination(second, isActive: { true }) { 4 }
+        #expect(generation == 4 && inbox.next == nil)
+    }
+
+    @Test func malformedWidgetURLStillFallsBackToHome() {
+        let inbox = ReleaseNotificationInbox()
+        inbox.receive(widgetURL: URL(string: "bingee-widget://open/v1/destination/nope")!)
+        #expect(inbox.next?.widgetURL == WidgetRoute.home)
+        #expect(inbox.next?.destination == nil)
+    }
+
+    @Test func quickActionsAreLocalizedWithInAppLanguageAndUseSystemSymbols() {
+        let titles = { (locale: Locale) in SystemDestination.allCases.map { L10n.string($0.titleKey, locale: locale) } }
+        #expect(titles(Locale(identifier: "en")) == ["Search", "Watching", "Watch Later"])
+        #expect(titles(Locale(identifier: "it")) == ["Cerca", "In visione", "Da vedere"])
+        #expect(SystemDestination.allCases.map(\.symbol) == ["magnifyingglass", "play.circle", "bookmark"])
+        for symbol in SystemDestination.allCases.map(\.symbol) { #expect(UIImage(systemName: symbol) != nil) }
+    }
+
+    @Test func intentAndShortcutStringsExistInEnglishAndItalian() throws {
+        let catalog = try JSONSerialization.jsonObject(
+            with: Data(contentsOf: Self.repoRoot.appending(path: "Bingee/Resources/Localizable.xcstrings"))
+        ) as! [String: Any]
+        let strings = catalog["strings"] as! [String: [String: Any]]
+        for key in ["Open Search", "Open Watching", "Open Watch Later", "Search", "Watching", "Watch Later", "Links",
+                    "TMDB website", "TMDB API terms of use", "bingee on GitHub", "Unavailable"] {
+            let localizations = strings[key]?["localizations"] as? [String: Any]
+            #expect(localizations?["en"] != nil && localizations?["it"] != nil, "\(key)")
+        }
+        let shortcuts = try JSONSerialization.jsonObject(
+            with: Data(contentsOf: Self.repoRoot.appending(path: "Bingee/Resources/AppShortcuts.xcstrings"))
+        ) as! [String: Any]
+        let phrases = shortcuts["strings"] as! [String: Any]
+        #expect(phrases.count == 6)
+        #expect(phrases.keys.allSatisfy { $0.contains("${applicationName}") })
+    }
+
+    @Test func dispatcherDeliversToAttachedInboxAndDeduplicates() {
+        let inbox = ReleaseNotificationInbox()
+        SystemDestinationDispatcher.attach(inbox)
+        SystemDestinationDispatcher.deliver(.watchLater)
+        SystemDestinationDispatcher.deliver(.watchLater)
+        #expect(inbox.next?.destination == .watchLater)
+        inbox.consume(inbox.next!)
+        #expect(inbox.next == nil)
+    }
+
+    @Test func quickActionAndIntentCallbacksDeliverAllDestinations() async throws {
+        let inbox = ReleaseNotificationInbox()
+        SystemDestinationDispatcher.attach(inbox)
+        for destination in SystemDestination.allCases {
+            let item = UIApplicationShortcutItem(type: destination.shortcutType, localizedTitle: destination.rawValue)
+            #expect(ShortcutSceneDelegate.handle(item))
+            let tap = try #require(inbox.next)
+            #expect(tap.destination == destination)
+            inbox.consume(tap)
+        }
+
+        _ = try await OpenSearchIntent().perform()
+        _ = try await OpenWatchingIntent().perform()
+        _ = try await OpenWatchLaterIntent().perform()
+        for destination in SystemDestination.allCases {
+            let tap = try #require(inbox.next)
+            #expect(tap.destination == destination)
+            #expect(tap.link == nil && tap.widgetURL == nil)
+            inbox.consume(tap)
+        }
+    }
+
+    @Test func aboutReportsBundleVersionAndOnlyApprovedHTTPSLinks() {
+        let info = Bundle.main.infoDictionary
+        #expect(AboutInfo.value("CFBundleShortVersionString") == info?["CFBundleShortVersionString"] as? String)
+        #expect(AboutInfo.value("CFBundleVersion") == info?["CFBundleVersion"] as? String)
+        #expect(AboutInfo.value("NoSuchKey") == nil)
+        let allowed: Set<String> = ["www.themoviedb.org", "github.com"]
+        for link in AboutInfo.officialLinks {
+            #expect(link.url.scheme == "https" && allowed.contains(link.url.host ?? ""))
+            let text = link.url.absoluteString.lowercased()
+            #expect(!text.contains(".apk") && !text.contains("android") && !text.contains("releases"))
+        }
+        #expect(AboutInfo.officialLinks.count == 3)
+    }
+
+    @Test func noUnapprovedUpdateNetworkingExistsInApplicationSources() throws {
+        let sources = Self.repoRoot.appending(path: "Bingee")
+        let files = FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil)!.compactMap { $0 as? URL }
+            .filter { $0.pathExtension == "swift" }
+        #expect(files.count > 50)
+        let forbidden = ["api.github.com", "/releases/latest", "checkForUpdates", "Check for Updates", "UpdateChecker", ".apk", "itunes.apple.com/lookup"]
+        for file in files {
+            let text = try String(contentsOf: file, encoding: .utf8)
+            for token in forbidden { #expect(!text.contains(token), "\(file.lastPathComponent): \(token)") }
+        }
+        let catalog = try String(contentsOf: sources.appending(path: "Resources/Localizable.xcstrings"), encoding: .utf8)
+        #expect(!catalog.contains("Check for Updates"))
+    }
+
+    @Test func packagedThirdPartyNoticeAndAppShortcutCatalogShipInBundle() throws {
+        let app = Bundle.main
+        let notice = L10n.string("MIT License · Copyright © Gwendal Roué. Provides local SQLite persistence and reactive observation.",
+                                 locale: Locale(identifier: "it"), bundle: app)
+        #expect(notice.contains("Gwendal Roué"))
+        let italian = app.url(forResource: "Localizable", withExtension: "strings", subdirectory: nil, localization: "it")
+        #expect(italian != nil)
+        let license = try #require(app.url(forResource: "GRDB-LICENSE", withExtension: "txt"))
+        #expect(try String(contentsOf: license, encoding: .utf8).contains("Permission is hereby granted"))
+        #expect(UIImage(named: "TMDBLogo", in: app, compatibleWith: nil) != nil)
+    }
+}

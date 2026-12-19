@@ -25,6 +25,7 @@ extension HomeRelease {
 }
 
 struct ReleaseCenterView: View {
+    @Environment(\.palette) private var palette
     let store: PersonalTrackingStore
     let credentials: any CredentialRepository
     @Environment(\.metadataRefresh) private var coordinator
@@ -64,13 +65,16 @@ struct ReleaseCenterView: View {
                             .accessibilityIdentifier("center.event.\(item.eventKind.rawValue).\(item.id.subject)")
                         }
                     }
+                    .listRowBackground(palette.navy ? palette.surface : nil)
                 }
             } else {
                 ProgressView()
             }
         }
+        .scrollContentBackground(palette.navy ? .hidden : .automatic)
+        .background(palette.navy ? palette.canvas : Color.clear)
         .navigationTitle("Notification Center")
-        .navigationBarTitleDisplayMode(size.isAccessibilitySize ? .inline : .automatic)
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Refresh calendar", systemImage: "arrow.clockwise") { requested = true }
