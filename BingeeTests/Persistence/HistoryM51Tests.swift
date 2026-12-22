@@ -160,10 +160,10 @@ struct HistoryM51Tests {
             try conn.execute(sql: """
                 WITH RECURSIVE seq(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM seq WHERE i<3000)
                 INSERT INTO media(id,kind,title) SELECT i,'MOVIE',CAST('Movie '||i AS BLOB) FROM seq;
-                INSERT INTO media_aliases SELECT 'TMDB',kind,id,id FROM media;
+                INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) SELECT 'TMDB',kind,id,id,0 FROM media;
                 INSERT INTO movie_viewing SELECT id,0,0,NULL FROM media;
                 INSERT INTO media(id,kind,title) VALUES(3001,'SERIES',X'41');
-                INSERT INTO media_aliases VALUES('TMDB','SERIES',1,3001),('TMDB','SERIES',91,3001);
+                INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) VALUES('TMDB','SERIES',1,3001,0),('TMDB','SERIES',91,3001,1);
                 INSERT INTO seasons(id,media_id,external_id,position) VALUES(1,3001,1,1);
                 INSERT INTO episodes(id,season_id,external_id,position,title)
                     SELECT id,1,3001-id,id,title FROM media WHERE kind='MOVIE';

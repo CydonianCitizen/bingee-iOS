@@ -1,0 +1,75 @@
+{
+  "formatId": "bingee-backup",
+  "schemaVersion": 4,
+  "exportedAt": "2026-08-04T10:00:00.123456789Z",
+  "movies": [
+    {
+      "tmdbId": 1399,
+      "title": "Luce — 東京 🎬",
+      "year": 2025,
+      "addedAt": "2026-01-02T03:04:05Z",
+      "favorite": true,
+      "favoriteAddedAt": "2026-02-03T04:05:06.789Z",
+      "watchedAt": "2026-02-02T03:04:05.123456Z",
+      "watchedDate": "2026-02-01",
+      "rating": {
+        "value": 9,
+        "ratedAt": "2026-02-04T03:04:05Z",
+        "updatedAt": "2026-03-04T03:04:05Z"
+      }
+    },
+    {
+      "tmdbId": 600,
+      "title": "Out-of-library legacy favorite",
+      "favorite": true,
+      "rating": {
+        "value": 7,
+        "ratedAt": "2026-02-05T03:04:05Z"
+      }
+    }
+  ],
+  "series": [
+    {
+      "tmdbId": 1399,
+      "title": "Series Ω",
+      "year": 2024,
+      "addedAt": "2026-01-03T03:04:05Z",
+      "completedAt": "2026-08-03T12:00:00Z",
+      "watchedDate": "2026-08-02",
+      "abandoned": true,
+      "rating": {
+        "value": 8,
+        "ratedAt": "2026-02-06T03:04:05Z"
+      },
+      "watchedEpisodes": [
+        {
+          "tmdbId": 2201,
+          "season": 0,
+          "episode": 1,
+          "watchedAt": "2026-02-03T03:04:05.000000001Z"
+        },
+        {
+          "tmdbId": 2202,
+          "season": 1,
+          "episode": 1,
+          "watchedAt": "2026-02-03T04:04:05Z"
+        }
+      ]
+    },
+    {
+      "tmdbId": 202,
+      "title": "Out-of-library watched episode only",
+      "watchedEpisodes": [
+        {
+          "tmdbId": 9007199254740991,
+          "season": 1,
+          "episode": 2,
+          "watchedAt": "2026-02-07T03:04:05Z"
+        }
+      ]
+    }
+  ],
+  "futureExtension": {
+    "sourcePlatform": "ios"
+  }
+}

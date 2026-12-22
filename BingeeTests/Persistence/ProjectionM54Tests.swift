@@ -104,7 +104,7 @@ struct ProjectionM54Tests {
         try await db.write { conn in
             try conn.execute(sql: """
                 INSERT INTO media(id,kind,title) VALUES(1,'MOVIE',X'41'),(2,'MOVIE',X'42');
-                INSERT INTO media_aliases SELECT 'TMDB',kind,id,id FROM media;
+                INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) SELECT 'TMDB',kind,id,id,0 FROM media;
                 INSERT INTO movie_viewing VALUES(1,2669,999999999,NULL),(2,2670,0,NULL);
                 """)
         }

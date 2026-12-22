@@ -52,7 +52,10 @@ actor MetadataRefreshCoordinator {
             let owner = try PortableStore.resolveMedia(db, reference: reference)
             if isBackground { try CalendarRun.requireMember(db, owner) }
             guard let owner, let alias = try String.fetchOne(db, sql: """
-                SELECT min(CAST(external_id AS TEXT)) FROM media_aliases WHERE media_id=? AND source='TMDB'
+                SELECT CAST(external_id AS TEXT) FROM media_aliases
+                WHERE media_id=? AND source='TMDB'
+                ORDER BY is_alias, CAST(external_id AS TEXT)
+                LIMIT 1
                 """, arguments: [owner.value]), let id = ExternalIdentifier(provider: .tmdb, literal: alias)
             else { return (reference, owner) }
             return (MediaReference(kind: reference.kind, identifier: id), owner)

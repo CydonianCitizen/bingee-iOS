@@ -4,7 +4,7 @@ import GRDB
 /// Mappings operate on the caller's transaction. Composition and fencing belong to AppDatabase.
 enum PortableStore {
     enum ImportVersion: Int, Comparable, Sendable {
-        case v1 = 1, v2, v3
+        case v1 = 1, v2, v3, v4
 
         static func < (lhs: Self, rhs: Self) -> Bool { lhs.rawValue < rhs.rawValue }
     }
@@ -129,10 +129,10 @@ enum PortableStore {
                 metadata.posterURL?.bytes, metadata.releaseDate?.epochDay, metadata.runtime?.value
             ])
         let id = db.lastInsertedRowID
-        for alias in aliases {
+        for (index, alias) in aliases.enumerated() {
             try db.execute(
-                sql: "INSERT INTO media_aliases VALUES ('TMDB', ?, ?, ?)",
-                arguments: [kind.portableName, alias, id]
+                sql: "INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) VALUES ('TMDB', ?, ?, ?, ?)",
+                arguments: [kind.portableName, alias, id, index == 0 ? 0 : 1]
             )
         }
         for (position, genre) in metadata.genres.enumerated() {

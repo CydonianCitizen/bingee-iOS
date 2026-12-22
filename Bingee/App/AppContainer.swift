@@ -7,7 +7,6 @@ final class AppContainer {
     let tracking: PersonalTrackingStore
     let backupExportService: BackupExportService
     let backupRestoreService: BackupRestoreService
-    let libraryRepository: any LibraryRepository
     let tmdbClient: TMDBClient
     let credentialRepository: any CredentialRepository
     let searchService: any TMDBSearchProviding
@@ -16,6 +15,7 @@ final class AppContainer {
     let widgetPublication: WidgetPublication?
 
     init(
+        database: AppDatabase,
         inMemory: Bool = false,
         defaults: UserDefaults = .standard,
         tmdbClient: TMDBClient = TMDBClient(),
@@ -23,7 +23,6 @@ final class AppContainer {
         searchService: (any TMDBSearchProviding)? = nil,
         notificationCenter: (any ReleaseNotificationCenter)? = nil
     ) throws {
-        let database = try AppDatabase.makeDatabase(inMemory: inMemory)
         self.database = database
 
         let clock: @Sendable () -> PortableInstant
@@ -44,7 +43,6 @@ final class AppContainer {
 
         self.tracking = PersonalTrackingStore(database: database, clock: clock, timeZone: timeZone)
         self.backupExportService = BackupExportService(database: database, clock: clock)
-        self.libraryRepository = GRDBLibraryRepository(database: database)
         self.tmdbClient = tmdbClient
         let resolvedCredentials = credentialRepository ?? DefaultCredentialRepository(tmdbClient: tmdbClient)
         self.credentialRepository = resolvedCredentials
@@ -61,10 +59,11 @@ final class AppContainer {
         )
         self.releaseNotifications = notifications
         let projectionFile = inMemory ? nil : WidgetProjectionFile.shared()
-        self.widgetPublication = projectionFile.map { WidgetPublication(file: $0) }
+        let widgets = projectionFile.map { WidgetPublication(file: $0) }
+        self.widgetPublication = widgets
         self.backupRestoreService = BackupRestoreService(
             database: database, clock: clock, timeZone: timeZone, postCommitHandler: notifications,
-            invalidateProjection: { try projectionFile?.invalidate() }
+            invalidateProjection: { try widgets?.invalidateProjection() }
         )
     }
 }

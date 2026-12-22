@@ -34,6 +34,17 @@ struct ShellNavigation: Equatable {
     }
 }
 
+private struct AutomaticNavigationBarBackground: ViewModifier {
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) {
+            content.toolbarBackgroundVisibility(.automatic, for: .navigationBar)
+        } else {
+            content
+        }
+    }
+}
+
 struct RootTabView: View {
     let container: AppContainer
     let notificationInbox: ReleaseNotificationInbox
@@ -224,6 +235,7 @@ struct RootTabView: View {
                     searchStack
                 }
             }
+            .toolbarBackgroundVisibility(.automatic, for: .tabBar)
         } else {
             TabView(selection: $navigation.tab) {
                 homeStack
@@ -242,7 +254,10 @@ struct RootTabView: View {
     private var homeStack: some View {
         NavigationStack(path: $navigation.home) {
             HomeView(store: container.tracking, credentialRepository: container.credentialRepository,
-                     discover: TMDBSearchService(client: container.tmdbClient, credentialRepository: container.credentialRepository))
+                     discover: TMDBSearchService(client: container.tmdbClient, credentialRepository: container.credentialRepository)) {
+                navigation.personal = [.settings, .settingsBackupRestore]
+                navigation.tab = .personal
+            }
                 .navigationDestination(for: HomeRoute.self) { route in
                     switch route {
                     case .releaseCenter:
@@ -270,6 +285,7 @@ struct RootTabView: View {
                     }
                 }
         }
+        .modifier(AutomaticNavigationBarBackground())
     }
 
     private var searchStack: some View {
@@ -304,6 +320,7 @@ struct RootTabView: View {
                 }
             }
         }
+        .modifier(AutomaticNavigationBarBackground())
     }
 
     private var personalStack: some View {
@@ -369,5 +386,6 @@ struct RootTabView: View {
                 }
             }
         }
+        .modifier(AutomaticNavigationBarBackground())
     }
 }

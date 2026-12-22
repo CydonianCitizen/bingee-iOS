@@ -1,7 +1,7 @@
 import Foundation
 import os
 
-private final class BlockRedirects: NSObject, URLSessionTaskDelegate {
+final class BlockRedirects: NSObject, URLSessionTaskDelegate {
     func urlSession(_ session: URLSession, task: URLSessionTask,
                     willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest,
@@ -113,8 +113,22 @@ struct TMDBClient: Sendable, CustomStringConvertible, CustomDebugStringConvertib
 
         let (data, response): (Data, URLResponse)
         do {
-            (data, response) = try await session.data(for: request, delegate: BlockRedirects())
+            let (bytes, headers) = try await session.bytes(for: request, delegate: BlockRedirects())
+            defer { bytes.task.cancel() }
+            response = headers
+            var body = Data()
+            if let http = headers as? HTTPURLResponse, (200..<300).contains(http.statusCode) {
+                guard headers.expectedContentLength <= maxResponseBytes else { throw BingeeError.invalidRemoteResponse }
+                for try await byte in bytes {
+                    guard body.count < maxResponseBytes else { throw BingeeError.invalidRemoteResponse }
+                    if body.count.isMultiple(of: 16384) { try Task.checkCancellation() }
+                    body.append(byte)
+                }
+            }
+            data = body
             try Task.checkCancellation()
+        } catch let error as BingeeError {
+            throw error
         } catch is CancellationError {
             throw CancellationError()
         } catch let urlError as URLError where urlError.code == .cancelled {
@@ -130,7 +144,7 @@ struct TMDBClient: Sendable, CustomStringConvertible, CustomDebugStringConvertib
 
         switch httpResponse.statusCode {
         case 200..<300:
-            guard !data.isEmpty, data.count <= maxResponseBytes else {
+            guard !data.isEmpty else {
                 throw BingeeError.invalidRemoteResponse
             }
             return data

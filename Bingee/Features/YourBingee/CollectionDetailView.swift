@@ -166,10 +166,14 @@ struct CollectionDetailView: View {
                     title: item.title.string,
                     currentRating: item.rating?.value,
                     onSave: { value in
-                        await saveRating(value, for: item, snapshot: snapshot)
+                        await runSheetSave(successMessage: "Rating saved", generation: snapshot.restoreGeneration) {
+                            _ = try await store.setRating(value, for: item.primaryReference, expecting: snapshot.writeFence)
+                        }
                     },
                     onRemove: {
-                        await removeRating(for: item, snapshot: snapshot)
+                        await runSheetSave(successMessage: "Rating removed", generation: snapshot.restoreGeneration) {
+                            _ = try await store.removeRating(for: item.primaryReference, expecting: snapshot.writeFence)
+                        }
                     }
                 )
             }
@@ -190,14 +194,7 @@ struct CollectionDetailView: View {
             do {
                 for try await value in store.observeCollectionScreen() {
                     guard !Task.isCancelled else { return }
-                    if let previous = snapshot, previous.restoreGeneration != value.restoreGeneration {
-                        pendingDialog = nil
-                        ratingTarget = nil
-                        clearFeedback()
-                    }
-                    if snapshot != value {
-                        snapshot = value
-                    }
+                    apply(value)
                 }
             } catch {
                 if !Task.isCancelled {
@@ -269,7 +266,7 @@ struct CollectionDetailView: View {
             }
             .padding(BingeeStyle.gap)
             .padding(.bottom, feedbackMessage == nil ? 16 : 88)
-            .frame(maxWidth: 1120)
+            .frame(maxWidth: currentMode == .grid ? 1120 : 512)
             .frame(maxWidth: .infinity)
         }
         .refreshable {
@@ -599,7 +596,7 @@ struct CollectionDetailView: View {
         switch pendingDialog {
         case .removeFromLibrary: "Remove from My Collection?"
         case .abandonSeries: "Abandon series?"
-        case nil: ""
+        case nil: L10n.appName
         }
     }
 
@@ -676,23 +673,17 @@ struct CollectionDetailView: View {
         guard !slots.isEmpty else { return }
 
         let updates = slots.map { ($0, targetMode) }
-        Task {
-            guard !isMutating else { return }
-            isMutating = true
-            defer { isMutating = false }
-            do {
-                _ = try await store.setCollectionDisplayModes(updates, expecting: snapshot.writeFence)
-                await refreshSnapshotImmediately()
-            } catch {
-                if !Task.isCancelled {
-                    await refreshSnapshotImmediately()
-                    setFeedback(PersonalTrackingErrorPresentation.message(for: error))
-                }
-            }
+        performMutation(generation: snapshot.restoreGeneration) {
+            _ = try await store.setCollectionDisplayModes(updates, expecting: snapshot.writeFence)
+            return nil
         }
     }
 
-    private func performMutation(_ operation: @escaping () async throws -> LocalizedStringKey) {
+    private func performMutation(
+        generation: Int64? = nil,
+        _ operation: @escaping () async throws -> LocalizedStringKey?
+    ) {
+        let generation = generation ?? self.snapshot?.restoreGeneration
         Task {
             guard !isMutating else { return }
             isMutating = true
@@ -700,25 +691,27 @@ struct CollectionDetailView: View {
             do {
                 let message = try await operation()
                 await refreshSnapshotImmediately()
-                setFeedback(message)
+                if let message {
+                    setFeedback(message, generation: generation)
+                }
             } catch {
                 if !Task.isCancelled {
                     await refreshSnapshotImmediately()
-                    setFeedback(PersonalTrackingErrorPresentation.message(for: error))
+                    setFeedback(PersonalTrackingErrorPresentation.message(for: error), generation: generation)
                 }
             }
         }
     }
 
-    private func saveRating(
-        _ value: Int32,
-        for item: CollectionItem,
-        snapshot: CollectionScreenSnapshot
+    private func runSheetSave(
+        successMessage: LocalizedStringKey,
+        generation: Int64?,
+        _ operation: () async throws -> Void
     ) async -> LocalizedStringKey? {
         do {
-            _ = try await store.setRating(value, for: item.primaryReference, expecting: snapshot.writeFence)
+            try await operation()
             await refreshSnapshotImmediately()
-            setFeedback("Rating saved")
+            setFeedback(successMessage, generation: generation)
             return nil
         } catch {
             await refreshSnapshotImmediately()
@@ -726,28 +719,23 @@ struct CollectionDetailView: View {
         }
     }
 
-    private func removeRating(
-        for item: CollectionItem,
-        snapshot: CollectionScreenSnapshot
-    ) async -> LocalizedStringKey? {
-        do {
-            _ = try await store.removeRating(for: item.primaryReference, expecting: snapshot.writeFence)
-            await refreshSnapshotImmediately()
-            setFeedback("Rating removed")
-            return nil
-        } catch {
-            await refreshSnapshotImmediately()
-            return PersonalTrackingErrorPresentation.message(for: error)
-        }
+    private func apply(_ value: CollectionScreenSnapshot) {
+        guard snapshot?.writeFence.accepts(value.writeFence, reset: {
+            pendingDialog = nil
+            ratingTarget = nil
+            clearFeedback()
+        }) != false else { return }
+        if snapshot != value { snapshot = value }
     }
 
     private func refreshSnapshotImmediately() async {
         if let fresh = try? await store.collectionScreenSnapshot() {
-            snapshot = fresh
+            apply(fresh)
         }
     }
 
-    private func setFeedback(_ message: LocalizedStringKey) {
+    private func setFeedback(_ message: LocalizedStringKey, generation: Int64?) {
+        guard self.snapshot?.restoreGeneration == generation else { return }
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
             feedbackMessage = message
         }

@@ -105,7 +105,7 @@ struct ReleaseNotificationsM63Tests {
         let movie = try #require(harness.center.requests.values.first { $0.payload["id"] == "10" })
         try await harness.db.write { db in
             try db.execute(sql: """
-                INSERT INTO media_aliases VALUES ('TMDB','MOVIE',3,3);
+                INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) VALUES ('TMDB','MOVIE',3,3,0);
                 DELETE FROM media_aliases WHERE kind='MOVIE' AND external_id=10;
                 """)
         }
@@ -277,7 +277,7 @@ struct ReleaseNotificationsM63Tests {
             try db.execute(sql: """
                 WITH RECURSIVE n(i) AS (SELECT 1000 UNION ALL SELECT i+1 FROM n WHERE i<1249)
                 INSERT INTO media(id,kind,title,release_day) SELECT i,'MOVIE',CAST('Synthetic ' || i AS BLOB),? FROM n;
-                INSERT INTO media_aliases SELECT 'TMDB','MOVIE',id,id FROM media WHERE id>=1000;
+                INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) SELECT 'TMDB','MOVIE',id,id,0 FROM media WHERE id>=1000;
                 INSERT INTO library_membership SELECT id,0,0 FROM media WHERE id>=1000;
                 INSERT INTO release_events(media_id,event_type,event_day)
                     SELECT id,'MOVIE_RELEASE',release_day FROM media WHERE id>=1000;
@@ -406,7 +406,7 @@ struct ReleaseNotificationsM63Tests {
                 try db.execute(sql: """
                     UPDATE release_events SET event_day=? WHERE event_type='SEASON_PREMIERE' AND media_id=1;
                     UPDATE release_events SET event_day=? WHERE event_type='EPISODE_AIRING' AND episode_id=13;
-                    INSERT INTO media_aliases VALUES ('TMDB','MOVIE',10,3), ('TMDB','MOVIE',11,3);
+                    INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) VALUES ('TMDB','MOVIE',10,3,1), ('TMDB','MOVIE',11,3,1);
                     DELETE FROM media_aliases WHERE kind='MOVIE' AND external_id=3;
                     """, arguments: [today + 1, today + 2])
             }

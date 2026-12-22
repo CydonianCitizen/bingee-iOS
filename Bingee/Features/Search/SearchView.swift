@@ -61,17 +61,6 @@ struct SearchView: View {
         .onSubmit(of: .search) {
             controller.submitSearch()
         }
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink(value: SearchRoute.privacyCredentials) {
-                    Label(
-                        L10n.string("TMDB credentials", locale: locale),
-                        systemImage: controller.hasCredentials ? "lock.shield" : "key.slash"
-                    )
-                }
-                .accessibilityIdentifier("search.toolbar.credentials")
-            }
-        }
         .safeAreaInset(edge: .bottom) {
             if let feedbackMessage = controller.feedbackMessage {
                 TrackingFeedbackToast(
@@ -143,6 +132,7 @@ struct SearchView: View {
             Label("TMDB token required", systemImage: "key.slash")
         } description: {
             Text("Configure a TMDB API Read Access Token to search online. Your local collection, Home, and Your bingee remain available offline.")
+                .foregroundStyle(.primary)
         } actions: {
             NavigationLink(value: SearchRoute.privacyCredentials) {
                 Label("Manage TMDB credentials", systemImage: "lock.shield")
@@ -162,7 +152,10 @@ struct SearchView: View {
                 systemImage: controller.selectedKind == .movie ? "film" : "tv"
             )
         } description: {
-            Text("Enter a title in the search bar to find movies and TV series on TMDB and add them to your collection.")
+            Text(controller.selectedKind == .movie
+                 ? "Enter a movie title to search TMDB."
+                 : "Enter a TV series title to search TMDB.")
+                .foregroundStyle(.primary)
         }
         .padding()
     }
@@ -173,7 +166,7 @@ struct SearchView: View {
                 .controlSize(.regular)
             Text("Searching TMDB…")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.primary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .combine)
@@ -301,7 +294,7 @@ struct SearchView: View {
                         {
                             Text(verbatim: originalTitle.string)
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.primary)
                                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                                 .multilineTextAlignment(.leading)
                         }
@@ -309,7 +302,7 @@ struct SearchView: View {
                         HStack(spacing: 8) {
                             Text(item.kind == .movie ? "Movie" : "TV Series")
                                 .font(.caption2.weight(.semibold))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.primary)
                                 .padding(.horizontal, 7)
                                 .padding(.vertical, 3)
                                 .background(palette.surfaceSecondary, in: Capsule())
@@ -317,7 +310,7 @@ struct SearchView: View {
                             if let releaseDate = item.releaseDate {
                                 Text(verbatim: CivilDatePickerBridge.formattedDate(releaseDate, style: .abbreviated, locale: locale))
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.primary)
                             }
                         }
 
@@ -326,7 +319,7 @@ struct SearchView: View {
                         {
                             Text(verbatim: overview.string)
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.primary)
                                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? 4 : 2)
                                 .multilineTextAlignment(.leading)
                         }
@@ -359,9 +352,11 @@ struct SearchView: View {
         isMutating: Bool,
         refKey: String
     ) -> some View {
+        let displayed = controller.membership
         let action: () -> Void = {
+            guard let displayed else { return }
             Task {
-                await controller.toggleLibraryMembership(for: item)
+                await controller.toggleLibraryMembership(for: item, displayed: displayed)
             }
         }
         let accessibleLabel = inLibrary
@@ -384,7 +379,7 @@ struct SearchView: View {
             .bingeeSecondaryButtonStyle()
             .tint(BingeeStyle.accent)
             .controlSize(.regular)
-            .disabled(isMutating)
+            .disabled(displayed == nil || isMutating)
             .accessibilityLabel(Text(verbatim: accessibleLabel))
             .accessibilityValue(Text(verbatim: accessibleValue))
             .accessibilityIdentifier("search.membership.\(refKey)")
@@ -402,7 +397,7 @@ struct SearchView: View {
             .tint(BingeeStyle.accent)
             .foregroundStyle(BingeeStyle.accentForeground)
             .controlSize(.regular)
-            .disabled(isMutating)
+            .disabled(displayed == nil || isMutating)
             .accessibilityLabel(Text(verbatim: accessibleLabel))
             .accessibilityValue(Text(verbatim: accessibleValue))
             .accessibilityIdentifier("search.membership.\(refKey)")
@@ -419,7 +414,7 @@ struct SearchView: View {
                 ProgressView()
                 Text("Loading page \(page)…")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.primary)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
@@ -434,7 +429,7 @@ struct SearchView: View {
                     .foregroundStyle(.primary)
                 Text("Could not load page \(page). Your loaded results above are preserved.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
 
                 HStack(spacing: 10) {
@@ -478,7 +473,7 @@ struct SearchView: View {
             } else {
                 Text("Showing \(controller.results.count) results")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.primary)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
                     .accessibilityIdentifier("search.pagination.end")

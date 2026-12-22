@@ -500,7 +500,7 @@ struct SearchM41Tests {
         defer { controller.stopObserving() }
 
         // Add Movie 1399 -> TV Series 1399 MUST remain unaffected (qualified identity collision isolation).
-        await controller.toggleLibraryMembership(for: movieItem1399)
+        await controller.toggleLibraryMembership(for: movieItem1399, displayed: try await store.membershipState())
         #expect(controller.isInLibrary(movieItem1399.reference))
         #expect(!controller.isInLibrary(seriesItem1399.reference))
 
@@ -513,7 +513,7 @@ struct SearchM41Tests {
         #expect(repeated.membership.addedAt == initialInstant)
 
         // Add TV Series 1399 from Search -> must preserve rating 9, favorite, local ID, imported retention, and series runtime!
-        await controller.toggleLibraryMembership(for: seriesItem1399)
+        await controller.toggleLibraryMembership(for: seriesItem1399, displayed: try #require(controller.membership))
         #expect(controller.isInLibrary(seriesItem1399.reference))
         #expect(controller.isInLibrary(movieItem1399.reference))
 
@@ -528,7 +528,7 @@ struct SearchM41Tests {
         #expect(retainedRows.contains { $0.id == seriesLocalID && $0.reason == .positiveSeriesRuntime })
 
         // Remove TV Series 1399 from library via Search -> preserves rating, favorite, metadata, and Movie 1399 membership!
-        await controller.toggleLibraryMembership(for: seriesItem1399)
+        await controller.toggleLibraryMembership(for: seriesItem1399, displayed: try #require(controller.membership))
         #expect(!controller.isInLibrary(seriesItem1399.reference))
         #expect(controller.isInLibrary(movieItem1399.reference))
 
@@ -537,5 +537,19 @@ struct SearchM41Tests {
         #expect(afterRemoval.facts.rating?.value == 9)
         #expect(afterRemoval.facts.favorite != nil)
         #expect(afterRemoval.metadata.runtime == RuntimeMinutes(52))
+
+        let staleAdd = try #require(controller.membership)
+        let newer = Self.makeItem(kind: .tvSeries, id: "1399", title: "Newer metadata")
+        _ = try await store.addFavorite(metadata: newer.metadata)
+        await controller.toggleLibraryMembership(for: seriesItem1399, displayed: staleAdd)
+        #expect(!controller.isInLibrary(seriesRef))
+        let preserved = try #require(try await store.mediaDetailsSnapshot(for: seriesRef))
+        #expect(preserved.metadata.title == newer.title)
+        #expect(preserved.facts.membership == nil)
+        let staleRemove = try #require(controller.membership)
+        try await db.replace { _ in }
+        await controller.toggleLibraryMembership(for: movieItem1399, displayed: staleRemove)
+        #expect(controller.isInLibrary(movieItem1399.reference))
+        #expect(try await store.membership(for: movieItem1399.reference) == movieMembership1)
     }
 }

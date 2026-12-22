@@ -20,7 +20,7 @@ struct BackgroundRefreshM62Tests {
             for id in range {
                 try db.execute(sql: """
                     INSERT INTO media(id,kind,title) VALUES(?,'MOVIE',X'41');
-                    INSERT INTO media_aliases VALUES('TMDB','MOVIE',?,?);
+                    INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) VALUES('TMDB','MOVIE',?,?,0);
                     INSERT INTO library_membership VALUES(?,0,0)
                     """, arguments: [id,id,id,id])
             }
@@ -306,18 +306,17 @@ struct BackgroundRefreshM62Tests {
         #expect(try await f.store.homeSnapshot().lastCalendarSuccess == nil)
     }
 
-    @Test func v5UpgradeAndRollback() async throws {
+    @Test func baselineCalendarRefreshAndRollback() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         let url = folder.appendingPathComponent("bingee.sqlite")
-        let v5 = try DatabaseQueue(path: url.path)
-        try AppDatabase.migrator.migrate(v5, upTo: "v5_calendar_refresh")
-        try await v5.write {
-            try $0.execute(sql: "INSERT INTO calendar_refresh(singleton,attempted,succeeded,job) VALUES(1,?,?,'v5')",
+        let database = try AppDatabase.makeDatabase(at: url)
+        try await database.write {
+            try $0.execute(sql: "INSERT INTO calendar_refresh(singleton,attempted,succeeded,job) VALUES(1,?,?,'v1_baseline')",
                            arguments: [Self.now.iso8601, Self.now.iso8601])
         }
-        try v5.close()
+        try database.close()
         let f = try Fixture(clock: { Self.now }, database: AppDatabase.makeDatabase(at: url)) { path, _ in (200, Self.film(path)) }
         #expect(try await f.store.homeSnapshot().lastCalendarSuccess == Self.now)
         try await seedMovies(f.store.database, range: 10...10)

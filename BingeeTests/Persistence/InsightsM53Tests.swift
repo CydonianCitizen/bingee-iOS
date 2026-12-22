@@ -13,7 +13,7 @@ struct InsightsM53Tests {
         try await db.write { conn in
             try conn.execute(sql: """
                 DELETE FROM library_membership WHERE media_id IN (1,5);
-                INSERT INTO media_aliases VALUES ('TMDB','MOVIE',1,5);
+                INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) VALUES ('TMDB','MOVIE',1,5,1);
                 UPDATE ratings SET rated_s=0,updated_s=1;
                 INSERT INTO episode_viewing VALUES (31,0,0);
                 """)

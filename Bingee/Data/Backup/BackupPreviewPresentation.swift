@@ -20,6 +20,15 @@ struct BackupPreviewPresentation: Equatable, Sendable {
 }
 
 enum BackupPreviewPresenter {
+    static func localExportTime(_ instant: PortableInstant, locale: Locale, timeZone: TimeZone) -> String {
+        let date = Date(timeIntervalSince1970: TimeInterval(instant.epochSeconds))
+        guard date >= Date.distantPast, date <= Date.distantFuture else { return instant.iso8601 }
+        var style = Date.FormatStyle(date: .abbreviated, time: .standard)
+            .timeZone(.localizedGMT(.short)).locale(locale)
+        style.timeZone = timeZone
+        return date.formatted(style)
+    }
+
     static func present(
         _ preview: BackupImportPreview,
         language: PortablePreferences.Language,

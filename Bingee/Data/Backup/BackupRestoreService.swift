@@ -10,7 +10,7 @@ struct BackupRestoreService: Sendable {
     private let timeZone: @Sendable () -> TimeZone
     private let postCommitHandler: any BackupPostCommitHandling
     private let invalidateProjection: (@Sendable () throws -> Void)?
-    private let maxEncodedBytes: Int
+    let maxEncodedBytes: Int
     private let ledger = ImportPlanLedger()
     private let faultInjector: RestoreFaultInjector?
 
@@ -124,6 +124,30 @@ struct BackupRestoreService: Sendable {
         return try await registerPreparedPlan(snapshot: snapshot, assessedAt: context.restoreInstant)
     }
 
+    /// Files and onboarding preserve the receiving device's preferences for every version.
+    /// The original legacy API remains available for historical v3 conformance runs.
+    func preparePersonalImport(data: Data) async throws -> PreparedBackupImportPlan {
+        try Task.checkCancellation()
+        let payload: PreparedBackupImportPlan.Payload
+        do {
+            payload = .personal(try BackupV4Decoder.decode(data: data))
+        } catch is BackupV4Error {
+            do {
+                payload = .legacy(try BackupCodec.importBackup(data: data, context: currentValidationContext(),
+                                                               maxBytes: maxEncodedBytes))
+            } catch let failure as BackupFailure {
+                throw BackupRestoreFailure.inputRejected(failure)
+            }
+        }
+        let fence = try await database.captureFence(checkLanguage: true, checkRevision: true)
+        let preferences = try await database.read { try PortableStore.preferences($0) }
+        let plan = PreparedBackupImportPlan(databaseID: database.instanceID, capturedFence: fence,
+                                           assessedAt: clock(), payload: payload, preferences: preferences)
+        try Task.checkCancellation()
+        await ledger.register(plan: plan)
+        return plan
+    }
+
     // MARK: - Plan Inspection & Cancellation
 
     /// Cancels an unconfirmed prepared import plan without modifying database contents, preferences, or device-local state.
@@ -177,7 +201,7 @@ struct BackupRestoreService: Sendable {
             throw error
         }
 
-        let snapshot = plan.snapshot
+        let snapshot = plan.preview
         let injector = faultInjector
         let replaceHooks: ReplaceFaultHooks? = injector.map { injector in
             ReplaceFaultHooks(
@@ -192,9 +216,15 @@ struct BackupRestoreService: Sendable {
             expecting: plan.capturedFence,
             faultHooks: replaceHooks
         ) { db, isCancelled -> (retainedRowCount: Int, releaseEventCount: Int) in
+            if case .personal(let document) = plan.payload {
+                try document.replace(in: db, preview: snapshot, isCancelled: isCancelled)
+                if !isCancelled() { try invalidateProjection?() }
+                return (0, 0)
+            }
             let result = try Self.executeReplacementTransaction(
                 db,
-                snapshot: snapshot,
+                snapshot: plan.snapshot,
+                preservePreferences: plan.preservePreferences,
                 isCancelled: isCancelled,
                 faultInjector: injector
             )
@@ -300,6 +330,7 @@ struct BackupRestoreService: Sendable {
     private static func executeReplacementTransaction(
         _ db: Database,
         snapshot: ValidatedBackupSnapshot,
+        preservePreferences: Bool,
         isCancelled: () -> Bool,
         faultInjector: RestoreFaultInjector?
     ) throws -> (retainedRowCount: Int, releaseEventCount: Int) {
@@ -363,7 +394,7 @@ struct BackupRestoreService: Sendable {
         if isCancelled() { throw CancellationError() }
 
         // Stage 7: Replace complete portable preferences in place inside the same transaction.
-        try PortableStore.setPreferences(db, snapshot.preferences)
+        if !preservePreferences { try PortableStore.setPreferences(db, snapshot.preferences) }
         try faultInjector?.trigger(.duringPreferenceReplacement, db: db)
         if isCancelled() { throw CancellationError() }
 
@@ -443,7 +474,8 @@ struct BackupRestoreService: Sendable {
     }
 
     private func validateCurrentRepresentability(of plan: PreparedBackupImportPlan) throws {
-        let snapshot = plan.snapshot
+        guard !plan.preservePreferences else { return }
+        let snapshot = try plan.snapshot
         let now = clock()
         let cutoff = BackupExportEligibilityEvaluator.earliestSafeExportAt(for: snapshot.media)
         // The only clock-dependent change in canonical size is the UTF-8 width of the envelope timestamp.
@@ -515,21 +547,50 @@ struct PreparedBackupImportPlan: Equatable, Sendable {
     fileprivate let assessedAt: PortableInstant
     let preview: BackupImportPreview
 
-    /// Sealed validated snapshot retained solely for the operational restore service.
-    let snapshot: ValidatedBackupSnapshot
+    fileprivate enum Payload: Equatable, Sendable {
+        case legacy(ValidatedBackupSnapshot)
+        case personal(BackupV4Document)
+    }
+    fileprivate let payload: Payload
+    fileprivate let preservePreferences: Bool
 
-    fileprivate init(
-        databaseID: UUID,
-        capturedFence: WriteFence,
-        assessedAt: PortableInstant,
-        snapshot: ValidatedBackupSnapshot
-    ) {
+    var snapshot: ValidatedBackupSnapshot {
+        get throws {
+            guard case .legacy(let value) = payload else { throw PersistenceError.invalidRecord }
+            return value
+        }
+    }
+
+    fileprivate init(databaseID: UUID, capturedFence: WriteFence, assessedAt: PortableInstant,
+                     snapshot: ValidatedBackupSnapshot) {
+        self.init(databaseID: databaseID, capturedFence: capturedFence, assessedAt: assessedAt,
+                  payload: .legacy(snapshot), preferences: snapshot.preferences, preservePreferences: false)
+    }
+
+    fileprivate init(databaseID: UUID, capturedFence: WriteFence, assessedAt: PortableInstant,
+                     payload: Payload, preferences: PortablePreferences, preservePreferences: Bool = true) {
         self.id = UUID()
         self.databaseID = databaseID
         self.capturedFence = capturedFence
         self.assessedAt = assessedAt
-        self.preview = snapshot.preview
-        self.snapshot = snapshot
+        self.payload = payload
+        self.preservePreferences = preservePreferences
+        switch payload {
+        case .legacy(let value):
+            if preservePreferences {
+                var notes = value.preview.normalizations
+                notes.legacyPreferencesDefaulted = false
+                preview = .init(sourceVersion: value.sourceVersion, exportedAt: value.exportedAt,
+                    counts: value.counts, favoriteCount: value.favoriteCount, preferences: preferences,
+                    normalizations: notes, exportEligibility: .personalBackup)
+            } else {
+                preview = value.preview
+            }
+        case .personal(let value):
+            preview = .init(sourceVersion: .v4, exportedAt: value.exportedAt, counts: value.counts,
+                favoriteCount: value.favoriteCount, preferences: preferences,
+                normalizations: .init(), exportEligibility: .personalBackup)
+        }
     }
 
     var requiresImportOnlyConfirmation: Bool {

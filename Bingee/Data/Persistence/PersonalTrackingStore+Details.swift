@@ -129,6 +129,13 @@ extension PersonalTrackingStore {
         for reference: MediaReference,
         asOf date: CivilDate? = nil
     ) async throws -> MediaDetailsSnapshot? {
+        try await mediaDetailsState(for: reference, asOf: date).value
+    }
+
+    func mediaDetailsState(
+        for reference: MediaReference,
+        asOf date: CivilDate? = nil
+    ) async throws -> FencedValue<MediaDetailsSnapshot?> {
         let now = clock
         let zone = timeZone
         return try await database.read { db in
@@ -140,20 +147,12 @@ extension PersonalTrackingStore {
     func observeMediaDetails(
         for reference: MediaReference,
         asOf date: CivilDate? = nil
-    ) -> RefreshableObservation<MediaDetailsSnapshot?> {
+    ) -> RefreshableObservation<FencedValue<MediaDetailsSnapshot?>> {
         let now = clock
         let zone = timeZone
         return database.observeRefreshable(
             refreshHub: refreshHub,
-            shouldEmit: { candidate, previous in
-                guard let previous else { return true }
-                if let candidate, let prev = previous {
-                    guard (candidate.restoreGeneration, candidate.mutationRevision)
-                        >= (prev.restoreGeneration, prev.mutationRevision)
-                    else { return false }
-                }
-                return candidate != previous
-            }
+            shouldEmit: { Self.shouldEmit($0, after: $1) { ($0.generation, $0.revision) } }
         ) { db in
             let today = try date ?? Self.resolveToday(now(), timeZone: zone())
             return try Self.fetchMediaDetailsSnapshot(db, reference: reference, today: today)
@@ -165,6 +164,13 @@ extension PersonalTrackingStore {
         episode: EpisodeReference,
         asOf date: CivilDate? = nil
     ) async throws -> EpisodeDetailsSnapshot? {
+        try await episodeDetailsState(series: series, episode: episode, asOf: date).value
+    }
+
+    func episodeDetailsState(
+        series: MediaReference, episode: EpisodeReference,
+        asOf date: CivilDate? = nil
+    ) async throws -> FencedValue<EpisodeDetailsSnapshot?> {
         let now = clock
         let zone = timeZone
         return try await database.read { db in
@@ -177,20 +183,12 @@ extension PersonalTrackingStore {
         series: MediaReference,
         episode: EpisodeReference,
         asOf date: CivilDate? = nil
-    ) -> RefreshableObservation<EpisodeDetailsSnapshot?> {
+    ) -> RefreshableObservation<FencedValue<EpisodeDetailsSnapshot?>> {
         let now = clock
         let zone = timeZone
         return database.observeRefreshable(
             refreshHub: refreshHub,
-            shouldEmit: { candidate, previous in
-                guard let previous else { return true }
-                if let candidate, let prev = previous {
-                    guard (candidate.restoreGeneration, candidate.mutationRevision)
-                        >= (prev.restoreGeneration, prev.mutationRevision)
-                    else { return false }
-                }
-                return candidate != previous
-            }
+            shouldEmit: { Self.shouldEmit($0, after: $1) { ($0.generation, $0.revision) } }
         ) { db in
             let today = try date ?? Self.resolveToday(now(), timeZone: zone())
             return try Self.fetchEpisodeDetailsSnapshot(db, series: series, episode: episode, today: today)
@@ -213,13 +211,7 @@ extension PersonalTrackingStore {
         let zone = timeZone
         return database.observeRefreshable(
             refreshHub: refreshHub,
-            shouldEmit: { candidate, previous in
-                guard let previous else { return true }
-                guard (candidate.restoreGeneration, candidate.mutationRevision)
-                    >= (previous.restoreGeneration, previous.mutationRevision)
-                else { return false }
-                return candidate != previous
-            }
+            shouldEmit: { Self.shouldEmit($0, after: $1) { ($0.restoreGeneration, $0.mutationRevision) } }
         ) { db in
             let today = try date ?? Self.resolveToday(now(), timeZone: zone())
             return try Self.fetchCollectionScreenSnapshot(db, today: today)
@@ -244,13 +236,13 @@ extension PersonalTrackingStore {
         _ db: Database,
         reference: MediaReference,
         today: CivilDate
-    ) throws -> MediaDetailsSnapshot? {
+    ) throws -> FencedValue<MediaDetailsSnapshot?> {
         let coords = try Self.fetchCoordinationCoordinates(db)
         guard let mediaID = try PortableStore.resolveMedia(db, reference: reference),
               let metadata = try PortableStore.media(db, id: mediaID),
               let facts = try PortableStore.mediaFacts(db, id: mediaID)
         else {
-            return nil
+            return FencedValue(value: nil, generation: coords.generation, revision: coords.revision)
         }
         let preferences = try PortableStore.preferences(db)
 
@@ -295,7 +287,7 @@ extension PersonalTrackingStore {
 
         let rich = try Row.fetchOne(db, sql: "SELECT * FROM media_details WHERE media_id=?", arguments: [mediaID.value])
         let backdrop: String? = rich?["backdrop"]
-        return MediaDetailsSnapshot(
+        let snapshot = MediaDetailsSnapshot(
             restoreGeneration: coords.generation,
             mutationRevision: coords.revision,
             evaluatedOn: today,
@@ -313,6 +305,7 @@ extension PersonalTrackingStore {
             seasonCount: rich?["season_count"],
             episodeCount: rich?["episode_count"]
         )
+        return FencedValue(value: snapshot, generation: coords.generation, revision: coords.revision)
     }
 
     private static func fetchDetailsSeasons(
@@ -421,13 +414,13 @@ extension PersonalTrackingStore {
         series: MediaReference,
         episode: EpisodeReference,
         today: CivilDate
-    ) throws -> EpisodeDetailsSnapshot? {
+    ) throws -> FencedValue<EpisodeDetailsSnapshot?> {
         let coords = try Self.fetchCoordinationCoordinates(db)
         guard series.kind == .tvSeries,
               let mediaID = try PortableStore.resolveMedia(db, reference: series),
               let metadata = try PortableStore.media(db, id: mediaID)
         else {
-            return nil
+            return FencedValue(value: nil, generation: coords.generation, revision: coords.revision)
         }
 
         let episodeExternalID = try Self.tmdbExternalID(episode.identifier)
@@ -444,7 +437,7 @@ extension PersonalTrackingStore {
                 """,
             arguments: [episodeExternalID, mediaID.value]
         ) else {
-            return nil
+            return FencedValue(value: nil, generation: coords.generation, revision: coords.revision)
         }
 
         guard let seasonNumber = SeasonNumber(row["season_position"]),
@@ -502,7 +495,7 @@ extension PersonalTrackingStore {
         }
 
         let preferences = try PortableStore.preferences(db)
-        return EpisodeDetailsSnapshot(
+        let snapshot = EpisodeDetailsSnapshot(
             restoreGeneration: coords.generation,
             mutationRevision: coords.revision,
             evaluatedOn: today,
@@ -515,5 +508,6 @@ extension PersonalTrackingStore {
             previousEligibleRegularCount: previousEligibleCount,
             hideEpisodeSpoilers: preferences.hideEpisodeSpoilers
         )
+        return FencedValue(value: snapshot, generation: coords.generation, revision: coords.revision)
     }
 }

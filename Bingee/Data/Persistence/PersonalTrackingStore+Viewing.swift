@@ -58,9 +58,7 @@ extension PersonalTrackingStore {
             let current = zone()
             guard value.generation.isMultiple(of: 2), current.identifier == value.zone,
                   now().civilDate(in: current) == value.today else { return false }
-            guard let previous else { return true }
-            return (value.generation, value.revision) >= (previous.generation, previous.revision)
-                && value != previous
+            return Self.shouldEmit(value, after: previous) { ($0.generation, $0.revision) }
         }) { db in
             try Self.fetchViewing(db, now(), zone(), year, dashboard: dashboard)
         }

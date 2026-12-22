@@ -83,6 +83,27 @@ struct SystemDestinationsM74Tests {
         #expect(inbox.next?.destination == nil)
     }
 
+    @Test func installedShortcutsFollowStoredAndRestoredLanguage() async throws {
+        let app = UIApplication.shared
+        let previous = app.shortcutItems
+        defer { app.shortcutItems = previous }
+        let db = try AppDatabase.makeDatabase(inMemory: true)
+        defer { try? db.close() }
+        let store = PersonalTrackingStore(database: db)
+        let restore = BackupRestoreService(database: db, clock: { HomeFixture.now }, timeZone: { HomeFixture.zone })
+        let file = Self.repoRoot.appendingPathComponent("ios-bootstrap-v2/backup/fixtures/valid-v3-parity.json")
+        let plan = try await restore.prepareImport(from: file)
+        _ = try await restore.applyRestore(plan: plan, confirmation: .confirmReplaceAllPortableData(for: plan))
+        for (language, title) in [(PortablePreferences.Language.italian, "Cerca"), (.english, "Search")] {
+            if language == .english { _ = try await store.setLanguage(language) }
+            var observations = store.observePortablePreferences().makeAsyncIterator()
+            let prefs = try #require(await observations.next())
+            #expect(prefs.language == language)
+            QuickActionCatalog.install(locale: prefs.language.locale)
+            #expect(app.shortcutItems?.first?.localizedTitle == title)
+        }
+    }
+
     @Test func quickActionsAreLocalizedWithInAppLanguageAndUseSystemSymbols() {
         let titles = { (locale: Locale) in SystemDestination.allCases.map { L10n.string($0.titleKey, locale: locale) } }
         #expect(titles(Locale(identifier: "en")) == ["Search", "Watching", "Watch Later"])

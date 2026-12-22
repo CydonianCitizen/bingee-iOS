@@ -1,5 +1,6 @@
 #if DEBUG
 import Combine
+import GRDB
 import Foundation
 import Testing
 @testable import Bingee
@@ -116,7 +117,7 @@ struct WidgetM73Tests {
             #expect(try await store.widgetDestination(link) != nil)
 
             let input = Data(BackupOperationalRestoreTests.sampleV3BackupJSON(title: "Synthetic restore", language: "ITALIAN").utf8)
-            let restore = BackupRestoreService(database: database, invalidateProjection: file.invalidate)
+            let restore = BackupRestoreService(database: database, invalidateProjection: publisher.invalidateProjection)
             let plan = try await restore.prepareImport(data: input)
             let result = try await restore.applyRestore(plan: plan, confirmation: .confirmReplaceAllPortableData(for: plan))
             #expect(result.didCommitDatabaseChanges)
@@ -155,7 +156,7 @@ struct WidgetM73Tests {
 
             let input = Data(BackupOperationalRestoreTests.sampleV3BackupJSON(title: "Synthetic restore", language: "ITALIAN").utf8)
             let restore = BackupRestoreService(database: database, invalidateProjection: {
-                try file.invalidate()
+                try publisher.invalidateProjection()
                 throw CocoaError(.fileWriteUnknown)
             })
             let plan = try await restore.prepareImport(data: input)
@@ -169,6 +170,81 @@ struct WidgetM73Tests {
             await publisher.publish(retained, store: store)
             #expect(file.read()?.content.watching?.title == "Northbound")
             #expect(file.read()?.generation == retained.restoreGeneration)
+        }
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func activationRestartsFailedAppAndWidgetObservationsOnce() async throws {
+        try await withDatabaseLocation { url in
+            let database = try AppDatabase.makeDatabase(at: url)
+            defer { try? database.close() }
+            let peer = try DatabaseQueue(path: url.path)
+            defer { try? peer.close() }
+            let store = store(database)
+            let file = WidgetProjectionFile(url: url.appendingPathExtension("widget"))
+            let reloads = AsyncStream<Void>.makeStream()
+            var count = 0
+            let publisher = WidgetPublication(file: file, reload: {
+                count += 1
+                reloads.continuation.yield()
+            }, pause: {})
+            let app = ObservationRestart(), widget = ObservationRestart()
+            try await peer.write { try $0.execute(sql: "ALTER TABLE portable_preferences RENAME TO unavailable") }
+            await app.run {
+                do {
+                    for try await _ in store.observePortablePreferences() { Issue.record("Expected read failure"); break }
+                } catch { }
+            }
+            await widget.run { await publisher.observe(store) }
+            try await peer.write { try $0.execute(sql: "ALTER TABLE unavailable RENAME TO portable_preferences") }
+            for _ in 0..<4 { app.activate(); widget.activate() }
+            #expect(app.attempt == 1 && widget.attempt == 1)
+            let languages = AsyncStream<PortablePreferences.Language>.makeStream()
+            let preferences = Task {
+                await app.run {
+                    do {
+                        for try await value in store.observePortablePreferences() { languages.continuation.yield(value.language) }
+                    } catch { if !Task.isCancelled { Issue.record(error) } }
+                }
+            }
+            let publication = Task { await widget.run { await publisher.observe(store) } }
+            defer { preferences.cancel(); publication.cancel() }
+            var updates = languages.stream.makeAsyncIterator()
+            var timelines = reloads.stream.makeAsyncIterator()
+            #expect(await updates.next() == .english)
+            _ = await timelines.next()
+            for _ in 0..<4 { app.activate(); widget.activate() }
+            #expect(app.attempt == 1 && widget.attempt == 1)
+            _ = try await store.setLanguage(.italian)
+            #expect(await updates.next() == .italian)
+            _ = await timelines.next()
+            #expect(file.read()?.content.language == "it")
+            #expect(count == 2)
+            preferences.cancel()
+            publication.cancel()
+            await preferences.value
+            await publication.value
+        }
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func invalidationReloadsAndFailedPublicationRetriesCurrentSnapshot() async throws {
+        try await withDatabaseLocation { url in
+            let db = try AppDatabase.makeDatabase(inMemory: true)
+            let store = store(db)
+            let directory = url.appendingPathExtension("cache")
+            let file = WidgetProjectionFile(url: directory.appending(path: "widget"))
+            let reloads = AsyncStream<Void>.makeStream()
+            let publisher = WidgetPublication(file: file, reload: { reloads.continuation.yield() }, pause: {
+                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            })
+            var iterator = reloads.stream.makeAsyncIterator()
+            try publisher.invalidateProjection()
+            _ = await iterator.next()
+            #expect(file.read() == nil)
+            await publisher.publish(try await store.homeSnapshot(request: .widget), store: store)
+            _ = await iterator.next()
+            #expect(file.read()?.content.language == "en")
         }
     }
 

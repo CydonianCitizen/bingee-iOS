@@ -1257,7 +1257,7 @@ struct CollectionsAndContinueWatchingM23Tests {
                     VALUES (?, ?, ?, NULL, NULL, ?, ?)
                     """)
                 let insertAlias = try db.makeStatement(sql: """
-                    INSERT INTO media_aliases (source, kind, external_id, media_id) VALUES ('TMDB', ?, ?, ?)
+                    INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) VALUES ('TMDB', ?, ?, ?, 0)
                     """)
                 let insertLib = try db.makeStatement(sql: """
                     INSERT INTO library_membership (media_id, added_s, added_ns) VALUES (?, ?, 0)

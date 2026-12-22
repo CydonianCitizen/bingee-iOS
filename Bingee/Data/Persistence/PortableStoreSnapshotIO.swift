@@ -64,8 +64,8 @@ extension PortableStore {
     ) throws {
         guard media.count == localIDs.count else { throw PersistenceError.invalidRecord }
         let statement = try db.makeStatement(sql: """
-            INSERT INTO media_aliases (source, kind, external_id, media_id)
-            VALUES ('TMDB', ?, ?, ?)
+            INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias)
+            VALUES ('TMDB', ?, ?, ?, ?)
             """)
 
         for (index, entry) in media.enumerated() {
@@ -73,11 +73,12 @@ extension PortableStore {
                 throw CancellationError()
             }
             let localID = localIDs[index].value
-            for alias in entry.metadata.aliases.references {
+            for (aliasIndex, alias) in entry.metadata.aliases.references.enumerated() {
                 try statement.execute(arguments: [
                     alias.kind.portableName,
                     try tmdbID(alias.identifier),
-                    localID
+                    localID,
+                    aliasIndex == 0 ? 0 : 1
                 ])
             }
         }
