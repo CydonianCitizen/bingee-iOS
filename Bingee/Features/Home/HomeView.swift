@@ -250,6 +250,13 @@ struct HomeView: View {
                         .accessibilityIdentifier("calendar.retry")
                 }
             }
+            if let instant = snapshot.lastCalendarSuccess {
+                let date = Date(timeIntervalSince1970: Double(instant.epochSeconds))
+                (Text("Calendar last updated") + Text(verbatim: " ") +
+                    Text(date, format: .dateTime.day().month().year().hour().minute()))
+                    .foregroundStyle(.primary)
+                    .accessibilityIdentifier("calendar.timestamp")
+            }
         }
         .font(.subheadline)
     }
@@ -755,7 +762,6 @@ struct HomeView: View {
                         .foregroundStyle(.primary)
                         .lineLimit(type.isAccessibilitySize ? nil : 2)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
 
                 HStack(spacing: 6) {
                     HomeCivilDatePresentation.text(for: item.date, relativeTo: snapshot.evaluatedOn, locale: locale)

@@ -46,6 +46,7 @@ private struct AutomaticNavigationBarBackground: ViewModifier {
 }
 
 struct RootTabView: View {
+    @Environment(\.colorScheme) private var colorScheme
     let container: AppContainer
     let notificationInbox: ReleaseNotificationInbox
     @State private var unavailableNotification = false
@@ -226,13 +227,13 @@ struct RootTabView: View {
         if #available(iOS 18.0, *) {
             TabView(selection: $navigation.tab) {
                 Tab(L10n.tabHome, systemImage: "house", value: ShellNavigation.Tab.home) {
-                    homeStack
+                    homeStack.toolbarColorScheme(colorScheme, for: .tabBar)
                 }
                 Tab(L10n.tabYourBingee, systemImage: "person.crop.circle", value: ShellNavigation.Tab.personal) {
-                    personalStack
+                    personalStack.toolbarColorScheme(colorScheme, for: .tabBar)
                 }
                 Tab(L10n.tabSearch, systemImage: "magnifyingglass", value: ShellNavigation.Tab.search, role: .search) {
-                    searchStack
+                    searchStack.toolbarColorScheme(colorScheme, for: .tabBar)
                 }
             }
             .toolbarBackgroundVisibility(.automatic, for: .tabBar)
