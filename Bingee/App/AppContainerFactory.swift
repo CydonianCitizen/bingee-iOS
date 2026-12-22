@@ -26,8 +26,6 @@ final class AppContainerFactory {
             let id = UUID()
             let builder = self.builder
             let task = Task { @MainActor in
-                // Give SwiftUI a chance to draw the startup progress before opening SQLite.
-                await Task.yield()
                 return try await builder()
             }
             attempt = Attempt(id: id, task: task)

@@ -7,6 +7,63 @@ import os
 
 @Suite(.timeLimit(.minutes(1)))
 struct HomeM32Tests {
+    @Test func boundedCalendarMatchesEveryPageAndWidget() async throws {
+        let db = try AppDatabase.makeDatabase(inMemory: true)
+        try await HomeFixture.seed(db)
+        let store = PersonalTrackingStore(database: db, clock: { HomeFixture.now }, timeZone: { HomeFixture.zone })
+        try await db.write { db in
+            for id in 100..<1100 {
+                let title = ["É", "e\u{301}", " Alpha", "alpha", "A"][id % 5]
+                let day = HomeFixture.day.epochDay + Int64(id % 9 - 4)
+                try db.execute(sql: """
+                    INSERT INTO media(id, kind, title, release_day) VALUES(?, 'MOVIE', ?, ?);
+                    INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) VALUES('TMDB', 'MOVIE', ?, ?, 0);
+                    INSERT INTO library_membership VALUES(?, 0, 0);
+                    INSERT INTO release_events(media_id, event_type, event_day) VALUES(?, 'MOVIE_RELEASE', ?);
+                    """, arguments: [id, Data(title.utf8), day, id, id, id, id, day])
+            }
+        }
+        let full = try await store.homeSnapshot()
+        let widget = try await store.homeSnapshot(request: .widget)
+        #expect(widget.events.count == 2)
+        let stamp = Date(timeIntervalSince1970: 0)
+        #expect(WidgetProjection(home: widget, publishedAt: stamp) == WidgetProjection(home: full, publishedAt: stamp))
+        var peak = 0
+        for index in 0...22 {
+            let pages = Dictionary(uniqueKeysWithValues: HomeSnapshot.Period.allCases.map { ($0, index) })
+            let page = try await store.homeSnapshot(request: .page(pages))
+            #expect(page.mutationRevision == full.mutationRevision)
+            peak = max(peak, page.events.count + page.available.count + page.upcoming.count)
+            for period in HomeSnapshot.Period.allCases {
+                let rows = full.rows(period, all: true)
+                let offset = min(index, (rows.count - 1) / 20) * 20
+                #expect(page.counts[period] == rows.count)
+                #expect(page.rows(period, all: true) == Array(rows.dropFirst(offset).prefix(20)))
+                #expect(page.rows(period, all: false) == Array(full.rows(period, all: false).prefix(3)))
+            }
+        }
+        print("Calendar total", full.events.count, "peak page plus summaries", peak)
+        #expect(peak <= 69)
+    }
+
+    @Test func stalledSnapshotConsumerReceivesLatestRevision() async throws {
+        let db = try AppDatabase.makeDatabase(inMemory: true)
+        let delivered = AsyncStream<Int64>.makeStream()
+        let hub = ProjectionRefreshHub()
+        var iterator = db.observeRefreshable(refreshHub: hub, shouldEmit: { value, previous in
+            delivered.continuation.yield(value)
+            return value != previous
+        }) { try PersonalTrackingStore.fetchCoordinationCoordinates($0).revision }.makeAsyncIterator()
+        #expect(try await iterator.next() == 0)
+        for _ in 0..<32 { try await db.write { _ in () } }
+        var commits = delivered.stream.makeAsyncIterator()
+        while await commits.next() != 32 {}
+        // The second delivery on the serial queue fences the first yield without replacing it.
+        hub.notify()
+        #expect(await commits.next() == 32)
+        #expect(try await iterator.next() == 32)
+    }
+
     @Test func emptyAndPopulatedHomeWithSummaryAllAndDayRollover() async throws {
         let database = try AppDatabase.makeDatabase(inMemory: true)
         let now = OSAllocatedUnfairLock(initialState: HomeFixture.now)
@@ -72,7 +129,7 @@ struct HomeM32Tests {
             for (id, title, releaseDay) in extras {
                 try db.execute(sql: """
                     INSERT INTO media(id, kind, title, release_day) VALUES(?, 'MOVIE', ?, ?);
-                    INSERT INTO media_aliases VALUES('TMDB', 'MOVIE', ?, ?);
+                    INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) VALUES('TMDB', 'MOVIE', ?, ?, 0);
                     INSERT INTO library_membership VALUES(?, 0, 0);
                     INSERT INTO release_events(media_id, event_type, event_day) VALUES(?, 'MOVIE_RELEASE', ?);
                     """, arguments: [id, Data(title.utf8), releaseDay, id, id, id, id, releaseDay])

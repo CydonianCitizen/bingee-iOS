@@ -40,7 +40,7 @@ struct CalendarM44Tests {
             for id in 8...24 {
                 try db.execute(sql: """
                     INSERT INTO media(id,kind,title) VALUES(?,'MOVIE',X'41');
-                    INSERT INTO media_aliases VALUES('TMDB','MOVIE',?,?);
+                    INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) VALUES('TMDB','MOVIE',?,?,0);
                     INSERT INTO library_membership VALUES(?,0,0)
                     """, arguments: [id,id,id,id])
             }

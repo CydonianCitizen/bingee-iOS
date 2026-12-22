@@ -1,4 +1,5 @@
 import Foundation
+import GRDB
 import Testing
 @testable import Bingee
 
@@ -7,6 +8,31 @@ import Testing
 struct StartupRecoveryF2Tests {
     private enum InjectedFailure: Error, Equatable {
         case startup
+    }
+
+    @Test func launchRecoversInterruptedRestoreOffMainThread() async throws {
+        try await withDatabaseLocation { url in
+            let first = try AppDatabase.makeDatabase(at: url)
+            try first.close()
+            let peer = try DatabaseQueue(path: url.path)
+            try await peer.write { try $0.execute(sql: "UPDATE restore_state SET generation=1") }
+            try peer.close()
+            let started = AsyncStream<Void>.makeStream()
+            let gate = DispatchSemaphore(value: 0)
+            let task = Task {
+                try await AppDatabase.openForLaunch {
+                    #expect(!Thread.isMainThread)
+                    started.continuation.yield()
+                    guard gate.wait(timeout: .now() + 5) == .success else { throw InjectedFailure.startup }
+                    return try AppDatabase.makeDatabase(at: url)
+                }
+            }
+            for await _ in started.stream { break }
+            gate.signal()
+            let database = try await task.value
+            defer { try? database.close() }
+            #expect(database.initialRecoveryOutcome == .recoveredAbandonedGeneration(to: 2))
+        }
     }
 
     @Test func transientFactoryFailureCanBeRetried() async throws {
@@ -78,6 +104,7 @@ struct StartupRecoveryF2Tests {
 
     private func makeContainer(defaults: UserDefaults) throws -> AppContainer {
         try AppContainer(
+            database: AppDatabase.makeDatabase(inMemory: true),
             inMemory: true,
             defaults: defaults,
             notificationCenter: FixtureReleaseNotificationCenter(.denied)

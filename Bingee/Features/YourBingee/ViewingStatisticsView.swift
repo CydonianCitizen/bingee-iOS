@@ -71,7 +71,11 @@ struct ViewingStatisticsView: View {
         LabeledContent("Regular episodes", value: activity.episodes.count.formatted(.number.locale(locale)))
         LabeledContent("Movie time", value: duration(activity.movies.minutes))
         LabeledContent("Series time", value: duration(activity.episodes.minutes))
-        LabeledContent("Known watch time", value: duration(activity.totalMinutes)).font(.headline)
+        LabeledContent("Known watch time") {
+            Text(duration(activity.totalMinutes))
+                .accessibilityIdentifier(completed == nil ? "statistics.month.total" : "statistics.lifetime.total")
+        }
+        .font(.headline)
         if activity.incomplete {
             Label("Watch time is incomplete", systemImage: "exclamationmark.circle")
             if activity.movies.incomplete {

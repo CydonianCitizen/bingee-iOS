@@ -66,6 +66,20 @@ struct AppDatabase: Sendable {
         self.writer = writer
         self.lockFileURL = lockFileURL
 
+        let incompatibleMigrations = try writer.read { db -> [String] in
+            guard try db.tableExists("grdb_migrations") else {
+                let existing = try Bool.fetchOne(db, sql: """
+                    SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%')
+                    """)
+                return existing == true ? ["unversioned"] : []
+            }
+            let applied = try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations ORDER BY identifier")
+            return applied.filter { $0 != PortableSchema.migration }
+        }
+        if !incompatibleMigrations.isEmpty {
+            throw PersistenceError.incompatibleDatabaseSchema(existingMigrations: incompatibleMigrations)
+        }
+
         let needsMigration = try writer.read { db in
             try !Self.migrator.hasCompletedMigrations(db)
         }
@@ -78,6 +92,12 @@ struct AppDatabase: Sendable {
             writer: writer,
             lockFileURL: lockFileURL
         )
+    }
+
+    @concurrent
+    static func openForLaunch(_ open: @Sendable () throws -> AppDatabase) async throws -> AppDatabase {
+        try Task.checkCancellation()
+        return try open()
     }
 
     static func defaultDatabaseURL(fileManager: FileManager = .default) throws -> URL {
@@ -96,14 +116,45 @@ struct AppDatabase: Sendable {
         URL(fileURLWithPath: databaseURL.path + ".restore.lock")
     }
 
+    /// Called only after explicit user confirmation. Rename the entire directory
+    /// on the same volume so the previous SQLite file and its WAL stay together.
+    @concurrent
+    static func archiveIncompatibleDatabase(at url: URL) async throws -> URL {
+        guard url.lastPathComponent == "bingee.sqlite",
+              let lock = try RestoreOwnershipLock.tryAcquire(at: restoreLockURL(for: url))
+        else { throw PersistenceError.restoreActive }
+        defer { lock.release() }
+        var config = Configuration()
+        config.readonly = true
+        let queue = try DatabaseQueue(path: url.path, configuration: config)
+        let incompatible = try await queue.read { db in
+            guard try db.tableExists("grdb_migrations") else { return true }
+            return try Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM grdb_migrations WHERE identifier <> ?)",
+                                     arguments: [PortableSchema.migration]) == true
+        }
+        try queue.close()
+        guard incompatible else { throw PersistenceError.invalidRecord }
+        let directory = url.deletingLastPathComponent()
+        let archive = directory.deletingLastPathComponent().appendingPathComponent("Bingee-archive-\(UUID())")
+        try FileManager.default.moveItem(at: directory, to: archive)
+        return archive
+    }
+
     static func makeDatabase(
         at databaseURL: URL,
         fileManager: FileManager = .default
     ) throws -> AppDatabase {
+        let databaseDirectory = databaseURL.deletingLastPathComponent()
         try fileManager.createDirectory(
-            at: databaseURL.deletingLastPathComponent(),
+            at: databaseDirectory,
             withIntermediateDirectories: true
         )
+        var directoryURL = databaseDirectory
+        var resourceValues = URLResourceValues()
+        resourceValues.isExcludedFromBackup = true
+        if databaseURL.lastPathComponent == "bingee.sqlite" {
+            try directoryURL.setResourceValues(resourceValues)
+        }
         let pool = try DatabasePool(path: databaseURL.path, configuration: makeConfiguration())
         do {
             return try AppDatabase(writer: pool, lockFileURL: restoreLockURL(for: databaseURL))
@@ -583,104 +634,19 @@ struct AppDatabase: Sendable {
         configuration.prepareDatabase { db in
             db.add(function: HistoryQuery.dayFunction())
             db.add(function: ReleaseNotificationChange.titleFoldFunction())
+            db.add(function: DatabaseFunction("widget_title", argumentCount: 1, pure: true) { values in
+                guard let data = Data.fromDatabaseValue(values[0]), let title = String(data: data, encoding: .utf8)
+                else { throw PersistenceError.invalidRecord }
+                return title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            })
         }
         return configuration
     }
 
     static var migrator: DatabaseMigrator {
         var migrator = DatabaseMigrator()
-        // shortcut: placeholder table for foundation kickoff; replaced by M1 portable schema in Increment 3
-        migrator.registerMigration("v0_foundation_bootstrap") { db in
-            try db.create(table: "foundation_media_items") { t in
-                t.column("id", .text).primaryKey()
-                t.column("kind_raw_value", .text).notNull()
-                t.column("title", .text).notNull()
-                t.column("release_year", .integer)
-                t.column("status_raw_value", .text).notNull()
-                t.column("personal_rating", .integer)
-                t.column("updated_at_epoch_seconds", .double).notNull()
-            }
-        }
         migrator.registerMigration(PortableSchema.migration) { db in
             try db.execute(sql: PortableSchema.sql)
-            try GRDBLibraryRepository.migrateFoundationRows(db)
-        }
-        migrator.registerMigration(PortableSchema.integrityMigration) { db in
-            // Do not infer missing identities, runtime provenance or which imported value to discard.
-            let inconsistent = try Bool.fetchOne(db, sql: """
-                SELECT EXISTS (
-                    SELECT 1 FROM media m
-                    WHERE NOT EXISTS (SELECT 1 FROM media_aliases a WHERE a.media_id = m.id)
-                       OR (m.kind = 'SERIES' AND m.runtime_minutes IS NOT NULL) <>
-                          EXISTS (SELECT 1 FROM retained_media r
-                                  WHERE r.media_id = m.id AND r.reason = 'POSITIVE_SERIES_RUNTIME')
-                    UNION ALL
-                    SELECT media_id FROM retained_media GROUP BY media_id
-                    HAVING min(source_version) <> max(source_version)
-                )
-                """)
-            guard inconsistent == false else { throw PersistenceError.inconsistentMediaRequiresReview }
-            try db.execute(sql: PortableSchema.integritySQL)
-        }
-        migrator.registerMigration(PortableSchema.releaseEventIndexMigration) { db in
-            try db.execute(sql: PortableSchema.releaseEventIndexSQL)
-        }
-        migrator.registerMigration("v4_media_details") { db in
-            try db.execute(sql: """
-                CREATE TABLE media_details (
-                    media_id INT NOT NULL PRIMARY KEY REFERENCES media ON DELETE CASCADE,
-                    language TEXT NOT NULL CHECK(language IN ('ENGLISH','ITALIAN')),
-                    fetched_s INTEGER NOT NULL, fetched_ns INTEGER NOT NULL,
-                    status TEXT, backdrop TEXT, season_count INTEGER, episode_count INTEGER
-                ) STRICT;
-                CREATE TRIGGER invalidate_moved_season AFTER UPDATE OF external_id, position ON seasons
-                WHEN OLD.external_id != NEW.external_id OR OLD.position != NEW.position
-                BEGIN
-                    DELETE FROM season_cache_state WHERE season_id = OLD.id;
-                END;
-                """)
-        }
-        migrator.registerMigration("v5_calendar_refresh") { db in
-            try db.execute(sql: """
-                CREATE TABLE calendar_refresh (
-                    singleton INTEGER PRIMARY KEY CHECK(singleton=1),
-                    attempted TEXT NOT NULL, succeeded TEXT,
-                    job TEXT NOT NULL, base_revision INTEGER, last_revision INTEGER
-                ) STRICT
-                """)
-        }
-        migrator.registerMigration("v6_background_refresh") { db in
-            try db.execute(sql: """
-                CREATE TABLE background_refresh_titles (
-                    media_id INTEGER PRIMARY KEY REFERENCES media ON DELETE CASCADE,
-                    attempted_s INTEGER NOT NULL, attempted_ns INTEGER NOT NULL,
-                    season_first INTEGER, season_cursor INTEGER
-                ) STRICT;
-                CREATE TABLE background_refresh_schedule (
-                    singleton INTEGER PRIMARY KEY CHECK(singleton=1),
-                    regular_due INTEGER NOT NULL,
-                    retry_due INTEGER, attempts INTEGER NOT NULL CHECK(attempts BETWEEN 1 AND 3),
-                    not_before INTEGER
-                ) STRICT;
-                """)
-        }
-        migrator.registerMigration("v7_release_notifications") { db in
-            try db.execute(sql: """
-                CREATE TABLE release_notification_ledger (
-                    request_id TEXT PRIMARY KEY NOT NULL,
-                    state TEXT NOT NULL CHECK(state IN ('planned','submitting','accepted','pending',
-                        'delivered','failed','cancelled','ambiguous')),
-                    updated REAL NOT NULL, token TEXT, expires REAL,
-                    catch_up INTEGER NOT NULL CHECK(catch_up IN (0, 1)),
-                    CHECK((token IS NULL AND expires IS NULL) OR (token IS NOT NULL AND expires IS NOT NULL))
-                ) STRICT;
-                CREATE TABLE release_notification_aliases (
-                    identity TEXT NOT NULL,
-                    request_id TEXT NOT NULL REFERENCES release_notification_ledger ON DELETE CASCADE,
-                    PRIMARY KEY(identity, request_id)
-                ) STRICT;
-                CREATE INDEX release_notification_alias_owner ON release_notification_aliases(request_id);
-                """)
         }
         return migrator
     }
@@ -693,6 +659,7 @@ struct WriteFence: Equatable, Sendable {
 }
 
 enum PersistenceError: Error, Equatable {
+    case incompatibleDatabaseSchema(existingMigrations: [String])
     case inconsistentMediaRequiresReview
     case invalidRecord
     case unsupportedProvider
@@ -824,7 +791,7 @@ struct RefreshableObservation<Element: Sendable>: AsyncSequence, Sendable {
 
     func makeAsyncIterator() -> Iterator {
         var handle: RefreshableObservationCancelHandle?
-        let stream = AsyncThrowingStream<Element, any Error> { continuation in
+        let stream = AsyncThrowingStream<Element, any Error>(bufferingPolicy: .bufferingNewest(1)) { continuation in
             handle = start(
                 { error in
                     continuation.finish(throwing: error)
@@ -906,9 +873,5 @@ private final class RestoreOwnershipLock {
 extension AppDatabase {
     func restoreGenerations() -> AsyncValueObservation<Int64> {
         observeDistinct { try WriteState.fetch($0).generation }
-    }
-
-    func themes() -> AsyncValueObservation<PortablePreferences.Theme> {
-        observeDistinct { try PortableStore.preferences($0).theme }
     }
 }

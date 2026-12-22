@@ -85,7 +85,7 @@ final class SearchController {
     private(set) var loadedPage: Int = 0
     private(set) var effectiveTotalPages: Int = 0
     private(set) var paginationState: SearchPaginationState = .idle
-    private(set) var memberReferences: Set<MediaReference> = []
+    private(set) var membership: PersonalTrackingStore.MembershipState?
     private(set) var mutatingReferences: Set<MediaReference> = []
     private(set) var feedbackMessage: LocalizedStringKey?
     private(set) var activeLanguage: PortablePreferences.Language = .english
@@ -134,7 +134,7 @@ final class SearchController {
     }
 
     func isInLibrary(_ reference: MediaReference) -> Bool {
-        memberReferences.contains(reference)
+        membership?.value.contains(reference) == true
     }
 
     // MARK: - Observation Lifecycle
@@ -152,7 +152,7 @@ final class SearchController {
             do {
                 for try await refs in trackingStore.observeMemberReferences() {
                     guard !Task.isCancelled else { return }
-                    memberReferences = refs
+                    applyMembership(refs)
                 }
             } catch {
                 // Keep search usable even if local membership observation is interrupted.
@@ -263,34 +263,31 @@ final class SearchController {
         startPageFetch(page: failedPage)
     }
 
-    /// Atomically adds basic metadata + library membership, or removes library membership.
-    /// Reuses `PersonalTrackingStore` exclusively so personal facts and original `addedAt` stay intact.
-    func toggleLibraryMembership(for item: TMDBSearchResultItem) async {
+    private func applyMembership(_ next: PersonalTrackingStore.MembershipState) {
+        if let membership, next.precedes(membership) { return }
+        membership = next
+    }
+
+    func toggleLibraryMembership(for item: TMDBSearchResultItem, displayed: PersonalTrackingStore.MembershipState) async {
         let reference = item.reference
-        guard !mutatingReferences.contains(reference) else { return }
-        mutatingReferences.insert(reference)
+        guard mutatingReferences.insert(reference).inserted else { return }
         defer { mutatingReferences.remove(reference) }
 
         do {
-            if isInLibrary(reference) {
-                let removed = try await trackingStore.removeFromLibrary(reference: reference)
-                if let updated = try? await trackingStore.memberReferences() {
-                    memberReferences = updated
-                }
-                if removed {
-                    feedbackMessage = "Removed from your collection"
-                }
+            if displayed.value.contains(reference) {
+                try await trackingStore.removeFromLibrary(reference: reference, expecting: displayed.fence)
+                feedbackMessage = "Removed from your collection"
             } else {
-                _ = try await trackingStore.addToLibrary(metadata: item.metadata)
-                if let updated = try? await trackingStore.memberReferences() {
-                    memberReferences = updated
-                }
+                _ = try await trackingStore.addToLibrary(metadata: item.metadata, expecting: displayed.fence)
                 feedbackMessage = "Added to your collection"
             }
         } catch is CancellationError {
-            // Never surface cancellation as an error.
+            return
         } catch {
             feedbackMessage = PersonalTrackingErrorPresentation.message(for: error)
+        }
+        if let updated = try? await trackingStore.membershipState() {
+            applyMembership(updated)
         }
     }
 

@@ -9,28 +9,10 @@ enum BackupFileAccessError: Error, Equatable, Sendable {
     case emptyExportData
 }
 
-/// Read-only `FileDocument` wrapper for already-validated canonical v3 UTF-8 JSON bytes
-/// produced exclusively by `BackupExportService.exportCanonicalV3()`.
-/// Never performs JSON serialization or modifies bytes in the presentation layer.
-struct BackupExportDocument: FileDocument {
-    static var readableContentTypes: [UTType] { [.json] }
-    static var writableContentTypes: [UTType] { [.json] }
-
-    let data: Data
-
-    init(canonicalV3Data: Data) {
-        self.data = canonicalV3Data
-    }
-
-    init(configuration: ReadConfiguration) throws {
-        guard let contents = configuration.file.regularFileContents else {
-            throw CocoaError(.fileReadCorruptFile)
-        }
-        self.data = contents
-    }
-
-    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
-        FileWrapper(regularFileWithContents: data)
+struct BackupExportDocument: Transferable {
+    let url: URL
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(exportedContentType: .json) { SentTransferredFile($0.url) }
     }
 }
 
@@ -42,14 +24,13 @@ enum BackupFileAccessCoordinator {
         return "bingee-backup-\(day).json"
     }
 
-    /// Acquires security-scoped access and coordinates reading `sourceURL` from local or cloud
-    /// Files providers, copying into a bounded private temporary buffer or streaming directly
-    /// into `BackupRestoreService.prepareImport(from:)` exactly once.
-    /// Releases security-scoped access before returning; the resulting immutable plan never rereads `sourceURL`.
+    @concurrent
     static func prepareImport(
         from sourceURL: URL,
         using restoreService: BackupRestoreService,
-        requireSecurityScope: Bool = false
+        requireSecurityScope: Bool = false,
+        personalBackup: Bool = false,
+        coordinate: @Sendable (URL, (URL) -> Void) throws -> Void = coordinateRead
     ) async throws -> PreparedBackupImportPlan {
         try Task.checkCancellation()
 
@@ -63,34 +44,29 @@ enum BackupFileAccessCoordinator {
             throw BackupFileAccessError.securityScopeDenied
         }
 
-        // Coordinate reading with NSFileCoordinator so cloud file providers (iCloud Drive, etc.)
-        // materialize the file safely before single bounded acquisition.
-        let coordinatedURL = try await coordinateReadURL(for: sourceURL)
-        try Task.checkCancellation()
-        return try await restoreService.prepareImport(from: coordinatedURL)
-    }
-
-    private static func coordinateReadURL(for sourceURL: URL) async throws -> URL {
-        guard sourceURL.isFileURL else {
-            throw BackupFileAccessError.fileProviderUnavailable
-        }
-        return try await withCheckedThrowingContinuation { continuation in
-            DispatchQueue.global(qos: .userInitiated).async {
-                var coordinatorError: NSError?
-                var resolvedURL: URL?
-                let coordinator = NSFileCoordinator()
-                coordinator.coordinate(readingItemAt: sourceURL, options: [], error: &coordinatorError) { url in
-                    resolvedURL = url
-                }
-                if coordinatorError != nil {
-                    continuation.resume(throwing: BackupFileAccessError.fileProviderUnavailable)
-                } else if let resolvedURL {
-                    continuation.resume(returning: resolvedURL)
-                } else {
-                    continuation.resume(throwing: BackupFileAccessError.fileProviderUnavailable)
-                }
+        guard sourceURL.isFileURL else { throw BackupFileAccessError.fileProviderUnavailable }
+        var result: Result<Data, Error>?
+        try coordinate(sourceURL) { url in
+            result = Result {
+                let limit = personalBackup ? BackupV4Limits.maxBackupBytes : restoreService.maxEncodedBytes
+                return try BackupInputReader.acquire(fileURL: url, ceiling: limit, maxBytes: limit,
+                                              isCancelled: { Task.isCancelled })
             }
         }
+        try Task.checkCancellation()
+        guard let result else { throw BackupFileAccessError.fileProviderUnavailable }
+        do {
+            if personalBackup { return try await restoreService.preparePersonalImport(data: result.get()) }
+            return try await restoreService.prepareImport(data: result.get())
+        } catch let failure as BackupFailure {
+            throw BackupRestoreFailure.inputRejected(failure)
+        }
+    }
+
+    private static func coordinateRead(_ url: URL, read: (URL) -> Void) throws {
+        var error: NSError?
+        NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &error, byAccessor: read)
+        if error != nil { throw BackupFileAccessError.fileProviderUnavailable }
     }
 }
 
@@ -104,26 +80,61 @@ final class BackupTemporaryShareStore {
 
     init(fileManager: FileManager = .default) {
         self.fileManager = fileManager
-        self.stagingDirectory = fileManager.temporaryDirectory
-            .appendingPathComponent("com.cydoniancitizen.bingee.share-exports", isDirectory: true)
+        self.stagingDirectory = Self.directory(in: fileManager.temporaryDirectory)
     }
 
-    /// Exports canonical v3 backup through `BackupExportService` into a newly owned temporary file.
+    private nonisolated static func directory(in root: URL) -> URL {
+        root.appendingPathComponent("com.cydoniancitizen.bingee.share-exports", isDirectory: true)
+    }
+
+    // Run once before any scene can stage a share. Give external readers a full day.
+    @concurrent
+    static func sweepExpired(in root: URL = FileManager.default.temporaryDirectory, now: Date = Date()) async {
+        let manager = FileManager.default
+        let directory = directory(in: root)
+        guard (try? directory.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) == false,
+              let folders = try? manager.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+        else { return }
+        for folder in folders {
+            guard UUID(uuidString: folder.lastPathComponent) != nil,
+                  let info = try? folder.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey, .contentModificationDateKey]),
+                  info.isDirectory == true, info.isSymbolicLink == false,
+                  let date = info.contentModificationDate, now.timeIntervalSince(date) >= 86_400,
+                  let files = try? manager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil),
+                  files.allSatisfy({ file in
+                      let name = file.lastPathComponent
+                      guard (try? file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true else { return false }
+                      let stem = file.deletingPathExtension().lastPathComponent
+                      if name.hasPrefix("bingee-backup-"), file.pathExtension == "json" {
+                          let date = String(stem.dropFirst("bingee-backup-".count))
+                          return date == "backup" || date == "export" || CivilDate(iso8601: date) != nil
+                      }
+                      return name.hasPrefix(".bingee-export-") && file.pathExtension == "tmp" &&
+                          UUID(uuidString: String(stem.dropFirst(".bingee-export-".count))) != nil
+                  })
+            else { continue }
+            try? manager.removeItem(at: folder)
+        }
+    }
+
+    /// Exports streaming v4 backup through `BackupExportService` into a newly owned temporary file.
     func stageForShare(
         using exportService: BackupExportService,
         timeZone: TimeZone = .autoupdatingCurrent
-    ) async throws -> (url: URL, result: BackupFileExportResult) {
+    ) async throws -> (url: URL, result: BackupV4ExportSummary) {
         cleanupAll()
         try fileManager.createDirectory(at: stagingDirectory, withIntermediateDirectories: true)
         let uniqueFolder = stagingDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        try fileManager.createDirectory(at: uniqueFolder, withIntermediateDirectories: true)
+        try fileManager.createDirectory(at: uniqueFolder, withIntermediateDirectories: false,
+                                        attributes: [.protectionKey: FileProtectionType.complete])
 
         let tempFileName = "bingee-backup-\(CivilDate(epochDay: BackupSystemClock.now().epochSeconds / 86_400)?.iso8601 ?? "export").json"
         let destinationURL = uniqueFolder.appendingPathComponent(tempFileName, isDirectory: false)
         ownedURLs.insert(uniqueFolder)
 
         do {
-            let result = try await exportService.exportCanonicalV3(to: destinationURL)
+            let result = try await exportService.exportV4(to: destinationURL)
+            try fileManager.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: destinationURL.path)
             let finalName = BackupFileAccessCoordinator.defaultExportFileName(exportedAt: result.exportedAt, timeZone: timeZone)
             let finalURL = uniqueFolder.appendingPathComponent(finalName, isDirectory: false)
             if finalURL != destinationURL {

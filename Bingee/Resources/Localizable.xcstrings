@@ -1,9 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "" : {
-
-    },
     " · Season %lld" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -438,6 +435,23 @@
         }
       }
     },
+    "A token is optional. You can use your collection offline." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A token is optional. You can use your collection offline."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il token è facoltativo. Puoi usare la tua raccolta offline."
+          }
+        }
+      }
+    },
     "Abandon series" : {
       "localizations" : {
         "en" : {
@@ -820,6 +834,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aspetto e lingua"
+          }
+        }
+      }
+    },
+    "Archive and start over" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archive and start over"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivia e ricomincia"
+          }
+        }
+      }
+    },
+    "Archive and start over…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archive and start over…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivia e ricomincia…"
+          }
+        }
+      }
+    },
+    "Archive this collection and start with an empty database?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archive this collection and start with an empty database?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archiviare la raccolta e iniziare con un database vuoto?"
           }
         }
       }
@@ -2073,13 +2135,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Restoring replaces all portable collection titles, viewing progress, ratings, and portable settings. Your TMDB token and device-local settings are kept."
+            "value" : "Restoring replaces all titles, progress, ratings and favorites. Your preferences and credentials are kept."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il ripristino sostituisce tutti i titoli portabili in raccolta, i progressi di visione, le valutazioni e le impostazioni portabili. Il token TMDB e le impostazioni locali del dispositivo restano invariati."
+            "value" : "Il ripristino sostituisce titoli, progressi, valutazioni e preferiti. Preferenze e credenziali restano invariate."
           }
         }
       }
@@ -2303,6 +2365,7 @@
       }
     },
     "Canonical v3 cannot represent the following imported facts without loss:" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2318,18 +2381,18 @@
         }
       }
     },
-    "Category and lead-time choices travel with portable backups." : {
+    "Categories and reminder times stay on this device." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Category and lead-time choices travel with portable backups."
+            "value" : "Categories and reminder times stay on this device."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le scelte su categorie e anticipo sono incluse nei backup portabili."
+            "value" : "Le categorie e gli orari dei promemoria restano su questo dispositivo."
           }
         }
       }
@@ -2384,6 +2447,7 @@
       }
     },
     "Checking export eligibility…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2921,70 +2985,6 @@
         }
       }
     },
-    "Midnight and Dark both back up as Dark. The navy palette stays on this device." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Midnight and Dark both back up as Dark. The navy palette stays on this device."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mezzanotte e Scuro vengono salvati nel backup come Scuro. La palette blu notte resta su questo dispositivo."
-          }
-        }
-      }
-    },
-    "Midnight" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Midnight"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mezzanotte"
-          }
-        }
-      }
-    },
-    "Midnight · English" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Midnight · English"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mezzanotte · English"
-          }
-        }
-      }
-    },
-    "Midnight · Italiano" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Midnight · Italiano"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mezzanotte · Italiano"
-          }
-        }
-      }
-    },
     "Dark" : {
       "localizations" : {
         "en" : {
@@ -3443,7 +3443,25 @@
         }
       }
     },
+    "Enter a movie title to search TMDB." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a movie title to search TMDB."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserisci il titolo di un film per cercarlo su TMDB."
+          }
+        }
+      }
+    },
     "Enter a title in the search bar to find movies and TV series on TMDB and add them to your collection." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3455,6 +3473,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inserisci un titolo nella barra di ricerca per trovare film e serie TV su TMDB e aggiungerli alla tua raccolta."
+          }
+        }
+      }
+    },
+    "Enter a TV series title to search TMDB." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a TV series title to search TMDB."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserisci il titolo di una serie TV per cercarla su TMDB."
           }
         }
       }
@@ -3688,6 +3723,7 @@
       }
     },
     "Estimated size: %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3720,6 +3756,7 @@
       }
     },
     "Export blocked · Import-only data" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3735,23 +3772,8 @@
         }
       }
     },
-    "Export canonical v3 JSON or restore from Files" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Export canonical v3 JSON or restore from Files"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esporta JSON canonico v3 o ripristina da File"
-          }
-        }
-      }
-    },
     "Export is currently blocked. Review the eligibility details above." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3767,7 +3789,24 @@
         }
       }
     },
+    "Export JSON v4 or restore from Files" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export JSON v4 or restore from Files"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esporta JSON v4 o ripristina da File"
+          }
+        }
+      }
+    },
     "Export temporarily paused · Clock safety" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3779,6 +3818,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Esportazione temporaneamente bloccata · Orologio"
+          }
+        }
+      }
+    },
+    "Export test backup" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export test backup"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esporta backup di prova"
           }
         }
       }
@@ -3795,22 +3851,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Esportato"
-          }
-        }
-      }
-    },
-    "Exports a single consistent canonical v3 JSON snapshot of your collection, watch progress, ratings, favorites, and portable preferences. Your TMDB token and device-local settings are never exported." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Exports a single consistent canonical v3 JSON snapshot of your collection, watch progress, ratings, favorites, and portable preferences. Your TMDB token and device-local settings are never exported."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esporta uno snapshot JSON canonico v3 coerente della tua raccolta, progressi, valutazioni, preferiti e preferenze portabili. Il token TMDB e le impostazioni locali non vengono mai esportati."
           }
         }
       }
@@ -3993,6 +4033,7 @@
       }
     },
     "Format version" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4037,6 +4078,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Generi"
+          }
+        }
+      }
+    },
+    "Get a TMDB token" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get a TMDB token"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ottieni un token TMDB"
           }
         }
       }
@@ -4252,6 +4310,22 @@
         }
       }
     },
+    "Incompatible collection" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incompatible collection"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raccolta incompatibile"
+          }
+        }
+      }
+    },
     "Invalid response from TMDB" : {
       "localizations" : {
         "en" : {
@@ -4365,6 +4439,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Italiano"
+          }
+        }
+      }
+    },
+    "JSON v4 includes your collection, viewing progress, ratings and favorites. Preferences and credentials stay on this device." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON v4 includes your collection, viewing progress, ratings and favorites. Preferences and credentials stay on this device."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON v4 include raccolta, progressi di visione, valutazioni e preferiti. Preferenze e credenziali restano sul dispositivo."
           }
         }
       }
@@ -5177,6 +5267,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "I metadati e gli URL delle immagini approvate seguono i termini API TMDB quando le funzioni online sono abilitate."
+          }
+        }
+      }
+    },
+    "Midnight" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Midnight"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mezzanotte"
+          }
+        }
+      }
+    },
+    "Midnight · English" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Midnight · English"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mezzanotte · English"
+          }
+        }
+      }
+    },
+    "Midnight · Italiano" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Midnight · Italiano"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mezzanotte · Italiano"
+          }
+        }
+      }
+    },
+    "Midnight and Dark both back up as Dark. The navy palette stays on this device." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Midnight and Dark both back up as Dark. The navy palette stays on this device."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mezzanotte e Scuro vengono salvati nel backup come Scuro. La palette blu notte resta su questo dispositivo."
           }
         }
       }
@@ -6364,18 +6518,18 @@
         }
       }
     },
-    "Preparing canonical v3 backup…" : {
+    "Preparing JSON v4 backup…" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Preparing canonical v3 backup…"
+            "value" : "Preparing JSON v4 backup…"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Preparazione backup canonico v3…"
+            "value" : "Preparazione del backup JSON v4…"
           }
         }
       }
@@ -6575,6 +6729,7 @@
       }
     },
     "Rated %lld out of 10" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6704,23 +6859,8 @@
         }
       }
     },
-    "Reads and validates v1, v2, or v3 bingee JSON backups completely before asking for confirmation. Restoring replaces portable data atomically while keeping your Keychain credentials and device-local settings intact." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reads and validates v1, v2, or v3 bingee JSON backups completely before asking for confirmation. Restoring replaces portable data atomically while keeping your Keychain credentials and device-local settings intact."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Legge e valida completamente i backup JSON bingee v1, v2 o v3 prima di chiedere conferma. Il ripristino sostituisce i dati portabili atomicamente mantenendo intatti Portachiavi e impostazioni locali."
-          }
-        }
-      }
-    },
     "Ready to export canonical v3 backup" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7458,6 +7598,7 @@
       }
     },
     "Retry check" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7552,6 +7693,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Annulla l’ultimo episodio segnato"
+          }
+        }
+      }
+    },
+    "Review a validated v1, v2, v3 or v4 backup before replacing your collection. Your preferences and credentials are kept." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review a validated v1, v2, v3 or v4 backup before replacing your collection. Your preferences and credentials are kept."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlla il backup v1, v2, v3 o v4 convalidato prima di sostituire la raccolta. Preferenze e credenziali restano invariate."
           }
         }
       }
@@ -8788,6 +8945,38 @@
         }
       }
     },
+    "The archive stays inside the app and is excluded from device backups. Deleting the app will erase it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The archive stays inside the app and is excluded from device backups. Deleting the app will erase it."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’archivio resta nell’app ed è escluso dai backup del dispositivo. Eliminando l’app lo perderai."
+          }
+        }
+      }
+    },
+    "The local database is excluded from device backups. Save a JSON v4 backup in Files before deleting the app or changing devices." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The local database is excluded from device backups. Save a JSON v4 backup in Files before deleting the app or changing devices."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il database locale è escluso dai backup del dispositivo. Salva un backup JSON v4 in File prima di eliminare l’app o cambiare dispositivo."
+          }
+        }
+      }
+    },
     "The remote TMDB service returned an error. Your local collection remains available offline." : {
       "localizations" : {
         "en" : {
@@ -8820,18 +9009,18 @@
         }
       }
     },
-    "Theme, language, spoiler protection, and the six collection layout modes are saved in SQLite and included in portable backups." : {
+    "Theme, language, spoiler protection and collection layouts stay on this device when you restore a backup." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Theme, language, spoiler protection, and the six collection layout modes are saved in SQLite and included in portable backups."
+            "value" : "Theme, language, spoiler protection and collection layouts stay on this device when you restore a backup."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tema, lingua, protezione spoiler e le sei modalità di layout delle raccolte sono salvati in SQLite e inclusi nei backup portabili."
+            "value" : "Tema, lingua, protezione dagli spoiler e layout delle raccolte restano su questo dispositivo dopo il ripristino."
           }
         }
       }
@@ -9688,6 +9877,7 @@
       }
     },
     "Unable to check export eligibility right now." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -10188,6 +10378,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Versione"
+          }
+        }
+      }
+    },
+    "Version %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versione %lld"
           }
         }
       }
@@ -10729,23 +10936,24 @@
         }
       }
     },
-    "Your collection, watch progress, personal ratings, favorites, and portable preferences are stored locally on this device in an app-private SQLite database." : {
+    "Your database is still on this device. You can retry with a compatible app version or archive this collection locally and restore a JSON backup." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your collection, watch progress, personal ratings, favorites, and portable preferences are stored locally on this device in an app-private SQLite database."
+            "value" : "Your database is still on this device. You can retry with a compatible app version or archive this collection locally and restore a JSON backup."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La tua raccolta, i progressi di visione, le valutazioni, i preferiti e le preferenze portabili sono archiviati localmente su questo dispositivo in un database SQLite privato dell'app."
+            "value" : "Il database è ancora sul dispositivo. Puoi riprovare con una versione compatibile oppure archiviare la raccolta in locale e ripristinare un backup JSON."
           }
         }
       }
     },
     "Your device clock precedes the safe UTC+14 export cutoff for recorded watched dates:" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {

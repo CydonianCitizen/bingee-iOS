@@ -123,7 +123,7 @@ private struct DiscoverShelf: View {
                     ContentUnavailableView("No recommendations", systemImage: "film")
                 } else {
                     ScrollView(.horizontal) {
-                        LazyHStack(alignment: .top, spacing: 16) {
+                        HStack(alignment: .top, spacing: 16) {
                             ForEach(items, id: \.reference) { item in card(item) }
                         }
                     }
@@ -136,26 +136,36 @@ private struct DiscoverShelf: View {
     }
 
     private func card(_ item: TMDBSearchResultItem) -> some View {
-        let width: CGFloat = type.isAccessibilitySize ? 200 : (size == .regular ? 152 : 116)
+        let width: CGFloat = size == .regular ? 152 : 116
+        let displayed = controller.membership
         let member = controller.isInLibrary(item.reference)
         return VStack(alignment: .leading, spacing: 0) {
             NavigationLink(value: HomeRoute.title(item.reference, item.title.string, item.metadata, item.backdropURL)) {
                 VStack(alignment: .leading) {
                     MediaPosterView(kind: kind, title: item.title.string, posterURL: item.posterURL, width: width)
-                    Text(verbatim: item.title.string).font(.headline).lineLimit(2, reservesSpace: true)
+                    if type.isAccessibilitySize {
+                        Text(verbatim: item.title.string).font(.headline)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        Text(verbatim: item.title.string).font(.headline).lineLimit(2, reservesSpace: true)
+                    }
                 }
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("discover.\(kind.rawValue).\(item.reference.identifier.canonical.string)")
             Button {
-                Task { await controller.toggleLibraryMembership(for: item) }
+                guard let displayed else { return }
+                Task { await controller.toggleLibraryMembership(for: item, displayed: displayed) }
             } label: {
                 Label(member ? LocalizedStringKey("In collection") : "Add", systemImage: member ? "checkmark" : "plus")
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .secondaryActionTarget()
             }
             .accessibilityLabel(member ? Text("Remove \(item.title.string) from My Collection") : Text("Add \(item.title.string) to My Collection"))
-            .disabled(controller.mutatingReferences.contains(item.reference))
-        }.frame(width: width, alignment: .leading)
+            .disabled(displayed == nil || controller.mutatingReferences.contains(item.reference))
+        }
+        .containerRelativeFrame(.horizontal, alignment: .leading) { length, _ in
+            type.isAccessibilitySize ? min(length, 480) : width
+        }
     }
 }

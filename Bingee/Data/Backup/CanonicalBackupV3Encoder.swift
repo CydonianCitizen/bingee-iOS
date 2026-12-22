@@ -11,6 +11,8 @@ struct BackupExportEligibility: Equatable, Sendable {
         self.init(blockingReasons: [first] + others, estimatedEncodedBytes: nil)
     }
 
+    static let personalBackup = Self(blockingReasons: [], estimatedEncodedBytes: nil)
+
     fileprivate init(blockingReasons: [BackupExportBlockingReason], estimatedEncodedBytes: Int?) {
         self.blockingReasons = blockingReasons
         self.estimatedEncodedBytes = estimatedEncodedBytes

@@ -85,13 +85,6 @@ struct MediaPosterView: View {
     }
 }
 
-struct PosterPlaceholder: View {
-    @ScaledMetric var width = 44
-    var body: some View {
-        MediaPosterView(kind: .movie, title: "", posterURL: nil, width: width, cornerRadius: 6)
-    }
-}
-
 struct StatusMessage: View {
     let error: LocalizedStringKey?
     var body: some View {
@@ -179,6 +172,7 @@ struct ArtworkLayer: View {
     let source: ExactText?
     let size: TMDBArtworkSize
     var hidden = false
+    var onUnavailable: (() -> Void)?
     @Environment(\.displayScale) private var scale
 
     var body: some View {
@@ -186,10 +180,12 @@ struct ArtworkLayer: View {
             let bounds = proxy.size
             if let key = ArtworkRequest(source, size: size,
                                         pixels: Int(ceil(max(bounds.width, bounds.height) * scale)), hidden: hidden) {
-                ArtworkContent(key: key)
+                ArtworkContent(key: key, onUnavailable: onUnavailable)
                     .id(key)
                     .frame(width: bounds.width, height: bounds.height)
                     .clipped()
+            } else if let onUnavailable {
+                Color.clear.onAppear(perform: onUnavailable)
             }
         }
         .allowsHitTesting(false)
@@ -199,6 +195,7 @@ struct ArtworkLayer: View {
 
 private struct ArtworkContent: View {
     let key: ArtworkRequest
+    let onUnavailable: (() -> Void)?
     @State private var image: CGImage?
 
     var body: some View {
@@ -210,7 +207,9 @@ private struct ArtworkContent: View {
         .task(id: key) {
             guard image == nil else { return }
             let loaded = await ArtworkService.shared.image(key)
-            if !Task.isCancelled { image = loaded }
+            guard !Task.isCancelled else { return }
+            image = loaded
+            if loaded == nil { onUnavailable?() }
         }
     }
 }

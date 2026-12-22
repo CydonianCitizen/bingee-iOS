@@ -207,7 +207,7 @@ enum BackupWireDecoder {
             guard let schemaVersionRaw else {
                 throw missingField("$.schemaVersion")
             }
-            guard let version = PortableStore.ImportVersion(rawValue: Int(schemaVersionRaw)) else {
+            guard let version = PortableStore.ImportVersion(rawValue: Int(schemaVersionRaw)), version <= .v3 else {
                 throw BackupFailure(
                     category: .unsupportedVersion,
                     stage: .decode,

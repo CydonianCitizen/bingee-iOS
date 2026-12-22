@@ -47,7 +47,7 @@ struct SettingsView: View {
                 NavigationLink(value: ShellNavigation.Route.settingsBackupRestore) {
                     settingsRow(
                         title: "Backup & Restore",
-                        subtitle: "Export canonical v3 JSON or restore from Files",
+                        subtitle: "Export JSON v4 or restore from Files",
                         systemImage: "arrow.triangle.2.circlepath.doc.on.clipboard"
                     )
                 }
@@ -141,45 +141,89 @@ struct SettingsView: View {
 
 // MARK: - Appearance & Language Settings
 
+@MainActor
+final class PreferenceWrites {
+    typealias State = FencedValue<PortablePreferences>
+    private(set) var tail: Task<State?, Never>?
+
+    func enqueue(
+        _ displayed: State,
+        error: Binding<LocalizedStringKey?>,
+        work: @escaping @MainActor (WriteFence) async throws -> PortablePreferences
+    ) {
+        let previous = tail
+        tail = Task {
+            var base = displayed
+            // Only our own successful writes can advance a pending edit's revision.
+            if let committed = await previous?.value, committed.generation == displayed.generation,
+               displayed.precedes(committed) {
+                base = committed
+            }
+            do {
+                let updated = try await work(base.fence)
+                error.wrappedValue = nil
+                return State(value: updated, generation: base.generation,
+                             revision: base.revision + (updated == base.value ? 0 : 1))
+            } catch let failure {
+                error.wrappedValue = PersonalTrackingErrorPresentation.message(for: failure)
+                return nil
+            }
+        }
+    }
+
+    func binding<Value>(
+        _ displayed: State,
+        error: Binding<LocalizedStringKey?>,
+        get: @escaping (PortablePreferences) -> Value,
+        write: @escaping @MainActor (Value, WriteFence) async throws -> PortablePreferences
+    ) -> Binding<Value> {
+        Binding(
+            get: { get(displayed.value) },
+            set: { value in
+                self.enqueue(displayed, error: error) { fence in
+                    try await write(value, fence)
+                }
+            }
+        )
+    }
+}
+
 struct AppearanceSettingsView: View {
     @Environment(\.palette) private var palette
     let store: PersonalTrackingStore
     @Bindable var settingsStore: AppSettingsStore
 
     @Environment(\.locale) private var locale
-    @State private var preferences: PortablePreferences?
-    @State private var isMutating = false
+    @State private var displayed: PreferenceWrites.State?
+    @State private var writes = PreferenceWrites()
     @State private var errorMessage: LocalizedStringKey?
 
     var body: some View {
         Form {
-            if let preferences {
+            if let displayed {
                 Section {
-                    Picker("Theme", selection: themeBinding(preferences)) {
+                    Picker("Theme", selection: themeBinding(displayed)) {
                         Text("System").tag(Appearance.systemDefault)
                         Text("Light").tag(Appearance.light)
                         Text("Midnight").tag(Appearance.midnight)
                         Text("Dark").tag(Appearance.navy)
                     }
-                    .disabled(isMutating)
                     .accessibilityIdentifier("settings.appearance.theme")
 
-                    Picker("Language", selection: languageBinding(preferences)) {
+                    Picker("Language", selection: languageBinding(displayed)) {
                         Text("English").tag(PortablePreferences.Language.english)
                         Text("Italiano").tag(PortablePreferences.Language.italian)
                     }
-                    .disabled(isMutating)
                     .accessibilityIdentifier("settings.appearance.language")
 
-                    Toggle("Hide episode spoilers", isOn: spoilerBinding(preferences))
+                    Toggle("Hide episode spoilers", isOn: spoilerBinding(displayed))
                         .tint(BingeeStyle.accent)
-                        .disabled(isMutating)
                         .accessibilityIdentifier("settings.appearance.spoilers")
                 } header: {
                     Text("Portable preferences")
                 } footer: {
                     Text("Midnight and Dark both back up as Dark. The navy palette stays on this device.")
-                    Text("Theme, language, spoiler protection, and the six collection layout modes are saved in SQLite and included in portable backups.")
+                    Text("Theme, language, spoiler protection and collection layouts stay on this device when you restore a backup.")
                 }
                 .listRowBackground(palette.navy ? palette.surface : nil)
 
@@ -193,12 +237,12 @@ struct AppearanceSettingsView: View {
                 .listRowBackground(palette.navy ? palette.surface : nil)
 
                 Section {
-                    displayModePicker("Watched Movies", preference: .watchedMovies, modes: preferences.displayModes)
-                    displayModePicker("Watched TV Series", preference: .watchedTvSeries, modes: preferences.displayModes)
-                    displayModePicker("Watch Later Movies", preference: .watchLaterMovies, modes: preferences.displayModes)
-                    displayModePicker("Watch Later TV Series", preference: .watchLaterTvSeries, modes: preferences.displayModes)
-                    displayModePicker("Favorite Movies", preference: .favoritesMovies, modes: preferences.displayModes)
-                    displayModePicker("Favorite TV Series", preference: .favoritesTvSeries, modes: preferences.displayModes)
+                    displayModePicker("Watched Movies", preference: .watchedMovies, displayed: displayed)
+                    displayModePicker("Watched TV Series", preference: .watchedTvSeries, displayed: displayed)
+                    displayModePicker("Watch Later Movies", preference: .watchLaterMovies, displayed: displayed)
+                    displayModePicker("Watch Later TV Series", preference: .watchLaterTvSeries, displayed: displayed)
+                    displayModePicker("Favorite Movies", preference: .favoritesMovies, displayed: displayed)
+                    displayModePicker("Favorite TV Series", preference: .favoritesTvSeries, displayed: displayed)
                 } header: {
                     Text("Collection layouts")
                 } footer: {
@@ -225,9 +269,9 @@ struct AppearanceSettingsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task {
             do {
-                for try await value in store.observePortablePreferences() {
+                for try await value in store.observePreferenceEdits() {
                     guard !Task.isCancelled else { return }
-                    preferences = value
+                    displayed = value
                 }
             } catch {
                 if !Task.isCancelled {
@@ -241,9 +285,9 @@ struct AppearanceSettingsView: View {
         case systemDefault, light, midnight, navy
     }
 
-    private func themeBinding(_ current: PortablePreferences) -> Binding<Appearance> {
+    private func themeBinding(_ displayed: PreferenceWrites.State) -> Binding<Appearance> {
         Binding {
-            switch current.theme {
+            switch displayed.value.theme {
             case .systemDefault: .systemDefault
             case .light: .light
             case .dark: settingsStore.navy ? .navy : .midnight
@@ -254,69 +298,45 @@ struct AppearanceSettingsView: View {
             case .light: .light
             case .midnight, .navy: .dark
             }
-            mutate {
-                if theme != current.theme { _ = try await store.setTheme(theme) }
+            writes.enqueue(displayed, error: $errorMessage) { fence in
+                let result = try await store.setTheme(theme, expecting: fence)
                 if theme == .dark { settingsStore.navy = choice == .navy }
+                return result
             }
         }
     }
 
-    private func languageBinding(_ current: PortablePreferences) -> Binding<PortablePreferences.Language> {
-        Binding(
-            get: { current.language },
-            set: { newValue in
-                guard newValue != current.language else { return }
-                mutate { _ = try await store.setLanguage(newValue) }
-            }
-        )
+    private func languageBinding(_ displayed: PreferenceWrites.State) -> Binding<PortablePreferences.Language> {
+        writes.binding(displayed, error: $errorMessage, get: \.language) {
+            try await store.setLanguage($0, expecting: $1)
+        }
     }
 
-    private func spoilerBinding(_ current: PortablePreferences) -> Binding<Bool> {
-        Binding(
-            get: { current.hideEpisodeSpoilers },
-            set: { newValue in
-                guard newValue != current.hideEpisodeSpoilers else { return }
-                mutate { _ = try await store.setHideEpisodeSpoilers(newValue) }
-            }
-        )
+    private func spoilerBinding(_ displayed: PreferenceWrites.State) -> Binding<Bool> {
+        writes.binding(displayed, error: $errorMessage, get: \.hideEpisodeSpoilers) {
+            try await store.setHideEpisodeSpoilers($0, expecting: $1)
+        }
     }
 
     private func displayModePicker(
         _ title: LocalizedStringKey,
         preference: PortablePreferences.CollectionDisplayPreference,
-        modes: PortablePreferences.DisplayModes
+        displayed: PreferenceWrites.State
     ) -> some View {
         Picker(
             title,
-            selection: Binding<PortablePreferences.DisplayMode>(
-                get: { modes[preference] },
-                set: { newMode in
-                    guard newMode != modes[preference] else { return }
-                    mutate { _ = try await store.setCollectionDisplayMode(newMode, for: preference) }
+            selection: writes.binding(displayed, error: $errorMessage, get: { $0.displayModes[preference] }) { newMode, fence in
+                try await store.updatePortablePreferences(expecting: fence) {
+                    $0.updating(displayModes: $0.displayModes.updating(preference, to: newMode))
                 }
-            )
+            }
         ) {
             Text("List").tag(PortablePreferences.DisplayMode.list)
             Text("Grid").tag(PortablePreferences.DisplayMode.grid)
         }
-        .disabled(isMutating)
         .accessibilityIdentifier("settings.appearance.display.\(preference.rawValue)")
     }
 
-    private func mutate(_ work: @escaping () async throws -> Void) {
-        errorMessage = nil
-        Task {
-            isMutating = true
-            defer { isMutating = false }
-            do {
-                try await work()
-            } catch {
-                if !Task.isCancelled {
-                    errorMessage = PersonalTrackingErrorPresentation.message(for: error)
-                }
-            }
-        }
-    }
 }
 
 private struct TextSizeSlider: View {
@@ -375,8 +395,8 @@ struct NotificationSettingsView: View {
     @Environment(\.openURL) private var openURL
 
     @Environment(\.locale) private var locale
-    @State private var preferences: PortablePreferences?
-    @State private var isMutating = false
+    @State private var displayed: PreferenceWrites.State?
+    @State private var writes = PreferenceWrites()
     @State private var errorMessage: LocalizedStringKey?
 
     var body: some View {
@@ -418,55 +438,39 @@ struct NotificationSettingsView: View {
             }
             .listRowBackground(palette.navy ? palette.surface : nil)
 
-            if let preferences {
+            if let displayed {
                 Section {
-                    Toggle("Movie releases", isOn: Binding(
-                        get: { preferences.notifyMovieReleases },
-                        set: { value in
-                            mutate { _ = try await store.setNotificationPreferences(movieReleases: value) }
-                        }
-                    ))
+                    Toggle("Movie releases", isOn: writes.binding(displayed, error: $errorMessage, get: \.notifyMovieReleases) {
+                        try await store.setNotificationPreferences(movieReleases: $0, expecting: $1)
+                    })
                     .tint(BingeeStyle.accent)
-                    .disabled(isMutating)
                     .accessibilityIdentifier("settings.notifications.movies")
 
-                    Toggle("Season premieres", isOn: Binding(
-                        get: { preferences.notifySeasonPremieres },
-                        set: { value in
-                            mutate { _ = try await store.setNotificationPreferences(seasonPremieres: value) }
-                        }
-                    ))
+                    Toggle("Season premieres", isOn: writes.binding(displayed, error: $errorMessage, get: \.notifySeasonPremieres) {
+                        try await store.setNotificationPreferences(seasonPremieres: $0, expecting: $1)
+                    })
                     .tint(BingeeStyle.accent)
-                    .disabled(isMutating)
                     .accessibilityIdentifier("settings.notifications.seasons")
 
-                    Toggle("Episode airings", isOn: Binding(
-                        get: { preferences.notifyEpisodeAirings },
-                        set: { value in
-                            mutate { _ = try await store.setNotificationPreferences(episodeAirings: value) }
-                        }
-                    ))
+                    Toggle("Episode airings", isOn: writes.binding(displayed, error: $errorMessage, get: \.notifyEpisodeAirings) {
+                        try await store.setNotificationPreferences(episodeAirings: $0, expecting: $1)
+                    })
                     .tint(BingeeStyle.accent)
-                    .disabled(isMutating)
                     .accessibilityIdentifier("settings.notifications.episodes")
 
-                    Picker("Lead time", selection: Binding(
-                        get: { preferences.notificationLeadDays },
-                        set: { value in
-                            mutate { _ = try await store.setNotificationPreferences(leadDays: value) }
-                        }
-                    )) {
+                    Picker("Lead time", selection: writes.binding(displayed, error: $errorMessage, get: \.notificationLeadDays) {
+                        try await store.setNotificationPreferences(leadDays: $0, expecting: $1)
+                    }) {
                         Text("Same day (0 days)").tag(PortablePreferences.NotificationLeadDays.sameDay)
                         Text("1 day before").tag(PortablePreferences.NotificationLeadDays.one)
                         Text("3 days before").tag(PortablePreferences.NotificationLeadDays.three)
                         Text("7 days before").tag(PortablePreferences.NotificationLeadDays.seven)
                     }
-                    .disabled(isMutating)
                     .accessibilityIdentifier("settings.notifications.lead_days")
                 } header: {
                     Text("Portable categories & lead time")
                 } footer: {
-                    Text("Category and lead-time choices travel with portable backups.")
+                    Text("Categories and reminder times stay on this device.")
                 }
                 .listRowBackground(palette.navy ? palette.surface : nil)
             } else {
@@ -489,9 +493,9 @@ struct NotificationSettingsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task {
             do {
-                for try await value in store.observePortablePreferences() {
+                for try await value in store.observePreferenceEdits() {
                     guard !Task.isCancelled else { return }
-                    preferences = value
+                    displayed = value
                 }
             } catch {
                 if !Task.isCancelled {
@@ -512,20 +516,6 @@ struct NotificationSettingsView: View {
         }
     }
 
-    private func mutate(_ work: @escaping () async throws -> Void) {
-        errorMessage = nil
-        Task {
-            isMutating = true
-            defer { isMutating = false }
-            do {
-                try await work()
-            } catch {
-                if !Task.isCancelled {
-                    errorMessage = PersonalTrackingErrorPresentation.message(for: error)
-                }
-            }
-        }
-    }
 }
 
 // MARK: - Privacy & TMDB Credentials
@@ -545,7 +535,7 @@ struct PrivacyAndCredentialsView: View {
             Section("Local Storage & Privacy") {
                 privacyRow(
                     title: "Offline-first local storage",
-                    detail: "Your collection, watch progress, personal ratings, favorites, and portable preferences are stored locally on this device in an app-private SQLite database.",
+                    detail: "The local database is excluded from device backups. Save a JSON v4 backup in Files before deleting the app or changing devices.",
                     systemImage: "internaldrive"
                 )
                 privacyRow(
@@ -746,7 +736,12 @@ struct CredentialEditor: View {
             }
             Text("Use the API Read Access Token from your TMDB API settings. The legacy API key won’t work.")
                 .font(.subheadline).foregroundStyle(.primary)
-            SecureField("TMDB API Read Access Token", text: $input)
+            Text("A token is optional. You can use your collection offline.")
+            Link("Get a TMDB token", destination: URL(string: "https://www.themoviedb.org/settings/api")!)
+            Text("TMDB API Read Access Token")
+                .font(.headline)
+                .accessibilityHidden(true)
+            SecureField("TMDB API Read Access Token", text: $input, prompt: Text(verbatim: ""))
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
                 .textFieldStyle(.roundedBorder).privacySensitive()
                 .focused($editing).submitLabel(.done).onSubmit { editing = false }

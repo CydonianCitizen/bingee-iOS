@@ -301,7 +301,7 @@ struct PersistenceTransactionTests {
     private static func seedReplacement(_ db: Database) throws {
         try db.execute(sql: """
             INSERT INTO media (id,kind,title,runtime_minutes) VALUES (10,'SERIES',X'41',30);
-            INSERT INTO media_aliases VALUES ('TMDB','SERIES',10,10);
+            INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) VALUES ('TMDB','SERIES',10,10,0);
             INSERT INTO media_genres VALUES (10,0,X'41',NULL,NULL);
             INSERT INTO library_membership VALUES (10,0,0);
             INSERT INTO abandoned_series (media_id) VALUES (10);

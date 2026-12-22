@@ -379,17 +379,7 @@ struct PortableRecordTests {
                 #expect(pruned == 1)
             }
 
-            // Reopen and also verify survival across an additive future migration.
-            do {
-                let pool = try DatabasePool(path: url.path)
-                defer { try? pool.close() }
-                var extended = AppDatabase.migrator
-                extended.registerMigration("v99_test_additive_noop") { db in
-                    try db.execute(sql: "CREATE TABLE test_future_marker (id INT NOT NULL PRIMARY KEY) STRICT")
-                }
-                try extended.migrate(pool)
-            }
-
+            // Reopen with the exact v1_baseline schema and verify retained state survives.
             let reopened = try AppDatabase.makeDatabase(at: url)
             defer { try? reopened.close() }
             try await reopened.read { db in
