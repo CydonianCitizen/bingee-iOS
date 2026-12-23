@@ -59,6 +59,7 @@ enum BackupInputReader {
     /// rather than relying solely on file metadata.
     static func acquire(
         fileURL: URL,
+        ceiling: Int = BackupLimits.maxEncodedBytes,
         maxBytes: Int = BackupLimits.maxEncodedBytes,
         chunkSize: Int = BackupLimits.defaultReadChunkBytes,
         isCancelled: () -> Bool = { false }
@@ -102,6 +103,7 @@ enum BackupInputReader {
             maxBytes: maxBytes,
             chunkSize: chunkSize,
             initialCapacity: fileSize,
+            ceiling: ceiling,
             isCancelled: isCancelled,
             readErrorDetail: "I/O error while reading backup file."
         ) { requestSize in
@@ -113,11 +115,12 @@ enum BackupInputReader {
         maxBytes: Int,
         chunkSize: Int,
         initialCapacity: Int = 0,
+        ceiling: Int = BackupLimits.maxEncodedBytes,
         isCancelled: () -> Bool,
         readErrorDetail: String,
         readNextChunk: (Int) throws -> Data
     ) throws -> Data {
-        let effectiveMaxBytes = min(maxBytes, BackupLimits.maxEncodedBytes)
+        let effectiveMaxBytes = min(maxBytes, ceiling)
         var buffer = Data()
         if initialCapacity > 0, initialCapacity <= effectiveMaxBytes {
             buffer.reserveCapacity(initialCapacity)

@@ -17,6 +17,7 @@ struct EpisodeDetailsView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.locale) private var locale
 
+    @State private var displayedFence: WriteFence?
     @State private var loadState: LoadState = .loading
     @State private var retryCount = 0
     @State private var isMutating = false
@@ -115,28 +116,12 @@ struct EpisodeDetailsView: View {
                     episode: episodeReference
                 ) {
                     guard !Task.isCancelled else { return }
-                    if let next = value {
-                        if case .loaded(let previous) = loadState,
-                           previous.restoreGeneration != next.restoreGeneration
-                        {
-                            isShowingDateEditor = false
-                            isConfirmingMarkPrevious = false
-                            clearFeedback()
-                        }
-                        if case .loaded(let existing) = loadState, existing == next {
-                            continue
-                        }
-                        loadState = .loaded(next)
-                    } else {
-                        isShowingDateEditor = false
-                        isConfirmingMarkPrevious = false
-                        loadState = .missing
-                    }
+                    apply(value)
                 }
             } catch {
                 if !Task.isCancelled {
                     loadState = .failed
-                    clearFeedback()
+                    resetEdits()
                 }
             }
         }
@@ -473,88 +458,65 @@ struct EpisodeDetailsView: View {
     // MARK: - Mutations
 
     private func performMark(_ snapshot: EpisodeDetailsSnapshot) {
-        Task {
-            guard !isMutating else { return }
-            isMutating = true
-            defer { isMutating = false }
-            do {
-                let result = try await store.markEpisodeWatched(
-                    reference: snapshot.episode.reference,
-                    expecting: snapshot.writeFence
-                )
-                await refreshSnapshotImmediately()
-                if result.didInsert {
-                    setFeedback("Episode marked as watched", undo: result.undoToken)
-                } else {
-                    setFeedback("Episode already marked as watched")
-                }
-            } catch {
-                if !Task.isCancelled {
-                    await refreshSnapshotImmediately()
-                    setFeedback(PersonalTrackingErrorPresentation.message(for: error))
-                }
+        runMutation(generation: snapshot.restoreGeneration) {
+            let result = try await store.markEpisodeWatched(
+                reference: snapshot.episode.reference,
+                expecting: snapshot.writeFence
+            )
+            if result.didInsert {
+                return ("Episode marked as watched", result.undoToken)
             }
+            return ("Episode already marked as watched", nil)
         }
     }
 
     private func performUnmark(_ snapshot: EpisodeDetailsSnapshot) {
-        Task {
-            guard !isMutating else { return }
-            isMutating = true
-            defer { isMutating = false }
-            do {
-                _ = try await store.markEpisodeUnwatched(
-                    reference: snapshot.episode.reference,
-                    expecting: snapshot.writeFence
-                )
-                await refreshSnapshotImmediately()
-                setFeedback("Episode marked as unwatched")
-            } catch {
-                if !Task.isCancelled {
-                    await refreshSnapshotImmediately()
-                    setFeedback(PersonalTrackingErrorPresentation.message(for: error))
-                }
-            }
+        runMutation(generation: snapshot.restoreGeneration) {
+            _ = try await store.markEpisodeUnwatched(
+                reference: snapshot.episode.reference,
+                expecting: snapshot.writeFence
+            )
+            return ("Episode marked as unwatched", nil)
         }
     }
 
     private func performMarkPrevious(_ snapshot: EpisodeDetailsSnapshot) {
-        Task {
-            guard !isMutating else { return }
-            isMutating = true
-            defer { isMutating = false }
-            do {
-                let result = try await store.markPreviousEpisodesWatched(
-                    before: snapshot.episode.reference,
-                    expecting: snapshot.writeFence
-                )
-                await refreshSnapshotImmediately()
-                setFeedback(result.markedCount > 0 ? "Previous episodes marked as watched" : "No earlier eligible episodes")
-            } catch {
-                if !Task.isCancelled {
-                    await refreshSnapshotImmediately()
-                    setFeedback(PersonalTrackingErrorPresentation.message(for: error))
-                }
-            }
+        runMutation(generation: snapshot.restoreGeneration) {
+            let result = try await store.markPreviousEpisodesWatched(
+                before: snapshot.episode.reference,
+                expecting: snapshot.writeFence
+            )
+            return (result.markedCount > 0 ? "Previous episodes marked as watched" : "No earlier eligible episodes", nil)
         }
     }
 
     private func performUndo(_ token: EpisodeMarkUndoToken) {
+        runMutation(generation: token.restoreGeneration, refreshOnError: false) {
+            let outcome = try await store.undoEpisodeMark(token)
+            if case .undone = outcome {
+                return ("Mark undone", nil)
+            }
+            return ("Unable to undo. Your progress changed.", nil)
+        }
+    }
+
+    private func runMutation(
+        generation: Int64?,
+        refreshOnError: Bool = true,
+        _ operation: @escaping () async throws -> (LocalizedStringKey, EpisodeMarkUndoToken?)
+    ) {
         Task {
             guard !isMutating else { return }
             isMutating = true
             defer { isMutating = false }
             do {
-                let outcome = try await store.undoEpisodeMark(token)
+                let (message, undo) = try await operation()
                 await refreshSnapshotImmediately()
-                if case .undone = outcome {
-                    setFeedback("Mark undone")
-                } else {
-                    setFeedback("Unable to undo. Your progress changed.")
-                }
+                setFeedback(message, undo: undo, generation: generation)
             } catch {
                 if !Task.isCancelled {
-                    setFeedback(PersonalTrackingErrorPresentation.message(for: error))
+                    if refreshOnError { await refreshSnapshotImmediately() }
+                    setFeedback(PersonalTrackingErrorPresentation.message(for: error), generation: generation)
                 }
             }
         }
@@ -573,7 +535,7 @@ struct EpisodeDetailsView: View {
                 expecting: snapshot.writeFence
             )
             await refreshSnapshotImmediately()
-            setFeedback("Viewing date saved")
+            setFeedback("Viewing date saved", generation: snapshot.restoreGeneration)
             return nil
         } catch {
             await refreshSnapshotImmediately()
@@ -581,16 +543,34 @@ struct EpisodeDetailsView: View {
         }
     }
 
-    private func refreshSnapshotImmediately() async {
-        if let fresh = try? await store.episodeDetailsSnapshot(
-            series: seriesReference,
-            episode: episodeReference
-        ) {
-            loadState = .loaded(fresh)
+    private func resetEdits() {
+        isShowingDateEditor = false
+        isConfirmingMarkPrevious = false
+        clearFeedback()
+    }
+
+    private func apply(_ state: FencedValue<EpisodeDetailsSnapshot?>) {
+        guard displayedFence?.accepts(state.fence, reset: resetEdits) != false else { return }
+        displayedFence = state.fence
+        if let next = state.value {
+            if currentSnapshot != next { loadState = .loaded(next) }
+        } else {
+            if currentSnapshot != nil { resetEdits() }
+            loadState = .missing
         }
     }
 
-    private func setFeedback(_ message: LocalizedStringKey, undo: EpisodeMarkUndoToken? = nil) {
+    private func refreshSnapshotImmediately() async {
+        if let fresh = try? await store.episodeDetailsState(
+            series: seriesReference,
+            episode: episodeReference
+        ) {
+            apply(fresh)
+        }
+    }
+
+    private func setFeedback(_ message: LocalizedStringKey, undo: EpisodeMarkUndoToken? = nil, generation: Int64?) {
+        guard displayedFence?.generation == generation else { return }
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
             undoToken = undo
             feedbackMessage = message

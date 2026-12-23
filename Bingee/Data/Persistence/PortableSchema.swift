@@ -1,7 +1,7 @@
 import GRDB
 
 enum PortableSchema {
-    static let migration = "v1_portable_persistence"
+    static let migration = "v1_baseline"
 
     // STRICT guarantees exact storage classes after lossless coercion. INT keys reject NULL
     // instead of allocating a rowid, while keeping rowids so SQLite/GRDB can observe changes.
@@ -28,10 +28,12 @@ enum PortableSchema {
             kind TEXT NOT NULL CHECK (kind IN ('MOVIE', 'SERIES')),
             external_id INTEGER NOT NULL CHECK (external_id > 0),
             media_id INTEGER NOT NULL,
+            is_alias INTEGER NOT NULL DEFAULT 0 CHECK (is_alias IN (0, 1)),
             PRIMARY KEY (source, kind, external_id),
             FOREIGN KEY (media_id, kind) REFERENCES media (id, kind) ON DELETE CASCADE
         ) STRICT;
         CREATE INDEX media_aliases_owner ON media_aliases (media_id);
+        CREATE UNIQUE INDEX media_aliases_primary ON media_aliases (media_id) WHERE is_alias = 0;
 
         CREATE TABLE media_genres (
             media_id INTEGER NOT NULL REFERENCES media ON DELETE CASCADE,
@@ -166,7 +168,7 @@ enum PortableSchema {
 
         CREATE TABLE retained_media (
             media_id INTEGER NOT NULL REFERENCES media ON DELETE CASCADE,
-            source_version INTEGER NOT NULL CHECK (source_version IN (1, 2, 3)),
+            source_version INTEGER NOT NULL CHECK (source_version IN (1, 2, 3, 4)),
             reason TEXT NOT NULL CHECK (reason IN ('METADATA_ONLY', 'POSITIVE_SERIES_RUNTIME')),
             PRIMARY KEY (media_id, reason)
         ) STRICT;
@@ -253,13 +255,11 @@ enum PortableSchema {
         CREATE TRIGGER keep_restore_state BEFORE DELETE ON restore_state BEGIN
             SELECT RAISE(ABORT, 'restore state survives replacement');
         END;
-        """
 
-    static let integrityMigration = "v2_media_integrity"
+        CREATE INDEX release_events_media ON release_events (media_id);
+        CREATE INDEX release_events_season ON release_events (season_id);
+        CREATE INDEX release_events_episode ON release_events (episode_id);
 
-    // A witness for each media row. Zero cannot be an external ID, so a missing
-    // alias is tolerated only until COMMIT. The witness is not a primary-ref choice.
-    static let integritySQL = """
         CREATE UNIQUE INDEX media_aliases_owned_ref ON media_aliases(media_id, external_id);
         CREATE TABLE media_requirements (
             media_id INT PRIMARY KEY REFERENCES media ON DELETE CASCADE,
@@ -270,11 +270,6 @@ enum PortableSchema {
             FOREIGN KEY (media_id, runtime_reason) REFERENCES retained_media(media_id, reason)
                 DEFERRABLE INITIALLY DEFERRED
         ) STRICT;
-
-        INSERT INTO media_requirements
-        SELECT id, (SELECT min(external_id) FROM media_aliases WHERE media_id = media.id),
-               CASE WHEN kind = 'SERIES' AND runtime_minutes IS NOT NULL THEN 'POSITIVE_SERIES_RUNTIME' END
-        FROM media;
 
         CREATE TRIGGER media_require_insert AFTER INSERT ON media BEGIN
             INSERT INTO media_requirements VALUES (NEW.id, 0,
@@ -335,14 +330,62 @@ enum PortableSchema {
         WHEN EXISTS (SELECT 1 FROM media WHERE id = OLD.media_id) BEGIN
             SELECT RAISE(ABORT, 'delete the owning media to remove import retention');
         END;
-        """
 
-    static let releaseEventIndexMigration = "v3_release_event_indexes"
+        CREATE TABLE media_details (
+            media_id INT NOT NULL PRIMARY KEY REFERENCES media ON DELETE CASCADE,
+            language TEXT NOT NULL CHECK(language IN ('ENGLISH','ITALIAN')),
+            fetched_s INTEGER NOT NULL, fetched_ns INTEGER NOT NULL,
+            status TEXT, backdrop TEXT, season_count INTEGER, episode_count INTEGER
+        ) STRICT;
+        CREATE TRIGGER invalidate_moved_season AFTER UPDATE OF external_id, position ON seasons
+        WHEN OLD.external_id != NEW.external_id OR OLD.position != NEW.position
+        BEGIN
+            DELETE FROM season_cache_state WHERE season_id = OLD.id;
+        END;
 
-    // Nonpartial leading-column indexes so unconditional ON DELETE CASCADE probes avoid scanning release_events.
-    static let releaseEventIndexSQL = """
-        CREATE INDEX release_events_media ON release_events (media_id);
-        CREATE INDEX release_events_season ON release_events (season_id);
-        CREATE INDEX release_events_episode ON release_events (episode_id);
+        CREATE TABLE calendar_refresh (
+            singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+            attempted TEXT NOT NULL, succeeded TEXT,
+            job TEXT NOT NULL, base_revision INTEGER, last_revision INTEGER
+        ) STRICT;
+
+        CREATE TABLE background_refresh_titles (
+            media_id INTEGER PRIMARY KEY REFERENCES media ON DELETE CASCADE,
+            attempted_s INTEGER NOT NULL, attempted_ns INTEGER NOT NULL,
+            season_first INTEGER, season_cursor INTEGER
+        ) STRICT;
+        CREATE TABLE background_refresh_schedule (
+            singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+            regular_due INTEGER NOT NULL,
+            retry_due INTEGER, attempts INTEGER NOT NULL CHECK(attempts BETWEEN 1 AND 3),
+            not_before INTEGER
+        ) STRICT;
+
+        CREATE TABLE release_notification_ledger (
+            request_id TEXT PRIMARY KEY NOT NULL,
+            state TEXT NOT NULL CHECK(state IN ('planned','submitting','accepted','pending',
+                'delivered','failed','cancelled','ambiguous')),
+            updated REAL NOT NULL, token TEXT, expires REAL,
+            catch_up INTEGER NOT NULL CHECK(catch_up IN (0, 1)),
+            CHECK((token IS NULL AND expires IS NULL) OR (token IS NOT NULL AND expires IS NOT NULL))
+        ) STRICT;
+        CREATE TABLE release_notification_aliases (
+            identity TEXT NOT NULL,
+            request_id TEXT NOT NULL REFERENCES release_notification_ledger ON DELETE CASCADE,
+            PRIMARY KEY(identity, request_id)
+        ) STRICT;
+        CREATE INDEX release_notification_alias_owner ON release_notification_aliases(request_id);
+
+        CREATE TABLE foundation_media_items (
+            id TEXT NOT NULL PRIMARY KEY,
+            kind_raw_value TEXT NOT NULL,
+            title TEXT NOT NULL,
+            release_year INTEGER,
+            status_raw_value TEXT NOT NULL,
+            personal_rating INTEGER,
+            updated_s INTEGER NOT NULL CHECK (updated_s BETWEEN -31557014167219200 AND 31556889864403199),
+            updated_ns INTEGER NOT NULL CHECK (updated_ns BETWEEN 0 AND 999999999)
+        ) STRICT;
+        CREATE INDEX foundation_media_items_chronology ON foundation_media_items (updated_s, updated_ns, id);
         """
 }

@@ -22,49 +22,11 @@ extension PersonalTrackingStore {
         let zone = timeZone
         return database.observeRefreshable(
             refreshHub: refreshHub,
-            shouldEmit: { candidate, previous in
-                guard let previous else { return true }
-                guard (candidate.restoreGeneration, candidate.mutationRevision)
-                    >= (previous.restoreGeneration, previous.mutationRevision)
-                else { return false }
-                return candidate != previous
-            }
+            shouldEmit: { Self.shouldEmit($0, after: $1) { ($0.restoreGeneration, $0.mutationRevision) } }
         ) { db in
             let today = try date ?? Self.resolveToday(now(), timeZone: zone())
             return try Self.fetchCollectionsSnapshot(db, today: today)
         }
-    }
-
-    /// Reads filtered and deterministically sorted items for one collection from a single snapshot.
-    func collectionItems(
-        in collection: CollectionKind,
-        filter: CollectionFilter = CollectionFilter(),
-        asOf date: CivilDate? = nil
-    ) async throws -> [CollectionItem] {
-        try await collectionsSnapshot(asOf: date).items(in: collection, filter: filter)
-    }
-
-    /// Observes filtered and sorted items for one collection across committed mutations and
-    /// deterministic `refreshProjections()` invalidations.
-    func observeCollectionItems(
-        in collection: CollectionKind,
-        filter: CollectionFilter = CollectionFilter(),
-        asOf date: CivilDate? = nil
-    ) -> RefreshableObservation<[CollectionItem]> {
-        let now = clock
-        let zone = timeZone
-        return database.observeRefreshable(refreshHub: refreshHub) { db in
-            let today = try date ?? Self.resolveToday(now(), timeZone: zone())
-            return try Self.fetchCollectionsSnapshot(db, today: today).items(in: collection, filter: filter)
-        }
-    }
-
-    /// Reads bounded dashboard previews (default limit: 7 items per collection) and coherent counts.
-    func collectionsDashboardPreview(
-        limit: Int = CollectionsDashboardPreview.defaultLimit,
-        asOf date: CivilDate? = nil
-    ) async throws -> CollectionsDashboardPreview {
-        try await collectionsSnapshot(asOf: date).dashboardPreview(limit: limit)
     }
 
     /// Observes bounded dashboard previews and coherent counts across mutations and civil-day refreshes.
@@ -76,13 +38,7 @@ extension PersonalTrackingStore {
         let zone = timeZone
         return database.observeRefreshable(
             refreshHub: refreshHub,
-            shouldEmit: { candidate, previous in
-                guard let previous else { return true }
-                guard (candidate.restoreGeneration, candidate.mutationRevision)
-                    >= (previous.restoreGeneration, previous.mutationRevision)
-                else { return false }
-                return candidate != previous
-            }
+            shouldEmit: { Self.shouldEmit($0, after: $1) { ($0.restoreGeneration, $0.mutationRevision) } }
         ) { db in
             let today = try date ?? Self.resolveToday(now(), timeZone: zone())
             return try Self.fetchCollectionsSnapshot(db, today: today).dashboardPreview(limit: limit)
@@ -262,13 +218,7 @@ extension PersonalTrackingStore {
         let zone = timeZone
         return database.observeRefreshable(
             refreshHub: refreshHub,
-            shouldEmit: { candidate, previous in
-                guard let previous else { return true }
-                guard (candidate.restoreGeneration, candidate.mutationRevision)
-                    >= (previous.restoreGeneration, previous.mutationRevision)
-                else { return false }
-                return candidate != previous
-            }
+            shouldEmit: { Self.shouldEmit($0, after: $1) { ($0.restoreGeneration, $0.mutationRevision) } }
         ) { db in
             let today = try date ?? Self.resolveToday(now(), timeZone: zone())
             return try Self.fetchContinueWatchingSnapshot(db, today: today)

@@ -36,7 +36,7 @@ enum HomeFixture {
                 let release = day.epochDay + Int64(id == 7 ? -1 : id - 2)
                 try db.execute(sql: """
                     INSERT INTO media(id,kind,title,release_day) VALUES(?,?,?,?);
-                    INSERT INTO media_aliases VALUES('TMDB',?,?,?);
+                    INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) VALUES('TMDB',?,?,?,0);
                     INSERT INTO library_membership VALUES(?,0,0);
                     """, arguments: [id,kind,Data(title.utf8),release,kind,id,id,id])
                 guard id <= 2 else { continue }
@@ -60,7 +60,7 @@ enum HomeFixture {
                 }
             }
             try db.execute(sql: """
-                INSERT INTO media_aliases VALUES('TMDB','SERIES',91,1);
+                INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) VALUES('TMDB','SERIES',91,1,1);
                 UPDATE media SET poster_url = CAST('https://image.tmdb.org/t/p/w342/print' || id || '.png' AS BLOB);
                 UPDATE seasons SET poster_url = CAST('https://image.tmdb.org/t/p/w342/season' || id || '.png' AS BLOB);
                 UPDATE episodes SET still_url = CAST('https://image.tmdb.org/t/p/w300/still' || id || '.png' AS BLOB);
@@ -90,8 +90,8 @@ enum HomeFixture {
                 sql: """
                     INSERT INTO media(id, kind, title, original_title, overview, release_day)
                     VALUES (1, 'SERIES', ?, ?, ?, ?);
-                    INSERT INTO media_aliases VALUES ('TMDB', 'SERIES', 1, 1);
-                    INSERT INTO media_aliases VALUES ('TMDB', 'SERIES', 91, 1);
+                    INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) VALUES ('TMDB', 'SERIES', 1, 1, 0);
+                    INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) VALUES ('TMDB', 'SERIES', 91, 1, 1);
                     INSERT INTO media_genres VALUES (1, 0, ?, 'TMDB', 18);
                     INSERT INTO media_genres VALUES (1, 1, ?, 'TMDB', 9648);
                     INSERT INTO library_membership VALUES (1, ?, 0);
@@ -184,7 +184,7 @@ enum HomeFixture {
                 sql: """
                     INSERT INTO media(id, kind, title, original_title, overview, release_day)
                     VALUES (2, 'SERIES', ?, ?, ?, ?);
-                    INSERT INTO media_aliases VALUES ('TMDB', 'SERIES', 2, 2);
+                    INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) VALUES ('TMDB', 'SERIES', 2, 2, 0);
                     INSERT INTO media_genres VALUES (2, 0, ?, 'TMDB', 18);
                     INSERT INTO library_membership VALUES (2, ?, 0);
                     INSERT INTO ratings VALUES (2, 8, ?, 0, ?, 0);
@@ -224,7 +224,7 @@ enum HomeFixture {
                 sql: """
                     INSERT INTO media(id, kind, title, release_day)
                     VALUES (3, 'SERIES', ?, ?);
-                    INSERT INTO media_aliases VALUES ('TMDB', 'SERIES', 3, 3);
+                    INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) VALUES ('TMDB', 'SERIES', 3, 3, 0);
                     INSERT INTO library_membership VALUES (3, ?, 0);
                     INSERT INTO abandoned_series VALUES (3);
                     INSERT INTO seasons(id, media_id, external_id, position, declared_count, air_day)
@@ -257,7 +257,7 @@ enum HomeFixture {
                 sql: """
                     INSERT INTO media(id, kind, title, release_day)
                     VALUES (4, 'SERIES', ?, ?);
-                    INSERT INTO media_aliases VALUES ('TMDB', 'SERIES', 4, 4);
+                    INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) VALUES ('TMDB', 'SERIES', 4, 4, 0);
                     INSERT INTO library_membership VALUES (4, ?, 0);
                     INSERT INTO seasons(id, media_id, external_id, position, declared_count, air_day)
                     VALUES (6, 4, 401, 1, 2, ?);
@@ -283,7 +283,7 @@ enum HomeFixture {
                 sql: """
                     INSERT INTO media(id, kind, title, original_title, overview, release_day, runtime_minutes)
                     VALUES (5, 'MOVIE', ?, ?, ?, ?, 118);
-                    INSERT INTO media_aliases VALUES ('TMDB', 'MOVIE', 5, 5);
+                    INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) VALUES ('TMDB', 'MOVIE', 5, 5, 0);
                     INSERT INTO media_genres VALUES (5, 0, ?, 'TMDB', 878);
                     INSERT INTO media_genres VALUES (5, 1, ?, 'TMDB', 18);
                     INSERT INTO library_membership VALUES (5, ?, 0);
@@ -312,7 +312,7 @@ enum HomeFixture {
                 sql: """
                     INSERT INTO media(id, kind, title, original_title, overview, release_day, runtime_minutes)
                     VALUES (6, 'MOVIE', ?, ?, ?, ?, 104);
-                    INSERT INTO media_aliases VALUES ('TMDB', 'MOVIE', 6, 6);
+                    INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) VALUES ('TMDB', 'MOVIE', 6, 6, 0);
                     INSERT INTO media_genres VALUES (6, 0, ?, 'TMDB', 18);
                     INSERT INTO library_membership VALUES (6, ?, 0);
                     """,
@@ -331,7 +331,7 @@ enum HomeFixture {
                 sql: """
                     INSERT INTO media(id, kind, title, original_title, overview, release_day, runtime_minutes)
                     VALUES (7, 'MOVIE', ?, ?, ?, ?, 96);
-                    INSERT INTO media_aliases VALUES ('TMDB', 'MOVIE', 7, 7);
+                    INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) VALUES ('TMDB', 'MOVIE', 7, 7, 0);
                     INSERT INTO media_genres VALUES (7, 0, ?, 'TMDB', 53);
                     INSERT INTO favorites VALUES (7, ?, 0);
                     INSERT INTO ratings VALUES (7, 8, ?, 0, ?, 0);

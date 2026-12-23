@@ -18,7 +18,7 @@ struct ExportEligibilityAndCodecR3Tests {
             try sql.execute(sql: """
                 WITH RECURSIVE seq(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM seq WHERE i < 50005)
                 INSERT INTO media (id, kind, title) SELECT i, 'MOVIE', X'4D' FROM seq;
-                INSERT INTO media_aliases SELECT 'TMDB', 'MOVIE', id, id FROM media;
+                INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) SELECT 'TMDB', 'MOVIE', id, id, 0 FROM media;
                 INSERT INTO favorites SELECT id, NULL, NULL FROM media WHERE id <= 50000;
                 """)
         }

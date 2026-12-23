@@ -5,7 +5,7 @@ import SwiftUI
 /// Observes one coherent GRDB snapshot (`MediaDetailsSnapshot`) and delegates all mutations
 /// to `PersonalTrackingStore` with explicit `(restoreGeneration, mutationRevision)` fencing.
 struct MediaDetailsView<EpisodeRoute: Hashable>: View {
-    @Environment(\.palette) private var palette
+    @Environment(\.palette) var palette
     let reference: MediaReference
     let fallbackTitle: String
     let store: PersonalTrackingStore
@@ -13,26 +13,29 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
     var initialBackdrop: ExactText? = nil
     let makeEpisodeRoute: (MediaReference, EpisodeReference, String, String, String?) -> EpisodeRoute
 
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
+    @Environment(\.locale) var locale
+    @Environment(\.colorScheme) var colorScheme
     @Environment(\.metadataRefresh) private var metadataRefresh
 
+    @State private var unavailableBackdrop: ExactText?
+    @State private var displayedFence: WriteFence?
     @State private var loadState: LoadState = .loading
     @State private var retryCount = 0
     @State private var refresh = RefreshPresentation()
-    @State private var expandedSeasons: Set<SeasonNumber> = []
-    @State private var displayedEpisodeCounts: [SeasonNumber: Int] = [:]
-    @State private var isMutating = false
+    @State var expandedSeasons: Set<SeasonNumber> = []
+    @State var displayedEpisodeCounts: [SeasonNumber: Int] = [:]
+    @State var hasInitializedSeasonExpansion = false
+    @State var isMutating = false
     @State private var feedbackMessage: LocalizedStringKey?
     @State private var undoToken: EpisodeMarkUndoToken?
 
     @State private var isShowingRatingSheet = false
-    @State private var activeDateSheet: DateSheetKind?
-    @State private var pendingDialog: ConfirmationDialogKind?
+    @State var activeDateSheet: DateSheetKind?
+    @State var pendingDialog: ConfirmationDialogKind?
 
-    private var initialEpisodePageSize: Int { 30 }
+    var initialEpisodePageSize: Int { 30 }
 
     private enum LoadState: Equatable {
         case loading
@@ -42,7 +45,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
         case failed
     }
 
-    private enum DateSheetKind: Identifiable {
+    enum DateSheetKind: Identifiable {
         case movieViewing
         case seriesCompletion
 
@@ -54,7 +57,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
         }
     }
 
-    private enum ConfirmationDialogKind: Identifiable {
+    enum ConfirmationDialogKind: Identifiable {
         case removeFromLibrary
         case abandonSeries
         case markSeasonWatched(MediaDetailsSeason)
@@ -70,10 +73,6 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
             case .markPreviousEpisodes(let target, _): "markPrevious.\(target.reference.identifier.canonical.string)"
             }
         }
-    }
-
-    private var wideLayout: Bool {
-        horizontalSizeClass == .regular && !dynamicTypeSize.isAccessibilitySize
     }
 
     private var currentSnapshot: MediaDetailsSnapshot? {
@@ -96,7 +95,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
             case .missing:
                 missingView
             case .preview(let metadata):
-                previewContent(metadata)
+                if let displayedFence { previewContent(metadata, fence: displayedFence) }
             case .loaded(let snapshot):
                 content(snapshot)
             }
@@ -126,18 +125,24 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                     title: snapshot.metadata.title.string,
                     currentRating: snapshot.facts.rating?.value,
                     onSave: { value in
-                        await saveRating(value, snapshot: snapshot)
+                        await runSheetSave(successMessage: "Rating saved", generation: snapshot.restoreGeneration) {
+                            _ = try await store.setRating(value, for: snapshot.primaryReference, expecting: snapshot.writeFence)
+                        }
                     },
                     onRemove: {
-                        await removeRating(snapshot: snapshot)
+                        await runSheetSave(successMessage: "Rating removed", generation: snapshot.restoreGeneration) {
+                            _ = try await store.removeRating(for: snapshot.primaryReference, expecting: snapshot.writeFence)
+                        }
                     }
                 )
-            } else if let metadata = previewMetadata {
+            } else if let metadata = previewMetadata, let displayedFence {
                 RatingPickerSheet(
                     title: metadata.title.string,
                     currentRating: nil,
                     onSave: { value in
-                        await saveRating(value, previewMetadata: metadata)
+                        await runSheetSave(successMessage: "Rating saved", generation: displayedFence.generation) {
+                            _ = try await store.setRating(value, metadata: metadata, expecting: displayedFence)
+                        }
                     },
                     onRemove: { nil }
                 )
@@ -164,34 +169,12 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
             do {
                 for try await value in store.observeMediaDetails(for: reference) {
                     guard !Task.isCancelled else { return }
-                    if let next = value {
-                        if case .loaded(let previous) = loadState,
-                           previous.restoreGeneration != next.restoreGeneration
-                        {
-                            expandedSeasons.removeAll()
-                            displayedEpisodeCounts.removeAll()
-                            pendingDialog = nil
-                            activeDateSheet = nil
-                            isShowingRatingSheet = false
-                            clearFeedback()
-                        }
-                        if case .loaded(let existing) = loadState, existing == next {
-                            continue
-                        }
-                        loadState = .loaded(next)
-                    } else {
-                        expandedSeasons.removeAll()
-                        if let initialMetadata {
-                            loadState = .preview(initialMetadata)
-                        } else {
-                            loadState = .missing
-                        }
-                    }
+                    apply(value)
                 }
             } catch {
                 if !Task.isCancelled {
                     loadState = .failed
-                    clearFeedback()
+                    resetEdits()
                 }
             }
         }
@@ -223,7 +206,9 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                     }
 
                     if snapshot.kind == .tvSeries {
-                        seasonsSection(snapshot)
+                        seasonsSection(snapshot, isRefreshing: refresh.loading) {
+                            requestDetailsRefresh()
+                        }
                     }
                 }
                 .padding(BingeeStyle.gap)
@@ -250,6 +235,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                 }
             }
             .refreshable {
+                unavailableBackdrop = nil
                 store.refreshProjections()
                 await performMetadataRefresh(
                     metadataRefresh,
@@ -258,6 +244,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                     force: true
                 )
             }
+            .ignoresSafeArea(edges: .top)
         }
     }
 
@@ -268,9 +255,15 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
     ) -> some View {
         let kind = metadata.aliases.primary.kind
         let posterWidth = min(viewport.size.width * 0.28, 180)
+        let backdrop = snapshot?.backdropURL ?? initialBackdrop
+        let showBackdrop = backdrop != nil && backdrop != unavailableBackdrop
         let overlap = posterWidth * 0.75
-        // The scroll view respects the top safe area, so the backdrop starts below the navigation bar.
-        let backdropHeight = max(viewport.size.height / 4, overlap + 8)
+        let topShade = colorScheme == .dark ? Color.black.opacity(0.35) : Color.white.opacity(0.28)
+        let statusBarInset = max(viewport.safeAreaInsets.top - 56, 0)
+        let backdropHeight = max(
+            min(viewport.size.width * 0.55, viewport.size.height * 0.4) + statusBarInset,
+            overlap + statusBarInset + 8
+        )
         let layout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
             : AnyLayout(HStackLayout(alignment: .bottom, spacing: 16))
@@ -284,18 +277,26 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
         ].compactMap { $0 }.joined(separator: " · ")
 
         return VStack(spacing: 0) {
-            palette.canvas
-                .frame(height: backdropHeight)
-                .overlay { ArtworkLayer(source: snapshot?.backdropURL ?? initialBackdrop, size: .w780) }
-                .overlay {
-                    LinearGradient(stops: [
-                        .init(color: .clear, location: 0),
-                        .init(color: .clear, location: 0.45),
-                        .init(color: palette.canvas, location: 1)
-                    ], startPoint: .top, endPoint: .bottom)
-                }
-                .clipped()
-                .accessibilityHidden(true)
+            if showBackdrop {
+                palette.canvas
+                    .frame(height: backdropHeight)
+                    .overlay {
+                        ArtworkLayer(source: backdrop, size: .w780) {
+                            unavailableBackdrop = backdrop
+                        }
+                    }
+                    .overlay {
+                        LinearGradient(stops: [
+                            .init(color: topShade, location: 0),
+                            .init(color: topShade.opacity(0.35), location: 0.18),
+                            .init(color: .clear, location: 0.4),
+                            .init(color: .clear, location: 0.5),
+                            .init(color: palette.canvas, location: 1)
+                        ], startPoint: .top, endPoint: .bottom)
+                    }
+                    .clipped()
+                    .accessibilityHidden(true)
+            }
 
             layout {
                 MediaPosterView(kind: kind, title: metadata.title.string, posterURL: metadata.posterURL,
@@ -306,39 +307,29 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                         .font(BingeeStyle.heading.width(.condensed))
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityAction(named: Text("Refresh details")) {
-                            guard !refresh.loading else { return }
-                            store.refreshProjections()
-                            refresh.request(force: true)
+                            requestDetailsRefresh()
                         }
                     Text(verbatim: facts)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
+                    if let snapshot {
+                        if let status = snapshot.trackingStatus {
+                            statusPill(status)
+                        } else {
+                            metadataPill(text: "Not in collection", systemImage: "tray")
+                        }
+                    }
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.horizontal, 24)
-            .padding(.top, -overlap)
+            .padding(.top, showBackdrop ? -overlap : 16)
 
             VStack(alignment: .leading, spacing: 10) {
                 if let original = metadata.originalTitle, original != metadata.title,
                    !original.string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     Text(verbatim: original.string).font(.subheadline).foregroundStyle(.secondary)
-                }
-                Group {
-                    if let status = snapshot?.trackingStatus {
-                        statusPill(status)
-                    } else {
-                        metadataPill(text: "Not in collection", systemImage: "tray")
-                    }
-                }
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-                if snapshot?.facts.rating != nil || snapshot?.isFavorite == true {
-                    WrappingChipLayout(horizontalSpacing: 8, verticalSpacing: 8) {
-                        if let rating = snapshot?.facts.rating { ratingPill(rating.value) }
-                        if snapshot?.isFavorite == true { favoritePill }
-                    }
                 }
                 if let status = snapshot?.productionStatus {
                     Text(LocalizedStringKey(status)).accessibilityIdentifier("metadata.status")
@@ -376,30 +367,6 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                 in: Capsule()
             )
             .accessibilityIdentifier("details.status_badge")
-    }
-
-    private func ratingPill(_ value: Int32) -> some View {
-        Label {
-            Text("\(Int(value))/10")
-                .monospacedDigit()
-        } icon: {
-            Image(systemName: "star.fill")
-        }
-        .font(.caption.weight(.semibold))
-        .foregroundStyle(BingeeStyle.accent)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
-        .background(BingeeStyle.accent.opacity(0.15), in: Capsule())
-        .accessibilityLabel(Text("Rated \(Int(value)) out of 10"))
-    }
-
-    private var favoritePill: some View {
-        Label("Favorite", systemImage: "heart.fill")
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(.pink)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
-            .background(Color.pink.opacity(0.14), in: Capsule())
     }
 
     // MARK: - Personal Actions (Membership, Favorites, Rating)
@@ -469,11 +436,11 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                         .fontWeight(.semibold)
                         .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
                         .minimumScaleFactor(0.85)
-                        .frame(maxWidth: .infinity)
+                        .frame(maxWidth: .infinity, minHeight: 32)
                     }
                     .bingeeSecondaryButtonStyle()
                     .tint(snapshot.isFavorite ? .pink : BingeeStyle.accent)
-                    .controlSize(.large)
+                    .controlSize(.regular)
                     .disabled(isMutating)
                     .accessibilityValue(snapshot.isFavorite ? Text("On") : Text("Off"))
                     .accessibilityIdentifier("details.favorite")
@@ -487,18 +454,18 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                                 .monospacedDigit()
                                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
                                 .minimumScaleFactor(0.85)
-                                .frame(maxWidth: .infinity)
+                                .frame(maxWidth: .infinity, minHeight: 32)
                         } else {
                             Label("Rate", systemImage: "star")
                                 .fontWeight(.semibold)
                                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
                                 .minimumScaleFactor(0.85)
-                                .frame(maxWidth: .infinity)
+                                .frame(maxWidth: .infinity, minHeight: 32)
                         }
                     }
                     .bingeeSecondaryButtonStyle()
                     .tint(BingeeStyle.accent)
-                    .controlSize(.large)
+                    .controlSize(.regular)
                     .disabled(isMutating)
                     .accessibilityLabel(
                         snapshot.facts.rating.map { Text("Personal rating \($0.value) out of 10") }
@@ -514,9 +481,11 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                         pendingDialog = .abandonSeries
                     } label: {
                         Label("Abandon series", systemImage: "pause.circle")
-                            .frame(maxWidth: .infinity)
+                            .fontWeight(.semibold)
+                            .frame(maxWidth: .infinity, minHeight: 32)
                     }
                     .bingeeSecondaryButtonStyle()
+                    .controlSize(.regular)
                     .disabled(isMutating)
                     .accessibilityIdentifier("details.series.abandon")
                 }
@@ -528,7 +497,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                         .fontWeight(.semibold)
                         .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
                         .minimumScaleFactor(0.85)
-                        .frame(maxWidth: .infinity)
+                        .frame(maxWidth: .infinity, minHeight: 32)
                 }
                 .bingeeSecondaryButtonStyle()
                 .controlSize(.regular)
@@ -541,893 +510,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
         .bingeeCardSurface(cornerRadius: 20)
     }
 
-    // MARK: - Movie Tracking Section
-
-    private func movieTrackingCard(_ snapshot: MediaDetailsSnapshot) -> some View {
-        let viewing = snapshot.facts.movieViewing
-        let isWatched = viewing != nil
-        let effectiveDate: CivilDate? = viewing.flatMap { movieViewing in
-            movieViewing.watchedDate ?? movieViewing.watchedAt.civilDate(in: store.timeZone())
-        }
-
-        return VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Label("Viewing progress", systemImage: isWatched ? "checkmark.circle.fill" : "film")
-                    .font(.headline)
-                    .foregroundStyle(.primary)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 8)
-                if isWatched {
-                    Text(LocalizedStringKey("status.watched"))
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(BingeeStyle.accent)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .background(BingeeStyle.accent.opacity(0.14), in: Capsule())
-                }
-            }
-
-            if isWatched {
-                Button {
-                    performMutation {
-                        _ = try await store.markMovieUnwatched(
-                            for: snapshot.primaryReference,
-                            expecting: snapshot.writeFence
-                        )
-                        return "Marked as unwatched"
-                    }
-                } label: {
-                    Label("Mark as unwatched", systemImage: "checkmark.circle.fill")
-                        .fontWeight(.semibold)
-                        .frame(maxWidth: .infinity)
-                }
-                .bingeeSecondaryButtonStyle()
-                .tint(BingeeStyle.accent)
-                .controlSize(.large)
-                .disabled(isMutating)
-                .accessibilityIdentifier("details.movie.toggle_watched")
-            } else {
-                Button {
-                    performMutation {
-                        _ = try await store.markMovieWatched(
-                            reference: snapshot.primaryReference,
-                            watchedDate: nil,
-                            expecting: snapshot.writeFence
-                        )
-                        return "Marked as watched"
-                    }
-                } label: {
-                    Label("Mark as watched", systemImage: "checkmark.circle")
-                        .fontWeight(.semibold)
-                        .frame(maxWidth: .infinity)
-                }
-                .bingeeProminentButtonStyle()
-                .tint(BingeeStyle.accent)
-                .foregroundStyle(BingeeStyle.accentForeground)
-                .controlSize(.large)
-                .disabled(isMutating)
-                .accessibilityIdentifier("details.movie.toggle_watched")
-            }
-
-            Divider()
-
-            VStack(alignment: .leading, spacing: 8) {
-                if let effectiveDate {
-                    let formatted = CivilDatePickerBridge.formattedDate(effectiveDate, style: .abbreviated, locale: locale)
-                    HStack(spacing: 8) {
-                        Image(systemName: "calendar")
-                            .foregroundStyle(.secondary)
-                            .accessibilityHidden(true)
-                        if viewing?.watchedDate != nil {
-                            Text("Watched on \(formatted)")
-                                .font(.subheadline)
-                                .foregroundStyle(.primary)
-                        } else {
-                            Text("Recorded on \(formatted)")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                } else {
-                    Text("No viewing date recorded yet.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-
-                let dateActionLayout = dynamicTypeSize.isAccessibilitySize
-                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-                    : AnyLayout(HStackLayout(spacing: 10))
-                dateActionLayout {
-                    Button {
-                        activeDateSheet = .movieViewing
-                    } label: {
-                        Label(
-                            viewing?.watchedDate != nil ? "Edit viewing date" : "Set viewing date",
-                            systemImage: "calendar.badge.clock"
-                        )
-                        .font(.subheadline.weight(.medium))
-                    }
-                    .bingeeSecondaryButtonStyle()
-                    .tint(BingeeStyle.accent)
-                    .disabled(isMutating)
-                    .accessibilityIdentifier("details.movie.edit_date")
-
-                    if viewing?.watchedDate != nil {
-                        Button(role: .destructive) {
-                            performMutation {
-                                _ = try await store.clearMovieWatchedDate(
-                                    for: snapshot.primaryReference,
-                                    expecting: snapshot.writeFence
-                                )
-                                return "Viewing date cleared"
-                            }
-                        } label: {
-                            Text("Clear date")
-                                .font(.subheadline.weight(.medium))
-                        }
-                        .bingeeSecondaryButtonStyle()
-                        .disabled(isMutating)
-                        .accessibilityIdentifier("details.movie.clear_date")
-                    }
-                }
-            }
-        }
-        .padding(16)
-        .bingeeCardSurface(cornerRadius: 20)
-    }
-
-    // MARK: - Series Tracking, Next Episode & Completion Section
-
-    private func seriesTrackingCard(
-        _ snapshot: MediaDetailsSnapshot,
-        scrollProxy: ScrollViewProxy
-    ) -> some View {
-        let evaluation = snapshot.seriesProgress
-
-        return VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Label("Series progress", systemImage: "tv")
-                    .font(.headline)
-                    .foregroundStyle(.primary)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 8)
-                if let status = snapshot.trackingStatus {
-                    Text(status.localizedTitle)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(status == .abandoned ? Color.secondary : BingeeStyle.accent)
-                }
-            }
-
-            if let evaluation {
-                if let progress = snapshot.progressFraction {
-                    VStack(alignment: .leading, spacing: 6) {
-                        ProgressView(value: progress.ratio)
-                            .tint(BingeeStyle.accent)
-                        HStack {
-                            Text("\(progress.watched) of \(progress.total) episodes watched")
-                                .font(.subheadline.weight(.medium))
-                                .monospacedDigit()
-                            Spacer()
-                            Text(progress.ratio, format: .percent.precision(.fractionLength(0)))
-                                .font(.caption.weight(.semibold))
-                                .monospacedDigit()
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .accessibilityElement(children: .combine)
-                } else {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("\(evaluation.watchedRegularEpisodeCount) episodes watched")
-                            .font(.subheadline.weight(.medium))
-                            .monospacedDigit()
-                        if !evaluation.hasSufficientCoverage {
-                            Text("Complete season coverage is not available locally yet.")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
-
-                if evaluation.futureRegularEpisodeCount > 0 || evaluation.watchedSpecialEpisodeCount > 0 {
-                    WrappingChipLayout(horizontalSpacing: 12, verticalSpacing: 6) {
-                        if evaluation.futureRegularEpisodeCount > 0 {
-                            Label("\(evaluation.futureRegularEpisodeCount) upcoming", systemImage: "calendar.badge.clock")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        if evaluation.watchedSpecialEpisodeCount > 0 {
-                            Label("\(evaluation.watchedSpecialEpisodeCount) specials watched", systemImage: "sparkles")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
-            }
-
-            if snapshot.isAbandoned {
-                Text("This series is marked as abandoned. Your watched episodes, rating, and favorite status are preserved.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-
-            if let nextEpisode = snapshot.nextEligibleEpisode {
-                nextEpisodeCard(nextEpisode, snapshot: snapshot, scrollProxy: scrollProxy)
-            }
-
-            if let completion = snapshot.facts.seriesCompletion {
-                seriesCompletionBlock(completion, snapshot: snapshot)
-            }
-        }
-        .padding(16)
-        .bingeeCardSurface(cornerRadius: 20)
-    }
-
-    private func nextEpisodeCard(
-        _ episode: MediaDetailsEpisode,
-        snapshot: MediaDetailsSnapshot,
-        scrollProxy: ScrollViewProxy
-    ) -> some View {
-        let code = EpisodeSpoilerPolicy.episodeCode(
-            seasonNumber: episode.seasonNumber,
-            episodeNumber: episode.episodeNumber
-        )
-        let hideSpoilers = EpisodeSpoilerPolicy.shouldHideDetails(
-            hideEpisodeSpoilers: snapshot.hideEpisodeSpoilers,
-            isWatched: episode.isWatched
-        )
-        let visibleTitle = EpisodeSpoilerPolicy.visibleTitle(
-            rawTitle: episode.title,
-            hideEpisodeSpoilers: snapshot.hideEpisodeSpoilers,
-            isWatched: episode.isWatched
-        )
-        let route = makeEpisodeRoute(
-            snapshot.primaryReference,
-            episode.reference,
-            snapshot.metadata.title.string,
-            code,
-            visibleTitle
-        )
-
-        return VStack(alignment: .leading, spacing: 10) {
-            NavigationLink(value: route) {
-                HStack(alignment: .center, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Label("Next eligible episode", systemImage: "play.circle.fill")
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(BingeeStyle.accent)
-                        if let visibleTitle {
-                            Text(verbatim: "\(code) · \(visibleTitle)")
-                                .font(.headline)
-                                .foregroundStyle(.primary)
-                                .multilineTextAlignment(.leading)
-                        } else {
-                            Text(verbatim: code)
-                                .font(.headline)
-                                .foregroundStyle(.primary)
-                            if hideSpoilers {
-                                Text("Spoiler hidden")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                        if !hideSpoilers, let airDate = episode.airDate {
-                            Text(verbatim: CivilDatePickerBridge.formattedDate(airDate, style: .abbreviated, locale: locale))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    Spacer(minLength: 4)
-                    Image(systemName: "chevron.right")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.tertiary)
-                }
-                .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(palette.surfaceSecondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text(verbatim: nextEpisodeAccessibilityLabel(episode, hideSpoilers: hideSpoilers)))
-            .accessibilityIdentifier("details.series.next_episode")
-
-            HStack(spacing: 10) {
-                Button {
-                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
-                        _ = expandedSeasons.insert(episode.seasonNumber)
-                    }
-                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
-                        scrollProxy.scrollTo(episode.reference, anchor: .center)
-                    }
-                } label: {
-                    Label("Show in season", systemImage: "list.bullet.indent")
-                        .font(.subheadline.weight(.medium))
-                }
-                .bingeeSecondaryButtonStyle()
-                .tint(BingeeStyle.accent)
-                .accessibilityIdentifier("details.series.jump_next")
-
-                Spacer(minLength: 0)
-            }
-        }
-    }
-
-    private func nextEpisodeAccessibilityLabel(_ episode: MediaDetailsEpisode, hideSpoilers: Bool) -> String {
-        let code = EpisodeSpoilerPolicy.episodeCode(
-            seasonNumber: episode.seasonNumber,
-            episodeNumber: episode.episodeNumber
-        )
-        if hideSpoilers {
-            return "\(code), \(L10n.string("Spoiler hidden", locale: locale))"
-        }
-        if let title = EpisodeSpoilerPolicy.visibleTitle(
-            rawTitle: episode.title,
-            hideEpisodeSpoilers: false,
-            isWatched: episode.isWatched
-        ) {
-            return "\(code), \(title)"
-        }
-        return code
-    }
-
-    private func seriesCompletionBlock(
-        _ completion: SeriesCompletion,
-        snapshot: MediaDetailsSnapshot
-    ) -> some View {
-        let wording = SeriesCompletionWording(productionStatus: snapshot.productionStatus)
-        let headingKey: LocalizedStringKey = switch wording {
-        case .neutral: "Series completed"
-        case .endedSeries: "Series finished"
-        case .ongoingCaughtUp: "Caught up on available episodes"
-        }
-        let effectiveDate = completion.watchedDate ?? completion.completedAt.civilDate(in: store.timeZone())
-        let dateString = effectiveDate.map {
-            CivilDatePickerBridge.formattedDate($0, style: .abbreviated, locale: locale)
-        }
-
-        return VStack(alignment: .leading, spacing: 10) {
-            Divider()
-            HStack(alignment: .top, spacing: 10) {
-                Image(systemName: "rosette")
-                    .foregroundStyle(BingeeStyle.accent)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(headingKey)
-                        .font(.subheadline.weight(.semibold))
-                    if let dateString {
-                        if completion.watchedDate != nil {
-                            Text("Completed on \(dateString)")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        } else {
-                            Text("Recorded on \(dateString)")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    if snapshot.seriesProgress?.isDerivedComplete == false {
-                        Text("Historical completion record preserved.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-            }
-
-            let actionLayout = dynamicTypeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-                : AnyLayout(HStackLayout(spacing: 10))
-            actionLayout {
-                Button {
-                    activeDateSheet = .seriesCompletion
-                } label: {
-                    Label(
-                        completion.watchedDate != nil ? "Edit completion date" : "Set completion date",
-                        systemImage: "calendar"
-                    )
-                    .font(.subheadline.weight(.medium))
-                }
-                .bingeeSecondaryButtonStyle()
-                .tint(BingeeStyle.accent)
-                .disabled(isMutating)
-                .accessibilityIdentifier("details.series.edit_completion_date")
-
-                if completion.watchedDate != nil {
-                    Button(role: .destructive) {
-                        performMutation {
-                            _ = try await store.clearSeriesCompletionDate(
-                                for: snapshot.primaryReference,
-                                expecting: snapshot.writeFence
-                            )
-                            return "Completion date cleared"
-                        }
-                    } label: {
-                        Text("Clear date")
-                            .font(.subheadline.weight(.medium))
-                    }
-                    .bingeeSecondaryButtonStyle()
-                    .disabled(isMutating)
-                    .accessibilityIdentifier("details.series.clear_completion_date")
-                }
-            }
-        }
-    }
-
-    // MARK: - Genres & Overview
-
-    private func genresSection(_ genres: [GenreLabel]) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Genres")
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
-            WrappingChipLayout(horizontalSpacing: 8, verticalSpacing: 8) {
-                ForEach(Array(genres.enumerated()), id: \.offset) { _, genre in
-                    Text(verbatim: genre.name.string)
-                        .font(.footnote.weight(.medium))
-                        .foregroundStyle(.primary)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(palette.surfaceSecondary, in: Capsule())
-                }
-            }
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .bingeeCardSurface(cornerRadius: 20)
-    }
-
-    private func overviewSection(_ overview: String) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Overview")
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
-            Text(verbatim: overview)
-                .font(.body)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .bingeeCardSurface(cornerRadius: 20)
-    }
-
-    // MARK: - Seasons & Episodes (M3.07)
-
-    private func seasonsSection(_ snapshot: MediaDetailsSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("Seasons")
-                    .font(.title2.bold())
-                    .accessibilityAddTraits(.isHeader)
-                if !snapshot.seasons.isEmpty {
-                    Text(snapshot.seasons.count, format: .number)
-                        .font(.caption.weight(.semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(palette.surfaceSecondary, in: Capsule())
-                }
-                Spacer(minLength: 0)
-            }
-
-            if snapshot.seasons.isEmpty {
-                HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: "rectangle.stack")
-                        .font(.title3)
-                        .foregroundStyle(BingeeStyle.accent)
-                        .accessibilityHidden(true)
-                    Text("No seasons are stored locally for this series yet.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .bingeeCardSurface(cornerRadius: 18)
-            } else {
-                VStack(alignment: .leading, spacing: 12) {
-                    ForEach(snapshot.seasons, id: \.localID) { season in
-                        seasonCard(season, snapshot: snapshot)
-                    }
-                }
-            }
-        }
-    }
-
-    private func seasonCard(_ season: MediaDetailsSeason, snapshot: MediaDetailsSnapshot) -> some View {
-        let seasonNum = Int(season.seasonNumber.value)
-        let displayedEpisodeCount = min(
-            displayedEpisodeCounts[season.seasonNumber] ?? initialEpisodePageSize,
-            season.episodes.count
-        )
-        let seasonHeading: String = season.isSpecial
-            ? L10n.string("Specials", locale: locale)
-            : L10n.string("Season \(seasonNum)", locale: locale)
-        let seasonTitleLayout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
-        let isExpandedBinding = Binding<Bool>(
-            get: { expandedSeasons.contains(season.seasonNumber) },
-            set: { expanded in
-                var transaction = Transaction()
-                if reduceMotion { transaction.animation = nil }
-                withTransaction(transaction) {
-                    if expanded {
-                        expandedSeasons.insert(season.seasonNumber)
-                    } else {
-                        expandedSeasons.remove(season.seasonNumber)
-                    }
-                }
-            }
-        )
-
-        return HStack(alignment: .top, spacing: 4) {
-            DisclosureGroup(isExpanded: isExpandedBinding) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Divider()
-                        .padding(.top, 10)
-                    if isExpandedBinding.wrappedValue {
-                        SeasonRefreshView(reference: reference, number: season.seasonNumber)
-                    }
-                    if let date = season.airDate {
-                        Text(verbatim: CivilDatePickerBridge.formattedDate(date, style: .abbreviated, locale: locale))
-                            .font(.subheadline)
-                    }
-                    if let overview = season.overview {
-                        Text(verbatim: overview.string).padding(.vertical, 8)
-                    }
-                    if let poster = season.posterURL {
-                        MediaPosterView(kind: .tvSeries, title: seasonHeading, posterURL: poster, width: 72)
-                    }
-                    if season.isSpecial {
-                        Text("Specials are tracked independently and do not affect series completion.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .padding(.vertical, 10)
-                        Divider()
-                    }
-
-                    if season.episodes.isEmpty {
-                        seasonEmptyEpisodesNotice(season.summary.coverageStatus)
-                            .padding(.vertical, 12)
-                    } else {
-                        VStack(alignment: .leading, spacing: 0) {
-                            ForEach(Array(season.episodes.prefix(displayedEpisodeCount).enumerated()), id: \.element.id) { index, episode in
-                                if index > 0 {
-                                    Divider()
-                                }
-                                episodeRow(episode, snapshot: snapshot)
-                                    .id(episode.reference)
-                            }
-                        }
-                        if displayedEpisodeCount < season.episodes.count {
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text("Showing \(displayedEpisodeCount) of \(season.episodes.count) episodes")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                Button {
-                                    showMoreEpisodes(in: season, after: displayedEpisodeCount)
-                                } label: {
-                                    Label("Show more episodes", systemImage: "chevron.down")
-                                        .secondaryActionTarget()
-                                }
-                                .accessibilityIdentifier("details.season.show_more.\(seasonNum)")
-                            }
-                            .padding(.top, 10)
-                        }
-                        if season.summary.coverageStatus == .partial {
-                            Divider()
-                            seasonCoverageCaption(season.summary)
-                                .padding(.vertical, 10)
-                        }
-                    }
-                }
-            } label: {
-                VStack(alignment: .leading, spacing: 4) {
-                    seasonTitleLayout {
-                        Text(verbatim: seasonHeading)
-                            .font(.headline)
-                            .foregroundStyle(.primary)
-                        if let customName = season.name?.string.trimmingCharacters(in: .whitespacesAndNewlines),
-                           !customName.isEmpty,
-                           customName.caseInsensitiveCompare(seasonHeading) != .orderedSame
-                        {
-                            Text(verbatim: customName)
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-                        }
-                    }
-
-                    seasonProgressSubtitle(season)
-
-                    if season.summary.hasCompleteCoverage && season.summary.trackableEpisodeCount > 0 {
-                        let ratio = Double(season.summary.watchedTrackableEpisodeCount)
-                            / Double(season.summary.trackableEpisodeCount)
-                        ProgressView(value: ratio)
-                            .tint(BingeeStyle.accent)
-                            .padding(.top, 2)
-                    }
-                }
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                .contentShape(Rectangle())
-                .accessibilityIdentifier("details.season.header.\(seasonNum)")
-            }
-            .tint(BingeeStyle.accent)
-
-            seasonActionsMenu(season, seasonNumber: seasonNum)
-        }
-        .padding(14)
-        .bingeeCardSurface(cornerRadius: 18)
-    }
-
-    private func showMoreEpisodes(in season: MediaDetailsSeason, after currentCount: Int) {
-        let remaining = max(0, season.episodes.count - currentCount)
-        let nextCount = currentCount + min(initialEpisodePageSize, remaining)
-        guard nextCount > currentCount else { return }
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {
-            displayedEpisodeCounts[season.seasonNumber] = nextCount
-        }
-    }
-
-    @ViewBuilder
-    private func seasonProgressSubtitle(_ season: MediaDetailsSeason) -> some View {
-        let summary = season.summary
-        WrappingChipLayout(horizontalSpacing: 8, verticalSpacing: 4) {
-            if summary.coverageStatus == .knownEmpty {
-                Text("Confirmed empty")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            } else if summary.trackableEpisodeCount > 0 {
-                Text("\(summary.watchedTrackableEpisodeCount) / \(summary.trackableEpisodeCount) watched")
-                    .font(.caption.weight(.medium))
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-            } else if summary.storedEpisodeCount > 0 && summary.futureEpisodeCount == summary.storedEpisodeCount {
-                Text("\(summary.futureEpisodeCount) upcoming")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            } else {
-                Text("Not cached locally")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-            if summary.coverageStatus == .partial {
-                if let declared = summary.declaredEpisodeCount {
-                    Text("· \(summary.storedEpisodeCount) of \(Int(declared)) stored")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                } else {
-                    Text("· Partial coverage")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func seasonEmptyEpisodesNotice(_ status: SeasonCoverageStatus) -> some View {
-        switch status {
-        case .knownEmpty:
-            Text("This season has no episodes.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-        case .unknown, .partial, .complete:
-            Text("Episodes for this season are not stored locally.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    private func seasonCoverageCaption(_ summary: SeasonProgressSummary) -> some View {
-        Group {
-            if let declared = summary.declaredEpisodeCount {
-                Text("Showing \(summary.storedEpisodeCount) of \(Int(declared)) episodes stored locally.")
-            } else {
-                Text("Only locally stored episodes are shown offline.")
-            }
-        }
-        .font(.caption)
-        .foregroundStyle(.secondary)
-    }
-
-    private func seasonActionsMenu(_ season: MediaDetailsSeason, seasonNumber: Int) -> some View {
-        let canMarkWatched = season.unwatchedTrackableCount > 0 && !isMutating
-        let canMarkUnwatched = season.summary.watchedEpisodeCount > 0 && !isMutating
-
-        return Menu {
-            Button {
-                pendingDialog = .markSeasonWatched(season)
-            } label: {
-                Label("Mark season watched", systemImage: "checkmark.circle")
-            }
-            .disabled(!canMarkWatched)
-
-            Button(role: .destructive) {
-                pendingDialog = .markSeasonUnwatched(season)
-            } label: {
-                Label("Mark season unwatched", systemImage: "xmark.circle")
-            }
-            .disabled(!canMarkUnwatched)
-        } label: {
-            Image(systemName: "ellipsis.circle")
-                .font(.title3)
-                .foregroundStyle(.secondary)
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
-        }
-        .disabled(!canMarkWatched && !canMarkUnwatched)
-        .accessibilityLabel(Text("Season \(seasonNumber) actions"))
-        .accessibilityIdentifier("details.season.menu.\(seasonNumber)")
-    }
-
-    private func episodeRow(_ episode: MediaDetailsEpisode, snapshot: MediaDetailsSnapshot) -> some View {
-        let code = EpisodeSpoilerPolicy.episodeCode(
-            seasonNumber: episode.seasonNumber,
-            episodeNumber: episode.episodeNumber
-        )
-        let hideSpoilers = EpisodeSpoilerPolicy.shouldHideDetails(
-            hideEpisodeSpoilers: snapshot.hideEpisodeSpoilers,
-            isWatched: episode.isWatched
-        )
-        let visibleTitle = EpisodeSpoilerPolicy.visibleTitle(
-            rawTitle: episode.title,
-            hideEpisodeSpoilers: snapshot.hideEpisodeSpoilers,
-            isWatched: episode.isWatched
-        )
-        let airDateString = episode.airDate.map {
-            CivilDatePickerBridge.formattedDate($0, style: .abbreviated, locale: locale)
-        }
-        let previousCount = snapshot.markPreviousEligibleCount(before: episode)
-        let route = makeEpisodeRoute(
-            snapshot.primaryReference,
-            episode.reference,
-            snapshot.metadata.title.string,
-            code,
-            visibleTitle
-        )
-
-        let accessibleLabel = EpisodeSpoilerPolicy.accessibleEpisodeLabel(
-            seasonNumber: episode.seasonNumber,
-            episodeNumber: episode.episodeNumber,
-            rawTitle: episode.title,
-            isWatched: episode.isWatched,
-            isFuture: episode.isFuture,
-            hideEpisodeSpoilers: snapshot.hideEpisodeSpoilers,
-            airDateText: airDateString,
-            hiddenSpoilerLabel: L10n.string("Spoiler hidden", locale: locale),
-            watchedStatusLabel: L10n.string("status.watched", locale: locale),
-            unwatchedStatusLabel: L10n.string("Not watched", locale: locale),
-            upcomingStatusLabel: L10n.string("Upcoming", locale: locale)
-        )
-
-        let canToggle = (!episode.isFuture || episode.isWatched) && !isMutating
-        let sNum = Int(episode.seasonNumber.value)
-        let eNum = Int(episode.episodeNumber.value)
-
-        return HStack(alignment: .center, spacing: 8) {
-            NavigationLink(value: route) {
-                VStack(alignment: .leading, spacing: 4) {
-                    if !hideSpoilers, let still = episode.stillURL {
-                        EpisodeStillPlaceholderView(stillURL: still, isSpoilerHidden: false)
-                            .frame(width: 112)
-                    }
-                    WrappingChipLayout(horizontalSpacing: 6, verticalSpacing: 4) {
-                        Text(verbatim: code)
-                            .font(.caption.weight(.bold))
-                            .monospacedDigit()
-                            .foregroundStyle(BingeeStyle.accent)
-                        if episode.isFuture {
-                            Text("Upcoming")
-                                .font(.caption2.weight(.semibold))
-                                .foregroundStyle(.secondary)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(palette.surfaceSecondary, in: Capsule())
-                        }
-                    }
-
-                    if let visibleTitle {
-                        Text(verbatim: visibleTitle)
-                            .font(.body.weight(.medium))
-                            .foregroundStyle(.primary)
-                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
-                            .multilineTextAlignment(.leading)
-                    } else if hideSpoilers {
-                        Text("Spoiler hidden")
-                            .font(.body)
-                            .foregroundStyle(.secondary)
-                    }
-
-                    if airDateString != nil || episode.runtime != nil {
-                        HStack(spacing: 10) {
-                            if let airDateString {
-                                Text(verbatim: airDateString)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                            if let runtime = episode.runtime {
-                                Text(verbatim: CivilDatePickerBridge.formattedRuntime(runtime, locale: locale))
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                }
-                .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .ignore)
-            .accessibilityAddTraits(.isButton)
-            .accessibilityLabel(Text(verbatim: accessibleLabel))
-            .accessibilityHint(Text("Opens episode details"))
-            .accessibilityIdentifier("details.episode.row.\(sNum).\(eNum)")
-
-            if previousCount > 0 {
-                Menu {
-                    Button {
-                        pendingDialog = .markPreviousEpisodes(target: episode, count: previousCount)
-                    } label: {
-                        Label("Mark previous episodes watched", systemImage: "checkmark.circle.badge.plus")
-                    }
-                    .disabled(isMutating)
-                } label: {
-                    Image(systemName: "ellipsis")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .accessibilityLabel(Text("More options for \(code)"))
-                .accessibilityIdentifier("details.episode.more.\(sNum).\(eNum)")
-            }
-
-            Button {
-                toggleEpisodeWatched(episode, snapshot: snapshot)
-            } label: {
-                Image(systemName: episode.isWatched ? "checkmark.circle.fill" : (episode.isFuture ? "clock" : "circle"))
-                    .font(.title3)
-                    .foregroundStyle(
-                        episode.isWatched ? BingeeStyle.accent : (episode.isFuture ? Color.secondary.opacity(0.5) : Color.secondary)
-                    )
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.borderless)
-            .disabled(!canToggle)
-            .accessibilityLabel(
-                episode.isWatched
-                    ? Text("Mark \(code) unwatched")
-                    : (episode.isFuture ? Text("\(code) not yet aired") : Text("Mark \(code) watched"))
-            )
-            .accessibilityValue(episode.isWatched ? Text(LocalizedStringKey("status.watched")) : (episode.isFuture ? Text("Upcoming") : Text("Not watched")))
-            .accessibilityIdentifier("details.episode.toggle.\(sNum).\(eNum)")
-        }
-        .padding(.vertical, 8)
-        .contextMenu {
-            if canToggle {
-                Button {
-                    toggleEpisodeWatched(episode, snapshot: snapshot)
-                } label: {
-                    Label(
-                        episode.isWatched ? "Mark as unwatched" : "Mark as watched",
-                        systemImage: episode.isWatched ? "xmark.circle" : "checkmark.circle"
-                    )
-                }
-            }
-            if previousCount > 0 {
-                Button {
-                    pendingDialog = .markPreviousEpisodes(target: episode, count: previousCount)
-                } label: {
-                    Label("Mark previous episodes watched", systemImage: "checkmark.circle.badge.plus")
-                }
-            }
-        }
-    }
-
     // MARK: - Sheets & Confirmation Dialogs
-
 
     @ViewBuilder
     private func dateEditorSheet(for kind: DateSheetKind, snapshot: MediaDetailsSnapshot) -> some View {
@@ -1445,10 +528,21 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                 today: snapshot.evaluatedOn,
                 initialDate: initial,
                 onSaveSelection: { chosen in
-                    await saveMovieViewingDate(chosen, snapshot: snapshot)
+                    await runSheetSave(successMessage: "Viewing date saved", generation: snapshot.restoreGeneration) {
+                        _ = try await store.setMovieWatchedDate(
+                            .custom(chosen),
+                            for: snapshot.primaryReference,
+                            expecting: snapshot.writeFence
+                        )
+                    }
                 },
                 onClear: {
-                    await clearMovieViewingDate(snapshot: snapshot)
+                    await runSheetSave(successMessage: "Viewing date cleared", generation: snapshot.restoreGeneration) {
+                        _ = try await store.clearMovieWatchedDate(
+                            for: snapshot.primaryReference,
+                            expecting: snapshot.writeFence
+                        )
+                    }
                 }
             )
         case .seriesCompletion:
@@ -1464,10 +558,21 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                 today: snapshot.evaluatedOn,
                 initialDate: initial,
                 onSaveSelection: { chosen in
-                    await saveSeriesCompletionDate(chosen, snapshot: snapshot)
+                    await runSheetSave(successMessage: "Completion date saved", generation: snapshot.restoreGeneration) {
+                        _ = try await store.setSeriesCompletionDate(
+                            .custom(chosen),
+                            for: snapshot.primaryReference,
+                            expecting: snapshot.writeFence
+                        )
+                    }
                 },
                 onClear: {
-                    await clearSeriesCompletionDate(snapshot: snapshot)
+                    await runSheetSave(successMessage: "Completion date cleared", generation: snapshot.restoreGeneration) {
+                        _ = try await store.clearSeriesCompletionDate(
+                            for: snapshot.primaryReference,
+                            expecting: snapshot.writeFence
+                        )
+                    }
                 }
             )
         }
@@ -1490,7 +595,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
         case .markPreviousEpisodes(_, let count):
             "Mark \(count) previous episodes as watched?"
         case nil:
-            ""
+            L10n.appName
         }
     }
 
@@ -1577,7 +682,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
 
     // MARK: - Basic Search Preview Content (Pre-Persistence Truthful Details)
 
-    private func previewContent(_ metadata: MediaItem.PortableMetadata) -> some View {
+    private func previewContent(_ metadata: MediaItem.PortableMetadata, fence: WriteFence) -> some View {
         let kind = metadata.aliases.primary.kind
         let primaryRowLayout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(spacing: 10))
@@ -1589,7 +694,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Button {
                         performMutation {
-                            _ = try await store.addToLibrary(metadata: metadata)
+                            _ = try await store.addToLibrary(metadata: metadata, expecting: fence)
                             return "Added to your collection"
                         }
                     } label: {
@@ -1608,7 +713,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                         primaryRowLayout {
                             Button {
                                 performMutation {
-                                    _ = try await store.addFavorite(metadata: metadata)
+                                    _ = try await store.addFavorite(metadata: metadata, expecting: fence)
                                     return "Added to Favorites"
                                 }
                             } label: {
@@ -1655,7 +760,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
 
                         Button {
                             performMutation {
-                                _ = try await store.markMovieWatched(metadata: metadata, watchedDate: nil)
+                                _ = try await store.markMovieWatched(metadata: metadata, watchedDate: nil, expecting: fence)
                                 return "Marked as watched"
                             }
                         } label: {
@@ -1705,18 +810,6 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
         }
     }
 
-    private func saveRating(_ value: Int32, previewMetadata metadata: MediaItem.PortableMetadata) async -> LocalizedStringKey? {
-        do {
-            _ = try await store.setRating(value, metadata: metadata)
-            await refreshSnapshotImmediately()
-            setFeedback("Rating saved")
-            return nil
-        } catch {
-            await refreshSnapshotImmediately()
-            return PersonalTrackingErrorPresentation.message(for: error)
-        }
-    }
-
     // MARK: - Empty / Error States
 
     private var missingView: some View {
@@ -1748,7 +841,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
 
     // MARK: - Mutation Helpers
 
-    private func toggleEpisodeWatched(_ episode: MediaDetailsEpisode, snapshot: MediaDetailsSnapshot) {
+    func toggleEpisodeWatched(_ episode: MediaDetailsEpisode, snapshot: MediaDetailsSnapshot) {
         if episode.isWatched {
             performMutation {
                 _ = try await store.markEpisodeUnwatched(
@@ -1758,163 +851,114 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                 return "Episode marked as unwatched"
             }
         } else {
-            Task {
-                guard !isMutating else { return }
-                isMutating = true
-                defer { isMutating = false }
-                do {
-                    let result = try await store.markEpisodeWatched(
-                        reference: episode.reference,
-                        expecting: snapshot.writeFence
-                    )
-                    await refreshSnapshotImmediately()
-                    if result.didInsert {
-                        setFeedback("Episode marked as watched", undo: result.undoToken)
-                    } else {
-                        setFeedback("Episode already marked as watched")
-                    }
-                } catch {
-                    if !Task.isCancelled {
-                        await refreshSnapshotImmediately()
-                        setFeedback(PersonalTrackingErrorPresentation.message(for: error))
-                    }
+            runMutation(generation: snapshot.restoreGeneration) {
+                let result = try await store.markEpisodeWatched(
+                    reference: episode.reference,
+                    expecting: snapshot.writeFence
+                )
+                if result.didInsert {
+                    return ("Episode marked as watched", result.undoToken)
                 }
+                return ("Episode already marked as watched", nil)
             }
         }
     }
 
     private func performUndo(_ token: EpisodeMarkUndoToken) {
+        runMutation(generation: token.restoreGeneration, refreshOnError: false) {
+            let outcome = try await store.undoEpisodeMark(token)
+            if case .undone = outcome {
+                return ("Mark undone", nil)
+            }
+            return ("Unable to undo. Your progress changed.", nil)
+        }
+    }
+
+    func performMutation(_ operation: @escaping () async throws -> LocalizedStringKey) {
+        runMutation(generation: displayedFence?.generation) {
+            (try await operation(), nil)
+        }
+    }
+
+    private func runMutation(
+        generation: Int64?,
+        refreshOnError: Bool = true,
+        _ operation: @escaping () async throws -> (LocalizedStringKey, EpisodeMarkUndoToken?)
+    ) {
         Task {
             guard !isMutating else { return }
             isMutating = true
             defer { isMutating = false }
             do {
-                let outcome = try await store.undoEpisodeMark(token)
+                let (message, undo) = try await operation()
                 await refreshSnapshotImmediately()
-                if case .undone = outcome {
-                    setFeedback("Mark undone")
-                } else {
-                    setFeedback("Unable to undo. Your progress changed.")
-                }
+                setFeedback(message, undo: undo, generation: generation)
             } catch {
                 if !Task.isCancelled {
-                    setFeedback(PersonalTrackingErrorPresentation.message(for: error))
+                    if refreshOnError { await refreshSnapshotImmediately() }
+                    setFeedback(PersonalTrackingErrorPresentation.message(for: error), generation: generation)
                 }
             }
         }
     }
 
-    private func performMutation(_ operation: @escaping () async throws -> LocalizedStringKey) {
-        Task {
-            guard !isMutating else { return }
-            isMutating = true
-            defer { isMutating = false }
-            do {
-                let message = try await operation()
-                await refreshSnapshotImmediately()
-                setFeedback(message)
-            } catch {
-                if !Task.isCancelled {
-                    await refreshSnapshotImmediately()
-                    setFeedback(PersonalTrackingErrorPresentation.message(for: error))
-                }
+    private func runSheetSave(
+        successMessage: LocalizedStringKey,
+        generation: Int64?,
+        _ operation: () async throws -> Void
+    ) async -> LocalizedStringKey? {
+        do {
+            try await operation()
+            await refreshSnapshotImmediately()
+            setFeedback(successMessage, generation: generation)
+            return nil
+        } catch {
+            await refreshSnapshotImmediately()
+            return PersonalTrackingErrorPresentation.message(for: error)
+        }
+    }
+
+    private func resetEdits() {
+        expandedSeasons.removeAll()
+        displayedEpisodeCounts.removeAll()
+        hasInitializedSeasonExpansion = false
+        pendingDialog = nil
+        activeDateSheet = nil
+        isShowingRatingSheet = false
+        refresh = RefreshPresentation()
+        clearFeedback()
+    }
+
+    func requestDetailsRefresh() {
+        guard !refresh.loading else { return }
+        unavailableBackdrop = nil
+        store.refreshProjections()
+        refresh.request(force: true)
+    }
+
+    private func apply(_ state: FencedValue<MediaDetailsSnapshot?>) {
+        guard displayedFence?.accepts(state.fence, reset: resetEdits) != false else { return }
+        displayedFence = state.fence
+        if let next = state.value {
+            if currentSnapshot != next { loadState = .loaded(next) }
+        } else {
+            if currentSnapshot != nil { resetEdits() }
+            if let initialMetadata {
+                loadState = .preview(initialMetadata)
+            } else {
+                loadState = .missing
             }
-        }
-    }
-
-    private func saveRating(_ value: Int32, snapshot: MediaDetailsSnapshot) async -> LocalizedStringKey? {
-        do {
-            _ = try await store.setRating(value, for: snapshot.primaryReference, expecting: snapshot.writeFence)
-            await refreshSnapshotImmediately()
-            setFeedback("Rating saved")
-            return nil
-        } catch {
-            await refreshSnapshotImmediately()
-            return PersonalTrackingErrorPresentation.message(for: error)
-        }
-    }
-
-    private func removeRating(snapshot: MediaDetailsSnapshot) async -> LocalizedStringKey? {
-        do {
-            _ = try await store.removeRating(for: snapshot.primaryReference, expecting: snapshot.writeFence)
-            await refreshSnapshotImmediately()
-            setFeedback("Rating removed")
-            return nil
-        } catch {
-            await refreshSnapshotImmediately()
-            return PersonalTrackingErrorPresentation.message(for: error)
-        }
-    }
-
-    private func saveMovieViewingDate(_ date: CivilDate, snapshot: MediaDetailsSnapshot) async -> LocalizedStringKey? {
-        do {
-            _ = try await store.setMovieWatchedDate(
-                .custom(date),
-                for: snapshot.primaryReference,
-                expecting: snapshot.writeFence
-            )
-            await refreshSnapshotImmediately()
-            setFeedback("Viewing date saved")
-            return nil
-        } catch {
-            await refreshSnapshotImmediately()
-            return PersonalTrackingErrorPresentation.message(for: error)
-        }
-    }
-
-    private func clearMovieViewingDate(snapshot: MediaDetailsSnapshot) async -> LocalizedStringKey? {
-        do {
-            _ = try await store.clearMovieWatchedDate(
-                for: snapshot.primaryReference,
-                expecting: snapshot.writeFence
-            )
-            await refreshSnapshotImmediately()
-            setFeedback("Viewing date cleared")
-            return nil
-        } catch {
-            await refreshSnapshotImmediately()
-            return PersonalTrackingErrorPresentation.message(for: error)
-        }
-    }
-
-    private func saveSeriesCompletionDate(_ date: CivilDate, snapshot: MediaDetailsSnapshot) async -> LocalizedStringKey? {
-        do {
-            _ = try await store.setSeriesCompletionDate(
-                .custom(date),
-                for: snapshot.primaryReference,
-                expecting: snapshot.writeFence
-            )
-            await refreshSnapshotImmediately()
-            setFeedback("Completion date saved")
-            return nil
-        } catch {
-            await refreshSnapshotImmediately()
-            return PersonalTrackingErrorPresentation.message(for: error)
-        }
-    }
-
-    private func clearSeriesCompletionDate(snapshot: MediaDetailsSnapshot) async -> LocalizedStringKey? {
-        do {
-            _ = try await store.clearSeriesCompletionDate(
-                for: snapshot.primaryReference,
-                expecting: snapshot.writeFence
-            )
-            await refreshSnapshotImmediately()
-            setFeedback("Completion date cleared")
-            return nil
-        } catch {
-            await refreshSnapshotImmediately()
-            return PersonalTrackingErrorPresentation.message(for: error)
         }
     }
 
     private func refreshSnapshotImmediately() async {
-        if let fresh = try? await store.mediaDetailsSnapshot(for: reference) {
-            loadState = .loaded(fresh)
+        if let fresh = try? await store.mediaDetailsState(for: reference) {
+            apply(fresh)
         }
     }
 
-    private func setFeedback(_ message: LocalizedStringKey, undo: EpisodeMarkUndoToken? = nil) {
+    private func setFeedback(_ message: LocalizedStringKey, undo: EpisodeMarkUndoToken? = nil, generation: Int64?) {
+        guard displayedFence?.generation == generation else { return }
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
             undoToken = undo
             feedbackMessage = message

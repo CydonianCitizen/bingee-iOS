@@ -157,11 +157,20 @@ struct RatingPickerSheet: View {
     let onRemove: () async -> LocalizedStringKey?
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var selectedValue: Int32
     @State private var isSubmitting = false
     @State private var errorMessage: LocalizedStringKey?
+
+    private var sliderValue: Binding<Double> {
+        Binding(
+            get: { Double(selectedValue) },
+            set: { value in
+                selectedValue = Int32(value.rounded())
+                errorMessage = nil
+            }
+        )
+    }
 
     init(
         title: String,
@@ -173,12 +182,7 @@ struct RatingPickerSheet: View {
         self.currentRating = currentRating
         self.onSave = onSave
         self.onRemove = onRemove
-        self._selectedValue = State(initialValue: currentRating ?? 8)
-    }
-
-    private var columns: [GridItem] {
-        let count = dynamicTypeSize.isAccessibilitySize ? 2 : 5
-        return Array(repeating: GridItem(.flexible(), spacing: 10), count: count)
+        self._selectedValue = State(initialValue: currentRating ?? 5)
     }
 
     var body: some View {
@@ -199,13 +203,17 @@ struct RatingPickerSheet: View {
                         }
                     }
 
-                    AdaptiveGlassContainer(spacing: 10) {
-                        LazyVGrid(columns: columns, spacing: 10) {
-                            ForEach(Int32(1)...Int32(10), id: \.self) { rating in
-                                ratingChoiceButton(rating)
-                            }
-                        }
+                    Slider(value: sliderValue, in: 1...10, step: 1) {
+                        Text("Rating")
+                    } minimumValueLabel: {
+                        Text("1")
+                    } maximumValueLabel: {
+                        Text("10")
                     }
+                    .tint(BingeeStyle.accent)
+                    .disabled(isSubmitting)
+                    .accessibilityValue(Text("\(Int(selectedValue)) out of 10"))
+                    .accessibilityIdentifier("rating.slider")
 
                     if let errorMessage {
                         StatusMessage(error: errorMessage)
@@ -278,37 +286,7 @@ struct RatingPickerSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
-    }
-
-    @ViewBuilder
-    private func ratingChoiceButton(_ rating: Int32) -> some View {
-        let isSelected = selectedValue == rating
-        let button = Button {
-            selectedValue = rating
-            errorMessage = nil
-        } label: {
-            Text(verbatim: "\(rating)")
-                .font(.headline.weight(.semibold))
-                .monospacedDigit()
-                .frame(maxWidth: .infinity, minHeight: 36)
-        }
-        .controlSize(.large)
-        .disabled(isSubmitting)
-        .accessibilityLabel(Text("Rate \(Int(rating)) out of 10"))
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityIdentifier(BingeeAccessibilityID.rating(rating))
-
-        if isSelected {
-            button
-                .bingeeProminentButtonStyle()
-                .tint(BingeeStyle.accent)
-                .foregroundStyle(BingeeStyle.accentForeground)
-        } else {
-            button
-                .bingeeSecondaryButtonStyle()
-                .foregroundStyle(.primary)
-        }
+        .presentationDetents([.height(currentRating == nil ? 280 : 340)])
     }
 }
 

@@ -1,6 +1,37 @@
 import Foundation
 import GRDB
 
+extension WriteFence {
+    func accepts(_ incoming: WriteFence, reset: () -> Void) -> Bool {
+        guard (generation, revision ?? -1) <= (incoming.generation, incoming.revision ?? -1) else { return false }
+        if generation != incoming.generation { reset() }
+        return true
+    }
+}
+
+struct FencedValue<Value: Equatable & Sendable>: Equatable, Sendable {
+    let value: Value
+    let generation: Int64
+    let revision: Int64
+
+    var fence: WriteFence { WriteFence(generation: generation, language: nil, revision: revision) }
+
+    init(value: Value, generation: Int64, revision: Int64) {
+        self.value = value
+        self.generation = generation
+        self.revision = revision
+    }
+
+    init(_ value: Value, in db: Database) throws {
+        self.value = value
+        (generation, revision) = try PersonalTrackingStore.fetchCoordinationCoordinates(db)
+    }
+
+    func precedes(_ other: Self) -> Bool {
+        !PersonalTrackingStore.isCoordinateAtLeast((generation, revision), (other.generation, other.revision))
+    }
+}
+
 /// Offline-first transactional store for M2.01 (membership & favorites),
 /// M2.02 (personal ratings), M2.03 (movie tracking), and M2.04–M2.06
 /// (episode/season tracking, coverage/completion, abandonment/resume,
@@ -28,6 +59,23 @@ struct PersonalTrackingStore: Sendable {
     /// against the current injected clock and timezone (e.g. civil-day rollover without DB mutations).
     func refreshProjections() {
         refreshHub.notify()
+    }
+
+    static func isCoordinateAtLeast(
+        _ candidate: (generation: Int64, revision: Int64),
+        _ previous: (generation: Int64, revision: Int64)
+    ) -> Bool {
+        (candidate.generation, candidate.revision) >= (previous.generation, previous.revision)
+    }
+
+    static func shouldEmit<Value: Equatable>(
+        _ candidate: Value,
+        after previous: Value?,
+        coordinates: (Value) -> (generation: Int64, revision: Int64)
+    ) -> Bool {
+        guard let previous else { return true }
+        return isCoordinateAtLeast(coordinates(candidate), coordinates(previous))
+            && candidate != previous
     }
 
     // MARK: - M2.01: Library Membership
@@ -117,12 +165,6 @@ struct PersonalTrackingStore: Sendable {
         }
     }
 
-    func observeMemberships(kind: MediaKind? = nil) -> AsyncValueObservation<[LibraryMemberEntry]> {
-        database.observeDistinct { db in
-            try Self.fetchMemberships(db, kind: kind)
-        }
-    }
-
     /// Reads all TMDB `MediaReference` aliases belonging to current library members.
     func memberReferences(kind: MediaKind? = nil) async throws -> Set<MediaReference> {
         try await database.read { db in
@@ -130,10 +172,23 @@ struct PersonalTrackingStore: Sendable {
         }
     }
 
-    /// Observes all TMDB `MediaReference` aliases belonging to current library members.
-    func observeMemberReferences(kind: MediaKind? = nil) -> AsyncValueObservation<Set<MediaReference>> {
+    typealias MembershipState = FencedValue<Set<MediaReference>>
+
+    private static func membershipState(_ db: Database) throws -> MembershipState {
+        try MembershipState(fetchMemberReferences(db, kind: nil), in: db)
+    }
+
+    func membershipState() async throws -> MembershipState {
+        try await database.read(Self.membershipState)
+    }
+
+    func observeMemberReferences() -> AsyncValueObservation<MembershipState> {
+        database.observeDistinct(Self.membershipState)
+    }
+
+    func observePreferenceEdits() -> AsyncValueObservation<FencedValue<PortablePreferences>> {
         database.observeDistinct { db in
-            try Self.fetchMemberReferences(db, kind: kind)
+            try FencedValue(PortableStore.preferences(db), in: db)
         }
     }
 
@@ -243,13 +298,6 @@ struct PersonalTrackingStore: Sendable {
     /// Reads independent favorites sorted per DOMAIN-LIB-002.
     func favorites(kind: MediaKind? = nil) async throws -> [FavoriteEntry] {
         try await database.read { db in
-            try Self.fetchFavorites(db, kind: kind)
-        }
-    }
-
-    /// Observes independent favorites sorted per DOMAIN-LIB-002.
-    func observeFavorites(kind: MediaKind? = nil) -> AsyncValueObservation<[FavoriteEntry]> {
-        database.observeDistinct { db in
             try Self.fetchFavorites(db, kind: kind)
         }
     }
@@ -618,7 +666,7 @@ struct PersonalTrackingStore: Sendable {
         var didMutate = false
         for externalID in missingExternalIDs {
             try db.execute(
-                sql: "INSERT INTO media_aliases (source, kind, external_id, media_id) VALUES ('TMDB', ?, ?, ?)",
+                sql: "INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) VALUES ('TMDB', ?, ?, ?, 1)",
                 arguments: [kind.portableName, externalID, mediaID.value]
             )
             didMutate = true

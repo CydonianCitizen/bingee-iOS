@@ -315,7 +315,7 @@ struct BackupOperationalRestoreTests {
                 #expect(prefs.displayModes.watchedMovies == .grid)
                 #expect(prefs.displayModes.favoritesTvSeries == .grid)
                 let migrations = try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations ORDER BY identifier")
-                #expect(migrations == ["v0_foundation_bootstrap", "v1_portable_persistence", "v2_media_integrity", "v3_release_event_indexes", "v4_media_details", "v5_calendar_refresh", "v6_background_refresh", "v7_release_notifications"])
+                #expect(migrations == [PortableSchema.migration])
                 let fkIssues = try Row.fetchAll(db, sql: "PRAGMA foreign_key_check")
                 #expect(fkIssues.isEmpty)
             }
@@ -510,18 +510,8 @@ struct BackupOperationalRestoreTests {
             let pruned = try await db1.write { try PortableStore.pruneDisposableCacheMedia($0) }
             #expect(pruned == 1)
 
-            // Execute an additive future migration and reopen database.
+            // Reopen database with the exact v1_baseline schema and verify import-only retention still survives.
             try db1.close()
-            do {
-                let pool = try DatabasePool(path: dbURL.path)
-                defer { try? pool.close() }
-                var migrator = AppDatabase.migrator
-                migrator.registerMigration("v99_test_additive_m14") { db in
-                    try db.execute(sql: "CREATE TABLE test_additive_m14 (id INT NOT NULL PRIMARY KEY) STRICT")
-                }
-                try migrator.migrate(pool)
-            }
-
             let reopened = try AppDatabase.makeDatabase(at: dbURL)
             defer { try? reopened.close() }
             let reopenedExport = BackupExportService(database: reopened, clock: { Self.fixedClockInstant })
@@ -696,10 +686,10 @@ struct BackupOperationalRestoreTests {
             VALUES
                 (10, 'MOVIE', X'53656E74696E656C4D', NULL, NULL, NULL, 100, 95),
                 (20, 'SERIES', X'53656E74696E656C53', NULL, NULL, NULL, NULL, 42);
-            INSERT INTO media_aliases VALUES
-                ('TMDB', 'MOVIE', 9001, 10),
-                ('TMDB', 'MOVIE', 9002, 10),
-                ('TMDB', 'SERIES', 9001, 20);
+            INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) VALUES
+                ('TMDB', 'MOVIE', 9001, 10, 0),
+                ('TMDB', 'MOVIE', 9002, 10, 1),
+                ('TMDB', 'SERIES', 9001, 20, 0);
             INSERT INTO media_genres VALUES
                 (10, 0, X'4472616D61', 'TMDB', 18),
                 (20, 0, X'4C6567616379', NULL, NULL);

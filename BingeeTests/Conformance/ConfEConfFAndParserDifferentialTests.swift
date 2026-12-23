@@ -644,6 +644,7 @@ struct ConfEConfFAndParserDifferentialTests {
             let wireDoc = try BackupWireDecoder.decode(exported.data)
             #expect(wireDoc.schemaVersion == .v3, "Expected canonical v3 wire output for \(id)")
             #expect(wireDoc.exportedAt == exportClock, "Expected exact export clock in wire output for \(id)")
+            let legacySnapshot = try plan.snapshot
             let expectedCanonicalBytes = try BackupCodec.exportCanonicalV3(plan.snapshot, exportedAt: exportClock)
             #expect(exported.data == expectedCanonicalBytes, "Live DB export diverged from canonical snapshot export for \(id)")
 
@@ -656,12 +657,12 @@ struct ConfEConfFAndParserDifferentialTests {
             #expect(reimported.exportedAt == exportClock, "Expected preserved exportClock for \(id)")
             #expect(!reimported.normalizations.hasAnyNormalization, "Exported v3 output was noncanonical for \(id): \(reimported.normalizations)")
             #expect(reimported.exportEligibility.isExportable, "Exported v3 output was not re-exportable for \(id)")
-            #expect(reimported.media == plan.snapshot.media, "Portable media facts drifted for \(id)")
-            #expect(reimported.seasons == plan.snapshot.seasons, "Portable season facts drifted for \(id)")
-            #expect(reimported.episodes == plan.snapshot.episodes, "Portable episode facts drifted for \(id)")
-            #expect(reimported.preferences == plan.snapshot.preferences, "Portable preferences drifted for \(id)")
-            #expect(reimported.counts == plan.snapshot.counts, "Portable counts drifted for \(id)")
-            #expect(reimported.favoriteCount == plan.snapshot.favoriteCount, "Favorite count drifted for \(id)")
+            #expect(reimported.media == legacySnapshot.media, "Portable media facts drifted for \(id)")
+            #expect(reimported.seasons == legacySnapshot.seasons, "Portable season facts drifted for \(id)")
+            #expect(reimported.episodes == legacySnapshot.episodes, "Portable episode facts drifted for \(id)")
+            #expect(reimported.preferences == legacySnapshot.preferences, "Portable preferences drifted for \(id)")
+            #expect(reimported.counts == legacySnapshot.counts, "Portable counts drifted for \(id)")
+            #expect(reimported.favoriteCount == legacySnapshot.favoriteCount, "Favorite count drifted for \(id)")
             #expect(try BackupCodec.exportCanonicalV3(reimported, exportedAt: exportClock) == exported.data, "Second canonical cycle drifted for \(id)")
 
             if let outputDir {

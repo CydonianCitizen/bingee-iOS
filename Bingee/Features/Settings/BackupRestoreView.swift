@@ -21,7 +21,6 @@ struct BackupRestoreView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var currentLanguage: PortablePreferences.Language = .english
-    @State private var eligibilityState: EligibilityState = .loading
     @State private var busyTask: Task<Void, Never>?
     @State private var activeProgressLabel: LocalizedStringKey?
 
@@ -40,12 +39,6 @@ struct BackupRestoreView: View {
     // Feedback state
     @State private var errorMessage: String?
     @State private var successMessage: LocalizedStringKey?
-
-    private enum EligibilityState: Equatable {
-        case loading
-        case ready(BackupExportEligibility)
-        case failed(String)
-    }
 
     private var isBusy: Bool {
         activeProgressLabel != nil
@@ -124,10 +117,11 @@ struct BackupRestoreView: View {
         .navigationBarTitleDisplayMode(.inline)
         .fileExporter(
             isPresented: $isShowingFileExporter,
-            document: exportDocument,
-            contentType: .json,
+            item: exportDocument,
+            contentTypes: [.json],
             defaultFilename: exportDefaultFilename
         ) { result in
+            shareStore.cleanupAll()
             exportDocument = nil
             switch result {
             case .success:
@@ -140,6 +134,9 @@ struct BackupRestoreView: View {
                     errorMessage = L10n.string("Unable to save the backup file.", locale: currentLanguage.locale)
                 }
             }
+        } onCancellation: {
+            shareStore.cleanupAll()
+            exportDocument = nil
         }
         .fileImporter(
             isPresented: $isShowingFileImporter,
@@ -196,7 +193,11 @@ struct BackupRestoreView: View {
             )
         }
         .task {
-            await observePreferencesAndEligibility()
+            do {
+                for try await input in trackingStore.observePreferenceEdits() {
+                    currentLanguage = input.value.language
+                }
+            } catch { return }
         }
         .onDisappear {
             cancelActiveTask()
@@ -208,75 +209,13 @@ struct BackupRestoreView: View {
 
     private var exportSection: some View {
         Section {
-            switch eligibilityState {
-            case .loading:
-                HStack(spacing: 12) {
-                    ProgressView()
-                    Text("Checking export eligibility…")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-
-            case .failed(let message):
-                VStack(alignment: .leading, spacing: 10) {
-                    Label(message, systemImage: "exclamationmark.triangle")
-                        .font(.subheadline)
-                        .foregroundStyle(.primary)
-                    Button("Retry check") {
-                        Task { await refreshEligibility() }
-                    }
-                    .accessibilityIdentifier("backup.eligibility.retry")
-                }
-
-            case .ready(let eligibility):
-                if eligibility.isExportable {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Label("Ready to export canonical v3 backup", systemImage: "checkmark.shield.fill")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(BingeeStyle.accent)
-                        if let bytes = eligibility.estimatedEncodedBytes {
-                            let formatted = ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
-                            Text("Estimated size: \(formatted)")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .padding(.vertical, 2)
-                    .accessibilityIdentifier("backup.export.eligible")
-                } else {
-                    if eligibility.isImportOnly {
-                        blockerNotice(
-                            title: "Export blocked · Import-only data",
-                            subtitle: "Canonical v3 cannot represent the following imported facts without loss:",
-                            systemImage: "exclamationmark.octagon.fill",
-                            tint: .orange,
-                            reasons: eligibility.importOnlyReasons,
-                            identifier: "backup.export.blocked_structural"
-                        )
-                    }
-                    if eligibility.isTemporarilyBlocked {
-                        blockerNotice(
-                            title: "Export temporarily paused · Clock safety",
-                            subtitle: "Your device clock precedes the safe UTC+14 export cutoff for recorded watched dates:",
-                            systemImage: "clock.badge.exclamationmark",
-                            tint: .secondary,
-                            reasons: eligibility.temporaryReasons,
-                            identifier: "backup.export.blocked_clock"
-                        )
-                        Button("Retry check") {
-                            Task { await refreshEligibility() }
-                        }
-                        .accessibilityIdentifier("backup.eligibility.retry")
-                    }
-                }
-
                 Button {
                     startExportToFiles()
                 } label: {
                     Label("Save backup to Files…", systemImage: "square.and.arrow.down")
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .disabled(!eligibility.isExportable || isBusy)
+                .disabled(isBusy)
                 .accessibilityIdentifier("backup.export.files")
 
                 Button {
@@ -285,7 +224,7 @@ struct BackupRestoreView: View {
                     Label("Share backup…", systemImage: "square.and.arrow.up")
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .disabled(!eligibility.isExportable || isBusy)
+                .disabled(isBusy)
                 .accessibilityIdentifier("backup.export.share")
 
                 #if DEBUG
@@ -296,52 +235,17 @@ struct BackupRestoreView: View {
                         Label("Export test backup", systemImage: "arrow.down.doc")
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .disabled(!eligibility.isExportable || isBusy)
+                    .disabled(isBusy)
                     .accessibilityIdentifier("backup.uitest.export_file")
                 }
                 #endif
-            }
         } header: {
             Text("Export backup")
         } footer: {
-            Text("Exports a single consistent canonical v3 JSON snapshot of your collection, watch progress, ratings, favorites, and portable preferences. Your TMDB token and device-local settings are never exported.")
+            Text("JSON v4 includes your collection, viewing progress, ratings and favorites. Preferences and credentials stay on this device.")
         }
         .listRowBackground(palette.navy ? palette.surface : nil)
     }
-
-    private func blockerNotice(
-        title: LocalizedStringKey,
-        subtitle: LocalizedStringKey,
-        systemImage: String,
-        tint: Color,
-        reasons: [BackupExportBlockingReason],
-        identifier: String
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label(title, systemImage: systemImage)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(tint)
-            Text(subtitle)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            ForEach(Array(reasons.enumerated()), id: \.offset) { _, reason in
-                let text = BackupPreviewPresenter.describeBlockingReason(reason, language: currentLanguage)
-                HStack(alignment: .top, spacing: 6) {
-                    Text(verbatim: "•")
-                    Text(verbatim: text)
-                }
-                .font(.footnote)
-                .foregroundStyle(.primary)
-                .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(.vertical, 4)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(identifier)
-    }
-
-    // MARK: - Restore Section
 
     private var restoreSection: some View {
         Section {
@@ -372,63 +276,33 @@ struct BackupRestoreView: View {
         } header: {
             Text("Restore backup")
         } footer: {
-            Text("Reads and validates v1, v2, or v3 bingee JSON backups completely before asking for confirmation. Restoring replaces portable data atomically while keeping your Keychain credentials and device-local settings intact.")
+            Text("Review a validated v1, v2, v3 or v4 backup before replacing your collection. Your preferences and credentials are kept.")
         }
         .listRowBackground(palette.navy ? palette.surface : nil)
     }
 
     // MARK: - Actions & Lifecycle
 
-    private func observePreferencesAndEligibility() async {
-        await refreshEligibility()
-        do {
-            for try await prefs in trackingStore.observePortablePreferences() {
-                guard !Task.isCancelled else { return }
-                currentLanguage = prefs.language
-                await refreshEligibility()
-            }
-        } catch {
-            // Retain last eligibility state.
-        }
-    }
-
-    private func refreshEligibility() async {
-        do {
-            let eligibility = try await exportService.evaluateExportEligibility()
-            guard !Task.isCancelled else { return }
-            eligibilityState = .ready(eligibility)
-        } catch is CancellationError {
-            return
-        } catch BackupOperationalExportError.cancelled {
-            return
-        } catch {
-            guard !Task.isCancelled else { return }
-            eligibilityState = .failed(
-                L10n.string("Unable to check export eligibility right now.", locale: currentLanguage.locale)
-            )
-        }
-    }
-
     private func startExportToFiles() {
         cancelActiveTask()
         errorMessage = nil
         successMessage = nil
-        activeProgressLabel = "Preparing canonical v3 backup…"
+        activeProgressLabel = "Preparing JSON v4 backup…"
 
         busyTask = Task {
             defer {
                 if !Task.isCancelled { activeProgressLabel = nil }
             }
             do {
-                let result = try await exportService.exportCanonicalV3()
-                guard !Task.isCancelled else { return }
-                exportDefaultFilename = BackupFileAccessCoordinator.defaultExportFileName(exportedAt: result.exportedAt)
-                exportDocument = BackupExportDocument(canonicalV3Data: result.data)
+                let staged = try await shareStore.stageForShare(using: exportService)
+                guard !Task.isCancelled else {
+                    shareStore.cleanup(fileURL: staged.url)
+                    return
+                }
+                exportDefaultFilename = staged.url.lastPathComponent
+                exportDocument = BackupExportDocument(url: staged.url)
                 isShowingFileExporter = true
-            } catch BackupOperationalExportError.blocked(let eligibility) {
-                eligibilityState = .ready(eligibility)
-                errorMessage = L10n.string("Export is currently blocked. Review the eligibility details above.", locale: currentLanguage.locale)
-            } catch BackupOperationalExportError.cancelled {
+            } catch BackupV4OperationalError.cancelled {
                 return
             } catch is CancellationError {
                 return
@@ -443,21 +317,18 @@ struct BackupRestoreView: View {
         cancelActiveTask()
         errorMessage = nil
         successMessage = nil
-        activeProgressLabel = "Preparing canonical v3 backup…"
+        activeProgressLabel = "Preparing JSON v4 backup…"
 
         busyTask = Task {
             defer {
                 if !Task.isCancelled { activeProgressLabel = nil }
             }
             do {
-                _ = try await exportService.exportCanonicalV3(to: destinationURL)
+                _ = try await exportService.exportV4(to: destinationURL)
                 guard !Task.isCancelled else { return }
                 errorMessage = nil
                 successMessage = "Backup exported."
-            } catch BackupOperationalExportError.blocked(let eligibility) {
-                eligibilityState = .ready(eligibility)
-                errorMessage = L10n.string("Export is currently blocked. Review the eligibility details above.", locale: currentLanguage.locale)
-            } catch BackupOperationalExportError.cancelled {
+            } catch BackupV4OperationalError.cancelled {
                 return
             } catch is CancellationError {
                 return
@@ -485,10 +356,7 @@ struct BackupRestoreView: View {
                     return
                 }
                 shareFileURL = staged.url
-            } catch BackupOperationalExportError.blocked(let eligibility) {
-                eligibilityState = .ready(eligibility)
-                errorMessage = L10n.string("Export is currently blocked. Review the eligibility details above.", locale: currentLanguage.locale)
-            } catch BackupOperationalExportError.cancelled {
+            } catch BackupV4OperationalError.cancelled {
                 return
             } catch is CancellationError {
                 return
@@ -512,7 +380,7 @@ struct BackupRestoreView: View {
                 let plan = try await BackupFileAccessCoordinator.prepareImport(
                     from: url,
                     using: restoreService,
-                    requireSecurityScope: requireSecurityScope
+                    requireSecurityScope: requireSecurityScope, personalBackup: true
                 )
                 guard !Task.isCancelled else {
                     _ = try? await restoreService.cancelImport(plan)
@@ -557,6 +425,7 @@ extension PreparedBackupImportPlan: Identifiable {}
 // MARK: - Import Preview & Explicit Confirmation Sheet
 
 struct BackupRestorePreviewSheet: View {
+    @Environment(\.timeZone) private var timeZone
     @Environment(\.palette) private var palette
     let plan: PreparedBackupImportPlan
     let language: PortablePreferences.Language
@@ -586,8 +455,19 @@ struct BackupRestorePreviewSheet: View {
         NavigationStack {
             Form {
                 Section("Backup summary") {
-                    LabeledContent("Format version", value: "v\(plan.preview.sourceVersion.rawValue)")
-                    LabeledContent("Exported", value: plan.preview.exportedAt.iso8601)
+                    Text("Version \(Int(plan.preview.sourceVersion.rawValue))")
+                    DisclosureGroup {
+                        Text(verbatim: plan.preview.exportedAt.iso8601)
+                            .textSelection(.enabled)
+                    } label: {
+                        LabeledContent("Exported") {
+                            Text(verbatim: BackupPreviewPresenter.localExportTime(
+                                plan.preview.exportedAt, locale: language.locale, timeZone: timeZone
+                            ))
+                            .foregroundStyle(.primary)
+                        }
+                    }
+                    .accessibilityIdentifier("backup.preview.exported")
                 }
                 .listRowBackground(palette.navy ? palette.surface : nil)
 

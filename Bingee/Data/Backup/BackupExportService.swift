@@ -65,12 +65,16 @@ struct BackupExportService: Sendable {
 
     /// Dynamically evaluates lossless canonical v3 export eligibility against one consistent
     /// committed GRDB read snapshot (never relying on stale preview flags or separate reads).
-    func evaluateExportEligibility() async throws -> BackupExportEligibility {
+    func exportV4(to url: URL) async throws -> BackupV4ExportSummary {
+        try await BackupV4StreamingExporter(database: database, clock: clock).export(to: url)
+    }
+
+    func evaluateExportEligibility(expecting fence: WriteFence? = nil) async throws -> BackupExportEligibility {
         if Task.isCancelled {
             throw BackupOperationalExportError.cancelled
         }
         let exportedAt = clock()
-        let extracted = try await readConsistentPortableSnapshot()
+        let extracted = try await readConsistentPortableSnapshot(expecting: fence)
         if Task.isCancelled {
             throw BackupOperationalExportError.cancelled
         }
@@ -239,7 +243,7 @@ struct BackupExportService: Sendable {
         let revision: Int64
     }
 
-    private func readConsistentPortableSnapshot() async throws -> ExtractedSnapshot {
+    private func readConsistentPortableSnapshot(expecting fence: WriteFence? = nil) async throws -> ExtractedSnapshot {
         let cancelState = OSAllocatedUnfairLock(initialState: Task.isCancelled)
         let isCancelled: @Sendable () -> Bool = { cancelState.withLock { $0 } }
 
@@ -255,6 +259,9 @@ struct BackupExportService: Sendable {
                     }
                     let generation: Int64 = stateRow[0]
                     let revision: Int64 = stateRow[1]
+                    if let fence, fence.generation != generation || (fence.revision != nil && fence.revision != revision) {
+                        throw CancellationError()
+                    }
                     let graph = try PortableStore.extractPortableGraph(db, isCancelled: isCancelled)
                     return ExtractedSnapshot(graph: graph, generation: generation, revision: revision)
                 }

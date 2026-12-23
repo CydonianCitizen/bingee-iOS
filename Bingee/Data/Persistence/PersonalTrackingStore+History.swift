@@ -107,9 +107,7 @@ extension PersonalTrackingStore {
             let current = zone()
             guard value.scope.generation.isMultiple(of: 2), value.scope.zone == current.identifier,
                   value.scope.today == now().civilDate(in: current) else { return false }
-            guard let previous else { return true }
-            return (value.scope.generation, value.scope.revision) >= (previous.scope.generation, previous.scope.revision)
-                && value != previous
+            return Self.shouldEmit(value, after: previous) { ($0.scope.generation, $0.scope.revision) }
         }) { db in
             try HistoryQuery.fetch(db, request, now(), zone())
         }

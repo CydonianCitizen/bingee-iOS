@@ -83,7 +83,7 @@ final class WidgetPublication {
 
     func observe(_ store: PersonalTrackingStore) async {
         do {
-            for try await home in store.observeHome() {
+            for try await home in store.observeHome(request: .widget) {
                 guard !Task.isCancelled else { return }
                 await publish(home, store: store)
             }
@@ -101,30 +101,43 @@ final class WidgetPublication {
         let file = file
         let zone = store.timeZone
         let clock = store.clock
-        let changed = try? await store.database.publishProjection { db in
-            let current = try PersonalTrackingStore.fetchCoordinationCoordinates(db)
-            let currentZone = zone()
-            guard current.generation == projection.generation, current.generation.isMultiple(of: 2),
-                  current.revision == projection.revision,
-                  currentZone.identifier == home.zoneID, clock().civilDate(in: currentZone) == home.evaluatedOn
-            else { return false }
-            try file.cleanInterruptedPublication()
-            if let previous = file.read(), previous.generation == projection.generation,
-               previous.content == projection.content, previous.isCurrent(at: date, zone: currentZone) {
-                return false
+        do {
+            let changed = try await store.database.publishProjection { db in
+                let current = try PersonalTrackingStore.fetchCoordinationCoordinates(db)
+                let currentZone = zone()
+                guard current.generation == projection.generation, current.generation.isMultiple(of: 2),
+                      current.revision == projection.revision,
+                      currentZone.identifier == home.zoneID, clock().civilDate(in: currentZone) == home.evaluatedOn
+                else { return false }
+                try file.cleanInterruptedPublication()
+                if let previous = file.read(), previous.generation == projection.generation,
+                   previous.content == projection.content, previous.isCurrent(at: date, zone: currentZone) {
+                    return false
+                }
+                try file.publish(projection)
+                return true
             }
-            try file.publish(projection)
-            return true
+            if changed { requestReload() }
+        } catch {
+            if !Task.isCancelled { refresh(store: store) }
         }
-        if changed == true { requestReload() }
     }
 
     func refresh(store: PersonalTrackingStore) {
         guard refreshTask == nil else { return }
         refreshTask = Task { [weak self, pause] in
             defer { self?.refreshTask = nil }
-            guard (try? await pause()) != nil, let home = try? await store.homeSnapshot() else { return }
+            guard (try? await pause()) != nil, let home = try? await store.homeSnapshot(request: .widget) else { return }
             await self?.publish(home, store: store)
+        }
+    }
+
+    nonisolated func invalidateProjection() throws {
+        try file.invalidate()
+        Task { @MainActor in
+            reloadTask?.cancel()
+            reloadTask = nil
+            reload()
         }
     }
 
@@ -132,7 +145,8 @@ final class WidgetPublication {
         guard reloadTask == nil else { return }
         reloadTask = Task { [weak self, pause] in
             do { try await pause() }
-            catch { self?.reloadTask = nil; return }
+            catch { return }
+            guard !Task.isCancelled else { return }
             self?.reloadTask = nil
             self?.reload()
         }
@@ -143,8 +157,7 @@ extension ArtworkService {
     func cachedWidgetPoster(_ poster: ExactText?) -> Data? {
         for size in [TMDBArtworkSize.w342, .w500, .w300, .w780] {
             guard let request = ArtworkRequest(poster, size: size, pixels: WidgetProjection.artworkPixels),
-                  let data = cachedData(request),
-                  let image = Self.decode(data, pixels: WidgetProjection.artworkPixels) else { continue }
+                  let image = cachedImage(request, pixels: WidgetProjection.artworkPixels) else { continue }
             let bytes = NSMutableData()
             guard let encoder = CGImageDestinationCreateWithData(bytes, UTType.jpeg.identifier as CFString, 1, nil)
             else { continue }

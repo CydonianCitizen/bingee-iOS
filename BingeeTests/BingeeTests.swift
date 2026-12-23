@@ -1,4 +1,5 @@
 import Foundation
+import GRDB
 import Security
 import Testing
 @testable import Bingee
@@ -162,8 +163,8 @@ struct BingeeBootstrapTests {
             let db = try AppDatabase.makeDatabase(at: databaseURL, fileManager: fileManager)
             defer { try? db.close() }
             #expect(fileManager.fileExists(atPath: databaseURL.path))
-            #expect(try await db.appliedMigrations() == ["v0_foundation_bootstrap", "v1_portable_persistence", "v2_media_integrity", "v3_release_event_indexes", "v4_media_details", "v5_calendar_refresh", "v6_background_refresh", "v7_release_notifications"])
-            #expect(try await db.tableExists("foundation_media_items"))
+            #expect(try await db.appliedMigrations() == [PortableSchema.migration])
+            #expect(try await db.tableExists("media"))
             #expect(try await db.isForeignKeysEnabled())
             #expect(try await db.enforcesForeignKeyConstraints())
 
@@ -178,7 +179,7 @@ struct BingeeBootstrapTests {
         do {
             let reopened = try AppDatabase.makeDatabase(at: databaseURL, fileManager: fileManager)
             defer { try? reopened.close() }
-            #expect(try await reopened.appliedMigrations() == ["v0_foundation_bootstrap", "v1_portable_persistence", "v2_media_integrity", "v3_release_event_indexes", "v4_media_details", "v5_calendar_refresh", "v6_background_refresh", "v7_release_notifications"])
+            #expect(try await reopened.appliedMigrations() == [PortableSchema.migration])
             #expect(try await reopened.isForeignKeysEnabled())
             #expect(try await reopened.enforcesForeignKeyConstraints())
 
@@ -246,28 +247,61 @@ struct BingeeBootstrapTests {
             #expect(productionModDateAfter == productionModDateBefore)
         }
 
-        // Confirm AppContainer wires GRDBLibraryRepository with isolated defaults & credentials (never touching production stores).
+        // Confirm AppContainer wires portable tracking and backup services without legacy repository injection,
+        // and uses isolated defaults & credentials (never touching production stores).
         let isolatedSuite = "com.cydoniancitizen.bingee.test.container.\(UUID().uuidString)"
         let isolatedDefaults = try #require(UserDefaults(suiteName: isolatedSuite))
         defer { isolatedDefaults.removePersistentDomain(forName: isolatedSuite) }
         let isolatedKeychain = KeychainTokenStore(service: isolatedSuite, account: "container-token")
         defer { try? isolatedKeychain.deleteToken() }
 
-        let (usesGRDB, onboardingInitiallyFalse, tokenInitiallyNil) = try await MainActor.run {
+        let (onboardingInitiallyFalse, tokenInitiallyNil, tracking, exportService, db) = try await MainActor.run {
             let isolatedDefaults = try #require(UserDefaults(suiteName: isolatedSuite))
+            let db = try AppDatabase.makeDatabase(inMemory: true)
             let container = try AppContainer(
+                database: db,
                 inMemory: true,
                 defaults: isolatedDefaults,
                 credentialRepository: DefaultCredentialRepository(tokenStore: isolatedKeychain)
             )
             return (
-                container.libraryRepository is GRDBLibraryRepository,
                 !container.settingsStore.hasCompletedOnboarding,
-                try container.credentialRepository.readToken() == nil
+                try container.credentialRepository.readToken() == nil,
+                container.tracking,
+                container.backupExportService,
+                db
             )
         }
-        #expect(usesGRDB)
+        let id = try #require(ExternalIdentifier(provider: .tmdb, literal: "603"))
+        let ref = MediaReference(kind: .movie, identifier: id)
+        let aliases = try #require(MediaAliases([ref]))
+        let metadata = try #require(MediaItem.PortableMetadata(
+            aliases: aliases,
+            title: ExactText("The Matrix")
+        ))
+        _ = try await tracking.addToLibrary(metadata: metadata)
+        let exported = try await exportService.exportCanonicalV3()
+
+        let restoredDB = try AppDatabase.makeDatabase(inMemory: true)
+        let (restoredTracking, restoredService) = try await MainActor.run {
+            let isolatedDefaults = try #require(UserDefaults(suiteName: isolatedSuite))
+            let restored = try AppContainer(
+                database: restoredDB,
+                inMemory: true,
+                defaults: isolatedDefaults,
+                credentialRepository: DefaultCredentialRepository(tokenStore: isolatedKeychain)
+            )
+            return (restored.tracking, restored.backupRestoreService)
+        }
+        let plan = try await restoredService.prepareImport(data: exported.data)
+        let confirmation = BackupRestoreConfirmation.confirmReplaceAllPortableData(for: plan)
+        _ = try await restoredService.applyRestore(plan: plan, confirmation: confirmation)
+        let exportedTitle = try await restoredTracking.mediaDetailsSnapshot(for: ref)?.metadata.title.string
+        let foundationRowCount = try await db.read { try Int.fetchOne($0, sql: "SELECT count(*) FROM foundation_media_items") ?? -1 }
+
         #expect(onboardingInitiallyFalse)
         #expect(tokenInitiallyNil)
+        #expect(exportedTitle == "The Matrix")
+        #expect(foundationRowCount == 0)
     }
 }

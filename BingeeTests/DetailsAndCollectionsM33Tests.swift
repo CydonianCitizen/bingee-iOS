@@ -90,22 +90,22 @@ struct DetailsAndCollectionsM33Tests {
 
         let movieRef = try makeRef(.movie, "6") // Paper Satellites (in library, unwatched, unrated, not favorite)
         var stream = store.observeMediaDetails(for: movieRef).makeAsyncIterator()
-        let initial = try #require((try await stream.next()) ?? nil)
+        let initial = try #require((try await stream.next())?.value)
         #expect(initial.isInLibrary && !initial.isFavorite && initial.facts.rating == nil && initial.facts.movieViewing == nil)
         #expect(initial.trackingStatus == .watchLater)
 
         // Favorite independently + Rate + Edit rating + Remove rating
         _ = try await store.toggleFavorite(reference: movieRef, expecting: initial.writeFence)
-        let afterFav = try #require((try await stream.next()) ?? nil)
+        let afterFav = try #require((try await stream.next())?.value)
         #expect(afterFav.isFavorite)
 
         let rating7 = try await store.setRating(7, for: movieRef, expecting: afterFav.writeFence)
-        let afterRate7 = try #require((try await stream.next()) ?? nil)
+        let afterRate7 = try #require((try await stream.next())?.value)
         #expect(afterRate7.facts.rating?.value == 7)
 
         let rating10 = try await store.setRating(10, for: movieRef, expecting: afterRate7.writeFence)
         #expect(rating10.ratedAt == rating7.ratedAt)
-        let afterRate10 = try #require((try await stream.next()) ?? nil)
+        let afterRate10 = try #require((try await stream.next())?.value)
         #expect(afterRate10.facts.rating?.value == 10)
 
         // Mark watched + set manual date via CivilDatePickerBridge + clear manual date (retains watchedAt) + unwatch
@@ -115,20 +115,20 @@ struct DetailsAndCollectionsM33Tests {
 
         let viewed = try await store.setMovieWatchedDate(.custom(chosenDate), for: movieRef, expecting: afterRate10.writeFence)
         #expect(viewed.watchedDate == chosenDate)
-        let afterWatched = try #require((try await stream.next()) ?? nil)
+        let afterWatched = try #require((try await stream.next())?.value)
         #expect(afterWatched.trackingStatus == .watched)
         #expect(afterWatched.facts.movieViewing?.watchedDate == chosenDate)
 
         let cleared = try await store.clearMovieWatchedDate(for: movieRef, expecting: afterWatched.writeFence)
         #expect(cleared?.watchedDate == nil)
         #expect(cleared?.watchedAt == viewed.watchedAt)
-        let afterClearDate = try #require((try await stream.next()) ?? nil)
+        let afterClearDate = try #require((try await stream.next())?.value)
         #expect(afterClearDate.facts.movieViewing != nil)
         #expect(afterClearDate.facts.movieViewing?.watchedDate == nil)
 
         // Remove from library preserves rating, favorite, and movie viewing!
         _ = try await store.removeFromLibrary(reference: movieRef, expecting: afterClearDate.writeFence)
-        let afterRemoveLib = try #require((try await stream.next()) ?? nil)
+        let afterRemoveLib = try #require((try await stream.next())?.value)
         #expect(!afterRemoveLib.isInLibrary)
         #expect(afterRemoveLib.trackingStatus == nil)
         #expect(afterRemoveLib.isFavorite)
@@ -136,11 +136,11 @@ struct DetailsAndCollectionsM33Tests {
         #expect(afterRemoveLib.facts.movieViewing != nil)
 
         _ = try await store.removeRating(for: movieRef, expecting: afterRemoveLib.writeFence)
-        let afterUnrate = try #require((try await stream.next()) ?? nil)
+        let afterUnrate = try #require((try await stream.next())?.value)
         #expect(afterUnrate.facts.rating == nil)
 
         _ = try await store.markMovieUnwatched(for: movieRef, expecting: afterUnrate.writeFence)
-        let afterUnwatch = try #require((try await stream.next()) ?? nil)
+        let afterUnwatch = try #require((try await stream.next())?.value)
         #expect(afterUnwatch.facts.movieViewing == nil)
     }
 
@@ -183,12 +183,12 @@ struct DetailsAndCollectionsM33Tests {
 
         // Episode Details projection for S1 E3: verify previous count = 0 (E1 & E2 already watched), mark watched, edit date via compare-and-update.
         var epStream = store.observeEpisodeDetails(series: seriesRef, episode: ep3Ref).makeAsyncIterator()
-        let epSnap0 = try #require((try await epStream.next()) ?? nil)
+        let epSnap0 = try #require((try await epStream.next())?.value)
         #expect(epSnap0.previousEligibleRegularCount == 0)
         #expect(!epSnap0.episode.isWatched)
 
         let ep3Mark = try await store.markEpisodeWatched(reference: ep3Ref, expecting: epSnap0.writeFence)
-        let epSnap1 = try #require((try await epStream.next()) ?? nil)
+        let epSnap1 = try #require((try await epStream.next())?.value)
         #expect(epSnap1.episode.isWatched)
 
         let targetEditDate = try #require(CivilDate(year: 2026, month: 12, day: 13))
@@ -200,7 +200,7 @@ struct DetailsAndCollectionsM33Tests {
         )
         #expect(edited.watchedAt.civilDate(in: HomeFixture.zone) == targetEditDate)
         #expect(edited.watchedAt.nanoseconds == ep3Mark.viewing.watchedAt.nanoseconds)
-        let epSnap2 = try #require((try await epStream.next()) ?? nil)
+        let epSnap2 = try #require((try await epStream.next())?.value)
         #expect(epSnap2.episode.viewing == edited)
 
         // Stale expectedWatchedAt is rejected by compare-and-update!
@@ -237,13 +237,13 @@ struct DetailsAndCollectionsM33Tests {
 
         // Advance civil day past 2026-12-20 and refreshProjections() -> S1 E4 becomes trackable & nextEligibleEpisode!
         var detailsStream = store.observeMediaDetails(for: seriesRef).makeAsyncIterator()
-        let beforeRollover = try #require((try await detailsStream.next()) ?? nil)
+        let beforeRollover = try #require((try await detailsStream.next())?.value)
         #expect(beforeRollover.nextEligibleEpisode == nil)
 
         let dec21 = CivilDate(year: 2026, month: 12, day: 21)!
         now.withLock { $0 = PortableInstant(epochSeconds: dec21.epochDay * 86_400 + 43_200, nanoseconds: 0)! }
         store.refreshProjections()
-        let afterRollover = try #require((try await detailsStream.next()) ?? nil)
+        let afterRollover = try #require((try await detailsStream.next())?.value)
         #expect(afterRollover.evaluatedOn == dec21)
         #expect(afterRollover.nextEligibleEpisode?.reference == ep4Ref)
         #expect(afterRollover.mutationRevision == beforeRollover.mutationRevision)
@@ -313,10 +313,10 @@ struct DetailsAndCollectionsM33Tests {
 
         // Episode Details observation reveals hidden content once marked watched.
         var epStream = store.observeEpisodeDetails(series: seriesRef, episode: ep3Unwatched.reference).makeAsyncIterator()
-        let beforeMark = try #require((try await epStream.next()) ?? nil)
+        let beforeMark = try #require((try await epStream.next())?.value)
         #expect(EpisodeSpoilerPolicy.shouldHideDetails(hideEpisodeSpoilers: beforeMark.hideEpisodeSpoilers, isWatched: beforeMark.episode.isWatched))
         _ = try await store.markEpisodeWatched(reference: ep3Unwatched.reference, expecting: beforeMark.writeFence)
-        let afterMark = try #require((try await epStream.next()) ?? nil)
+        let afterMark = try #require((try await epStream.next())?.value)
         #expect(!EpisodeSpoilerPolicy.shouldHideDetails(hideEpisodeSpoilers: afterMark.hideEpisodeSpoilers, isWatched: afterMark.episode.isWatched))
         #expect(EpisodeSpoilerPolicy.visibleTitle(rawTitle: afterMark.episode.title, hideEpisodeSpoilers: afterMark.hideEpisodeSpoilers, isWatched: afterMark.episode.isWatched) == "The Crossing")
     }
@@ -441,6 +441,66 @@ struct DetailsAndCollectionsM33Tests {
         #expect(screen2.displayModes.favoritesTvSeries == .grid)
     }
 
+    @Test func sameIDsAfterReplaceResetEditsInEitherArrivalOrder() async throws {
+        let database = try AppDatabase.makeDatabase(inMemory: true)
+        try await HomeFixture.seedM33(database)
+        let store = PersonalTrackingStore(database: database, clock: { HomeFixture.now }, timeZone: { HomeFixture.zone })
+        let series = try makeRef(.tvSeries, "1")
+        let episode = try makeEpisodeRef("1003")
+        var media = store.observeMediaDetails(for: series).makeAsyncIterator()
+        var episodes = store.observeEpisodeDetails(series: series, episode: episode).makeAsyncIterator()
+        var collection = store.observeCollectionScreen().makeAsyncIterator()
+        let oldMedia = try #require(try await media.next())
+        let oldEpisode = try #require(try await episodes.next())
+        let oldCollection = try #require(try await collection.next())
+        try await database.replace { _ in }
+        let directMedia = try await store.mediaDetailsState(for: series)
+        let directEpisode = try await store.episodeDetailsState(series: series, episode: episode)
+        let directCollection = try await store.collectionScreenSnapshot()
+        var observedMedia = try #require(try await media.next())
+        if observedMedia.generation < directMedia.generation {
+            let lateAdmission = directMedia.fence.accepts(observedMedia.fence) { Issue.record("Late admission reset edits") }
+            #expect(!lateAdmission)
+            observedMedia = try #require(try await media.next())
+        }
+        var observedEpisode = try #require(try await episodes.next())
+        if observedEpisode.generation < directEpisode.generation {
+            let lateAdmission = directEpisode.fence.accepts(observedEpisode.fence) { Issue.record("Late admission reset edits") }
+            #expect(!lateAdmission)
+            observedEpisode = try #require(try await episodes.next())
+        }
+        var observedCollection = try #require(try await collection.next())
+        if observedCollection.restoreGeneration < directCollection.restoreGeneration {
+            let lateAdmission = directCollection.writeFence.accepts(observedCollection.writeFence) { Issue.record("Late admission reset edits") }
+            #expect(!lateAdmission)
+            observedCollection = try #require(try await collection.next())
+        }
+        #expect(directMedia.value != nil && directEpisode.value != nil)
+        for (old, direct, observed) in [
+            (oldMedia.fence, directMedia.fence, observedMedia.fence),
+            (oldEpisode.fence, directEpisode.fence, observedEpisode.fence),
+            (oldCollection.writeFence, directCollection.writeFence, observedCollection.writeFence)
+        ] {
+            for order in [[direct, observed], [observed, direct]] {
+                var current = old
+                var resets = 0
+                for next in order {
+                    let accepted = current.accepts(next) { resets += 1 }
+                    #expect(accepted)
+                    current = next
+                }
+                let stale = current.accepts(old) { resets += 1 }
+                #expect(!stale)
+                let newer = WriteFence(generation: current.generation, language: nil, revision: (current.revision ?? 0) + 1)
+                let accepted = current.accepts(newer) { resets += 1 }
+                #expect(accepted && resets == 1)
+            }
+        }
+        await #expect(throws: PersistenceError.staleGeneration) {
+            _ = try await store.markEpisodeWatched(reference: episode, expecting: oldEpisode.fence)
+        }
+    }
+
     @Test func staleActionsRestoreInvalidationAndNavigationResetAcrossTabs() async throws {
         let database = try AppDatabase.makeDatabase(inMemory: true)
         try await HomeFixture.seedM33(database)
@@ -492,7 +552,7 @@ struct DetailsAndCollectionsM33Tests {
         }
         var sawClearedSnapshot = false
         while let emitted = try await detailsStream.next() {
-            if emitted == nil {
+            if emitted.value == nil {
                 sawClearedSnapshot = true
                 break
             }
@@ -502,6 +562,66 @@ struct DetailsAndCollectionsM33Tests {
         let coords = try await database.coordinationState()
         nav.receive(coords.generation)
         #expect(nav.home.isEmpty && nav.personal.isEmpty && nav.search.isEmpty && nav.tab == .home)
+    }
+
+    @Test func sharedCoordinateOrderingHandlesRevisionsGenerationsEqualityAndNilTransitions() async throws {
+        // Direct coordinate comparison: older, equal, newer across same and different generations.
+        #expect(!PersonalTrackingStore.isCoordinateAtLeast((1, 99), (2, 0)))
+        #expect(!PersonalTrackingStore.isCoordinateAtLeast((2, 3), (2, 4)))
+        #expect(PersonalTrackingStore.isCoordinateAtLeast((2, 4), (2, 4)))
+        #expect(PersonalTrackingStore.isCoordinateAtLeast((2, 5), (2, 4)))
+        #expect(PersonalTrackingStore.isCoordinateAtLeast((3, 0), (2, 99)))
+
+        // Snapshot emission preserves local equality and both nil transitions in FencedValue<String?>.
+        let initial = FencedValue<String?>(value: nil, generation: 2, revision: 1)
+        let same = FencedValue<String?>(value: nil, generation: 2, revision: 1)
+        let olderRev = FencedValue<String?>(value: "old", generation: 2, revision: 0)
+        let olderGen = FencedValue<String?>(value: "old", generation: 1, revision: 99)
+        let nilToSomeSameCoords = FencedValue<String?>(value: "loaded", generation: 2, revision: 1)
+        let nilToSomeNewerRev = FencedValue<String?>(value: "loaded", generation: 2, revision: 2)
+        let someToNilNewerGen = FencedValue<String?>(value: nil, generation: 4, revision: 0)
+        let coords: (FencedValue<String?>) -> (generation: Int64, revision: Int64) = { ($0.generation, $0.revision) }
+
+        #expect(PersonalTrackingStore.shouldEmit(initial, after: nil, coordinates: coords))
+        #expect(!PersonalTrackingStore.shouldEmit(same, after: initial, coordinates: coords))
+        #expect(!PersonalTrackingStore.shouldEmit(olderRev, after: initial, coordinates: coords))
+        #expect(!PersonalTrackingStore.shouldEmit(olderGen, after: initial, coordinates: coords))
+        #expect(PersonalTrackingStore.shouldEmit(nilToSomeSameCoords, after: initial, coordinates: coords))
+        #expect(PersonalTrackingStore.shouldEmit(nilToSomeNewerRev, after: initial, coordinates: coords))
+        #expect(PersonalTrackingStore.shouldEmit(someToNilNewerGen, after: nilToSomeNewerRev, coordinates: coords))
+        #expect(!PersonalTrackingStore.shouldEmit(nilToSomeNewerRev, after: someToNilNewerGen, coordinates: coords))
+        #expect(nilToSomeNewerRev.precedes(someToNilNewerGen))
+        #expect(!someToNilNewerGen.precedes(someToNilNewerGen))
+
+        // Live observation verifies nil -> some -> nil across generation/revision updates.
+        let database = try AppDatabase.makeDatabase(inMemory: true)
+        let store = PersonalTrackingStore(database: database, clock: { HomeFixture.now }, timeZone: { HomeFixture.zone })
+        let ref = try makeRef(.movie, "550")
+        var stream = store.observeMediaDetails(for: ref).makeAsyncIterator()
+        let first = try #require(try await stream.next())
+        #expect(first.value == nil)
+
+        let aliases = try #require(MediaAliases([ref]))
+        let metadata = try #require(MediaItem.PortableMetadata(
+            aliases: aliases,
+            title: ExactText("Observed Title")
+        ))
+        _ = try await store.addToLibrary(metadata: metadata)
+        let loaded = try #require(try await stream.next())
+        #expect(loaded.value?.metadata.title.string == "Observed Title")
+        #expect(!loaded.precedes(first))
+
+        try await database.replace { db in
+            try PortableStore.clearPortableAndTechnicalTables(db)
+        }
+        var cleared: FencedValue<MediaDetailsSnapshot?>?
+        while let next = try await stream.next() {
+            if next.value == nil && next.generation > loaded.generation {
+                cleared = next
+                break
+            }
+        }
+        #expect(cleared?.value == nil)
     }
 }
 #endif

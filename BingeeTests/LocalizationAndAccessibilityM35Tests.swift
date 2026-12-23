@@ -100,7 +100,7 @@ struct LocalizationAndAccessibilityM35Tests {
     }
 
     @Test func spoilerProtectionAppliesEquallyToItalianAndEnglishVoiceOverLabels() throws {
-        let secretTitle = try #require(ExactText("La rivelazione finale"))
+        let secretTitle = ExactText("La rivelazione finale")
         let it = Locale(identifier: "it")
 
         let hiddenLabel = EpisodeSpoilerPolicy.accessibleEpisodeLabel(

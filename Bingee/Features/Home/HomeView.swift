@@ -65,6 +65,7 @@ struct HomeView: View {
     let store: PersonalTrackingStore
     let credentialRepository: any CredentialRepository
     let discover: TMDBSearchService
+    let openBackup: () -> Void
 
     @Environment(\.horizontalSizeClass) private var width
     @Environment(\.dynamicTypeSize) private var type
@@ -78,7 +79,7 @@ struct HomeView: View {
     @State private var failed = false
     @State private var retry = 0
     @State private var all = false
-    @State private var releasePages: [String: Int] = [:]
+    @State private var releasePages: [HomeSnapshot.Period: Int] = [:]
     @State private var isOfflineMode = false
     @State private var action: Action?
     @State private var undo: EpisodeMarkUndoToken?
@@ -98,6 +99,17 @@ struct HomeView: View {
                     VStack(alignment: .leading, spacing: 24) {
                         if isOfflineMode {
                             offlineBadge
+                            if snapshot.watching.entries.isEmpty {
+                                NavigationLink {
+                                    PrivacyAndCredentialsView(credentialRepository: credentialRepository)
+                                } label: {
+                                    Label("Manage TMDB credentials", systemImage: "key")
+                                }
+                                Button(action: openBackup) {
+                                    Label("Restore from backup…", systemImage: "doc.badge.arrow.up")
+                                }
+                                .accessibilityIdentifier("home.restore")
+                            }
                         }
                         calendarStatus(snapshot)
                         shelf(snapshot)
@@ -149,10 +161,10 @@ struct HomeView: View {
                 calendarResult = nil
             }
         }
-        .task(id: retry) {
+        .task(id: HomeRequest(retry: retry, pages: releasePages)) {
             updateOfflineStatus()
             do {
-                for try await value in store.observeHome() {
+                for try await value in store.observeHome(request: .page(releasePages)) {
                     guard !Task.isCancelled else { return }
                     if let previous = snapshot, previous.restoreGeneration != value.restoreGeneration {
                         action = nil
@@ -238,13 +250,6 @@ struct HomeView: View {
                         .accessibilityIdentifier("calendar.retry")
                 }
             }
-            if let instant = snapshot.lastCalendarSuccess {
-                let date = Date(timeIntervalSince1970: Double(instant.epochSeconds))
-                (Text("Calendar last updated") + Text(verbatim: " ") +
-                    Text(date, format: .dateTime.day().month().year().hour().minute()))
-                    .foregroundStyle(.secondary)
-                    .accessibilityIdentifier("calendar.timestamp")
-            }
         }
         .font(.subheadline)
     }
@@ -275,7 +280,7 @@ struct HomeView: View {
     private var offlineBadge: some View {
         Label("Offline mode · Local collection only", systemImage: "wifi.slash")
             .font(.footnote.weight(.medium))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.primary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
@@ -357,7 +362,7 @@ struct HomeView: View {
                         .accessibilityHidden(true)
                     Text(L10n.homeContinueWatchingEmpty)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding()
@@ -383,6 +388,7 @@ struct HomeView: View {
     }
 
     private func cardWidth(containerLength: CGFloat, count: Int) -> CGFloat {
+        if type.isAccessibilitySize { return min(containerLength, 560) }
         if wide {
             if count >= 3 && containerLength >= 960 {
                 return (containerLength - 28) / 3
@@ -403,20 +409,18 @@ struct HomeView: View {
         let nextCaption = next.caption(hideSpoilers: hideSpoilers)
         let lastCaption = last.caption(hideSpoilers: hideSpoilers)
         let isMarkingThisEntry = action == .mark(entry)
-        let headerLayout = type.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 14))
-
         return VStack(alignment: .leading, spacing: 14) {
             NavigationLink(value: HomeRoute.title(entry.seriesReference, title)) {
-                headerLayout {
-                    MediaPosterView(
-                        kind: .tvSeries,
-                        title: title,
-                        posterURL: entry.posterURL,
-                        width: wide ? 80 : 72,
-                        cornerRadius: 12
-                    )
+                HStack(alignment: .top, spacing: 14) {
+                    if !type.isAccessibilitySize {
+                        MediaPosterView(
+                            kind: .tvSeries,
+                            title: title,
+                            posterURL: entry.posterURL,
+                            width: wide ? 80 : 72,
+                            cornerRadius: 12
+                        )
+                    }
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(alignment: .top, spacing: 6) {
                             Text(verbatim: title)
@@ -427,7 +431,7 @@ struct HomeView: View {
                             Spacer(minLength: 4)
                             Image(systemName: "chevron.right")
                                 .font(.caption.weight(.semibold))
-                                .foregroundStyle(.tertiary)
+                                .foregroundStyle(.primary)
                                 .padding(.top, 4)
                         }
 
@@ -438,22 +442,24 @@ struct HomeView: View {
                                 Text(verbatim: "\(progress.watched) / \(progress.total)")
                                     .font(.caption.weight(.medium))
                                     .monospacedDigit()
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.primary)
                             }
                             .accessibilityElement(children: .ignore)
                             .accessibilityLabel(Text("\(progress.watched) of \(progress.total) episodes watched"))
                         }
 
-                        VStack(alignment: .leading, spacing: 2) {
-                            Label("Last watched", systemImage: "checkmark.circle.fill")
-                                .font(.caption.weight(.medium))
-                                .foregroundStyle(.secondary)
-                            Text(verbatim: lastCaption)
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(type.isAccessibilitySize ? nil : 2)
+                        if !type.isAccessibilitySize {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Label("Last watched", systemImage: "checkmark.circle.fill")
+                                    .font(.caption.weight(.medium))
+                                    .foregroundStyle(.primary)
+                                Text(verbatim: lastCaption)
+                                    .font(.footnote)
+                                    .foregroundStyle(.primary)
+                                    .lineLimit(2)
+                            }
+                            .accessibilityElement(children: .combine)
                         }
-                        .accessibilityElement(children: .combine)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -486,17 +492,17 @@ struct HomeView: View {
                         if hideSpoilers {
                             Text("Episode title hidden")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.primary)
                         } else if let airDate = next.airDate {
                             HomeCivilDatePresentation.text(for: airDate, relativeTo: today, locale: locale)
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.primary)
                         }
                     }
                     Spacer(minLength: 4)
                     Image(systemName: "chevron.right")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.primary)
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
@@ -524,13 +530,20 @@ struct HomeView: View {
                 }
                 .frame(maxWidth: .infinity)
             }
-            .accessibilityHint(Text(verbatim: "\(title) · \(nextCaption)"))
+            .accessibilityLabel(Text("Mark as watched") + Text(verbatim: " · \(title) · \(nextCaption)"))
             .accessibilityIdentifier("home.mark")
             .foregroundStyle(BingeeStyle.accentForeground)
             .bingeeProminentButtonStyle()
             .tint(BingeeStyle.accent)
             .controlSize(.large)
             .disabled(action != nil)
+            if type.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Last watched").font(.caption.weight(.medium))
+                    Text(verbatim: lastCaption).font(.footnote)
+                }
+                .accessibilityElement(children: .combine)
+            }
         }
         .padding(16)
         .bingeeCardSurface(cornerRadius: 20)
@@ -546,7 +559,7 @@ struct HomeView: View {
         Text(count, format: .number)
             .font(.caption.weight(.semibold))
             .monospacedDigit()
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.primary)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
             .background(palette.surfaceSecondary, in: Capsule())
@@ -562,12 +575,15 @@ struct HomeView: View {
             }
         )
         return VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline) {
+            let header = type.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+            header {
                 heading("Releases")
-                Spacer(minLength: 8)
+                if !type.isAccessibilitySize { Spacer(minLength: 8) }
                 Text("Local schedule")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.primary)
             }
             Picker("Releases", selection: modeBinding) {
                 Text("Summary").tag(false)
@@ -579,18 +595,15 @@ struct HomeView: View {
             ForEach(HomeSnapshot.Period.allCases, id: \.self) { period in
                 let allRows = value.rows(period, all: true)
                 let summaryRows = value.rows(period, all: false)
-                let page = releasePages[releasePageKey(period)] ?? 0
-                let pageCount = max(1, (allRows.count + Self.releasePageSize - 1) / Self.releasePageSize)
-                let boundedPage = min(page, pageCount - 1)
-                let pageRows = allRows
-                    .dropFirst(boundedPage * Self.releasePageSize)
-                    .prefix(Self.releasePageSize)
-                let rows = all ? pageRows : summaryRows.prefix(HomeSnapshot.summaryLimit)
+                let total = value.counts[period] ?? 0
+                let pageCount = max(1, (total + HomeSnapshot.pageSize - 1) / HomeSnapshot.pageSize)
+                let boundedPage = value.pages[period] ?? 0
+                let rows = (all ? allRows : summaryRows)[...]
                 releaseGroup(
                     period == .today ? "Today" : period == .upcoming ? "Upcoming" : "Recent",
                     systemImage: period == .today ? "calendar" : period == .upcoming ? "calendar.badge.clock" : "clock",
                     rows: rows,
-                    total: allRows.count,
+                    total: total,
                     page: boundedPage,
                     pageCount: pageCount,
                     period: period,
@@ -600,19 +613,14 @@ struct HomeView: View {
         }
     }
 
-    private static let releasePageSize = 20
-
-    private func releasePageKey(_ period: HomeSnapshot.Period) -> String {
-        switch period {
-        case .today: "today"
-        case .upcoming: "upcoming"
-        case .recent: "recent"
-        }
+    private struct HomeRequest: Equatable {
+        let retry: Int
+        let pages: [HomeSnapshot.Period: Int]
     }
 
     private func setReleasePage(_ page: Int, for period: HomeSnapshot.Period) {
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
-            releasePages[releasePageKey(period)] = max(0, page)
+            releasePages[period] = max(0, page)
         }
     }
 
@@ -641,7 +649,7 @@ struct HomeView: View {
             if total == 0 {
                 Text("No releases in this period.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.primary)
                     .padding(.vertical, 4)
             } else {
                 ForEach(rows) { item in
@@ -675,7 +683,7 @@ struct HomeView: View {
                             }
                             Text("Page \(page + 1) of \(pageCount)")
                                 .font(.footnote)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.primary)
                                 .accessibilityLabel(Text("Page \(page + 1) of \(pageCount)"))
                             releasePagerButton("Next", systemImage: "chevron.right", disabled: page + 1 >= pageCount) {
                                 setReleasePage(page + 1, for: period)
@@ -690,7 +698,7 @@ struct HomeView: View {
                             Spacer(minLength: 0)
                             Text("Page \(page + 1) of \(pageCount)")
                                 .font(.footnote)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.primary)
                                 .accessibilityLabel(Text("Page \(page + 1) of \(pageCount)"))
                             Spacer(minLength: 0)
                             releasePagerButton("Next", systemImage: "chevron.right", disabled: page + 1 >= pageCount) {
@@ -744,7 +752,7 @@ struct HomeView: View {
                         .multilineTextAlignment(.leading)
                     releaseSubtitle(item, code: code, hideSpoilers: snapshot.hideEpisodeSpoilers)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.primary)
                         .lineLimit(type.isAccessibilitySize ? nil : 2)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -752,7 +760,7 @@ struct HomeView: View {
                 HStack(spacing: 6) {
                     HomeCivilDatePresentation.text(for: item.date, relativeTo: snapshot.evaluatedOn, locale: locale)
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(item.date == snapshot.evaluatedOn ? BingeeStyle.accent : .secondary)
+                        .foregroundStyle(item.date == snapshot.evaluatedOn ? BingeeStyle.accent : .primary)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
                         .background(
@@ -763,10 +771,11 @@ struct HomeView: View {
                         )
                     Image(systemName: "chevron.right")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.primary)
                 }
+                .frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .frame(minHeight: 52)
+            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

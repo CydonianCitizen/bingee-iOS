@@ -11,10 +11,12 @@ struct BingeeApp: App {
         #if DEBUG
         case preparing(AppContainer)
         #endif
+        case incompatible
         case failed
     }
 
     @UIApplicationDelegateAdaptor(ReleaseNotificationLifecycle.self) private var notificationLifecycle
+    @State private var confirmingArchive = false
     @State private var startupState: StartupState
     @State private var didBeginInitialStartup: Bool
     @State private var startupAttempt: Task<Void, Never>?
@@ -97,6 +99,7 @@ struct BingeeApp: App {
             notificationCenter = FixtureReleaseNotificationCenter(authorization)
             #endif
             let container = try AppContainer(
+                database: await AppDatabase.openForLaunch { try AppDatabase.makeDatabase(inMemory: true) },
                 inMemory: true,
                 defaults: defaults,
                 tmdbClient: tmdbClient,
@@ -104,21 +107,27 @@ struct BingeeApp: App {
                 notificationCenter: notificationCenter
             )
             if isRunningUITests {
+                if arguments.contains("-bingee-italian-preference") {
+                    _ = try await container.tracking.setLanguage(.italian)
+                }
                 container.settingsStore.hasCompletedOnboarding = arguments.contains("-bingee-skip-onboarding")
             }
             return container
         }
 
-        return try AppContainer(inMemory: false)
+        let database = try await AppDatabase.openForLaunch { try AppDatabase.makeDatabase(inMemory: false) }
+        return try AppContainer(database: database)
     }
 
     @MainActor
     private func startStartupAttempt() {
         guard startupAttempt == nil else { return }
+        let initial = !didBeginInitialStartup
         didBeginInitialStartup = true
         startupState = .starting
         let task = Task { @MainActor in
             defer { startupAttempt = nil }
+            if initial { await BackupTemporaryShareStore.sweepExpired() }
             do {
                 let container = try await containerFactory.makeContainer()
                 #if DEBUG
@@ -129,6 +138,9 @@ struct BingeeApp: App {
                 }
                 #endif
                 publish(container)
+            } catch PersistenceError.incompatibleDatabaseSchema {
+                backgroundRefresh?.startupFailed()
+                startupState = .incompatible
             } catch {
                 backgroundRefresh?.startupFailed()
                 startupState = .failed
@@ -170,9 +182,11 @@ struct BingeeApp: App {
 
     @Environment(\.scenePhase) private var phase
     @State private var theme: PortablePreferences.Theme = .systemDefault
-    @State private var observedLanguage: PortablePreferences.Language?
     @State private var localeOverride: Locale?
 
+    @State private var preferenceObservation = ObservationRestart()
+    @State private var notificationObservation = ObservationRestart()
+    @State private var widgetObservation = ObservationRestart()
     private var observationKey: Bool {
         if case .ready = startupState { return true }
         return false
@@ -191,44 +205,43 @@ struct BingeeApp: App {
                 .preferredColorScheme(preferredColorScheme ?? theme.scheme)
                 .modifier(OptionalLocaleModifier(locale: localeOverride))
                 .modifier(OptionalDynamicTypeModifier(size: textSizeOverride))
-                .task(id: observationKey) {
+                .task(id: observationKey ? preferenceObservation.attempt : nil) {
                     guard case .ready(let container) = startupState else { return }
-                    if phase == .active { backgroundRefresh?.sceneActivated() }
-                    do {
-                        for try await prefs in container.tracking.observePortablePreferences() {
-                            guard !Task.isCancelled else { return }
-                            theme = prefs.theme
-                            if let previous = observedLanguage {
-                                if previous != prefs.language {
-                                    localeOverride = prefs.language.locale
-                                }
-                            } else if prefs.language != .english {
+                    await preferenceObservation.run {
+                        if phase == .active { backgroundRefresh?.sceneActivated() }
+                        do {
+                            for try await prefs in container.tracking.observePortablePreferences() {
+                                guard !Task.isCancelled else { return }
+                                theme = prefs.theme
                                 localeOverride = prefs.language.locale
+                                QuickActionCatalog.install(locale: prefs.language.locale)
                             }
-                            observedLanguage = prefs.language
-                            QuickActionCatalog.install(locale: prefs.language.locale)
+                        } catch {
+                            // Keep the last committed preferences until activation.
                         }
-                    } catch {
-                        theme = .systemDefault
                     }
                 }
-                .task(id: observationKey) {
+                .task(id: observationKey ? notificationObservation.attempt : nil) {
                     guard case .ready(let container) = startupState else { return }
-                    let changes = container.database.observeDistinct(ReleaseNotificationChange.fetch)
-                    do {
-                        for try await state in changes {
-                            guard !Task.isCancelled else { return }
-                            if state.generation.isMultiple(of: 2) {
-                                _ = container.releaseNotifications.enqueue()
+                    await notificationObservation.run {
+                        let changes = container.database.observeDistinct(ReleaseNotificationChange.fetch)
+                        do {
+                            for try await state in changes {
+                                guard !Task.isCancelled else { return }
+                                if state.generation.isMultiple(of: 2) {
+                                    _ = container.releaseNotifications.enqueue()
+                                }
                             }
+                        } catch {
+                            if !Task.isCancelled { _ = container.releaseNotifications.enqueue() }
                         }
-                    } catch {
-                        if !Task.isCancelled { _ = container.releaseNotifications.enqueue() }
                     }
                 }
-                .task(id: observationKey) {
+                .task(id: observationKey ? widgetObservation.attempt : nil) {
                     guard case .ready(let container) = startupState else { return }
-                    await container.widgetPublication?.observe(container.tracking)
+                    await widgetObservation.run {
+                        await container.widgetPublication?.observe(container.tracking)
+                    }
                 }
                 .onReceive(ProjectionLifecycle.artworkChanges(in: .default)) { _ in
                     if case .ready(let container) = startupState, let widgets = container.widgetPublication {
@@ -244,6 +257,9 @@ struct BingeeApp: App {
                     if case .ready(let container) = startupState {
                         ProjectionLifecycle.phaseChanged(phase, store: container.tracking)
                         if phase == .active {
+                            preferenceObservation.activate()
+                            notificationObservation.activate()
+                            widgetObservation.activate()
                             container.widgetPublication?.refresh(store: container.tracking)
                             backgroundRefresh?.sceneActivated()
                             _ = container.releaseNotifications.enqueue()
@@ -321,6 +337,29 @@ struct BingeeApp: App {
                 }
             }
         #endif
+        case .incompatible:
+            ContentUnavailableView {
+                Label("Incompatible collection", systemImage: "externaldrive.badge.exclamationmark")
+            } description: {
+                Text("Your database is still on this device. You can retry with a compatible app version or archive this collection locally and restore a JSON backup.")
+            } actions: {
+                Button("Retry", action: startStartupAttempt)
+                Button("Archive and start over…") { confirmingArchive = true }
+            }
+            .confirmationDialog("Archive this collection and start with an empty database?",
+                                isPresented: $confirmingArchive, titleVisibility: .visible) {
+                Button("Archive and start over", role: .destructive) {
+                    startupState = .starting
+                    Task {
+                        do {
+                            _ = try await AppDatabase.archiveIncompatibleDatabase(at: AppDatabase.defaultDatabaseURL())
+                            startStartupAttempt()
+                        } catch { startupState = .failed }
+                    }
+                }
+            } message: {
+                Text("The archive stays inside the app and is excluded from device backups. Deleting the app will erase it.")
+            }
         case .failed:
             ContentUnavailableView {
                 Label("Your collection couldn’t be opened", systemImage: "exclamationmark.triangle")
@@ -396,5 +435,27 @@ extension PortablePreferences.Language {
         case .english: Locale(identifier: "en")
         case .italian: Locale(identifier: "it")
         }
+    }
+}
+
+@MainActor @Observable
+final class ObservationRestart {
+    private(set) var attempt = 0
+    private var running = false
+    private var ended = false
+
+    func run(_ observe: () async -> Void) async {
+        guard !running, !Task.isCancelled else { return }
+        running = true
+        ended = false
+        await observe()
+        running = false
+        ended = !Task.isCancelled
+    }
+
+    func activate() {
+        guard ended else { return }
+        ended = false
+        attempt += 1
     }
 }

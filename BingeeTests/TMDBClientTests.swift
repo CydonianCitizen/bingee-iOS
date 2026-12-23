@@ -55,6 +55,56 @@ struct TMDBClientTests {
         }
     }
 
+    private final class OpenBody: URLProtocol {
+        static let stopped = AsyncStream<Void>.makeStream()
+        override class func canInit(with request: URLRequest) -> Bool { true }
+        override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+        override func startLoading() {
+            // Without a MIME type CFNetwork buffers small chunks for content sniffing.
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil,
+                                           headerFields: ["Content-Type": "application/json"])!
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: Data(count: 9))
+            // Deliberately leave the response open. Reading to EOF would hang.
+        }
+        override func stopLoading() { Self.stopped.continuation.yield() }
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func firstExcessByteCancelsOpenBodyAndRedirectsStayBlocked() async throws {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [OpenBody.self]
+        let session = URLSession(configuration: config)
+        defer { session.invalidateAndCancel() }
+        let client = TMDBClient(session: session, maxResponseBytes: 8)
+        await #expect(throws: BingeeError.invalidRemoteResponse) {
+            try await client.validateReadAccessToken("header.payload.signature")
+        }
+        for await _ in OpenBody.stopped.stream { break }
+        let redirect = HTTPURLResponse(url: client.baseURL, statusCode: 302, httpVersion: nil, headerFields: nil)!
+        let next: URLRequest? = await withCheckedContinuation { continuation in
+            BlockRedirects().urlSession(session, task: session.dataTask(with: client.baseURL),
+                willPerformHTTPRedirection: redirect, newRequest: URLRequest(url: URL(string: "https://example.org")!)) {
+                continuation.resume(returning: $0)
+            }
+        }
+        #expect(next == nil)
+    }
+
+    @Test func streamedBoundaryWithoutContentLength() async throws {
+        let payload = Data("{\"success\":true}".utf8)
+        let stub = StubSession { request in
+            (HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!, payload)
+        }
+        defer { stub.close() }
+        let exact = TMDBClient(session: stub.session, maxResponseBytes: payload.count)
+        try await exact.validateReadAccessToken("header.payload.signature")
+        let small = TMDBClient(session: stub.session, maxResponseBytes: payload.count - 1)
+        await #expect(throws: BingeeError.invalidRemoteResponse) {
+            try await small.validateReadAccessToken("header.payload.signature")
+        }
+    }
+
     @Test func validateReadAccessTokenSendsBearerHeaderAndHandlesResponses() async throws {
         let observedAuth = OSAllocatedUnfairLock<String?>(initialState: nil)
         let observedPath = OSAllocatedUnfairLock<String?>(initialState: nil)

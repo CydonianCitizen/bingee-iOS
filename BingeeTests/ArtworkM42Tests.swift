@@ -11,6 +11,21 @@ struct ArtworkM42Tests {
         ArtworkRequest(ExactText("https://image.tmdb.org/t/p/w500/\(name).png"), size: .w342, pixels: 120)!
     }
 
+    @Test func fullCacheWrites() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let fm = FileManager.default
+        try fm.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: directory) }
+        for i in 0..<1024 { try Data([1]).write(to: directory.appending(path: String(i))) }
+        let data = ArtworkFixture.data(key().url)
+        let service = ArtworkService(directory: directory, fetch: { _ in data })
+        let start = ContinuousClock.now
+        for i in 0..<8 { #expect(await service.image(key("full-\(i)")) != nil) }
+        print("Full cache writes", start.duration(to: .now))
+        #expect(await service.directoryScans == 1)
+        #expect(try fm.contentsOfDirectory(atPath: directory.path).count == 1024)
+    }
+
     @Test func allowlistSpoilersRedirectsAndPrivacy() async throws {
         let valid = "https://image.tmdb.org/t/p/w500/print.png"
         for size in TMDBArtworkSize.allCases {
@@ -45,6 +60,21 @@ struct ArtworkM42Tests {
         format.scale = 1
         let wide = UIGraphicsImageRenderer(size: CGSize(width: 8193, height: 2), format: format).pngData { _ in }
         #expect(ArtworkService.decode(wide, pixels: 128) == nil)
+    }
+
+    @Test func sharedReaderEvictsOversizedAndCorruptArtwork() async throws {
+        let dir = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let service = ArtworkService(directory: dir)
+        let file = dir.appending(path: key().filename)
+        for bytes in [Data([0]), Data(count: ArtworkTransport.byteLimit + 1)] {
+            try bytes.write(to: file)
+            #expect(await service.cachedImage(key(), pixels: 128) == nil)
+            #expect(!FileManager.default.fileExists(atPath: file.path))
+        }
+        try ArtworkFixture.data(key().url).write(to: file)
+        #expect(await service.cachedImage(key(), pixels: 128)?.height == 128)
     }
 
     @Test func diskOfflineEvictionCorruptionAndPurge() async throws {

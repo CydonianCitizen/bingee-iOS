@@ -232,6 +232,7 @@ struct BackupOperationalFixturesAndDifferentialTests {
             #expect(exported.preferences.theme == .systemDefault)
             #expect(exported.preferences.language == .english)
             #expect(!exported.preferences.hideEpisodeSpoilers)
+            let legacySnapshot = try plan.snapshot
             let expectedCanonical = try BackupCodec.exportCanonicalV3(plan.snapshot, exportedAt: Self.referenceClock)
             #expect(exported.data == expectedCanonical)
             let reimported = try BackupCodec.importBackup(
@@ -241,10 +242,10 @@ struct BackupOperationalFixturesAndDifferentialTests {
                     restoreLocalDate: Self.fixtureRestoreLocalDate
                 )
             )
-            #expect(reimported.media == plan.snapshot.media)
-            #expect(reimported.seasons == plan.snapshot.seasons)
-            #expect(reimported.episodes == plan.snapshot.episodes)
-            #expect(reimported.preferences == plan.snapshot.preferences)
+            #expect(reimported.media == legacySnapshot.media)
+            #expect(reimported.seasons == legacySnapshot.seasons)
+            #expect(reimported.episodes == legacySnapshot.episodes)
+            #expect(reimported.preferences == legacySnapshot.preferences)
             #expect(!reimported.normalizations.hasAnyNormalization)
             if let auditDir {
                 try exported.data.write(to: auditDir.appendingPathComponent("operational-\(fixtureName)"))

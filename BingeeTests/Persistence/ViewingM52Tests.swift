@@ -10,6 +10,18 @@ struct ViewingM52Tests {
     private let la = TimeZone(identifier: "America/Los_Angeles")!
     private let instant = PortableInstant(iso8601: "2026-06-02T12:00:00Z")!
 
+    @Test func statisticsFixtureJune2025() async throws {
+        let db = try AppDatabase.makeDatabase(inMemory: true)
+        defer { try? db.close() }
+        try await HomeFixture.seedM33(db)
+        try await HomeFixture.seedViewing(db)
+        let store = PersonalTrackingStore(database: db, clock: { HomeFixture.now }, timeZone: { HomeFixture.zone })
+        let june = try await store.viewingStatistics(year: 2025).months[5]
+        #expect(june.episodes.count == 1)
+        #expect(june.movies.count == 0)
+        #expect(june.totalMinutes == 51)
+    }
+
     @Test func sealedViewingAndRestoreObservation() async throws {
         let db = try AppDatabase.makeDatabase(inMemory: true)
         defer { try? db.close() }
@@ -138,7 +150,7 @@ struct ViewingM52Tests {
                 DELETE FROM library_membership;
                 DELETE FROM release_events;
                 UPDATE media SET release_day=NULL WHERE kind='MOVIE';
-                INSERT INTO media_aliases VALUES('TMDB','MOVIE',1,3);
+                INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) VALUES('TMDB','MOVIE',1,3,1);
                 INSERT INTO movie_viewing VALUES(3,?,999999999,NULL),(4,0,0,?),(5,0,0,30000);
                 UPDATE media SET runtime_minutes=90 WHERE id=3;
                 """, arguments: [PortableInstant(iso8601:"2025-12-31T23:00:00Z")!.epochSeconds,
@@ -289,10 +301,10 @@ func seedM53Facts(_ db: AppDatabase) async throws {
         try conn.execute(sql: """
             WITH RECURSIVE seq(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM seq WHERE i<3000)
             INSERT INTO media(id,kind,title) SELECT i,'MOVIE',CAST('Movie '||i AS BLOB) FROM seq;
-            INSERT INTO media_aliases SELECT 'TMDB',kind,id,id FROM media;
+            INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) SELECT 'TMDB',kind,id,id,0 FROM media;
             INSERT INTO movie_viewing SELECT id,0,0,NULL FROM media;
             INSERT INTO media(id,kind,title) VALUES(3001,'SERIES',X'41');
-            INSERT INTO media_aliases VALUES('TMDB','SERIES',1,3001),('TMDB','SERIES',91,3001);
+            INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) VALUES('TMDB','SERIES',1,3001,0),('TMDB','SERIES',91,3001,1);
             INSERT INTO seasons(id,media_id,external_id,position) VALUES(1,3001,1,1);
             INSERT INTO episodes(id,season_id,external_id,position,title)
                 SELECT id,1,3001-id,id,title FROM media WHERE kind='MOVIE';

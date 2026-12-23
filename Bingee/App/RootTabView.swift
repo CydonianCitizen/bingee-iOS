@@ -34,6 +34,36 @@ struct ShellNavigation: Equatable {
     }
 }
 
+private struct AutomaticNavigationBarBackground: ViewModifier {
+    @Environment(\.palette) private var palette
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.toolbarBackgroundVisibility(.automatic, for: .navigationBar)
+        } else {
+            content
+                .toolbarBackground(palette.canvas, for: .navigationBar)
+                .toolbarBackground(.visible, for: .navigationBar)
+        }
+    }
+}
+
+private struct AutomaticTabBarBackground: ViewModifier {
+    @Environment(\.palette) private var palette
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.toolbarBackgroundVisibility(.automatic, for: .tabBar)
+        } else {
+            content
+                .toolbarBackground(palette.canvas, for: .tabBar)
+                .toolbarBackground(.visible, for: .tabBar)
+        }
+    }
+}
+
 struct RootTabView: View {
     let container: AppContainer
     let notificationInbox: ReleaseNotificationInbox
@@ -224,6 +254,7 @@ struct RootTabView: View {
                     searchStack
                 }
             }
+            .modifier(AutomaticTabBarBackground())
         } else {
             TabView(selection: $navigation.tab) {
                 homeStack
@@ -242,7 +273,10 @@ struct RootTabView: View {
     private var homeStack: some View {
         NavigationStack(path: $navigation.home) {
             HomeView(store: container.tracking, credentialRepository: container.credentialRepository,
-                     discover: TMDBSearchService(client: container.tmdbClient, credentialRepository: container.credentialRepository))
+                     discover: TMDBSearchService(client: container.tmdbClient, credentialRepository: container.credentialRepository)) {
+                navigation.personal = [.settings, .settingsBackupRestore]
+                navigation.tab = .personal
+            }
                 .navigationDestination(for: HomeRoute.self) { route in
                     switch route {
                     case .releaseCenter:
@@ -270,6 +304,7 @@ struct RootTabView: View {
                     }
                 }
         }
+        .modifier(AutomaticNavigationBarBackground())
     }
 
     private var searchStack: some View {
@@ -304,6 +339,7 @@ struct RootTabView: View {
                 }
             }
         }
+        .modifier(AutomaticNavigationBarBackground())
     }
 
     private var personalStack: some View {
@@ -369,5 +405,6 @@ struct RootTabView: View {
                 }
             }
         }
+        .modifier(AutomaticNavigationBarBackground())
     }
 }

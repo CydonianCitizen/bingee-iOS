@@ -8,12 +8,7 @@ struct ReleaseEventIndexR3Tests {
         try await withDatabaseLocation { url in
             let db = try AppDatabase.makeDatabase(at: url)
             defer { try? db.close() }
-            #expect(try await db.appliedMigrations() == [
-                "v0_foundation_bootstrap",
-                "v1_portable_persistence",
-                "v2_media_integrity",
-                "v3_release_event_indexes", "v4_media_details", "v5_calendar_refresh", "v6_background_refresh", "v7_release_notifications"
-            ])
+            #expect(try await db.appliedMigrations() == [PortableSchema.migration])
 
             try await db.write { sql in
                 let series = try PortableStore.insertMedia(sql, metadata: testMetadata([testMediaRef(.tvSeries, 10), testMediaRef(.tvSeries, 11)]))
@@ -98,47 +93,25 @@ struct ReleaseEventIndexR3Tests {
         }
     }
 
-    @Test func upgradesFromV2V1AndV0PreserveAllFactsRetentionPruneAndRestore() async throws {
-        // 1. Upgrade from actual v2_media_integrity populated database (with retention + disposable cache + release events).
+    @Test func baselinePreservesAllFactsRetentionPruneAndRestore() async throws {
+        // 1. Fresh v1_baseline database with retention + disposable cache + release events.
         try await withDatabaseLocation { url in
-            let v2 = try DatabaseQueue(path: url.path)
-            defer { try? v2.close() }
-            try AppDatabase.migrator.migrate(v2, upTo: PortableSchema.integrityMigration)
-            try await v2.write { db in
-                try BackupOperationalRestoreTests.seedAllSentinelTables(db)
+            let db = try AppDatabase.makeDatabase(at: url)
+            defer { try? db.close() }
+            try await db.write { sql in
+                try BackupOperationalRestoreTests.seedAllSentinelTables(sql)
                 let disposableMovie = try PortableStore.insertMedia(
-                    db,
+                    sql,
                     metadata: testMetadata([testMediaRef(.movie, 9901)], title: ExactText("Disposable Cached Movie"))
                 )
                 try PortableStore.insertReleaseEvent(
-                    db,
+                    sql,
                     event: .init(target: .movieRelease(media: disposableMovie), eventDate: CivilDate(year: 2026, month: 8, day: 1)!)
                 )
             }
-            var dumpAtV2 = try await v2.read(BackupOperationalRestoreTests.fullDatabaseDump)
-            let beforeMigrations = try await v2.read {
-                try String.fetchAll($0, sql: "SELECT identifier FROM grdb_migrations ORDER BY identifier")
-            }
-            #expect(beforeMigrations == ["v0_foundation_bootstrap", "v1_portable_persistence", "v2_media_integrity"])
-
-            let upgraded = try AppDatabase.makeDatabase(at: url)
-            defer { try? upgraded.close() }
-            #expect(try await upgraded.appliedMigrations() == [
-                "v0_foundation_bootstrap",
-                "v1_portable_persistence",
-                "v2_media_integrity",
-                "v3_release_event_indexes", "v4_media_details", "v5_calendar_refresh", "v6_background_refresh", "v7_release_notifications"
-            ])
-            // All prior rows survive and the new local cache starts empty.
-            dumpAtV2["media_details"] = []
-            dumpAtV2["calendar_refresh"] = []
-            dumpAtV2["background_refresh_titles"] = []
-            dumpAtV2["background_refresh_schedule"] = []
-            dumpAtV2["release_notification_ledger"] = []
-            dumpAtV2["release_notification_aliases"] = []
-            #expect(try await upgraded.read(BackupOperationalRestoreTests.fullDatabaseDump) == dumpAtV2)
-            #expect(try await upgraded.read { try Row.fetchAll($0, sql: "PRAGMA foreign_key_check").isEmpty })
-            #expect(try await upgraded.read { try String.fetchOne($0, sql: "PRAGMA integrity_check") } == "ok")
+            #expect(try await db.appliedMigrations() == [PortableSchema.migration])
+            #expect(try await db.read { try Row.fetchAll($0, sql: "PRAGMA foreign_key_check").isEmpty })
+            #expect(try await db.read { try String.fetchOne($0, sql: "PRAGMA integrity_check") } == "ok")
 
             // Reopen still preserves imported retention blockers.
             let reopened = try AppDatabase.makeDatabase(at: url)
@@ -152,10 +125,10 @@ struct ReleaseEventIndexR3Tests {
             #expect(eventsBeforePrune == 4)
             let pruned = try await reopened.write(PortableStore.pruneDisposableCacheMedia)
             #expect(pruned == 1)
-            try await reopened.read { db throws in
-                let retainedCount = try Int.fetchOne(db, sql: "SELECT count(*) FROM retained_media")
-                let eventCount = try Int.fetchOne(db, sql: "SELECT count(*) FROM release_events")
-                let fkIssues = try Row.fetchAll(db, sql: "PRAGMA foreign_key_check")
+            try await reopened.read { sql throws in
+                let retainedCount = try Int.fetchOne(sql, sql: "SELECT count(*) FROM retained_media")
+                let eventCount = try Int.fetchOne(sql, sql: "SELECT count(*) FROM release_events")
+                let fkIssues = try Row.fetchAll(sql, sql: "PRAGMA foreign_key_check")
                 #expect(retainedCount == 2)
                 #expect(eventCount == 3)
                 #expect(fkIssues.isEmpty)
@@ -177,58 +150,20 @@ struct ReleaseEventIndexR3Tests {
             #expect(try await BackupExportService(database: reopenedFinal).exportCanonicalV3().favoriteCount == 1)
         }
 
-        // 2. Full chain upgrade from v0_foundation_bootstrap -> v1 -> v2 -> v3.
+        // 2. Incompatible legacy v2 database is rejected without mutation.
         try await withDatabaseLocation { url in
-            do {
-                let v0 = try DatabasePool(path: url.path)
-                defer { try? v0.close() }
-                try AppDatabase.migrator.migrate(v0, upTo: "v0_foundation_bootstrap")
-                try await v0.write { db in
-                    try db.execute(sql: """
-                        INSERT INTO foundation_media_items VALUES ('movie:1', 'movie', 'V0 Shell', 2024, 'planned', NULL, 100.0)
-                        """)
-                }
+            let legacy = try DatabaseQueue(path: url.path)
+            defer { try? legacy.close() }
+            try await legacy.write { db in
+                try db.execute(sql: "CREATE TABLE grdb_migrations (identifier TEXT PRIMARY KEY)")
+                try db.execute(sql: "INSERT INTO grdb_migrations VALUES ('v0_foundation_bootstrap'), ('v1_portable_persistence'), ('v2_media_integrity')")
             }
-            let upgraded = try AppDatabase.makeDatabase(at: url)
-            defer { try? upgraded.close() }
-            #expect(try await upgraded.appliedMigrations() == [
-                "v0_foundation_bootstrap",
-                "v1_portable_persistence",
-                "v2_media_integrity",
-                "v3_release_event_indexes", "v4_media_details", "v5_calendar_refresh", "v6_background_refresh", "v7_release_notifications"
-            ])
-            #expect(try await GRDBLibraryRepository(database: upgraded).fetchAllItems().map(\.id) == ["movie:1"])
-        }
-
-        // 3. Recovery after failed v2 migration: inconsistent v1 fails before v3, rolls back, then upgrades cleanly once fixed.
-        try await withDatabaseLocation { url in
-            let v1 = try DatabaseQueue(path: url.path)
-            defer { try? v1.close() }
-            try AppDatabase.migrator.migrate(v1, upTo: PortableSchema.migration)
-            try await v1.write { db in
-                try BackupOperationalRestoreTests.seedAllSentinelTables(db)
-                try db.execute(sql: "DELETE FROM media_aliases WHERE media_id = 20")
-            }
-            #expect(throws: PersistenceError.inconsistentMediaRequiresReview) {
+            #expect(throws: PersistenceError.incompatibleDatabaseSchema(existingMigrations: ["v0_foundation_bootstrap", "v1_portable_persistence", "v2_media_integrity"])) {
                 _ = try AppDatabase.makeDatabase(at: url)
             }
-            #expect(try await v1.read {
+            #expect(try await legacy.read {
                 try String.fetchAll($0, sql: "SELECT identifier FROM grdb_migrations ORDER BY identifier")
-            } == ["v0_foundation_bootstrap", "v1_portable_persistence"])
-
-            // Repair missing alias, then retry upgrade through v2 and v3.
-            try await v1.write { db in
-                try db.execute(sql: "INSERT INTO media_aliases VALUES ('TMDB', 'SERIES', 9001, 20)")
-            }
-            let recovered = try AppDatabase.makeDatabase(at: url)
-            defer { try? recovered.close() }
-            #expect(try await recovered.appliedMigrations() == [
-                "v0_foundation_bootstrap",
-                "v1_portable_persistence",
-                "v2_media_integrity",
-                "v3_release_event_indexes", "v4_media_details", "v5_calendar_refresh", "v6_background_refresh", "v7_release_notifications"
-            ])
-            #expect(try await recovered.read { try Row.fetchAll($0, sql: "PRAGMA foreign_key_check").isEmpty })
+            } == ["v0_foundation_bootstrap", "v1_portable_persistence", "v2_media_integrity"])
         }
     }
 
@@ -237,7 +172,7 @@ struct ReleaseEventIndexR3Tests {
         try await db.write { sql in
             try sql.execute(sql: """
                 INSERT INTO media (id, kind, title, runtime_minutes) VALUES (1, 'SERIES', X'53', NULL), (2, 'MOVIE', X'4D', 95);
-                INSERT INTO media_aliases VALUES ('TMDB', 'SERIES', 1, 1), ('TMDB', 'MOVIE', 2, 2);
+                INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) VALUES ('TMDB', 'SERIES', 1, 1, 0), ('TMDB', 'MOVIE', 2, 2, 0);
                 INSERT INTO library_membership VALUES (1, 1700000000, 0), (2, 1700000000, 0);
                 INSERT INTO seasons (id, media_id, source, external_id, position, declared_count) VALUES (40, 1, 'TMDB', 40, 1, 2000);
                 WITH RECURSIVE seq(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM seq WHERE i < 2000)

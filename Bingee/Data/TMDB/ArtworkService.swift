@@ -161,21 +161,24 @@ actor ArtworkService {
         }
     }
 
-    func cachedData(_ key: ArtworkRequest) -> Data? {
-        guard let file = directory?.appending(path: key.filename),
+    private var diskFiles: [(url: URL, size: Int)]?
+    private(set) var directoryScans = 0
+
+    func cachedImage(_ key: ArtworkRequest, pixels: Int) -> CGImage? {
+        guard !Task.isCancelled, let file = directory?.appending(path: key.filename),
               let handle = try? FileHandle(forReadingFrom: file) else { return nil }
         defer { try? handle.close() }
-        return try? handle.read(upToCount: ArtworkTransport.byteLimit + 1)
+        let data = try? handle.read(upToCount: ArtworkTransport.byteLimit + 1)
+        guard !Task.isCancelled else { return nil }
+        if let data, let image = Self.decode(data, pixels: pixels) { return image }
+        try? FileManager.default.removeItem(at: file)
+        diskFiles = nil
+        return nil
     }
 
     private func load(_ key: ArtworkRequest) async -> CGImage? {
         let file = directory?.appending(path: key.filename)
-        if let file, let handle = try? FileHandle(forReadingFrom: file) {
-            defer { try? handle.close() }
-            if let data = try? handle.read(upToCount: ArtworkTransport.byteLimit + 1),
-               let image = Self.decode(data, pixels: jobs[key]?.largest.pixels ?? key.pixels) { return image }
-            try? FileManager.default.removeItem(at: file)
-        }
+        if let image = cachedImage(key, pixels: jobs[key]?.largest.pixels ?? key.pixels) { return image }
         guard !Task.isCancelled, let data = try? await fetch(key.url), !Task.isCancelled,
               let image = Self.decode(data, pixels: jobs[key]?.largest.pixels ?? key.pixels) else { return nil }
         if let file, (try? publish(data, to: file)) != nil {
@@ -189,18 +192,28 @@ actor ArtworkService {
         guard let directory, data.count <= diskLimit else { return }
         let fm = FileManager.default
         try fm.createDirectory(at: directory, withIntermediateDirectories: true)
-        let keys: Set<URLResourceKey> = [.fileSizeKey, .contentModificationDateKey]
-        let files = try fm.contentsOfDirectory(at: directory, includingPropertiesForKeys: Array(keys))
-            .map { ($0, try $0.resourceValues(forKeys: keys)) }
-            .sorted { ($0.1.contentModificationDate ?? .distantPast) < ($1.1.contentModificationDate ?? .distantPast) }
-        var total = data.count + files.reduce(0) { $0 + ($1.1.fileSize ?? diskLimit) }
-        var count = files.count
-        for (url, values) in files where total > diskLimit || count >= 1024 {
-            try fm.removeItem(at: url)
-            total -= values.fileSize ?? diskLimit
-            count -= 1
+        if diskFiles == nil {
+            directoryScans += 1
+            let keys: Set<URLResourceKey> = [.fileSizeKey, .contentModificationDateKey]
+            diskFiles = try fm.contentsOfDirectory(at: directory, includingPropertiesForKeys: Array(keys))
+                .map { ($0, try $0.resourceValues(forKeys: keys)) }
+                .sorted { ($0.1.contentModificationDate ?? .distantPast) < ($1.1.contentModificationDate ?? .distantPast) }
+                .map { ($0.0, $0.1.fileSize ?? diskLimit) }
         }
+        guard var files = diskFiles else { return }
+        diskFiles = nil
+        files.removeAll { $0.url == file }
+        var total = data.count + files.reduce(0) { $0 + $1.size }
+        while total > diskLimit || files.count >= 1024 {
+            let oldest = files.removeFirst()
+            do { try fm.removeItem(at: oldest.url) }
+            catch CocoaError.fileNoSuchFile { /* System cache purge. */ }
+            total -= oldest.size
+        }
+        try Task.checkCancellation()
         try data.write(to: file, options: .atomic)
+        files.append((file, data.count))
+        diskFiles = files
     }
 
     static func decode(_ data: Data, pixels: Int) -> CGImage? {

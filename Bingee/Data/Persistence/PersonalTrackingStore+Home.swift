@@ -47,7 +47,15 @@ struct HomeSnapshot: Equatable, Sendable {
     let zoneID: String
     let events: [HomeRelease]
 
-    enum Period: CaseIterable { case today, upcoming, recent }
+    enum Period: Int, CaseIterable, Sendable { case today, upcoming, recent }
+    enum Request: Equatable, Sendable {
+        case complete
+        case page([Period: Int])
+        case widget
+    }
+    static let pageSize = 20
+    var counts: [Period: Int] = [:]
+    var pages: [Period: Int] = [:]
 
     func rows(_ period: Period, all: Bool) -> [HomeRelease] {
         let source = all ? events : upcoming + available
@@ -84,45 +92,41 @@ struct HomeSnapshot: Equatable, Sendable {
 
 extension PersonalTrackingStore {
     /// Reads a coherent offline Home snapshot inside a single SQLite read transaction.
-    func homeSnapshot(asOf date: CivilDate? = nil) async throws -> HomeSnapshot {
+    func homeSnapshot(asOf date: CivilDate? = nil, request: HomeSnapshot.Request = .complete) async throws -> HomeSnapshot {
         let now = clock
         let zone = timeZone
         return try await database.read { db in
             let current = zone()
             let today = try date ?? Self.resolveToday(now(), timeZone: current)
-            let snapshot = try Self.fetchHomeSnapshot(db, today: today, zoneID: current.identifier)
+            let snapshot = try Self.fetchHomeSnapshot(db, today: today, zoneID: current.identifier, request: request)
             guard snapshot.restoreGeneration.isMultiple(of: 2) else { throw PersistenceError.restoreActive }
             return snapshot
         }
     }
 
     /// Calendar sections and spoiler preferences share a single GRDB read, civil day, generation, and revision.
-    func observeHome(asOf date: CivilDate? = nil) -> RefreshableObservation<HomeSnapshot> {
+    func observeHome(asOf date: CivilDate? = nil, request: HomeSnapshot.Request = .complete) -> RefreshableObservation<HomeSnapshot> {
         let now = clock
         let zone = timeZone
         return database.observeRefreshable(refreshHub: refreshHub, shouldEmit: { value, last in
             let current = zone()
             guard value.restoreGeneration.isMultiple(of: 2), value.zoneID == current.identifier,
                   value.evaluatedOn == (date ?? now().civilDate(in: current)) else { return false }
-            guard let last else { return true }
-            let a = value.watching, b = last.watching
-            return (a.restoreGeneration, a.mutationRevision) >= (b.restoreGeneration, b.mutationRevision)
-                && value != last
+            return Self.shouldEmit(value, after: last) { ($0.watching.restoreGeneration, $0.watching.mutationRevision) }
         }) { db in
             let current = zone()
             let today = try date ?? Self.resolveToday(now(), timeZone: current)
-            return try Self.fetchHomeSnapshot(db, today: today, zoneID: current.identifier)
+            return try Self.fetchHomeSnapshot(db, today: today, zoneID: current.identifier, request: request)
         }
     }
 
-    private static func fetchHomeSnapshot(_ db: Database, today: CivilDate, zoneID: String) throws -> HomeSnapshot {
+    private static func fetchHomeSnapshot(_ db: Database, today: CivilDate, zoneID: String, request: HomeSnapshot.Request) throws -> HomeSnapshot {
         let watching = try Self.fetchContinueWatchingSnapshot(db, today: today)
         let preferences = try PortableStore.preferences(db)
-        let events = try calendarEvents(db, today: today, center: false)
-        var seen = Set<MediaReference>()
-        let summary = events.filter { seen.insert($0.media).inserted }
+        let calendar = try calendarEvents(db, today: today, request: request)
+        let summary = calendar.summary
         return HomeSnapshot(
-            zoneID: zoneID, events: events,
+            zoneID: zoneID, events: calendar.events, counts: calendar.counts, pages: calendar.pages,
             lastCalendarSuccess: try String.fetchOne(db, sql: "SELECT succeeded FROM calendar_refresh")
                 .flatMap(PortableInstant.init(iso8601:)),
             watching: watching,
@@ -135,26 +139,99 @@ extension PersonalTrackingStore {
 
     private static let followed = "m.kind='SERIES' AND NOT EXISTS (SELECT 1 FROM abandoned_series a WHERE a.media_id=m.id)"
 
-    private static func calendarEvents(_ db: Database, today: CivilDate, center: Bool) throws -> [HomeRelease] {
+    private struct CalendarRows {
+        var events = [HomeRelease]()
+        var summary = [HomeRelease]()
+        var counts = [HomeSnapshot.Period: Int]()
+        var pages = [HomeSnapshot.Period: Int]()
+    }
+
+    private static func calendarEvents(
+        _ db: Database, today: CivilDate, request: HomeSnapshot.Request? = nil
+    ) throws -> CalendarRows {
+        let center = request == nil
         let lower = today.adding(days: center ? -30 : -HomeSnapshot.windowPastDays) ?? .min
         let upper = center ? today.adding(days: 30) ?? .max : .max
-        let rows = try Row.fetchAll(db, sql: """
-            SELECT r.event_type, r.event_day, r.media_id, r.season_id, r.episode_id,
-                   s.position AS season, s.external_id AS season_external_id, s.name AS season_name, e.position AS number,
-                   EXISTS(SELECT 1 FROM episode_viewing v WHERE v.episode_id=e.id) AS watched,
-                   e.external_id AS episode, e.title AS episode_title, m.kind, m.title, m.poster_url,
-                   (SELECT min(CAST(a.external_id AS TEXT)) FROM media_aliases a
-                    WHERE a.media_id=m.id) AS primary_ext
+        let day = today.epochDay
+        let priority = "CASE r.event_type WHEN 'EPISODE_AIRING' THEN 0 WHEN 'SEASON_PREMIERE' THEN 1 ELSE 2 END"
+        let primary = "(SELECT min(CAST(a.external_id AS TEXT)) FROM media_aliases a WHERE a.media_id=m.id)"
+        let ties = """
+            release_title_fold(m.title) COLLATE swiftCompare, m.title, \(primary), m.kind,
+            s.position, e.position, COALESCE(r.episode_id,r.season_id,r.media_id)
+            """
+        let joins = """
             FROM release_events r
             JOIN library_membership l ON l.media_id=r.media_id
             JOIN media m ON m.id=r.media_id
             LEFT JOIN seasons s ON s.id=r.season_id AND s.media_id=m.id
             LEFT JOIN episodes e ON e.id=r.episode_id AND e.season_id=s.id
-            WHERE r.event_day BETWEEN ? AND ? AND \(center ? followed : "1")
-            """, arguments: [lower.epochDay, upper.epochDay])
-        var events = [HomeRelease]()
-        var seen = Set<PortableStore.ReleaseEventTarget>()
-        for row in rows {
+            """
+        let bucket = "CASE WHEN r.event_day=\(day) THEN 0 WHEN r.event_day>\(day) THEN 1 ELSE 2 END"
+        let order = "CASE WHEN r.event_day<\(day) THEN -r.event_day ELSE r.event_day END, \(priority), \(ties)"
+        var result = CalendarRows()
+        let selection: String
+        switch request {
+        case .widget:
+            selection = """
+                SELECT r.id, 1 AS visible, 0 AS summary, 0 AS period, 0 AS position
+                \(joins) WHERE r.event_day >= \(day)
+                ORDER BY r.event_day, \(priority), widget_title(m.title) COLLATE swiftCompare,
+                         COALESCE(CAST(e.external_id AS TEXT),CAST(s.external_id AS TEXT),\(primary)), \(ties)
+                LIMIT 2
+                """
+        case .page(let requested):
+            let size = HomeSnapshot.pageSize
+            var offsets = [String]()
+            for row in try Row.fetchAll(db, sql: """
+                SELECT \(bucket) AS period, COUNT(*) AS n FROM release_events r
+                JOIN library_membership l ON l.media_id=r.media_id WHERE r.event_day >= ? GROUP BY period
+                """, arguments: [lower.epochDay]) {
+                guard let period = HomeSnapshot.Period(rawValue: row["period"]) else { throw PersistenceError.invalidRecord }
+                let count: Int = row["n"]
+                let page = min(max(0, requested[period] ?? 0), (count - 1) / size)
+                result.counts[period] = count
+                result.pages[period] = page
+                offsets.append("WHEN \(period.rawValue) THEN \(page * size)")
+            }
+            guard !offsets.isEmpty else { return result }
+            // Rank IDs only. Hydrate titles, artwork and viewing state after the page cut.
+            selection = """
+                WITH ranked AS (
+                    SELECT r.id, r.media_id, \(bucket) AS period,
+                           ROW_NUMBER() OVER (PARTITION BY \(bucket) ORDER BY \(order)) AS position
+                    \(joins) WHERE r.event_day >= \(lower.epochDay)
+                ), owners AS (
+                    SELECT *, ROW_NUMBER() OVER (PARTITION BY media_id ORDER BY period,position)=1 AS first_owner,
+                           CASE period \(offsets.joined(separator: " ")) END AS skipped FROM ranked
+                ), marked AS (
+                    SELECT *, position > skipped AND position <= skipped + \(size) AS visible,
+                           first_owner AND SUM(first_owner) OVER (PARTITION BY period ORDER BY position)
+                               <= \(HomeSnapshot.summaryLimit) AS summary FROM owners
+                )
+                SELECT id,visible,summary,period,position FROM marked WHERE visible OR summary
+                """
+        case .complete, nil:
+            let ordering = center
+                ? "CASE WHEN r.event_day>\(day) THEN 0 WHEN r.event_day=\(day) THEN 1 ELSE 2 END, CASE WHEN r.event_day<\(day) THEN -r.event_day ELSE r.event_day END, \(ties)"
+                : "\(bucket), \(order)"
+            selection = """
+                SELECT r.id, 1 AS visible, 1 AS summary, 0 AS period,
+                       ROW_NUMBER() OVER (ORDER BY \(ordering)) AS position
+                \(joins) WHERE r.event_day BETWEEN \(lower.epochDay) AND \(upper.epochDay) AND \(center ? followed : "1")
+                """
+        }
+        let rows = try Row.fetchCursor(db, sql: """
+            WITH selected AS (\(selection))
+            SELECT selected.visible, selected.summary, r.event_type, r.event_day, r.media_id, r.season_id, r.episode_id,
+                   s.position AS season, s.external_id AS season_external_id, s.name AS season_name, e.position AS number,
+                   EXISTS(SELECT 1 FROM episode_viewing v WHERE v.episode_id=e.id) AS watched,
+                   e.external_id AS episode, e.title AS episode_title, m.kind, m.title, m.poster_url,
+                   \(primary) AS primary_ext
+            \(joins) JOIN selected ON selected.id=r.id
+            ORDER BY selected.period, selected.position
+            """)
+        var seen = Set<MediaReference>()
+        while let row = try rows.next() {
             guard let date = row.civilDate("event_day"),
                   let eventTypeRaw: String = row["event_type"],
                   let eventKind = HomeReleaseEventKind(rawValue: eventTypeRaw)
@@ -174,7 +251,6 @@ extension PersonalTrackingStore {
                 subjectTitle = nil
             }
             let id = try PortableStore.releaseTarget(row)
-            guard seen.insert(id).inserted else { continue }
             let item = HomeRelease(
                 id: id,
                 media: try Self.decodePrimaryReference(row),
@@ -189,39 +265,10 @@ extension PersonalTrackingStore {
                 watched: row["watched"],
                 subjectTitle: subjectTitle?.isEmpty == true ? nil : subjectTitle
             )
-            events.append(item)
+            if row["visible"] as Bool { result.events.append(item) }
+            if !center, row["summary"] as Bool, seen.insert(item.media).inserted { result.summary.append(item) }
         }
-
-        // Home order also selects the first eligible event per owner for Summary.
-        func bucket(_ date: CivilDate) -> Int {
-            if date == today { return center ? 1 : 0 }
-            if date > today { return center ? 0 : 1 }
-            return 2
-        }
-        return events.sorted { lhs, rhs in
-            if lhs.date != rhs.date {
-                let a = bucket(lhs.date), b = bucket(rhs.date)
-                if a != b { return a < b }
-                return a == 2 ? lhs.date > rhs.date : lhs.date < rhs.date
-            }
-            if !center && lhs.eventKind != rhs.eventKind {
-                return lhs.eventKind.priority < rhs.eventKind.priority
-            }
-            return compareHomeReleaseTies(lhs, rhs)
-        }
-    }
-
-    private static func compareHomeReleaseTies(_ lhs: HomeRelease, _ rhs: HomeRelease) -> Bool {
-        if lhs.media == rhs.media {
-            return (lhs.season ?? -1, lhs.number ?? -1, lhs.id.subject)
-                < (rhs.season ?? -1, rhs.number ?? -1, rhs.id.subject)
-        }
-        return CollectionProjectionPolicy.compareTitleAndIdentity(
-            lhsTitle: lhs.titleText,
-            lhsRef: lhs.media,
-            rhsTitle: rhs.titleText,
-            rhsRef: rhs.media
-        )
+        return result
     }
 
     func validRelease(_ item: HomeRelease, generation: Int64, center: Bool) async throws -> Bool {
@@ -251,8 +298,7 @@ extension PersonalTrackingStore {
             let current = zone()
             guard value.generation.isMultiple(of: 2), value.zoneID == current.identifier,
                   value.today == now().civilDate(in: current) else { return false }
-            guard let last else { return true }
-            return (value.generation, value.revision) >= (last.generation, last.revision) && value != last
+            return Self.shouldEmit(value, after: last) { ($0.generation, $0.revision) }
         }) { db in
             let current = zone()
             let today = try Self.resolveToday(now(), timeZone: current)
@@ -262,7 +308,7 @@ extension PersonalTrackingStore {
                 SELECT EXISTS(SELECT 1 FROM library_membership l JOIN media m ON m.id=l.media_id
                               WHERE \(Self.followed))
                 """) == true
-            let events = try Self.calendarEvents(db, today: today, center: true)
+            let events = try Self.calendarEvents(db, today: today).events
             let grouped = Dictionary<ReleaseCenterSnapshot.Period, [HomeRelease]>(grouping: events) { event -> ReleaseCenterSnapshot.Period in
                 switch event.date.epochDay - today.epochDay {
                 case 1...: .upcoming

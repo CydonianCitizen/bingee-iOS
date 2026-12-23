@@ -4,36 +4,11 @@ import Testing
 @testable import Bingee
 
 struct PersistenceTests {
-    @Test func migratesTheActualV0DatabaseAndPreservesShellRows() async throws {
+    @Test func baselineInitializesPreferencesAndRejectsLegacyV0WithoutMutation() async throws {
         try await withDatabaseLocation { url in
-            do {
-                let old = try DatabasePool(path: url.path)
-                defer { try? old.close() }
-                try AppDatabase.migrator.migrate(old, upTo: "v0_foundation_bootstrap")
-                try await old.write { db in
-                    try db.execute(sql: """
-                        INSERT INTO foundation_media_items VALUES
-                            ('tv:1399', 'tvSeries', 'Synthetic legacy series', 2025, 'watching', 9, -0.25),
-                            ('opaque', 'movie', 'Synthetic legacy movie', NULL, 'planned', NULL, 0.125)
-                        """)
-                }
-            }
             let database = try AppDatabase.makeDatabase(at: url)
             defer { try? database.close() }
-            let repo = GRDBLibraryRepository(database: database)
-            let items = try await repo.fetchAllItems()
-            #expect(items.map(\.id) == ["opaque", "tv:1399"])
-            #expect(items.last?.updatedAt.timeIntervalSince1970 == -0.25)
-            #expect(items.last?.personalRating == 9)
-            #expect(try await repo.fetchContinueWatching().map(\.id) == ["tv:1399"])
-            #expect(try await database.appliedMigrations() == ["v0_foundation_bootstrap", "v1_portable_persistence", "v2_media_integrity", "v3_release_event_indexes", "v4_media_details", "v5_calendar_refresh", "v6_background_refresh", "v7_release_notifications"])
-            let pair = try await database.read { db in
-                try Int64.fetchAll(db, sql: """
-                    SELECT updated_s FROM foundation_media_items WHERE id='tv:1399'
-                    UNION ALL SELECT updated_ns FROM foundation_media_items WHERE id='tv:1399'
-                    """)
-            }
-            #expect(pair == [-1, 750_000_000])
+            #expect(try await database.appliedMigrations() == [PortableSchema.migration])
             let prefs = try await database.read(PortableStore.preferences)
             #expect(prefs == PortablePreferences(
                 notificationLeadDays: .one,
@@ -41,11 +16,31 @@ struct PersistenceTests {
                 notifySeasonPremieres: true,
                 notifyEpisodeAirings: true
             ))
-            // Repeated initialization preserves migrated rows and defaults.
             let reopened = try AppDatabase.makeDatabase(at: url)
             defer { try? reopened.close() }
-            #expect(try await reopened.appliedMigrations() == ["v0_foundation_bootstrap", "v1_portable_persistence", "v2_media_integrity", "v3_release_event_indexes", "v4_media_details", "v5_calendar_refresh", "v6_background_refresh", "v7_release_notifications"])
-            #expect(try await GRDBLibraryRepository(database: reopened).fetchAllItems().map(\.id) == ["opaque", "tv:1399"])
+            #expect(try await reopened.appliedMigrations() == [PortableSchema.migration])
+        }
+
+        try await withDatabaseLocation { url in
+            do {
+                let old = try DatabasePool(path: url.path)
+                defer { try? old.close() }
+                try await old.write { db in
+                    try db.execute(sql: "CREATE TABLE grdb_migrations (identifier TEXT PRIMARY KEY)")
+                    try db.execute(sql: "INSERT INTO grdb_migrations VALUES ('v0_foundation_bootstrap')")
+                    try db.execute(sql: "CREATE TABLE foundation_media_items (id TEXT PRIMARY KEY, kind TEXT, title TEXT)")
+                    try db.execute(sql: "INSERT INTO foundation_media_items VALUES ('tv:1399', 'tvSeries', 'Synthetic legacy series')")
+                }
+            }
+            #expect(throws: PersistenceError.incompatibleDatabaseSchema(existingMigrations: ["v0_foundation_bootstrap"])) {
+                _ = try AppDatabase.makeDatabase(at: url)
+            }
+            let check = try DatabasePool(path: url.path)
+            defer { try? check.close() }
+            try await check.read { db throws in
+                #expect(try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations ORDER BY identifier") == ["v0_foundation_bootstrap"])
+                #expect(try String.fetchAll(db, sql: "SELECT id FROM foundation_media_items") == ["tv:1399"])
+            }
         }
     }
 
@@ -55,7 +50,7 @@ struct PersistenceTests {
             defer { try? database.close() }
             #expect(try await database.isForeignKeysEnabled())
             #expect(try await database.enforcesForeignKeyConstraints())
-            #expect(try await database.appliedMigrations() == ["v0_foundation_bootstrap", "v1_portable_persistence", "v2_media_integrity", "v3_release_event_indexes", "v4_media_details", "v5_calendar_refresh", "v6_background_refresh", "v7_release_notifications"])
+            #expect(try await database.appliedMigrations() == [PortableSchema.migration])
             let version = try await database.sqliteVersion()
             #expect(!version.isEmpty)
 
@@ -133,12 +128,12 @@ struct PersistenceTests {
         "UPDATE media SET release_day=-365243219163 WHERE id=1",
         "UPDATE media SET release_day=365241780472 WHERE id=1",
         // Media aliases: duplicates, wrong kind, bad provider, overflow, zero
-        "INSERT INTO media_aliases VALUES ('TMDB','MOVIE',42,1)",
-        "INSERT INTO media_aliases VALUES ('TMDB','MOVIE',43,2)",
-        "INSERT INTO media_aliases VALUES ('IMDB','MOVIE',44,1)",
-        "INSERT INTO media_aliases VALUES ('TMDB','MOVIE',9223372036854775808,1)",
-        "INSERT INTO media_aliases VALUES ('TMDB','SERIES',0,2)",
-        "INSERT INTO media_aliases VALUES ('TMDB','SERIES','not-an-int',2)",
+        "INSERT INTO media_aliases (source,kind,external_id,media_id,is_alias) VALUES ('TMDB','MOVIE',42,1,0)",
+        "INSERT INTO media_aliases (source,kind,external_id,media_id,is_alias) VALUES ('TMDB','MOVIE',43,2,0)",
+        "INSERT INTO media_aliases (source,kind,external_id,media_id,is_alias) VALUES ('IMDB','MOVIE',44,1,0)",
+        "INSERT INTO media_aliases (source,kind,external_id,media_id,is_alias) VALUES ('TMDB','MOVIE',9223372036854775808,1,0)",
+        "INSERT INTO media_aliases (source,kind,external_id,media_id,is_alias) VALUES ('TMDB','SERIES',0,2,0)",
+        "INSERT INTO media_aliases (source,kind,external_id,media_id,is_alias) VALUES ('TMDB','SERIES','not-an-int',2,0)",
         // Genres: pair validity, R-15 schema ceiling overflow, position bounds, empty name
         "INSERT INTO media_genres VALUES (1,0,X'41',NULL,1)",
         "INSERT INTO media_genres VALUES (1,0,X'41','TMDB',NULL)",
@@ -192,7 +187,7 @@ struct PersistenceTests {
         "UPDATE episodes SET season_id=2 WHERE id=1",
         // Retained media D-02 constraints
         "INSERT INTO retained_media VALUES (1,0,'METADATA_ONLY')",
-        "INSERT INTO retained_media VALUES (1,4,'METADATA_ONLY')",
+        "INSERT INTO retained_media VALUES (1,5,'METADATA_ONLY')",
         "INSERT INTO retained_media VALUES (1,2,'UNKNOWN_REASON')",
         "INSERT INTO retained_media VALUES (1,2,'POSITIVE_SERIES_RUNTIME')",
         "INSERT INTO retained_media VALUES (2,2,'POSITIVE_SERIES_RUNTIME')",
@@ -219,7 +214,7 @@ struct PersistenceTests {
         try await database.write { db in
             try db.execute(sql: """
                 INSERT INTO media (id,kind,title) VALUES (1,'MOVIE',X'41'), (2,'SERIES',X'42'), (3,'SERIES',X'43');
-                INSERT INTO media_aliases VALUES ('TMDB','MOVIE',42,1), ('TMDB','SERIES',42,2), ('TMDB','SERIES',43,2), ('TMDB','SERIES',44,3);
+                INSERT INTO media_aliases (source,kind,external_id,media_id,is_alias) VALUES ('TMDB','MOVIE',42,1,0), ('TMDB','SERIES',42,2,0), ('TMDB','SERIES',43,2,1), ('TMDB','SERIES',44,3,0);
                 INSERT INTO library_membership VALUES (1,0,0);
                 INSERT INTO seasons (id,media_id,source,external_id,position,declared_count,is_known_empty)
                     VALUES (1,2,'TMDB',1,0,2,0), (2,2,'TMDB',2,1,0,1);
