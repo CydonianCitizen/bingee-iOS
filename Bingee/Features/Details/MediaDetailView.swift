@@ -104,7 +104,6 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
         .background(palette.canvas)
         .navigationTitle(currentSnapshot == nil && previewMetadata == nil ? fallbackTitle : "")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(.hidden, for: .navigationBar)
         .modifier(RefreshTask(reference: reference, state: $refresh))
         .safeAreaInset(edge: .bottom) {
             if let feedbackMessage {
@@ -331,6 +330,15 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                    !original.string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     Text(verbatim: original.string).font(.subheadline).foregroundStyle(.secondary)
                 }
+                Group {
+                    if let status = snapshot?.trackingStatus {
+                        statusPill(status)
+                    } else {
+                        metadataPill(text: "Not in collection", systemImage: "tray")
+                    }
+                }
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
                 if let status = snapshot?.productionStatus {
                     Text(LocalizedStringKey(status)).accessibilityIdentifier("metadata.status")
                 }

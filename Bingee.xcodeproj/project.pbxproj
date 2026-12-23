@@ -500,7 +500,6 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Config/Bingee.entitlements;
-				DEVELOPMENT_TEAM = V65QNCS7UE;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/Bingee-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = bingee;
@@ -524,7 +523,6 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Config/Bingee.entitlements;
-				DEVELOPMENT_TEAM = V65QNCS7UE;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/Bingee-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = bingee;
@@ -547,7 +545,6 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Config/BingeeWidgets.entitlements;
-				DEVELOPMENT_TEAM = V65QNCS7UE;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/BingeeWidgets-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "bingee Widgets";
@@ -568,7 +565,6 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Config/BingeeWidgets.entitlements;
-				DEVELOPMENT_TEAM = V65QNCS7UE;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/BingeeWidgets-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "bingee Widgets";
