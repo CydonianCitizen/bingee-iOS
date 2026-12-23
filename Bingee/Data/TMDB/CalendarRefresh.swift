@@ -89,15 +89,15 @@ extension PersonalTrackingStore {
         let start = clock()
         return try await database.writeConditional(expecting: run.scope) { db in
             try run.install(db, at: start)
-            // Abandoned series remain library members. Resolve all aliases once per parent.
+            // Abandoned series remain library members. Resolve the primary reference once per parent.
             let rows = try Row.fetchAll(db, sql: """
                 WITH eligible AS (
                     SELECT media_id FROM library_membership UNION SELECT media_id FROM favorites
                 )
-                SELECT m.kind, min(CAST(a.external_id AS TEXT)) AS primary_ext
+                SELECT m.kind, CAST(a.external_id AS TEXT) AS primary_ext
                 FROM eligible e JOIN media m ON m.id=e.media_id
-                JOIN media_aliases a ON a.media_id=m.id
-                GROUP BY m.id ORDER BY m.id
+                JOIN media_aliases a ON a.media_id=m.id AND a.is_alias=0
+                ORDER BY m.id
                 """)
             return (try rows.map(CalendarRun.reference), false)
         }

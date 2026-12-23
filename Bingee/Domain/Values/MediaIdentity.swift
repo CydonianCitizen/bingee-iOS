@@ -71,9 +71,15 @@ public struct MediaAliases: Hashable, Sendable {
     public let primary: MediaReference
     public let references: [MediaReference]
 
+    // Unmarked references (including legacy backups) retain their canonical text order.
     public init?(_ references: [MediaReference]) {
+        guard let primary = references.min() else { return nil }
+        self.init(references, primary: primary)
+    }
+
+    init?(_ references: [MediaReference], primary: MediaReference) {
         let sorted = references.sorted()
-        guard let primary = sorted.first,
+        guard sorted.contains(primary),
               sorted.allSatisfy({ $0.kind == primary.kind }),
               Set(sorted).count == sorted.count
         else { return nil }

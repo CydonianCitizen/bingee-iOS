@@ -73,12 +73,12 @@ extension PortableStore {
                 throw CancellationError()
             }
             let localID = localIDs[index].value
-            for (aliasIndex, alias) in entry.metadata.aliases.references.enumerated() {
+            for alias in entry.metadata.aliases.references {
                 try statement.execute(arguments: [
                     alias.kind.portableName,
                     try tmdbID(alias.identifier),
                     localID,
-                    aliasIndex == 0 ? 0 : 1
+                    alias == entry.metadata.aliases.primary ? 0 : 1
                 ])
             }
         }
@@ -438,7 +438,7 @@ extension PortableStore {
         var aliasesByMediaID: [Int64: [MediaReference]] = [:]
         let aliasCursor = try Row.fetchCursor(
             db,
-            sql: "SELECT media_id, kind, external_id FROM media_aliases ORDER BY media_id, external_id"
+            sql: "SELECT media_id, kind, external_id, is_alias FROM media_aliases ORDER BY media_id, is_alias, external_id"
         )
         var step = 0
         while let row = try aliasCursor.next() {
@@ -449,6 +449,8 @@ extension PortableStore {
             let externalID: Int64 = row[2]
             guard let kind = MediaKind(portableName: kindRaw) else { throw PersistenceError.invalidRecord }
             let ref = MediaReference(kind: kind, identifier: try tmdbIdentifier(externalID))
+            let isAlias: Bool = row[3]
+            guard isAlias == (aliasesByMediaID[mediaID] != nil) else { throw PersistenceError.invalidRecord }
             aliasesByMediaID[mediaID, default: []].append(ref)
         }
 
@@ -523,7 +525,8 @@ extension PortableStore {
             let kindRaw: String = row[1]
             guard let kind = MediaKind(portableName: kindRaw),
                   let rawAliases = aliasesByMediaID.removeValue(forKey: mediaID),
-                  let aliasGroup = MediaAliases(rawAliases),
+                  let primary = rawAliases.first,
+                  let aliasGroup = MediaAliases(rawAliases, primary: primary),
                   aliasGroup.primary.kind == kind
             else { throw PersistenceError.invalidRecord }
 

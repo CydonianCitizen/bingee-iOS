@@ -66,16 +66,7 @@ struct AppDatabase: Sendable {
         self.writer = writer
         self.lockFileURL = lockFileURL
 
-        let incompatibleMigrations = try writer.read { db -> [String] in
-            guard try db.tableExists("grdb_migrations") else {
-                let existing = try Bool.fetchOne(db, sql: """
-                    SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%')
-                    """)
-                return existing == true ? ["unversioned"] : []
-            }
-            let applied = try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations ORDER BY identifier")
-            return applied.filter { $0 != PortableSchema.migration }
-        }
+        let incompatibleMigrations = try writer.read(Self.incompatibleMigrations)
         if !incompatibleMigrations.isEmpty {
             throw PersistenceError.incompatibleDatabaseSchema(existingMigrations: incompatibleMigrations)
         }
@@ -127,11 +118,7 @@ struct AppDatabase: Sendable {
         var config = Configuration()
         config.readonly = true
         let queue = try DatabaseQueue(path: url.path, configuration: config)
-        let incompatible = try await queue.read { db in
-            guard try db.tableExists("grdb_migrations") else { return true }
-            return try Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM grdb_migrations WHERE identifier <> ?)",
-                                     arguments: [PortableSchema.migration]) == true
-        }
+        let incompatible = try await !queue.read(Self.incompatibleMigrations).isEmpty
         try queue.close()
         guard incompatible else { throw PersistenceError.invalidRecord }
         let directory = url.deletingLastPathComponent()
@@ -643,10 +630,28 @@ struct AppDatabase: Sendable {
         return configuration
     }
 
+    private static func incompatibleMigrations(_ db: Database) throws -> [String] {
+        guard try db.tableExists("grdb_migrations") else {
+            let existing = try Bool.fetchOne(db, sql: """
+                SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%')
+                """)
+            return existing == true ? ["unversioned"] : []
+        }
+        let applied = try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations ORDER BY identifier")
+        if Set(applied) == PortableSchema.legacyMigrations { return [] }
+        return applied.filter { $0 != PortableSchema.migration }
+    }
+
     static var migrator: DatabaseMigrator {
         var migrator = DatabaseMigrator()
-        migrator.registerMigration(PortableSchema.migration) { db in
-            try db.execute(sql: PortableSchema.sql)
+        migrator.registerMigration(PortableSchema.migration, merging: PortableSchema.legacyMigrations) { db, applied in
+            if applied.isEmpty {
+                try db.execute(sql: PortableSchema.sql)
+            } else if applied == PortableSchema.legacyMigrations {
+                try PortableSchema.upgradeLegacyDatabase(db)
+            } else {
+                throw PersistenceError.incompatibleDatabaseSchema(existingMigrations: applied.sorted())
+            }
         }
         return migrator
     }

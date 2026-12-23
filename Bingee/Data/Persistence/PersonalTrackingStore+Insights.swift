@@ -84,11 +84,10 @@ extension PersonalTrackingStore {
         let cohort = watchedOnly ? "JOIN watched w ON w.media_id=r.media_id" : ""
         let rows = try Row.fetchCursor(db, sql: """
             \(watchedOnly ? watchedOwners : "")
-            SELECT m.kind,m.title,m.poster_url,r.value,a.source,min(CAST(a.external_id AS TEXT)) AS primary_ext
+            SELECT m.kind,m.title,m.poster_url,r.value,a.source,CAST(a.external_id AS TEXT) AS primary_ext
             FROM ratings r JOIN media m ON m.id=r.media_id
             \(cohort)
-            JOIN media_aliases a ON a.media_id=m.id
-            GROUP BY m.id
+            JOIN media_aliases a ON a.media_id=m.id AND a.is_alias=0
             ORDER BY r.updated_s DESC NULLS LAST,r.updated_ns DESC NULLS LAST,a.source,primary_ext,m.kind
             """)
         var titles: [RatedTitle] = []

@@ -158,8 +158,8 @@ enum HistoryQuery {
             ), grouped AS (
               SELECT media_id,d,count(*) AS n FROM facts WHERE d<=:today GROUP BY d,media_id
             ), parents AS (
-              SELECT g.*,m.kind,(SELECT min(CAST(external_id AS TEXT)) FROM media_aliases
-                WHERE media_id=g.media_id) AS primary_ext
+              SELECT g.*,m.kind,(SELECT CAST(external_id AS TEXT) FROM media_aliases
+                WHERE media_id=g.media_id AND is_alias=0) AS primary_ext
               FROM grouped g JOIN media m ON m.id=g.media_id
             ), ranked AS (
               SELECT *,row_number() OVER (ORDER BY d,kind,primary_ext) AS ordinal,

@@ -51,13 +51,12 @@ actor MetadataRefreshCoordinator {
         let (canonical, owner) = try await store.database.read { db in
             let owner = try PortableStore.resolveMedia(db, reference: reference)
             if isBackground { try CalendarRun.requireMember(db, owner) }
-            guard let owner, let alias = try String.fetchOne(db, sql: """
+            guard let owner else { return (reference, owner) }
+            guard let primary = try String.fetchOne(db, sql: """
                 SELECT CAST(external_id AS TEXT) FROM media_aliases
-                WHERE media_id=? AND source='TMDB'
-                ORDER BY is_alias, CAST(external_id AS TEXT)
-                LIMIT 1
-                """, arguments: [owner.value]), let id = ExternalIdentifier(provider: .tmdb, literal: alias)
-            else { return (reference, owner) }
+                WHERE media_id=? AND source='TMDB' AND is_alias=0
+                """, arguments: [owner.value]), let id = ExternalIdentifier(provider: .tmdb, literal: primary)
+            else { throw PersistenceError.invalidRecord }
             return (MediaReference(kind: reference.kind, identifier: id), owner)
         }
         let key = Key(reference: canonical, season: season, language: language, credentials: snapshot.revision,

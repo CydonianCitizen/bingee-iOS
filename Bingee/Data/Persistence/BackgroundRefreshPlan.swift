@@ -36,14 +36,12 @@ struct BackgroundRefreshPlan: Sendable {
         guard (schedule?.due ?? .min) <= seconds else { return nil }
         let rows = try Row.fetchAll(db, sql: """
             SELECT m.id, m.kind,
-                   coalesce(min(CASE WHEN a.is_alias=0 THEN CAST(a.external_id AS TEXT) END),
-                            min(CAST(a.external_id AS TEXT))) AS primary_ext,
+                   CAST(a.external_id AS TEXT) AS primary_ext,
                    d.language, d.fetched_s, d.fetched_ns
             FROM library_membership l JOIN media m ON m.id=l.media_id
-            JOIN media_aliases a ON a.media_id=m.id AND a.source='TMDB'
+            JOIN media_aliases a ON a.media_id=m.id AND a.is_alias=0 AND a.source='TMDB'
             LEFT JOIN media_details d ON d.media_id=m.id
             LEFT JOIN background_refresh_titles b ON b.media_id=m.id
-            GROUP BY m.id
             ORDER BY b.attempted_s, b.attempted_ns,
                      CASE WHEN d.language=? AND (d.fetched_s,d.fetched_ns)<=(?,?) THEN d.fetched_s END,
                      CASE WHEN d.language=? AND (d.fetched_s,d.fetched_ns)<=(?,?) THEN d.fetched_ns END,

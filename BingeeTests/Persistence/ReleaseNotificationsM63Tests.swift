@@ -105,8 +105,8 @@ struct ReleaseNotificationsM63Tests {
         let movie = try #require(harness.center.requests.values.first { $0.payload["id"] == "10" })
         try await harness.db.write { db in
             try db.execute(sql: """
-                INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) VALUES ('TMDB','MOVIE',3,3,0);
                 DELETE FROM media_aliases WHERE kind='MOVIE' AND external_id=10;
+                INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) VALUES ('TMDB','MOVIE',3,3,0);
                 """)
         }
         // The first pass already recorded aliases 10 and 11. The second keeps the same request ID through alias 11.
@@ -406,8 +406,8 @@ struct ReleaseNotificationsM63Tests {
                 try db.execute(sql: """
                     UPDATE release_events SET event_day=? WHERE event_type='SEASON_PREMIERE' AND media_id=1;
                     UPDATE release_events SET event_day=? WHERE event_type='EPISODE_AIRING' AND episode_id=13;
-                    INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) VALUES ('TMDB','MOVIE',10,3,1), ('TMDB','MOVIE',11,3,1);
                     DELETE FROM media_aliases WHERE kind='MOVIE' AND external_id=3;
+                    INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) VALUES ('TMDB','MOVIE',10,3,0), ('TMDB','MOVIE',11,3,1);
                     """, arguments: [today + 1, today + 2])
             }
             _ = try await tracking.setNotificationPreferences(movieReleases: true, seasonPremieres: true,

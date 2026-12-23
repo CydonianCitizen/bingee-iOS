@@ -902,7 +902,7 @@ extension PersonalTrackingStore {
                        s.position AS season_position,
                        s.declared_count,
                        s.is_known_empty,
-                       (SELECT min(CAST(a.external_id AS TEXT)) FROM media_aliases a WHERE a.media_id = s.media_id) AS primary_ext
+                       (SELECT CAST(a.external_id AS TEXT) FROM media_aliases a WHERE a.media_id = s.media_id AND a.is_alias = 0) AS primary_ext
                 FROM seasons s
                 WHERE s.source = 'TMDB' AND s.external_id = ?
                 """,
@@ -1000,7 +1000,7 @@ extension PersonalTrackingStore {
             db,
             sql: """
                 SELECT m.id,
-                       (SELECT min(CAST(a2.external_id AS TEXT)) FROM media_aliases a2 WHERE a2.media_id = m.id) AS primary_ext,
+                       (SELECT CAST(a2.external_id AS TEXT) FROM media_aliases a2 WHERE a2.media_id = m.id AND a2.is_alias = 0) AS primary_ext,
                        l.media_id IS NOT NULL AS is_in_library,
                        ab.media_id IS NOT NULL AS is_abandoned,
                        sc.completed_s,

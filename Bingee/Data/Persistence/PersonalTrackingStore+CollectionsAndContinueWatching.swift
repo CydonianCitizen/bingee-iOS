@@ -351,7 +351,7 @@ extension PersonalTrackingStore {
                    m.original_title,
                    m.poster_url,
                    m.release_day,
-                   (SELECT min(CAST(a.external_id AS TEXT)) FROM media_aliases a WHERE a.media_id = m.id) AS primary_ext,
+                   (SELECT CAST(a.external_id AS TEXT) FROM media_aliases a WHERE a.media_id = m.id AND a.is_alias = 0) AS primary_ext,
                    l.added_s AS member_s,
                    l.added_ns AS member_ns,
                    f.media_id IS NOT NULL AS is_favorite,
@@ -412,7 +412,7 @@ extension PersonalTrackingStore {
                    m.title,
                    m.original_title,
                    m.poster_url,
-                   (SELECT min(CAST(a.external_id AS TEXT)) FROM media_aliases a WHERE a.media_id = m.id) AS primary_ext,
+                   (SELECT CAST(a.external_id AS TEXT) FROM media_aliases a WHERE a.media_id = m.id AND a.is_alias = 0) AS primary_ext,
                    sc.completed_s,
                    sc.completed_ns,
                    sc.watched_day AS completed_day

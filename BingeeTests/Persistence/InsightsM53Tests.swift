@@ -25,10 +25,13 @@ struct InsightsM53Tests {
         #expect(initial.ratings.counts == [0,0,0,0,0,0,0,1,2,0])
         #expect(initial.ratings.relative == [0,0,0,0,0,0,0,0.5,1,0])
         #expect(initial.ratings.formattedAverage(Locale(identifier: "en_US")) == "8.7")
-        #expect(initial.ratings.shelf(9).map(\.id.kind) == [.movie, .tvSeries])
+        // Tied timestamps sort by primary ID. The movie's alias 1 must not displace its primary 5.
+        let shelf = initial.ratings.shelf(9).map(\.id)
+        #expect(shelf.map(\.kind) == [.tvSeries, .movie])
+        #expect(shelf.map { $0.identifier.canonical.string } == ["1", "5"])
         #expect(try await store.allRatedStatistics().titles.count == 4)
-        let movie = initial.ratings.shelf(9)[0].id
-        let series = initial.ratings.shelf(9)[1].id
+        let movie = try #require(shelf.first { $0.kind == .movie })
+        let series = try #require(shelf.first { $0.kind == .tvSeries })
         _ = try await store.setRating(8, for: series)
         let edited = try #require(await updates.next())
         #expect(edited.ratings.shelf(8).first?.id == series)

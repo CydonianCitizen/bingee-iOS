@@ -154,7 +154,7 @@ extension PersonalTrackingStore {
         let upper = center ? today.adding(days: 30) ?? .max : .max
         let day = today.epochDay
         let priority = "CASE r.event_type WHEN 'EPISODE_AIRING' THEN 0 WHEN 'SEASON_PREMIERE' THEN 1 ELSE 2 END"
-        let primary = "(SELECT min(CAST(a.external_id AS TEXT)) FROM media_aliases a WHERE a.media_id=m.id)"
+        let primary = "(SELECT CAST(a.external_id AS TEXT) FROM media_aliases a WHERE a.media_id=m.id AND a.is_alias = 0)"
         let ties = """
             release_title_fold(m.title) COLLATE swiftCompare, m.title, \(primary), m.kind,
             s.position, e.position, COALESCE(r.episode_id,r.season_id,r.media_id)

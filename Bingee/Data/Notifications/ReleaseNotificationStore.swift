@@ -49,7 +49,7 @@ extension PersonalTrackingStore {
             SELECT r.event_type, r.event_day, m.id, m.kind, m.title,
                    s.position AS season, s.external_id AS season_ext, e.external_id AS episode_ext,
                    e.position AS episode, CASE WHEN ? THEN NULL ELSE e.title END AS episode_title,
-                   (SELECT MIN(a.external_id) FROM media_aliases a WHERE a.media_id=m.id AND a.source='TMDB') AS primary_ext
+                   (SELECT a.external_id FROM media_aliases a WHERE a.media_id=m.id AND a.source='TMDB' AND a.is_alias=0) AS primary_ext
             FROM release_events r
             JOIN library_membership l ON l.media_id=r.media_id
             JOIN media m ON m.id=r.media_id
@@ -77,7 +77,7 @@ extension PersonalTrackingStore {
             case .movieRelease:
                 subjectKind = "MOVIE"
                 subjectIDs = try Int64.fetchAll(db, sql: """
-                    SELECT external_id FROM media_aliases WHERE media_id=? AND source='TMDB' ORDER BY external_id
+                    SELECT external_id FROM media_aliases WHERE media_id=? AND source='TMDB' ORDER BY is_alias, external_id
                     """, arguments: [row["id"] as Int64])
             case .seasonPremiere:
                 subjectKind = "SEASON"

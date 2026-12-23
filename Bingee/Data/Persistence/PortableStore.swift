@@ -113,7 +113,9 @@ enum PortableStore {
         retention: ImportRetention? = nil
     ) throws -> MediaLocalID {
         let kind = metadata.aliases.primary.kind
-        let aliases = try metadata.aliases.references.map { try tmdbID($0.identifier) }
+        let aliases = try metadata.aliases.references.map {
+            (id: try tmdbID($0.identifier), isAlias: $0 != metadata.aliases.primary)
+        }
         guard metadata.genres.allSatisfy({ $0.identity == nil || $0.identity?.provider == .tmdb }) else {
             throw PersistenceError.unsupportedProvider
         }
@@ -129,10 +131,10 @@ enum PortableStore {
                 metadata.posterURL?.bytes, metadata.releaseDate?.epochDay, metadata.runtime?.value
             ])
         let id = db.lastInsertedRowID
-        for (index, alias) in aliases.enumerated() {
+        for alias in aliases {
             try db.execute(
                 sql: "INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) VALUES ('TMDB', ?, ?, ?, ?)",
-                arguments: [kind.portableName, alias, id, index == 0 ? 0 : 1]
+                arguments: [kind.portableName, alias.id, id, alias.isAlias]
             )
         }
         for (position, genre) in metadata.genres.enumerated() {
@@ -162,15 +164,17 @@ enum PortableStore {
         guard let row = try Row.fetchOne(db, sql: "SELECT * FROM media WHERE id = ?", arguments: [id.value])
         else { return nil }
         guard let kind = MediaKind(portableName: row["kind"]) else { throw PersistenceError.invalidRecord }
-        let aliases = try Int64.fetchAll(db, sql: """
-            SELECT external_id FROM media_aliases WHERE media_id = ?
-            """, arguments: [id.value]).map { MediaReference(kind: kind, identifier: try tmdbIdentifier($0)) }
+        let rows = try Row.fetchAll(db, sql: """
+            SELECT external_id, is_alias FROM media_aliases WHERE media_id = ? ORDER BY is_alias
+            """, arguments: [id.value])
+        guard let first = rows.first, first["is_alias"] as Bool == false else { throw PersistenceError.invalidRecord }
+        let aliases = try rows.map { MediaReference(kind: kind, identifier: try tmdbIdentifier($0["external_id"])) }
         let genres = try Row.fetchAll(db, sql: """
             SELECT name, source, genre_id FROM media_genres WHERE media_id = ? ORDER BY position
             """, arguments: [id.value]).map { row -> GenreLabel in
             try decodeGenre(name: row.requiredText("name"), sourceRaw: row["source"], genreID: row["genre_id"])
         }
-        guard let group = MediaAliases(aliases),
+        guard let primary = aliases.first, let group = MediaAliases(aliases, primary: primary),
               let metadata = try MediaItem.PortableMetadata(
                 aliases: group, title: row.requiredText("title"), originalTitle: row.exactText("original_title"),
                 overview: row.exactText("overview"), posterURL: row.exactText("poster_url"),

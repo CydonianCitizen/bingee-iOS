@@ -3,6 +3,83 @@ import GRDB
 enum PortableSchema {
     static let migration = "v1_baseline"
 
+    static let legacyMigrations: Set<String> = [
+        "v0_foundation_bootstrap", "v1_portable_persistence", "v2_media_integrity",
+        "v3_release_event_indexes", "v4_media_details", "v5_calendar_refresh",
+        "v6_background_refresh", "v7_release_notifications"
+    ]
+
+    // GRDB runs this and the migration ledger update in one transaction, checking FKs before commit.
+    static func upgradeLegacyDatabase(_ db: Database) throws {
+        // The old restore inserted sorted references. Neither rowid nor the FK witness
+        // identifies the original TMDB request. Keep the legacy text order per owner.
+        try db.execute(sql: """
+            ALTER TABLE media_aliases ADD COLUMN is_alias INTEGER NOT NULL DEFAULT 0 CHECK (is_alias IN (0, 1));
+            UPDATE media_aliases SET is_alias = 1
+            WHERE rowid IN (
+                SELECT alias_row FROM (
+                    SELECT rowid AS alias_row, row_number() OVER (
+                        PARTITION BY media_id, source, kind ORDER BY CAST(external_id AS TEXT)
+                    ) AS position FROM media_aliases
+                ) WHERE position > 1
+            );
+            CREATE UNIQUE INDEX media_aliases_primary ON media_aliases (media_id) WHERE is_alias = 0;
+
+            CREATE TEMP TABLE saved_retention AS SELECT * FROM retained_media;
+            DROP TABLE retained_media;
+            \(retentionSQL)
+            INSERT INTO retained_media SELECT * FROM saved_retention;
+            DROP TABLE saved_retention;
+            \(retentionIntegritySQL)
+            """)
+    }
+
+    private static let retentionSQL = """
+        CREATE TABLE retained_media (
+            media_id INTEGER NOT NULL REFERENCES media ON DELETE CASCADE,
+            source_version INTEGER NOT NULL CHECK (source_version IN (1, 2, 3, 4)),
+            reason TEXT NOT NULL CHECK (reason IN ('METADATA_ONLY', 'POSITIVE_SERIES_RUNTIME')),
+            PRIMARY KEY (media_id, reason)
+        ) STRICT;
+
+        CREATE TRIGGER retained_media_check_insert BEFORE INSERT ON retained_media
+        WHEN NEW.reason = 'POSITIVE_SERIES_RUNTIME'
+         AND NOT EXISTS (
+             SELECT 1 FROM media WHERE id = NEW.media_id AND kind = 'SERIES' AND runtime_minutes IS NOT NULL
+         )
+        BEGIN
+            SELECT RAISE(ABORT, 'positive series runtime retention requires a series with runtime');
+        END;
+
+        CREATE TRIGGER retained_media_check_update BEFORE UPDATE ON retained_media
+        WHEN NEW.reason = 'POSITIVE_SERIES_RUNTIME'
+         AND NOT EXISTS (
+             SELECT 1 FROM media WHERE id = NEW.media_id AND kind = 'SERIES' AND runtime_minutes IS NOT NULL
+         )
+        BEGIN
+            SELECT RAISE(ABORT, 'positive series runtime retention requires a series with runtime');
+        END;
+        """
+
+    private static let retentionIntegritySQL = """
+        CREATE TRIGGER retention_keep_source BEFORE INSERT ON retained_media
+        WHEN EXISTS (SELECT 1 FROM retained_media WHERE media_id = NEW.media_id
+                     AND source_version <> NEW.source_version) BEGIN
+            SELECT RAISE(ABORT, 'inconsistent import source');
+        END;
+
+        CREATE TRIGGER retention_immutable BEFORE UPDATE ON retained_media
+        WHEN NEW.media_id IS NOT OLD.media_id OR NEW.source_version IS NOT OLD.source_version
+          OR NEW.reason IS NOT OLD.reason BEGIN
+            SELECT RAISE(ABORT, 'import retention is immutable');
+        END;
+
+        CREATE TRIGGER retention_keep_reason BEFORE DELETE ON retained_media
+        WHEN EXISTS (SELECT 1 FROM media WHERE id = OLD.media_id) BEGIN
+            SELECT RAISE(ABORT, 'delete the owning media to remove import retention');
+        END;
+        """
+
     // STRICT guarantees exact storage classes after lossless coercion. INT keys reject NULL
     // instead of allocating a rowid, while keeping rowids so SQLite/GRDB can observe changes.
     static let sql = """
@@ -166,30 +243,7 @@ enum PortableSchema {
         ) STRICT;
         INSERT INTO portable_preferences (singleton) VALUES (1);
 
-        CREATE TABLE retained_media (
-            media_id INTEGER NOT NULL REFERENCES media ON DELETE CASCADE,
-            source_version INTEGER NOT NULL CHECK (source_version IN (1, 2, 3, 4)),
-            reason TEXT NOT NULL CHECK (reason IN ('METADATA_ONLY', 'POSITIVE_SERIES_RUNTIME')),
-            PRIMARY KEY (media_id, reason)
-        ) STRICT;
-
-        CREATE TRIGGER retained_media_check_insert BEFORE INSERT ON retained_media
-        WHEN NEW.reason = 'POSITIVE_SERIES_RUNTIME'
-         AND NOT EXISTS (
-             SELECT 1 FROM media WHERE id = NEW.media_id AND kind = 'SERIES' AND runtime_minutes IS NOT NULL
-         )
-        BEGIN
-            SELECT RAISE(ABORT, 'positive series runtime retention requires a series with runtime');
-        END;
-
-        CREATE TRIGGER retained_media_check_update BEFORE UPDATE ON retained_media
-        WHEN NEW.reason = 'POSITIVE_SERIES_RUNTIME'
-         AND NOT EXISTS (
-             SELECT 1 FROM media WHERE id = NEW.media_id AND kind = 'SERIES' AND runtime_minutes IS NOT NULL
-         )
-        BEGIN
-            SELECT RAISE(ABORT, 'positive series runtime retention requires a series with runtime');
-        END;
+        \(retentionSQL)
 
         CREATE TABLE release_events (
             id INTEGER PRIMARY KEY AUTOINCREMENT CHECK (id > 0),
@@ -314,22 +368,7 @@ enum PortableSchema {
             SELECT RAISE(ABORT, 'series runtime is import-only');
         END;
 
-        CREATE TRIGGER retention_keep_source BEFORE INSERT ON retained_media
-        WHEN EXISTS (SELECT 1 FROM retained_media WHERE media_id = NEW.media_id
-                     AND source_version <> NEW.source_version) BEGIN
-            SELECT RAISE(ABORT, 'inconsistent import source');
-        END;
-
-        CREATE TRIGGER retention_immutable BEFORE UPDATE ON retained_media
-        WHEN NEW.media_id IS NOT OLD.media_id OR NEW.source_version IS NOT OLD.source_version
-          OR NEW.reason IS NOT OLD.reason BEGIN
-            SELECT RAISE(ABORT, 'import retention is immutable');
-        END;
-
-        CREATE TRIGGER retention_keep_reason BEFORE DELETE ON retained_media
-        WHEN EXISTS (SELECT 1 FROM media WHERE id = OLD.media_id) BEGIN
-            SELECT RAISE(ABORT, 'delete the owning media to remove import retention');
-        END;
+        \(retentionIntegritySQL)
 
         CREATE TABLE media_details (
             media_id INT NOT NULL PRIMARY KEY REFERENCES media ON DELETE CASCADE,

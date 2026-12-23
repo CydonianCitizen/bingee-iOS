@@ -804,7 +804,7 @@ struct PersonalTrackingStore: Sendable {
                 db,
                 sql: """
                     SELECT m.id, m.kind, m.title, l.added_s, l.added_ns,
-                           (SELECT min(CAST(a.external_id AS TEXT)) FROM media_aliases a WHERE a.media_id = m.id) AS primary_ext
+                           (SELECT CAST(a.external_id AS TEXT) FROM media_aliases a WHERE a.media_id = m.id AND a.is_alias = 0) AS primary_ext
                     FROM library_membership l
                     JOIN media m ON m.id = l.media_id
                     WHERE m.kind = ?
@@ -817,7 +817,7 @@ struct PersonalTrackingStore: Sendable {
                 db,
                 sql: """
                     SELECT m.id, m.kind, m.title, l.added_s, l.added_ns,
-                           (SELECT min(CAST(a.external_id AS TEXT)) FROM media_aliases a WHERE a.media_id = m.id) AS primary_ext
+                           (SELECT CAST(a.external_id AS TEXT) FROM media_aliases a WHERE a.media_id = m.id AND a.is_alias = 0) AS primary_ext
                     FROM library_membership l
                     JOIN media m ON m.id = l.media_id
                     ORDER BY l.added_s DESC, l.added_ns DESC, m.id ASC
@@ -913,7 +913,7 @@ struct PersonalTrackingStore: Sendable {
                 db,
                 sql: """
                     SELECT m.id, m.kind, m.title, f.added_s, f.added_ns,
-                           (SELECT min(CAST(a.external_id AS TEXT)) FROM media_aliases a WHERE a.media_id = m.id) AS primary_ext
+                           (SELECT CAST(a.external_id AS TEXT) FROM media_aliases a WHERE a.media_id = m.id AND a.is_alias = 0) AS primary_ext
                     FROM favorites f
                     JOIN media m ON m.id = f.media_id
                     WHERE m.kind = ?
@@ -925,7 +925,7 @@ struct PersonalTrackingStore: Sendable {
                 db,
                 sql: """
                     SELECT m.id, m.kind, m.title, f.added_s, f.added_ns,
-                           (SELECT min(CAST(a.external_id AS TEXT)) FROM media_aliases a WHERE a.media_id = m.id) AS primary_ext
+                           (SELECT CAST(a.external_id AS TEXT) FROM media_aliases a WHERE a.media_id = m.id AND a.is_alias = 0) AS primary_ext
                     FROM favorites f
                     JOIN media m ON m.id = f.media_id
                     """
