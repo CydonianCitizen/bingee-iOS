@@ -6,7 +6,7 @@ Its core promise is local-first ownership: a user's history must remain usable w
 
 ## Project status
 
-The iOS port is currently in **initial development (bootstrap phase)**. The goal is to share the approved core features and backup format with Android while following native iOS platform conventions.
+Bingee for iOS is in development. It uses native iOS controls and stores your library on your device.
 
 Planned core scope:
 - Local-first SwiftUI app with **Home**, **Search**, and the **Your bingee** personal dashboard
@@ -15,10 +15,10 @@ Planned core scope:
 - **History** alternating horizontal timeline and **Statistics** (taste radar, genre ranking, monthly viewing and ratings histograms)
 - **Home Screen Widgets** (`systemSmall` and `systemMedium`) with Continue Watching, upcoming releases and links into Bingee Details
 - **Local Release Calendar** and optional approximate local notifications
-- **Cross-platform JSON Backup & Restore** compatible with Android's versioned backup schema (v3 export, v1/v2/v3 import)
+- **[JSON backup and restore](BACKUP_CONTRACT.md)** supports only Bingee v4. It includes your collection, viewing progress, ratings, favorites and ordered personal lists, including empty lists. Preferences and credentials stay on your device.
 - **English and Italian** localization
 
-Direct TV Time import is available on Android. To migrate to iOS, import into Bingee Android, export a Bingee JSON backup, and restore it in Bingee iOS.
+Direct TV Time import is available on Android. To migrate to iOS, use an Android version that exports Bingee JSON v4 with personal lists. Check the preview before confirming. Restoring replaces the collection and all local lists. A file without lists clears existing lists.
 
 Remote metadata uses a user-supplied TMDB API Read Access Token. It is optional for opening the local shell. Preview/debug fixtures are architectural test doubles and are not wired into production navigation.
 
@@ -120,7 +120,7 @@ Feature UI depends on immutable domain models and repository protocols, never on
 
 ## Versioning
 
-The project follows Semantic Versioning. Initial development starts at `0.1.0` (build `1`), targeting full compatibility with Android's **Backup format v3** so users can move their watch history cleanly between Android and iOS.
+The project follows Semantic Versioning. The [backup schema version](BACKUP_CONTRACT.md) is independent of the app release number.
 
 ## Contributing
 

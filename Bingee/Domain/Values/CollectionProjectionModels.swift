@@ -25,15 +25,6 @@ public enum LibraryTrackingStatus: String, CaseIterable, Hashable, Sendable {
         case .abandoned: self = .abandoned
         }
     }
-
-    public var collectionKind: CollectionKind {
-        switch self {
-        case .watching: .watching
-        case .watchLater: .watchLater
-        case .watched: .watched
-        case .abandoned: .abandoned
-        }
-    }
 }
 
 /// Media-type filter for collection projections (DOMAIN-LIB-002 / F-21).

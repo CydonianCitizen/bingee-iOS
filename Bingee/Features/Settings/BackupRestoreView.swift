@@ -242,7 +242,7 @@ struct BackupRestoreView: View {
         } header: {
             Text("Export backup")
         } footer: {
-            Text("JSON v4 includes your collection, viewing progress, ratings and favorites. Preferences and credentials stay on this device.")
+            Text("JSON v4 includes your collection, viewing progress, ratings, favorites and personal lists, including empty lists. Preferences and credentials stay on this device.")
         }
         .listRowBackground(palette.navy ? palette.surface : nil)
     }
@@ -276,7 +276,7 @@ struct BackupRestoreView: View {
         } header: {
             Text("Restore backup")
         } footer: {
-            Text("Review a validated v4 backup before replacing your collection. Your preferences and credentials are kept.")
+            Text("Only Bingee JSON v4 is supported. Review the backup before replacing your collection and personal lists. Preferences and credentials stay on this device.")
         }
         .listRowBackground(palette.navy ? palette.surface : nil)
     }
@@ -656,7 +656,7 @@ struct BackupRestoreResultSheet: View {
                         Text("Backup restored")
                             .font(.title2.bold())
                             .accessibilityAddTraits(.isHeader)
-                        Text("Your collection is available offline. Your preferences and credentials were preserved.")
+                        Text("Your collection and personal lists are available offline. Your preferences and credentials were preserved.")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)

@@ -1295,36 +1295,36 @@
         }
       }
     },
-    "Review a validated v4 backup before replacing your collection. Your preferences and credentials are kept." : {
+    "Only Bingee JSON v4 is supported. Review the backup before replacing your collection and personal lists. Preferences and credentials stay on this device." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Review a validated v4 backup before replacing your collection. Your preferences and credentials are kept."
+            "value" : "Only Bingee JSON v4 is supported. Review the backup before replacing your collection and personal lists. Preferences and credentials stay on this device."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Controlla il backup v4 convalidato prima di sostituire la raccolta. Preferenze e credenziali restano invariate."
+            "value" : "È supportato solo il formato JSON v4 di Bingee. Controlla il backup prima di sostituire la raccolta e le liste personali. Preferenze e credenziali restano sul dispositivo."
           }
         }
       }
     },
-    "Your collection is available offline. Your preferences and credentials were preserved." : {
+    "Your collection and personal lists are available offline. Your preferences and credentials were preserved." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your collection is available offline. Your preferences and credentials were preserved."
+            "value" : "Your collection and personal lists are available offline. Your preferences and credentials were preserved."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La raccolta è disponibile offline. Preferenze e credenziali sono rimaste invariate."
+            "value" : "La raccolta e le liste personali sono disponibili offline. Preferenze e credenziali sono rimaste invariate."
           }
         }
       }
@@ -3653,18 +3653,18 @@
         }
       }
     },
-    "Export JSON v4 or restore from Files" : {
+    "Export or restore JSON v4 only" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Export JSON v4 or restore from Files"
+            "value" : "Export or restore JSON v4 only"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esporta JSON v4 o ripristina da File"
+            "value" : "Esporta o ripristina solo JSON v4"
           }
         }
       }
@@ -4259,18 +4259,18 @@
         }
       }
     },
-    "JSON v4 includes your collection, viewing progress, ratings and favorites. Preferences and credentials stay on this device." : {
+    "JSON v4 includes your collection, viewing progress, ratings, favorites and personal lists, including empty lists. Preferences and credentials stay on this device." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "JSON v4 includes your collection, viewing progress, ratings and favorites. Preferences and credentials stay on this device."
+            "value" : "JSON v4 includes your collection, viewing progress, ratings, favorites and personal lists, including empty lists. Preferences and credentials stay on this device."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "JSON v4 include raccolta, progressi di visione, valutazioni e preferiti. Preferenze e credenziali restano sul dispositivo."
+            "value" : "Il backup JSON v4 include raccolta, progressi di visione, valutazioni, preferiti e liste personali, anche vuote. Preferenze e credenziali restano sul dispositivo."
           }
         }
       }
@@ -6301,18 +6301,18 @@
         }
       }
     },
-    "Portable preferences" : {
+    "Local preferences" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Portable preferences"
+            "value" : "Local preferences"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Preferenze portabili"
+            "value" : "Preferenze locali"
           }
         }
       }
@@ -7770,23 +7770,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cerca serie TV su TMDB"
-          }
-        }
-      }
-    },
-    "search.offline_notice" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Search isn’t available in this version."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La ricerca non è disponibile in questa versione."
           }
         }
       }

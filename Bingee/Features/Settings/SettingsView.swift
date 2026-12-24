@@ -47,7 +47,7 @@ struct SettingsView: View {
                 NavigationLink(value: ShellNavigation.Route.settingsBackupRestore) {
                     settingsRow(
                         title: "Backup & Restore",
-                        subtitle: "Export JSON v4 or restore from Files",
+                        subtitle: "Export or restore JSON v4 only",
                         systemImage: "arrow.triangle.2.circlepath.doc.on.clipboard"
                     )
                 }
@@ -220,7 +220,7 @@ struct AppearanceSettingsView: View {
                         .tint(BingeeStyle.accent)
                         .accessibilityIdentifier("settings.appearance.spoilers")
                 } header: {
-                    Text("Portable preferences")
+                    Text("Local preferences")
                 } footer: {
                     Text("Midnight and Dark both back up as Dark. The navy palette stays on this device.")
                     Text("Theme, language, spoiler protection and collection layouts stay on this device when you restore a backup.")

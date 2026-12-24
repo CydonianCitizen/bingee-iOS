@@ -1,10 +1,9 @@
 # Liste personali e backup Bingee v4
-**Proposta per il congelamento con v1.0.0 · iOS e Android**  
-Progetto aggiornato su indicazione del proprietario. Il §3 è il contratto portabile completo proposto. Le decisioni da ratificare sono al §8. Nessuna modifica applicata ai prodotti.
+**Profilo iOS vigente** · [Contratto del backup](BACKUP_CONTRACT.md). Import ed export accettano solo Bingee JSON v4. Le liste personali sono incluse, anche se vuote. Preferenze e credenziali restano locali. Il ripristino sostituisce raccolta e liste dopo conferma. La sezione 3 descrive il formato. Le analisi iniziali, il piano Android e le decisioni di rilascio documentano il contesto storico.
 
 Una lista è una sequenza nominata di film e serie. L'ordine delle liste e quello dei titoli sono due scelte indipendenti dell'utente. Il backup descrive ogni titolo una volta sola. Una voce in lista è un dato personale sufficiente per conservarlo. **Solo la presenza di `addedAt` significa appartenenza alla libreria.**
 
-## 1. Riscontri e differenze
+## 1. Riscontri storici prima dell’implementazione delle liste
 
 Ispezione statica con `git status --short --branch`, `git rev-parse HEAD`, `rg`, `sed` e lettura dei file pubblici Android tramite GitHub (albero Git e sorgenti raw). iOS `main` a `2ee002faa785a08a859271879d127e47ded136ba`, Swift 6, GRDB, iOS/iPadOS 17+. Il file locale non tracciato `BingeeTests/Backup/BackupV4BaselineTests.swift` preesisteva e non costituisce un risultato di test. Android verificato a [8f5d301](https://github.com/CydonianCitizen/bingee/tree/8f5d30128e8fa43f82b7c43d70b176d04716088e), successivo riferimento di lavoro rispetto a `576a1d6` citato nel [piano iOS](IMPLEMENTATION_PLAN.md). Nessuna esecuzione delle app o certificazione di parità.
 
@@ -12,10 +11,10 @@ Ispezione statica con `git status --short --branch`, `git rev-parse HEAD`, `rg`,
 |---|---|---|
 | Versione e limiti | Il percorso app in [BackupRestoreService](Bingee/Data/Backup/BackupRestoreService.swift) tenta un secondo decoder dopo errori v4. Il profilo attuale ammette fino a 512 MiB. | Solo v4. Eliminare dal prodotto decoder alternativi, fallback, writer, regole, fixture e suite dedicate ad altre versioni. Conservare le funzioni condivise utili a v4. Allineare limiti, messaggi e test al §3. |
 | Profilo personale | [Codec Swift](Bingee/Data/Backup/BackupV4Codec.swift) e [contratto Android](https://github.com/CydonianCitizen/bingee/blob/8f5d30128e8fa43f82b7c43d70b176d04716088e/docs/backup-format-v4.md) prevedono `movies` e `series`, niente liste. Entrambi respingono un titolo privo di fatti diretti o episodi visti. [Restore app](Bingee/Data/Backup/BackupRestoreService.swift) preserva le preferenze. | Validare l'ammissibilità dopo la risoluzione di tutte le liste. Mantenere le preferenze locali. |
-| Precisione | [Writer su file](Bingee/Data/Backup/BackupV4StreamingService.swift) riduce il giorno all'anno. [Restore Swift](Bingee/Data/Backup/BackupV4RestoreService.swift) crea il 1° gennaio per entrambi i tipi. [BackupDataStore.kt](https://github.com/CydonianCitizen/bingee/blob/8f5d30128e8fa43f82b7c43d70b176d04716088e/app/src/main/java/com/cydoniancitizen/bingee/data/importexport/BackupDataStore.kt) ripristina `releaseDate=null` e `releaseYear=year`, esporta solo `year`. | Aggiungere la data completa al wire e la precisione annuale al DB iOS. |
+| Precisione | [Writer su file](Bingee/Data/Backup/BackupExportService.swift) riduce il giorno all'anno. [Restore Swift](Bingee/Data/Backup/BackupV4RestoreService.swift) crea il 1° gennaio per entrambi i tipi. [BackupDataStore.kt](https://github.com/CydonianCitizen/bingee/blob/8f5d30128e8fa43f82b7c43d70b176d04716088e/app/src/main/java/com/cydoniancitizen/bingee/data/importexport/BackupDataStore.kt) ripristina `releaseDate=null` e `releaseYear=year`, esporta solo `year`. | Aggiungere la data completa al wire e la precisione annuale al DB iOS. |
 | Ordine | Swift in memoria segue gli array, su file ordina numericamente per primario, alias e coordinate. [PortableSnapshotDao.kt](https://github.com/CydonianCitizen/bingee/blob/8f5d30128e8fa43f82b7c43d70b176d04716088e/app/src/main/java/com/cydoniancitizen/bingee/data/library/local/PortableSnapshotDao.kt) pagina per ID locale, riferimenti per ruolo e valore numerico. | Stessa serializzazione canonica per tutti i writer. Cambiare anche la paginazione Android, ordinare il solo lotto non basta. |
 
-## 2. Persistenza e operazioni
+## 2. Piano di implementazione della persistenza e delle operazioni
 
 ### Schema logico e vincoli SQLite
 
@@ -42,7 +41,7 @@ Riutilizzare `media.id`, `media_aliases` (un primario obbligatorio per titolo es
 3. Lasciare intatto ogni `release_day` esistente e inizializzare `release_year` a NULL. Non inferire la precisione dal mese o dal giorno. Per le nuove scritture, compresi restore e refresh, salvare una data completa solo quando disponibile, altrimenti il solo anno noto o entrambi NULL.
 4. Verificare conteggi e identità prima/dopo, esclusività anno/giorno, `foreign_key_check` e integrità. Un errore annulla lo step e il relativo registro. Provare riapertura, interruzione, DB attuale, nuovo e futuro, data bisestile e data assente.
 
-## 3. Contratto normativo proposto · Bingee Backup v4
+## 3. Contratto del formato · Bingee Backup v4
 
 ### File e scalari
 
@@ -256,7 +255,7 @@ Calcolo verificato con Python 3, serializzando in UTF-8 compatto e sommando le l
 
 **Margine di 34080605 byte** rispetto a 128 × 1048576 = 134217728 byte. Questo dimostra che i massimi numerici sono raggiungibili insieme. Non garantisce che ogni combinazione di campi rientri. Con gli stessi dati e titoli di 800 lettere ASCII, ancora entro il limite individuale, si aggiungono 50000 × 760 = 38000000 byte, per un totale di 138137123 byte. Anche spazi, escape e caratteri multibyte incidono. Il limite byte è indipendente e vincolante. Contare i byte effettivi anche durante l'export, interrompere prima della consegna e spiegare lo sforamento senza omettere dati.
 
-### Import iniziale
+### Piano di import iniziale
 
 **Partire dall'attuale percorso iOS in memoria.** [BackupFileCoordinator](Bingee/Features/Settings/BackupFileCoordinator.swift) e [BackupInputReader](Bingee/Data/Backup/BackupInputReader.swift) leggono a blocchi in un unico `Data` con tetto verificato sui byte realmente letti. Ridurre il tetto a 128 MiB. Usare il parser v4 sui byte del buffer senza conversione globale a stringa, albero JSON intermedio o seconda decodifica. Creare direttamente i valori tipizzati. Limitare le collezioni durante il parsing, compreso il totale combinato film e serie. Non preallocare i massimi per un file piccolo.
 
@@ -280,7 +279,7 @@ Il picco include input, testo decodificato, record, capacità extra degli array,
 5. **Replace.** Aggiornare conteggi, conferma e cancellazione. Svuotare le liste prima dei media, ricostruire gli ID locali e poi le voci nella stessa transazione Room. Preservare DataStore, preferenze e credenziali. Verificare rollback, annullamento, ripresa di una serie abbandonata e assenza di chiamate TMDB.
 6. **Conformità.** Allineare schema JSON, risorse di test e benchmark Android ai §§3–6. Eseguire import ed export reali in entrambe le direzioni con dati sintetici, clock fisso, ID locali diversi, preferenze diverse, riavvio e confronto dei byte. Registrare revisioni, dispositivi e risultati.
 
-## 8. Decisioni ancora aperte
+## 8. Decisioni aperte alla stesura della proposta
 
 | Tema | Raccomandazione |
 |---|---|

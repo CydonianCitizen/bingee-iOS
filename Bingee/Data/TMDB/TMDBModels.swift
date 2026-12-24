@@ -141,16 +141,6 @@ enum TMDBEpisodeListPresence: Equatable, Sendable {
     case missing
     case nullValue
     case present([TMDBEpisodeDetails])
-
-    var isExplicitlyEmpty: Bool {
-        if case .present(let items) = self { return items.isEmpty }
-        return false
-    }
-
-    var episodesOrNil: [TMDBEpisodeDetails]? {
-        if case .present(let items) = self { return items }
-        return nil
-    }
 }
 
 /// Domain-level season detail payload mapped from `GET /3/tv/{series_id}/season/{season_number}`.

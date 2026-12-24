@@ -52,6 +52,7 @@ playground.xcworkspace
 # File di configurazione locale / chiavi API
 .env
 *.local.xcconfig
+*.p12
 
 # Log, report, documentazione interna e file per agenti
 *.log

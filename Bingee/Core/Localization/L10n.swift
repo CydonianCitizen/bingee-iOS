@@ -14,9 +14,6 @@ enum L10n {
     static var homeContinueWatchingTitle: LocalizedStringKey { LocalizedStringKey("home.continue_watching.title") }
     static var homeContinueWatchingEmpty: LocalizedStringKey { LocalizedStringKey("home.continue_watching.empty") }
 
-    static var searchTitle: LocalizedStringKey { LocalizedStringKey("search.title") }
-    static var searchOfflineNotice: LocalizedStringKey { LocalizedStringKey("search.offline_notice") }
-
     static var yourBingeeTitle: LocalizedStringKey { LocalizedStringKey("your_bingee.title") }
     static var yourBingeeEmptySubtitle: LocalizedStringKey { LocalizedStringKey("your_bingee.empty_subtitle") }
 
