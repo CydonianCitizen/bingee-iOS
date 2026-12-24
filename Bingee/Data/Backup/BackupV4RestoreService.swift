@@ -21,9 +21,10 @@ extension BackupV4Document {
         try PortableStore.clearPortableAndTechnicalTables(db)
         try injector?.trigger(.duringPortableCleanup, db: db)
         let insertMedia = try db.makeStatement(sql: """
-            INSERT INTO media (kind, title, release_year)
-            VALUES (?, ?, ?)
+            INSERT INTO media (kind, title, release_day, release_year)
+            VALUES (?, ?, ?, ?)
             """)
+        var mediaIDs = [BackupV4ListItem: Int64]()
         let insertAlias = try db.makeStatement(sql: """
             INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias)
             VALUES ('TMDB', ?, ?, ?, ?)
@@ -72,8 +73,13 @@ extension BackupV4Document {
         for movie in doc.movies {
                 if isCancelled() { throw CancellationError() }
             let titleData = Data(movie.title.utf8)
-            try insertMedia.execute(arguments: ["MOVIE", titleData, movie.year])
+            try insertMedia.execute(arguments: ["MOVIE", titleData, movie.releaseDate?.epochDay, movie.year])
             let mediaId = db.lastInsertedRowID
+            mediaIDs[.init(kind: .movie, tmdbId: movie.tmdbId)] = mediaId
+            if let date = movie.releaseDate {
+                try db.execute(sql: "INSERT INTO release_events(media_id,event_type,event_day) VALUES (?,'MOVIE_RELEASE',?)",
+                               arguments: [mediaId, date.epochDay])
+            }
             try injector?.trigger(.afterMediaInsertion, db: db)
 
             try insertAlias.execute(arguments: ["MOVIE", movie.tmdbId, mediaId, 0])
@@ -113,8 +119,9 @@ extension BackupV4Document {
         for series in doc.series {
                 if isCancelled() { throw CancellationError() }
             let titleData = Data(series.title.utf8)
-            try insertMedia.execute(arguments: ["SERIES", titleData, series.year])
+            try insertMedia.execute(arguments: ["SERIES", titleData, series.releaseDate?.epochDay, series.year])
             let mediaId = db.lastInsertedRowID
+            mediaIDs[.init(kind: .tvSeries, tmdbId: series.tmdbId)] = mediaId
             try injector?.trigger(.afterMediaInsertion, db: db)
 
             try insertAlias.execute(arguments: ["SERIES", series.tmdbId, mediaId, 0])
@@ -174,9 +181,24 @@ extension BackupV4Document {
             }
         }
 
+        let insertList = try db.makeStatement(sql: "INSERT INTO custom_lists VALUES (?, ?, ?)")
+        let insertItem = try db.makeStatement(sql: "INSERT INTO custom_list_items VALUES (?, ?, ?)")
+        for (position, list) in doc.lists.enumerated() {
+            if isCancelled() { throw CancellationError() }
+            try insertList.execute(arguments: [list.id, Data(list.name.utf8), position])
+            for (itemPosition, item) in list.items.enumerated() {
+                if isCancelled() { throw CancellationError() }
+                guard let mediaID = mediaIDs[item] else { throw PersistenceError.invalidRecord }
+                try insertItem.execute(arguments: [list.id, mediaID, itemPosition])
+            }
+        }
+        try PortableSchema.validateLists(db)
+        guard try Int.fetchOne(db, sql: "SELECT count(*) FROM custom_lists") == doc.lists.count,
+              try Int.fetchOne(db, sql: "SELECT count(*) FROM custom_list_items") == doc.lists.reduce(0, { $0 + $1.items.count })
+        else { throw PersistenceError.invalidRecord }
         try injector?.trigger(.duringPersonalFactInsertion, db: db)
         try PortableStore.verifyRestoredIntegrity(db, expectedCounts: preview.counts,
-            expectedRetainedRowCount: 0, expectedReleaseEventCount: 0)
+            expectedRetainedRowCount: 0, expectedReleaseEventCount: movies.count { $0.releaseDate != nil })
         guard try Int.fetchOne(db, sql: "SELECT count(*) FROM media_aliases") == preview.counts.media + aliasCount,
               try Int.fetchOne(db, sql: "SELECT count(*) FROM favorites") == preview.favoriteCount,
               try PortableStore.preferences(db) == preview.preferences,

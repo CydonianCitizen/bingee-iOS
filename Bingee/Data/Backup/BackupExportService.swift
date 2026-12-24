@@ -105,6 +105,7 @@ struct BackupExportService: Sendable {
                         ma.external_id AS tmdb_id,
                         CASE WHEN length(m.title) <= 32768 THEN m.title END AS title,
                         m.release_day, m.release_year,
+                        EXISTS (SELECT 1 FROM custom_list_items i WHERE i.media_id=m.id) AS listed,
                         lm.added_s, lm.added_ns,
                         f.media_id AS is_fav, f.added_s AS fav_s, f.added_ns AS fav_ns,
                         mv.watched_s, mv.watched_ns, mv.watched_day,
@@ -116,16 +117,18 @@ struct BackupExportService: Sendable {
                     LEFT JOIN movie_viewing mv ON mv.media_id = m.id
                     LEFT JOIN ratings r ON r.media_id = m.id
                     WHERE m.kind = 'MOVIE'
-                      AND (lm.media_id IS NOT NULL OR f.media_id IS NOT NULL OR mv.media_id IS NOT NULL OR r.media_id IS NOT NULL)
+                      AND (lm.media_id IS NOT NULL OR f.media_id IS NOT NULL OR mv.media_id IS NOT NULL OR r.media_id IS NOT NULL
+                           OR EXISTS (SELECT 1 FROM custom_list_items i WHERE i.media_id=m.id))
                     ORDER BY ma.external_id ASC
                     """)
 
                 while let row = try movieRows.next() {
                     let facts = try Facts(db, row, remainingAliases: BackupV4Limits.maxAliases - writer.aliasCount)
                     try writer.movie(BackupV4Movie(tmdbId: row["tmdb_id"], title: facts.title,
-                        tmdbAliases: facts.aliases, year: facts.year, addedAt: facts.added,
+                        tmdbAliases: facts.aliases, releaseDate: facts.releaseDate, year: facts.year, addedAt: facts.added,
                         favorite: facts.favorite, favoriteAddedAt: facts.favoriteAt,
-                        watchedAt: try Facts.instant(row, "watched"), watchedDate: facts.day, rating: facts.rating))
+                        watchedAt: try Facts.instant(row, "watched"), watchedDate: facts.day, rating: facts.rating),
+                        listed: (row["listed"] as Int?) == 1)
                 }
                 try writer.beginSeries()
                 // Stream series joined with personal facts.
@@ -135,6 +138,7 @@ struct BackupExportService: Sendable {
                         ma.external_id AS tmdb_id,
                         CASE WHEN length(m.title) <= 32768 THEN m.title END AS title,
                         m.release_day, m.release_year,
+                        EXISTS (SELECT 1 FROM custom_list_items i WHERE i.media_id=m.id) AS listed,
                         lm.added_s, lm.added_ns,
                         f.media_id AS is_fav, f.added_s AS fav_s, f.added_ns AS fav_ns,
                         sc.completed_s, sc.completed_ns, sc.watched_day,
@@ -154,6 +158,7 @@ struct BackupExportService: Sendable {
                           OR sc.media_id IS NOT NULL
                           OR ab.media_id IS NOT NULL
                           OR r.media_id IS NOT NULL
+                          OR EXISTS (SELECT 1 FROM custom_list_items i WHERE i.media_id=m.id)
                           OR EXISTS (
                               SELECT 1 FROM seasons s
                               JOIN episodes e ON e.season_id = s.id
@@ -168,7 +173,7 @@ struct BackupExportService: Sendable {
                     let mediaId: Int64 = row["id"]
                     let facts = try Facts(db, row, remainingAliases: BackupV4Limits.maxAliases - writer.aliasCount)
                     try writer.series(BackupV4Series(tmdbId: row["tmdb_id"], title: facts.title,
-                        tmdbAliases: facts.aliases, year: facts.year, addedAt: facts.added,
+                        tmdbAliases: facts.aliases, releaseDate: facts.releaseDate, year: facts.year, addedAt: facts.added,
                         favorite: facts.favorite, favoriteAddedAt: facts.favoriteAt,
                         completedAt: try Facts.instant(row, "completed"), watchedDate: facts.day,
                         abandoned: (row["is_abandoned"] as Int64?) != nil, rating: facts.rating))
@@ -189,6 +194,39 @@ struct BackupExportService: Sendable {
                                                  episode: ep["ep_num"], watchedAt: watched))
                     }
                     try writer.endSeries()
+                }
+                let listCount = try Int.fetchOne(db, sql: "SELECT count(*) FROM custom_lists") ?? 0
+                let itemCount = try Int.fetchOne(db, sql: "SELECT count(*) FROM custom_list_items") ?? 0
+                guard listCount <= BackupV4Limits.maxLists, itemCount <= BackupV4Limits.maxTotalListItems else {
+                    throw BackupV4OperationalError.limitExceeded("Lists or list items")
+                }
+                do { try PortableSchema.validateLists(db) }
+                catch { throw BackupV4OperationalError.invalidData("List integrity") }
+                try writer.beginLists()
+                let lists = try Row.fetchCursor(db, sql: "SELECT id, name FROM custom_lists ORDER BY position")
+                var firstList = true
+                while let list = try lists.next() {
+                    try Task.checkCancellation()
+                    guard let name = String(data: list["name"], encoding: .utf8) else {
+                        throw BackupV4OperationalError.invalidData("List name")
+                    }
+                    try writer.beginList(id: list["id"], name: name, first: firstList)
+                    firstList = false
+                    let items = try Row.fetchCursor(db, sql: """
+                        SELECT a.kind, a.external_id FROM custom_list_items i
+                        JOIN media_aliases a ON a.media_id=i.media_id AND a.is_alias=0
+                        WHERE i.list_id=? ORDER BY i.position
+                        """, arguments: [list["id"] as String])
+                    var firstItem = true
+                    while let item = try items.next() {
+                        try Task.checkCancellation()
+                        guard let kind = MediaKind(portableName: item["kind"]) else {
+                            throw BackupV4OperationalError.invalidData("List item type")
+                        }
+                        try writer.listItem(.init(kind: kind, tmdbId: item["external_id"]), first: firstItem)
+                        firstItem = false
+                    }
+                    try writer.endList()
                 }
                 try writer.finish()
                 return (writer.movieCount, writer.seriesCount, writer.aliasCount, writer.episodeCount,
@@ -231,6 +269,7 @@ struct BackupExportService: Sendable {
         let title: String
         var aliases: [Int64] = []
         var year: Int?
+        var releaseDate: CivilDate?
         let added: PortableInstant?
         let favorite: Bool
         let favoriteAt: PortableInstant?
@@ -253,7 +292,8 @@ struct BackupExportService: Sendable {
             }
             if let release: Int64 = row["release_day"] {
                 guard let date = CivilDate(epochDay: release) else { throw BackupV4OperationalError.invalidYear }
-                year = Int(date.year)
+                guard (1...9999).contains(date.year) else { throw BackupV4OperationalError.invalidYear }
+                releaseDate = date
             } else {
                 year = row["release_year"]
             }

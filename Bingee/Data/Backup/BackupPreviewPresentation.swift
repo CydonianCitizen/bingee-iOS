@@ -12,6 +12,8 @@ struct BackupPreviewPresentation: Equatable, Sendable {
     let seriesProgressCountText: String
     let episodeProgressCountText: String
     let abandonedSeriesCountText: String
+    let incomingListTexts: [String]
+    let currentTexts: [String]
 }
 
 enum BackupPreviewPresenter {
@@ -44,8 +46,29 @@ enum BackupPreviewPresenter {
             movieProgressCountText: formatCount("backup.preview.count.movie_progress", counts.movieProgress, bundle: locBundle, locale: locale),
             seriesProgressCountText: formatCount("backup.preview.count.series_progress", counts.seriesProgress, bundle: locBundle, locale: locale),
             episodeProgressCountText: formatCount("backup.preview.count.episode_progress", counts.episodeProgress, bundle: locBundle, locale: locale),
-            abandonedSeriesCountText: formatCount("backup.preview.count.abandoned_series", counts.abandonedSeries, bundle: locBundle, locale: locale)
+            abandonedSeriesCountText: formatCount("backup.preview.count.abandoned_series", counts.abandonedSeries, bundle: locBundle, locale: locale),
+            incomingListTexts: listTexts(preview.incoming, bundle: locBundle, locale: locale),
+            currentTexts: summaryTexts(preview.current, bundle: locBundle, locale: locale)
         )
+    }
+
+    private static func listTexts(_ summary: BackupContentsSummary?, bundle: Bundle, locale: Locale) -> [String] {
+        guard let summary else { return [] }
+        return [("backup.preview.count.lists", summary.lists),
+                ("backup.preview.count.list_items", summary.items),
+                ("backup.preview.count.list_only", summary.listOnly)].map {
+            formatCount($0.0, $0.1, bundle: bundle, locale: locale)
+        }
+    }
+
+    private static func summaryTexts(_ summary: BackupContentsSummary?, bundle: Bundle, locale: Locale) -> [String] {
+        guard let summary else { return [] }
+        let counts = [("titles", summary.titles), ("library", summary.library),
+                      ("favorites", summary.favorites), ("ratings", summary.ratings),
+                      ("movie_progress", summary.movieWatches), ("series_progress", summary.completions),
+                      ("episode_progress", summary.episodes), ("abandoned_series", summary.abandoned)]
+        return counts.map { formatCount("backup.preview.count." + $0.0, $0.1, bundle: bundle, locale: locale) }
+            + listTexts(summary, bundle: bundle, locale: locale)
     }
 
     static func describeFailure(_ failure: BackupV4Error, language: PortablePreferences.Language,

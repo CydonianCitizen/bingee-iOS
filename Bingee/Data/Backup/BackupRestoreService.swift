@@ -69,9 +69,11 @@ struct BackupRestoreService: Sendable {
         } catch {
             throw BackupRestoreFailure.storageFailureBeforeCommit(BackupStorageErrorDetail(error: error))
         }
-        let preferences = try await database.read { try PortableStore.preferences($0) }
+        let local = try await database.read { db in
+            (try PortableStore.preferences(db), try BackupContentsSummary.fetch(db))
+        }
         let plan = PreparedBackupImportPlan(databaseID: database.instanceID, capturedFence: fence,
-                                           document: document, preferences: preferences)
+                                           document: document, preferences: local.0, current: local.1)
         try Task.checkCancellation()
         await ledger.register(plan: plan)
         return plan
@@ -137,7 +139,7 @@ struct BackupRestoreService: Sendable {
         ) { db, isCancelled -> (retainedRowCount: Int, releaseEventCount: Int) in
             try plan.document.replace(in: db, preview: snapshot, isCancelled: isCancelled, injector: injector)
             if !isCancelled() { try invalidateProjection?() }
-            return (0, 0)
+            return (0, plan.document.movies.count { $0.releaseDate != nil })
         }
 
         switch executionResult {
@@ -249,12 +251,77 @@ struct BackupRestoreService: Sendable {
     }
 }
 
+struct BackupContentsSummary: Equatable, Sendable {
+    let titles: Int
+    let library: Int
+    let listOnly: Int
+    let lists: Int
+    let items: Int
+    let episodes: Int
+    let favorites: Int
+    let ratings: Int
+    let movieWatches: Int
+    let completions: Int
+    let abandoned: Int
+
+    static func fetch(_ db: Database) throws -> Self {
+        guard let row = try Row.fetchOne(db, sql: """
+            WITH facts AS (
+                SELECT m.id,
+                  EXISTS(SELECT 1 FROM custom_list_items i WHERE i.media_id=m.id) AS listed,
+                  EXISTS(SELECT 1 FROM library_membership l WHERE l.media_id=m.id) AS library,
+                  EXISTS(SELECT 1 FROM favorites f WHERE f.media_id=m.id) AS favorite,
+                  EXISTS(SELECT 1 FROM ratings r WHERE r.media_id=m.id) AS rating,
+                  EXISTS(SELECT 1 FROM movie_viewing v WHERE v.media_id=m.id) AS watched,
+                  EXISTS(SELECT 1 FROM series_completion c WHERE c.media_id=m.id) AS completed,
+                  EXISTS(SELECT 1 FROM abandoned_series a WHERE a.media_id=m.id) AS abandoned,
+                  EXISTS(SELECT 1 FROM seasons s JOIN episodes e ON e.season_id=s.id
+                    JOIN episode_viewing v ON v.episode_id=e.id WHERE s.media_id=m.id) AS episodes
+                FROM media m
+            )
+            SELECT count(*) FILTER (WHERE listed OR library OR favorite OR rating OR watched OR completed OR abandoned OR episodes) AS titles,
+              coalesce(sum(library),0) AS library,
+              count(*) FILTER (WHERE listed AND NOT (library OR favorite OR rating OR watched OR completed OR abandoned OR episodes)) AS list_only,
+              (SELECT count(*) FROM custom_lists) AS lists,
+              (SELECT count(*) FROM custom_list_items) AS items,
+              (SELECT count(*) FROM episode_viewing) AS episodes,
+              coalesce(sum(favorite),0) AS favorites, coalesce(sum(rating),0) AS ratings,
+              coalesce(sum(watched),0) AS watched, coalesce(sum(completed),0) AS completed,
+              coalesce(sum(abandoned),0) AS abandoned
+            FROM facts
+            """) else { throw PersistenceError.invalidRecord }
+        return .init(titles: row["titles"], library: row["library"], listOnly: row["list_only"],
+                     lists: row["lists"], items: row["items"], episodes: row["episodes"],
+                     favorites: row["favorites"], ratings: row["ratings"], movieWatches: row["watched"],
+                     completions: row["completed"], abandoned: row["abandoned"])
+    }
+}
+
+extension BackupV4Document {
+    var contentsSummary: BackupContentsSummary {
+        let direct = counts
+        let favorites = favoriteCount
+        let listItems = lists.reduce(0) { $0 + $1.items.count }
+        let referenced = Set(lists.flatMap(\.items))
+        let listOnly = movies.count { referenced.contains(.init(kind: .movie, tmdbId: $0.tmdbId)) &&
+            $0.addedAt == nil && !$0.favorite && $0.watchedAt == nil && $0.rating == nil } +
+            series.count { referenced.contains(.init(kind: .tvSeries, tmdbId: $0.tmdbId)) &&
+            $0.addedAt == nil && !$0.favorite && $0.completedAt == nil && !$0.abandoned &&
+            $0.rating == nil && $0.watchedEpisodes.isEmpty }
+        return .init(titles: direct.media, library: direct.library, listOnly: listOnly, lists: lists.count,
+                     items: listItems, episodes: direct.episodeProgress, favorites: favorites, ratings: direct.ratings,
+                     movieWatches: direct.movieProgress, completions: direct.seriesProgress, abandoned: direct.abandonedSeries)
+    }
+}
+
 struct BackupImportPreview: Equatable, Sendable {
     let sourceVersion: Int64
     let exportedAt: PortableInstant
     let counts: PortableStore.PortableRecordCounts
     let favoriteCount: Int
     let preferences: PortablePreferences
+    var incoming: BackupContentsSummary? = nil
+    var current: BackupContentsSummary? = nil
 }
 
 /// Sealed immutable import plan created from a single bounded read, strict parse, and semantic validation.
@@ -266,13 +333,14 @@ struct PreparedBackupImportPlan: Equatable, Sendable {
     fileprivate let document: BackupV4Document
     let preview: BackupImportPreview
 
-    fileprivate init(databaseID: UUID, capturedFence: WriteFence, document: BackupV4Document, preferences: PortablePreferences) {
+    fileprivate init(databaseID: UUID, capturedFence: WriteFence, document: BackupV4Document, preferences: PortablePreferences, current: BackupContentsSummary) {
         id = UUID()
         self.databaseID = databaseID
         self.capturedFence = capturedFence
         self.document = document
         preview = .init(sourceVersion: BackupV4Document.schemaVersion, exportedAt: document.exportedAt, counts: document.counts,
-                        favoriteCount: document.favoriteCount, preferences: preferences)
+                        favoriteCount: document.favoriteCount, preferences: preferences,
+                        incoming: document.contentsSummary, current: current)
     }
 }
 

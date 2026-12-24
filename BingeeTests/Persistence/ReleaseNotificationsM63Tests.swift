@@ -339,7 +339,10 @@ struct ReleaseNotificationsM63Tests {
         #expect(target.center.permissionRequests == 0)
         let exported = try await BackupExportService(database: target.db, clock: { HomeFixture.now }).testExport()
         #expect(exported.data == bytes)
-        #expect(Set(target.center.requests.keys).isDisjoint(with: pendingBefore.keys))
+        // A restored full release date can retain the same notification identity.
+        // Season and episode dates are local cache and must disappear on replacement.
+        #expect(target.center.requests.values.allSatisfy { $0.payload["kind"] == "MOVIE" })
+        #expect(summary.reconstructedReleaseEventCount > 0)
         #expect(await target.scheduler.enqueue().value)
     }
 

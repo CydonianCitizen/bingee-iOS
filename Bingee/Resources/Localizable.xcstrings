@@ -1808,19 +1808,87 @@
         }
       }
     },
+    "backup.preview.count.lists" : {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld lists"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld liste"
+          }
+        }
+      }
+    },
+    "backup.preview.count.list_items" : {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld list entries"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld voci nelle liste"
+          }
+        }
+      }
+    },
+    "backup.preview.count.list_only" : {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld titles only in lists"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld titoli solo in lista"
+          }
+        }
+      }
+    },
+    "backup.preview.current" : {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current local contents"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contenuto locale attuale"
+          }
+        }
+      }
+    },
     "backup.preview.replace_warning" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Restoring replaces all titles, progress, ratings and favorites. Your preferences and credentials are kept."
+            "value" : "Restoring replaces all titles, progress, ratings, favorites and lists, including empty local lists absent from the backup. Your preferences and credentials are kept."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il ripristino sostituisce titoli, progressi, valutazioni e preferiti. Preferenze e credenziali restano invariate."
+            "value" : "Il ripristino sostituisce titoli, progressi, valutazioni, preferiti e liste, comprese le liste locali vuote assenti dal backup. Preferenze e credenziali restano invariate."
           }
         }
       }

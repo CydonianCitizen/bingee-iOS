@@ -460,6 +460,17 @@ struct BackupRestorePreviewSheet: View {
                 }
                 .listRowBackground(palette.navy ? palette.surface : nil)
 
+                if !presentation.currentTexts.isEmpty {
+                    Section {
+                        ForEach(presentation.currentTexts, id: \.self) { text in
+                            Text(verbatim: text)
+                        }
+                    } header: {
+                        Text("backup.preview.current")
+                    }
+                    .listRowBackground(palette.navy ? palette.surface : nil)
+                }
+
                 Section("Contents to restore") {
                     countRow(presentation.titleCountText, systemImage: "film.stack")
                     countRow(presentation.seasonCountText, systemImage: "rectangle.stack")
@@ -471,6 +482,9 @@ struct BackupRestorePreviewSheet: View {
                     countRow(presentation.seriesProgressCountText, systemImage: "rosette")
                     countRow(presentation.episodeProgressCountText, systemImage: "list.bullet.rectangle")
                     countRow(presentation.abandonedSeriesCountText, systemImage: "pause.circle")
+                    ForEach(presentation.incomingListTexts, id: \.self) { text in
+                        countRow(text, systemImage: "list.bullet")
+                    }
                 }
                 .listRowBackground(palette.navy ? palette.surface : nil)
 

@@ -4,10 +4,13 @@ import Foundation
 
 enum BackupV4Limits {
     static let maxTMDBID: Int64 = 9_007_199_254_740_991 // 2^53 - 1
-    static let maxTitles = 250_000
-    static let maxAliases = 250_000
-    static let maxWatchedEpisodes = 5_000_000
-    static let maxBackupBytes = 536_870_912 // 512 MiB
+    static let maxTitles = 50_000
+    static let maxAliases = 50_000
+    static let maxWatchedEpisodes = 1_000_000
+    static let maxBackupBytes = 134_217_728 // 128 MiB
+    static let maxLists = 1_000
+    static let maxListItems = 50_000
+    static let maxTotalListItems = 100_000
     static let maxTitleLength = 8_192
     static let maxObjectProperties = 256
     static let maxKeyLength = 256
@@ -60,6 +63,7 @@ struct BackupV4Movie: Equatable, Sendable {
     var tmdbId: Int64
     var title: String
     var tmdbAliases: [Int64] = []
+    var releaseDate: CivilDate? = nil
     var year: Int? = nil
     var addedAt: PortableInstant? = nil
     var favorite: Bool = false
@@ -73,6 +77,7 @@ struct BackupV4Series: Equatable, Sendable {
     var tmdbId: Int64
     var title: String
     var tmdbAliases: [Int64] = []
+    var releaseDate: CivilDate? = nil
     var year: Int? = nil
     var addedAt: PortableInstant? = nil
     var favorite: Bool = false
@@ -84,6 +89,17 @@ struct BackupV4Series: Equatable, Sendable {
     var watchedEpisodes: [BackupV4WatchedEpisode] = []
 }
 
+struct BackupV4ListItem: Equatable, Sendable, Hashable {
+    var kind: MediaKind
+    var tmdbId: Int64
+}
+
+struct BackupV4List: Equatable, Sendable {
+    var id: String
+    var name: String
+    var items: [BackupV4ListItem]
+}
+
 struct BackupV4Document: Equatable, Sendable {
     static let formatId = "bingee-backup"
     static let schemaVersion: Int64 = 4
@@ -91,6 +107,73 @@ struct BackupV4Document: Equatable, Sendable {
     var exportedAt: PortableInstant
     var movies: [BackupV4Movie]
     var series: [BackupV4Series]
+    var lists: [BackupV4List] = []
+
+    /// Resolve aliases only after all root properties have been read.
+    func validatedGraph() throws -> Self {
+        guard movies.count + series.count <= BackupV4Limits.maxTitles,
+              lists.count <= BackupV4Limits.maxLists else { throw BackupV4Error.limitExceeded("titles or lists") }
+        var references = [BackupV4ListItem: BackupV4ListItem]()
+        var eligible = Set<BackupV4ListItem>()
+        var aliasCount = 0
+        func register(_ kind: MediaKind, _ id: Int64, _ aliases: [Int64], _ hasFacts: Bool) throws {
+            let primary = BackupV4ListItem(kind: kind, tmdbId: id)
+            aliasCount += aliases.count
+            guard aliasCount <= BackupV4Limits.maxAliases else { throw BackupV4Error.limitExceeded("aliases") }
+            for external in [id] + aliases {
+                guard (1...BackupV4Limits.maxTMDBID).contains(external) else {
+                    throw BackupV4Error.invalidStructure("title ID")
+                }
+                let key = BackupV4ListItem(kind: kind, tmdbId: external)
+                guard references.updateValue(primary, forKey: key) == nil else {
+                    throw BackupV4Error.duplicateIdentity("title or alias")
+                }
+            }
+            if hasFacts { eligible.insert(primary) }
+        }
+        for movie in movies {
+            guard movie.releaseDate == nil || movie.year == nil else { throw BackupV4Error.invalidStructure("releaseDate and year") }
+            try register(.movie, movie.tmdbId, movie.tmdbAliases,
+                         movie.addedAt != nil || movie.favorite || movie.watchedAt != nil || movie.rating != nil)
+        }
+        for show in series {
+            guard show.releaseDate == nil || show.year == nil else { throw BackupV4Error.invalidStructure("releaseDate and year") }
+            try register(.tvSeries, show.tmdbId, show.tmdbAliases,
+                         show.addedAt != nil || show.favorite || show.completedAt != nil ||
+                         show.abandoned || show.rating != nil || !show.watchedEpisodes.isEmpty)
+        }
+        var result = self
+        var ids = Set<CustomListID>()
+        var total = 0
+        for index in result.lists.indices {
+            let list = result.lists[index]
+            guard let id = CustomListID(list.id), CustomListName(list.name) != nil else {
+                throw BackupV4Error.invalidStructure("lists[\(index)]")
+            }
+            guard ids.insert(id).inserted else { throw BackupV4Error.duplicateIdentity("lists[\(index)].id") }
+            guard list.items.count <= BackupV4Limits.maxListItems,
+                  list.items.count <= BackupV4Limits.maxTotalListItems - total else {
+                throw BackupV4Error.limitExceeded("list items")
+            }
+            total += list.items.count
+            var seen = Set<BackupV4ListItem>()
+            for itemIndex in list.items.indices {
+                guard let primary = references[list.items[itemIndex]] else {
+                    throw BackupV4Error.conflictingReference("lists[\(index)].items[\(itemIndex)]")
+                }
+                guard seen.insert(primary).inserted else {
+                    throw BackupV4Error.duplicateIdentity("lists[\(index)].items[\(itemIndex)]")
+                }
+                result.lists[index].items[itemIndex] = primary
+                eligible.insert(primary)
+            }
+        }
+        guard movies.allSatisfy({ eligible.contains(.init(kind: .movie, tmdbId: $0.tmdbId)) }),
+              series.allSatisfy({ eligible.contains(.init(kind: .tvSeries, tmdbId: $0.tmdbId)) }) else {
+            throw BackupV4Error.invalidStructure("title without personal data or list")
+        }
+        return result
+    }
 }
 
 // MARK: - RFC 3339 UTC Instant & ISO Civil Date Helpers (Clock-Independent)
@@ -340,7 +423,7 @@ final class BackupV4Writer {
         try emit(#","movies":["#)
     }
 
-    private func title(_ id: Int64, _ text: String, _ aliases: [Int64], _ year: Int?) throws {
+    private func title(_ id: Int64, _ text: String, _ aliases: [Int64], _ date: CivilDate?, _ year: Int?) throws {
         try Task.checkCancellation()
         guard movieCount + seriesCount <= BackupV4Limits.maxTitles,
               aliases.count <= BackupV4Limits.maxAliases - aliasCount else {
@@ -363,21 +446,26 @@ final class BackupV4Writer {
             }
             try emit("]")
         }
+        if let date {
+            guard year == nil else { throw BackupV4OperationalError.invalidData("Release date and year") }
+            try emit(",\"releaseDate\":")
+            try emitJSONString(Self.civilDate(date))
+        }
         if let year {
             guard (1...BackupV4Limits.maxYear).contains(year) else { throw BackupV4OperationalError.invalidYear }
             try emit(",\"year\":\(year)")
         }
     }
 
-    func movie(_ movie: BackupV4Movie) throws {
+    func movie(_ movie: BackupV4Movie, listed: Bool = false) throws {
         guard movie.favorite || movie.favoriteAddedAt == nil,
               movie.watchedAt != nil || movie.watchedDate == nil,
-              movie.addedAt != nil || movie.favorite || movie.watchedAt != nil || movie.rating != nil else {
+              listed || movie.addedAt != nil || movie.favorite || movie.watchedAt != nil || movie.rating != nil else {
             throw BackupV4OperationalError.invalidData("Movie facts")
         }
         if movieCount > 0 { try emit(",") }
         movieCount += 1
-        try title(movie.tmdbId, movie.title, movie.tmdbAliases, movie.year)
+        try title(movie.tmdbId, movie.title, movie.tmdbAliases, movie.releaseDate, movie.year)
         if let addedAt = movie.addedAt {
             try emit(",\"addedAt\":")
             try emitJSONString(Self.timestamp(addedAt))
@@ -416,7 +504,7 @@ final class BackupV4Writer {
         if seriesCount > 0 { try emit(",") }
         seriesCount += 1
         seriesEpisodes = 0
-        try title(show.tmdbId, show.title, show.tmdbAliases, show.year)
+        try title(show.tmdbId, show.title, show.tmdbAliases, show.releaseDate, show.year)
         if let addedAt = show.addedAt {
             try emit(",\"addedAt\":")
             try emitJSONString(Self.timestamp(addedAt))
@@ -465,6 +553,30 @@ final class BackupV4Writer {
         try emit("}")
     }
 
+    func beginLists() throws { try emit(#"],"lists":["#) }
+
+    func beginList(id: String, name: String, first: Bool) throws {
+        guard CustomListID(id) != nil, CustomListName(name) != nil else {
+            throw BackupV4OperationalError.invalidData("List identity or name")
+        }
+        if !first { try emit(",") }
+        try emit("{\"id\":")
+        try emitJSONString(id)
+        try emit(",\"name\":")
+        try emitJSONString(name)
+        try emit(",\"items\":[")
+    }
+
+    func listItem(_ item: BackupV4ListItem, first: Bool) throws {
+        guard (1...BackupV4Limits.maxTMDBID).contains(item.tmdbId) else {
+            throw BackupV4OperationalError.invalidData("List item ID")
+        }
+        if !first { try emit(",") }
+        try emit("{\"type\":\"\(item.kind.portableName)\",\"tmdbId\":\(item.tmdbId)}")
+    }
+
+    func endList() throws { try emit("]}") }
+
     func finish() throws {
         try emit("]}")
         try flush()
@@ -506,6 +618,7 @@ enum BackupV4Encoder {
         guard document.movies.count + document.series.count <= BackupV4Limits.maxTitles else {
             throw BackupV4OperationalError.limitExceeded("Titles")
         }
+        let document = try document.validatedGraph()
         let writer = BackupV4Writer(sink: write)
         try writer.begin(document.exportedAt)
         var movieIDs = Set<Int64>()
@@ -515,16 +628,13 @@ enum BackupV4Encoder {
         for var movie in document.movies.sorted(by: { $0.tmdbId < $1.tmdbId }) {
             try register(movie.tmdbId, movie.tmdbAliases, in: &movieIDs, remaining: BackupV4Limits.maxAliases - writer.aliasCount)
             movie.tmdbAliases.sort()
-            try writer.movie(movie)
+            try writer.movie(movie, listed: true)
         }
         try writer.beginSeries()
         for var show in document.series.sorted(by: { $0.tmdbId < $1.tmdbId }) {
             try register(show.tmdbId, show.tmdbAliases, in: &seriesIDs, remaining: BackupV4Limits.maxAliases - writer.aliasCount)
             guard show.watchedEpisodes.count <= BackupV4Limits.maxWatchedEpisodes - writer.episodeCount else {
                 throw BackupV4OperationalError.limitExceeded("Watched episodes")
-            }
-            guard show.addedAt != nil || show.favorite || show.completedAt != nil || show.rating != nil || !show.watchedEpisodes.isEmpty else {
-                throw BackupV4OperationalError.invalidData("Series without personal facts")
             }
             show.tmdbAliases.sort()
             try writer.series(show)
@@ -540,6 +650,14 @@ enum BackupV4Encoder {
                 previous = episode
             }
             try writer.endSeries()
+        }
+        try writer.beginLists()
+        for (index, list) in document.lists.enumerated() {
+            try writer.beginList(id: list.id, name: list.name, first: index == 0)
+            for (itemIndex, item) in list.items.enumerated() {
+                try writer.listItem(item, first: itemIndex == 0)
+            }
+            try writer.endList()
         }
         try writer.finish()
     }
@@ -596,6 +714,8 @@ enum BackupV4Decoder {
         var episodeIDs = Set<Int64>()
         var totalAliases = 0
         var totalEpisodes = 0
+        var totalListItems = 0
+        var totalTitles = 0
 
         var isAtEnd: Bool { index >= bytes.count }
 
@@ -636,6 +756,7 @@ enum BackupV4Decoder {
             var exportedAt: PortableInstant?
             var movies: [BackupV4Movie]?
             var series: [BackupV4Series]?
+            var lists: [BackupV4List] = []
 
             skipWhitespace()
             if peek() == UInt8(ascii: "}") {
@@ -664,6 +785,8 @@ enum BackupV4Decoder {
                         movies = try parseMovies()
                     case "series":
                         series = try parseSeriesArray()
+                    case "lists":
+                        lists = try parseLists()
                     default:
                         var nodes = 0
                         try skipUnknownValue(depth: 0, nodes: &nodes)
@@ -686,7 +809,101 @@ enum BackupV4Decoder {
                 throw BackupV4Error.limitExceeded("titles > \(BackupV4Limits.maxTitles)")
             }
 
-            return BackupV4Document(exportedAt: exportedAt, movies: movies, series: series)
+            return try BackupV4Document(exportedAt: exportedAt, movies: movies, series: series, lists: lists).validatedGraph()
+        }
+
+        mutating func parseLists() throws -> [BackupV4List] {
+            try expect(UInt8(ascii: "["), "'['")
+            var result: [BackupV4List] = []
+            skipWhitespace()
+            if peek() == UInt8(ascii: "]") { index += 1; return result }
+            while true {
+                guard result.count < BackupV4Limits.maxLists else { throw BackupV4Error.limitExceeded("lists") }
+                try Task.checkCancellation()
+                try expect(UInt8(ascii: "{"), "'{'")
+                var seen = Set<ExactText>()
+                var id: String?
+                var name: String?
+                var items: [BackupV4ListItem]?
+                skipWhitespace()
+                if peek() == UInt8(ascii: "}") { index += 1 }
+                else {
+                    while true {
+                        let key = try parseKey(seen: &seen)
+                        try expect(UInt8(ascii: ":"), "':'")
+                        switch key {
+                        case "id": id = try parseString(maxUTF16: 36)
+                        case "name": name = try parseString(maxUTF16: 120)
+                        case "items": items = try parseListItems()
+                        default:
+                            var nodes = 0
+                            try skipUnknownValue(depth: 0, nodes: &nodes)
+                        }
+                        skipWhitespace()
+                        let next = advance()
+                        if next == UInt8(ascii: ",") { continue }
+                        if next == UInt8(ascii: "}") { break }
+                        throw BackupV4Error.malformedJSON("list object")
+                    }
+                }
+                guard let id, let name, let items else { throw BackupV4Error.invalidStructure("list fields") }
+                result.append(.init(id: id, name: name, items: items))
+                skipWhitespace()
+                let next = advance()
+                if next == UInt8(ascii: ",") { continue }
+                if next == UInt8(ascii: "]") { return result }
+                throw BackupV4Error.malformedJSON("lists array")
+            }
+        }
+
+        mutating func parseListItems() throws -> [BackupV4ListItem] {
+            try expect(UInt8(ascii: "["), "'['")
+            var result: [BackupV4ListItem] = []
+            skipWhitespace()
+            if peek() == UInt8(ascii: "]") { index += 1; return result }
+            while true {
+                guard result.count < BackupV4Limits.maxListItems,
+                      totalListItems < BackupV4Limits.maxTotalListItems else {
+                    throw BackupV4Error.limitExceeded("list items")
+                }
+                try expect(UInt8(ascii: "{"), "'{'")
+                var seen = Set<ExactText>()
+                var kind: MediaKind?
+                var id: Int64?
+                skipWhitespace()
+                if peek() == UInt8(ascii: "}") { index += 1 }
+                else {
+                    while true {
+                        let key = try parseKey(seen: &seen)
+                        try expect(UInt8(ascii: ":"), "':'")
+                        switch key {
+                        case "type":
+                            let raw = try parseString(maxUTF16: 6)
+                            guard let value = MediaKind(portableName: raw) else {
+                                throw BackupV4Error.invalidStructure("list item type")
+                            }
+                            kind = value
+                        case "tmdbId": id = try parseTMDBID()
+                        default:
+                            var nodes = 0
+                            try skipUnknownValue(depth: 0, nodes: &nodes)
+                        }
+                        skipWhitespace()
+                        let next = advance()
+                        if next == UInt8(ascii: ",") { continue }
+                        if next == UInt8(ascii: "}") { break }
+                        throw BackupV4Error.malformedJSON("list item object")
+                    }
+                }
+                guard let kind, let id else { throw BackupV4Error.invalidStructure("list item fields") }
+                result.append(.init(kind: kind, tmdbId: id))
+                totalListItems += 1
+                skipWhitespace()
+                let next = advance()
+                if next == UInt8(ascii: ",") { continue }
+                if next == UInt8(ascii: "]") { return result }
+                throw BackupV4Error.malformedJSON("list items array")
+            }
         }
 
         mutating func parseMovies() throws -> [BackupV4Movie] {
@@ -699,6 +916,8 @@ enum BackupV4Decoder {
             }
             while true {
                 try Task.checkCancellation()
+                guard totalTitles < BackupV4Limits.maxTitles else { throw BackupV4Error.limitExceeded("titles") }
+                totalTitles += 1
                 let movie = try parseMovie()
                 result.append(movie)
                 if result.count > BackupV4Limits.maxTitles {
@@ -720,6 +939,7 @@ enum BackupV4Decoder {
             var title: String?
             var tmdbAliases: [Int64] = []
             var year: Int?
+            var releaseDate: CivilDate?
             var addedAt: PortableInstant?
             var favorite: Bool = false
             var favoriteAddedAt: PortableInstant?
@@ -750,6 +970,8 @@ enum BackupV4Decoder {
                         title = t
                     case "tmdbAliases":
                         tmdbAliases = try parseAliases(isMovie: true)
+                    case "releaseDate":
+                        releaseDate = try BackupV4DateCodec.parseCivilDate(parseString(maxUTF16: 10))
                     case "year":
                         let y = try parseStrictInteger()
                         guard y >= 1 && y <= Int64(BackupV4Limits.maxYear) else {
@@ -768,6 +990,8 @@ enum BackupV4Decoder {
                         watchedDate = try BackupV4DateCodec.parseCivilDate(parseString(maxUTF16: 10))
                     case "rating":
                         rating = try parseRating()
+                    case "completedAt", "abandoned", "watchedEpisodes":
+                        throw BackupV4Error.invalidStructure("series field in movie")
                     default:
                         var nodes = 0
                         try skipUnknownValue(depth: 0, nodes: &nodes)
@@ -788,14 +1012,12 @@ enum BackupV4Decoder {
             if watchedDate != nil && watchedAt == nil {
                 throw BackupV4Error.invalidStructure("watchedDate requires watchedAt")
             }
-            guard addedAt != nil || favorite || watchedAt != nil || rating != nil else {
-                throw BackupV4Error.invalidStructure("movie has no personal data")
-            }
 
             return BackupV4Movie(
                 tmdbId: tmdbId,
                 title: title,
                 tmdbAliases: tmdbAliases,
+                releaseDate: releaseDate,
                 year: year,
                 addedAt: addedAt,
                 favorite: favorite,
@@ -816,6 +1038,8 @@ enum BackupV4Decoder {
             }
             while true {
                 try Task.checkCancellation()
+                guard totalTitles < BackupV4Limits.maxTitles else { throw BackupV4Error.limitExceeded("titles") }
+                totalTitles += 1
                 let show = try parseSeries()
                 result.append(show)
                 if result.count > BackupV4Limits.maxTitles {
@@ -837,6 +1061,7 @@ enum BackupV4Decoder {
             var title: String?
             var tmdbAliases: [Int64] = []
             var year: Int?
+            var releaseDate: CivilDate?
             var addedAt: PortableInstant?
             var favorite: Bool = false
             var favoriteAddedAt: PortableInstant?
@@ -869,6 +1094,8 @@ enum BackupV4Decoder {
                         title = t
                     case "tmdbAliases":
                         tmdbAliases = try parseAliases(isMovie: false)
+                    case "releaseDate":
+                        releaseDate = try BackupV4DateCodec.parseCivilDate(parseString(maxUTF16: 10))
                     case "year":
                         let y = try parseStrictInteger()
                         guard y >= 1 && y <= Int64(BackupV4Limits.maxYear) else {
@@ -891,6 +1118,8 @@ enum BackupV4Decoder {
                         rating = try parseRating()
                     case "watchedEpisodes":
                         watchedEpisodes = try parseWatchedEpisodes()
+                    case "watchedAt":
+                        throw BackupV4Error.invalidStructure("movie field in series")
                     default:
                         var nodes = 0
                         try skipUnknownValue(depth: 0, nodes: &nodes)
@@ -914,14 +1143,12 @@ enum BackupV4Decoder {
             if abandoned && addedAt == nil {
                 throw BackupV4Error.invalidStructure("abandoned requires addedAt")
             }
-            guard addedAt != nil || favorite || completedAt != nil || abandoned || rating != nil || !watchedEpisodes.isEmpty else {
-                throw BackupV4Error.invalidStructure("series has no personal data")
-            }
 
             return BackupV4Series(
                 tmdbId: tmdbId,
                 title: title,
                 tmdbAliases: tmdbAliases,
+                releaseDate: releaseDate,
                 year: year,
                 addedAt: addedAt,
                 favorite: favorite,
@@ -976,11 +1203,11 @@ enum BackupV4Decoder {
             }
             while true {
                 try Task.checkCancellation()
-                let ep = try parseWatchedEpisode()
-                totalEpisodes += 1
-                guard totalEpisodes <= BackupV4Limits.maxWatchedEpisodes else {
+                guard totalEpisodes < BackupV4Limits.maxWatchedEpisodes else {
                     throw BackupV4Error.limitExceeded("watchedEpisodes > \(BackupV4Limits.maxWatchedEpisodes)")
                 }
+                let ep = try parseWatchedEpisode()
+                totalEpisodes += 1
                 let coord = (Int64(ep.season) << 32) | Int64(ep.episode)
                 if !localIDs.insert(ep.tmdbId).inserted {
                     if !coords.contains(coord) {

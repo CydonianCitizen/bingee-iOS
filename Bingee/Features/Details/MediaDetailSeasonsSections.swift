@@ -215,7 +215,9 @@ extension MediaDetailsView {
                 seasonEmptyEpisodesNotice(season.summary.coverageStatus)
                     .padding(.vertical, 12)
             } else {
-                LazyVStack(alignment: .leading, spacing: 0) {
+                // Keep one lazy layout for the season cards. Nested lazy height
+                // estimates can stall fast scrolling on iOS 18. Episodes are paged.
+                VStack(alignment: .leading, spacing: 0) {
                     ForEach(Array(season.episodes.prefix(displayedEpisodeCount).enumerated()), id: \.element.id) { index, episode in
                         if index > 0 { Divider() }
                         episodeRow(episode, snapshot: snapshot)

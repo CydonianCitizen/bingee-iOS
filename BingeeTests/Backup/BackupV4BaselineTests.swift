@@ -29,7 +29,7 @@ struct BackupV4BaselineTests {
 
     @Test func fixedTimestampBytes() async throws {
         let prefix = Self.header + Self.movie + #"],"series":["# + Self.show
-        let expected = Data((prefix + Self.first + "," + Self.second + "]}]}").utf8)
+        let expected = Data((prefix + Self.first + "," + Self.second + #"]}],"lists":[]}"#).utf8)
         let bytes = try await Self.writers(expected)
         #expect(bytes.memory == expected)
         #expect(bytes.file == expected)
@@ -38,9 +38,9 @@ struct BackupV4BaselineTests {
     @Test func reversedAliasesAndEpisodes() async throws {
         let prefix = (Self.header + Self.movie + #"],"series":["# + Self.show)
             .replacingOccurrences(of: "[2,3]", with: "[3,2]")
-        let input = Data((prefix + Self.second + "," + Self.first + "]}]}").utf8)
+        let input = Data((prefix + Self.second + "," + Self.first + #"]}],"lists":[]}"#).utf8)
         let bytes = try await Self.writers(input)
-        let sorted = (Self.header + Self.movie + #"],"series":["# + Self.show) + Self.first + "," + Self.second + "]}]}"
+        let sorted = (Self.header + Self.movie + #"],"series":["# + Self.show) + Self.first + "," + Self.second + #"]}],"lists":[]}"#
         #expect(bytes.file == Data(sorted.utf8))
         #expect(bytes.memory == bytes.file)
     }
@@ -50,7 +50,7 @@ struct BackupV4BaselineTests {
             .appendingPathComponent("Fixtures/BackupV4/valid-full.json")
         let bytes = try await Self.writers(Data(contentsOf: fixture))
         let hash = SHA256.hash(data: bytes.file).map { String(format: "%02x", $0) }.joined()
-        #expect(hash == "1f7b843dcb9b49342f2150a6a52ef592d84f8d3c7daa6fa21dee2fac36dffa05")
+        #expect(hash == "f392a06ac97014cf8b80af76f8ec80b7a270bb488b9a88603e1d33cb61e48624")
         let memory = try BackupV4Decoder.decode(data: bytes.memory)
         let file = try BackupV4Decoder.decode(data: bytes.file)
         #expect(memory.movies.map(\.tmdbId) == [600, 1399])

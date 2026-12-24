@@ -12,9 +12,7 @@ final class BingeeUITests: XCTestCase {
         XCTAssertFalse(allow.isEnabled)
         capture("M63-Undetermined", app)
 
-        // The iPad accessibility frame spans the full row. Tap the trailing native switch.
-        enable.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5))
-            .withOffset(CGVector(dx: -20, dy: 0)).tap()
+        tapSwitch(enable)
         let quiet = app.buttons["settings.notifications.provisional"].firstMatch
         let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: quiet)
         XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 10), .completed)
@@ -27,8 +25,7 @@ final class BingeeUITests: XCTestCase {
         let movies = app.switches["settings.notifications.movies"].firstMatch
         let original = movies.value as? String
         XCTAssertTrue(original == "0" || original == "1")
-        movies.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5))
-            .withOffset(CGVector(dx: -20, dy: 0)).tap()
+        tapSwitch(movies)
         let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", original == "0" ? "1" : "0"), object: movies)
         XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 10), .completed)
         lead.tap()
@@ -154,8 +151,14 @@ final class BingeeUITests: XCTestCase {
         let scope = app.buttons["taste.scope"].firstMatch
         scrollUntilVisible(scope, in: app)
         for name in ["Movies", "Series", "All"] {
+            let option = app.buttons[name].firstMatch
+            let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: option)
+            wait(for: [closed], timeout: 5)
+            let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: scope)
+            wait(for: [ready], timeout: 5)
             scope.tap()
-            app.buttons[name].firstMatch.tap()
+            XCTAssertTrue(option.waitForExistence(timeout: 5))
+            option.tap()
             capture(name, app)
         }
         let expand = app.buttons["taste.expand"].firstMatch
@@ -233,7 +236,7 @@ final class BingeeUITests: XCTestCase {
                 capture("Viewing-months", app)
                 app.buttons["June"].firstMatch.tap()
                 let total = app.staticTexts["statistics.month.total"].firstMatch
-                scrollUntilVisible(total, in: app)
+                revealRow(total, in: app.collectionViews.firstMatch)
                 XCTAssertTrue(total.isHittable)
                 XCTAssertEqual(total.label, "Known watch time, 51 min")
                 capture("Viewing-chart", app)
@@ -437,7 +440,7 @@ final class BingeeUITests: XCTestCase {
         goBack(in: app)
         XCTAssertTrue(app.buttons["your_bingee.settings_button"].firstMatch.waitForExistence(timeout: 8))
         XCUIDevice.shared.system.open(URL(string: "bingee-widget://open/v1/destination/search")!)
-        XCTAssertTrue(app.buttons["search.toolbar.credentials"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["search.manage_credentials"].waitForExistence(timeout: 15))
         capture("M74-Search-en", app)
         XCUIDevice.shared.system.open(URL(string: "bingee-widget://open/v1/destination/bogus")!)
         XCTAssertTrue(app.buttons["home.bell"].waitForExistence(timeout: 15))
@@ -462,6 +465,9 @@ final class BingeeUITests: XCTestCase {
         app.terminate()
         XCUIDevice.shared.system.open(URL(string: "bingee-widget://open/v1/destination/watching")!)
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
+        // The system URL launches a new process without the test host's temporary defaults.
+        let onboarding = app.buttons["onboarding.continue_offline"]
+        if onboarding.waitForExistence(timeout: 5) { onboarding.tap() }
         XCTAssertTrue(app.navigationBars["Watching"].waitForExistence(timeout: 20))
     }
 
@@ -474,7 +480,7 @@ final class BingeeUITests: XCTestCase {
         XCTAssertTrue(continueOffline.waitForExistence(timeout: 5))
         XCTAssertFalse(app.tabBars.firstMatch.exists)
         continueOffline.tap()
-        XCTAssertTrue(app.buttons["search.toolbar.credentials"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["search.manage_credentials"].waitForExistence(timeout: 20))
     }
 
     @MainActor
@@ -620,7 +626,7 @@ final class BingeeUITests: XCTestCase {
             XCTAssertTrue(season1Header.waitForExistence(timeout: 6))
 
             let ep3Row = app.buttons["details.episode.row.1.3"].firstMatch
-            if !ep3Row.exists {
+            if season1Header.value as? String == "Collapsed" {
                 season1Header.tap()
             }
             scrollUntilVisible(ep3Row, in: app)
@@ -678,6 +684,31 @@ final class BingeeUITests: XCTestCase {
     }
 
     @MainActor
+    func testFastScrollingExpandedSeason() {
+        let app = launchCleanOfflineApp(skipOnboarding: true, m33Fixture: true)
+        let yourBingeeTab = tabButton(in: app, named: "Your bingee")
+        XCTAssertTrue(yourBingeeTab.waitForExistence(timeout: 15))
+        yourBingeeTab.tap()
+
+        let series = app.buttons["your_bingee.preview.tvSeries.1"].firstMatch
+        XCTAssertTrue(series.waitForExistence(timeout: 8))
+        series.tap()
+
+        let scroll = app.scrollViews.firstMatch
+        XCTAssertTrue(scroll.waitForExistence(timeout: 5))
+        let header = app.buttons["details.season.header.1"].firstMatch
+        for _ in 0..<3 {
+            scroll.swipeUp()
+            XCTAssertTrue(header.waitForExistence(timeout: 5))
+            XCTAssertEqual(header.value as? String, "Expanded")
+            scroll.swipeDown()
+        }
+        scrollUntilVisible(header, in: app)
+        header.tap()
+        XCTAssertEqual(header.value as? String, "Collapsed")
+    }
+
+    @MainActor
     func testM74SeasonCardsAndProgressActions() {
         let app = launchCleanOfflineApp(skipOnboarding: true, m33Fixture: true)
         let yourBingeeTab = tabButton(in: app, named: "Your bingee")
@@ -691,11 +722,14 @@ final class BingeeUITests: XCTestCase {
         let season1 = app.descendants(matching: .any)["details.season.header.1"].firstMatch
         let season2 = app.descendants(matching: .any)["details.season.header.2"].firstMatch
         let specials = app.descendants(matching: .any)["details.season.header.0"].firstMatch
-        scrollUntilVisible(season1, in: app)
+        revealRow(season1, in: app)
         XCTAssertTrue(season1.waitForExistence(timeout: 8))
         XCTAssertEqual(season1.value as? String, "Expanded")
+        revealRow(season2, in: app)
         XCTAssertEqual(season2.value as? String, "Collapsed")
+        revealRow(specials, in: app)
         XCTAssertEqual(specials.value as? String, "Collapsed")
+        revealRow(season1, in: app, towardTop: true)
         XCTAssertTrue(app.staticTexts["2 / 3 watched"].firstMatch.waitForExistence(timeout: 5))
         capture("M74-Season-Default-Expanded", app)
 
@@ -703,16 +737,17 @@ final class BingeeUITests: XCTestCase {
         XCTAssertEqual(season1.value as? String, "Collapsed")
         capture("M74-Season-Collapsed", app)
 
-        scrollUntilVisible(specials, in: app)
+        revealRow(specials, in: app)
         specials.tap()
         let specialEpisode = app.buttons["details.episode.row.0.1"].firstMatch
+        revealRow(specialEpisode, in: app)
         XCTAssertTrue(specialEpisode.waitForExistence(timeout: 6))
         capture("M74-Specials-Expanded", app)
 
-        scrollUntilVisible(season1, in: app)
+        revealRow(season1, in: app, towardTop: true)
         season1.tap()
         let episodeToggle = app.buttons["details.episode.toggle.1.3"].firstMatch
-        scrollUntilVisible(episodeToggle, in: app)
+        revealRow(episodeToggle, in: app)
         XCTAssertTrue(episodeToggle.waitForExistence(timeout: 6))
         episodeToggle.tap()
         XCTAssertTrue(app.staticTexts["3 / 3 watched"].firstMatch.waitForExistence(timeout: 6))
@@ -722,7 +757,7 @@ final class BingeeUITests: XCTestCase {
         capture("M74-Episode-Marked-Unwatched", app)
 
         let seasonMenu = app.buttons["details.season.menu.1"].firstMatch
-        scrollUntilVisible(seasonMenu, in: app)
+        revealRow(seasonMenu, in: app, towardTop: true)
         seasonMenu.tap()
         let markSeasonWatched = app.buttons["Mark season watched"].firstMatch
         XCTAssertTrue(markSeasonWatched.waitForExistence(timeout: 5))
@@ -735,7 +770,7 @@ final class BingeeUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["3 / 3 watched"].firstMatch.waitForExistence(timeout: 6))
         capture("M74-Season-Marked-Watched", app)
 
-        scrollUntilVisible(seasonMenu, in: app)
+        revealRow(seasonMenu, in: app, towardTop: true)
         seasonMenu.tap()
         let markSeasonUnwatched = app.buttons["Mark season unwatched"].firstMatch
         XCTAssertTrue(markSeasonUnwatched.waitForExistence(timeout: 5))
@@ -749,11 +784,11 @@ final class BingeeUITests: XCTestCase {
         capture("M74-Season-Marked-Unwatched", app)
 
         let futureToggle = app.buttons["details.episode.toggle.1.4"].firstMatch
-        scrollUntilVisible(futureToggle, in: app)
+        revealRow(futureToggle, in: app)
         XCTAssertTrue(futureToggle.waitForExistence(timeout: 6))
         XCTAssertFalse(futureToggle.isEnabled)
         let lastEpisodeRow = app.buttons["details.episode.row.1.4"].firstMatch
-        scrollUntilVisible(lastEpisodeRow, in: app)
+        revealRow(lastEpisodeRow, in: app)
         XCTAssertTrue(lastEpisodeRow.waitForExistence(timeout: 6))
         let tabBar = app.tabBars.firstMatch
         XCTAssertTrue(tabBar.waitForExistence(timeout: 5))
@@ -773,6 +808,12 @@ final class BingeeUITests: XCTestCase {
         XCTAssertTrue(link.waitForExistence(timeout: 8))
         XCTAssertGreaterThanOrEqual(link.frame.width, 44)
         XCTAssertGreaterThanOrEqual(link.frame.height, 44)
+        // Only the iPad target supports landscape.
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            XCTAssertLessThan(app.frame.width, app.frame.height)
+            XCTAssertTrue(link.isHittable)
+            return
+        }
         let device = XCUIDevice.shared
         let original = device.orientation
         defer { device.orientation = original }
@@ -858,18 +899,21 @@ final class BingeeUITests: XCTestCase {
         let yourBingeeTab = tabButton(in: app, named: "Your bingee")
         XCTAssertTrue(yourBingeeTab.waitForExistence(timeout: 15))
         yourBingeeTab.tap()
-        XCTAssertTrue(app.buttons["your_bingee.shortcut.watched"].firstMatch.waitForExistence(timeout: 8))
+        let watched = app.buttons["your_bingee.shortcut.watched"].firstMatch
+        scrollUntilVisible(watched, in: app)
+        XCTAssertTrue(watched.waitForExistence(timeout: 8))
         capture("LargeType-YourBingee", app)
 
         // Open Northbound and expand Season 1: watched E1 title visible, unwatched E3 title hidden!
         let northboundPreview = app.buttons["your_bingee.preview.tvSeries.1"].firstMatch
+        if !northboundPreview.isHittable { app.swipeDown() }
         XCTAssertTrue(northboundPreview.waitForExistence(timeout: 6))
         northboundPreview.tap()
 
         let season1Header = app.descendants(matching: .any)["details.season.header.1"].firstMatch
         scrollUntilVisible(season1Header, in: app)
         XCTAssertTrue(season1Header.waitForExistence(timeout: 6))
-        season1Header.tap()
+        if season1Header.value as? String == "Collapsed" { season1Header.tap() }
 
         let ep3Row = app.buttons["details.episode.row.1.3"].firstMatch
         scrollUntilVisible(ep3Row, in: app)
@@ -1705,9 +1749,43 @@ final class BingeeUITests: XCTestCase {
     }
 
     @MainActor
+    private func tapSwitch(_ row: XCUIElement) {
+        let control = row.switches.firstMatch
+        (control.exists ? control : row).tap()
+    }
+
+    // Short drags avoid skipping entire lazy rows. A menu above the viewport
+    // needs a downward drag even when its row is no longer materialized.
+    @MainActor
+    private func revealRow(_ row: XCUIElement, in container: XCUIElement, towardTop: Bool = false) {
+        let height = container.frame.height
+        let step = min(height * 0.24, 200)
+        let start = container.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        for _ in 0..<18 {
+            var offset = towardTop ? step : -step
+            if row.exists {
+                let y = row.frame.midY - container.frame.minY
+                if y > height * 0.13, y < height * 0.87, row.isHittable { return }
+                offset = y < height * 0.5 ? step : -step
+            }
+            start.press(forDuration: 0.08, thenDragTo: start.withOffset(CGVector(dx: 0, dy: offset)),
+                        withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
+    }
+
+    @MainActor
     private func goBack(in app: XCUIApplication) {
-        let back = app.navigationBars.buttons["BackButton"].firstMatch
+        let buttons = app.navigationBars.buttons
+        let identified = buttons["BackButton"].firstMatch
+        // On iOS 18 the leading button can expose only the previous screen's title.
+        let back = identified.exists ? identified : buttons.element(boundBy: 0)
         XCTAssertTrue(back.waitForExistence(timeout: 15))
+        if back.identifier.isEmpty {
+            let frame = app.frame
+            let leading = UIApplication.shared.userInterfaceLayoutDirection == .rightToLeft
+                ? frame.maxX - back.frame.maxX : back.frame.minX - frame.minX
+            XCTAssertLessThan(leading, frame.width / 4)
+        }
         back.tap()
     }
 

@@ -53,7 +53,10 @@ struct BackupV4BoundaryTests {
             #expect(actual == limit + 1)
         }
         let writer = BackupExportService(database: db, clock: { plan.preview.exportedAt }, maxBytes: data.count)
-        #expect(try await writer.testExport().data == data)
+        let canonical = Data(Self.empty.dropLast().appending(#","lists":[]}"#).utf8)
+        let canonicalWriter = BackupExportService(database: db, clock: { plan.preview.exportedAt }, maxBytes: canonical.count)
+        #expect(try await canonicalWriter.testExport().data == canonical)
+        _ = writer
     }
 
     @Test(arguments: ["MOVIE", "SERIES"])
