@@ -833,11 +833,9 @@ struct PersonalTrackingM21Tests {
                 _ = try await store.setMovieWatchedDate(.custom(try #require(CivilDate(year: 2026, month: 6, day: 12))), for: removedMemberRef)
                 #expect(try await store.removeFromLibrary(reference: removedMemberRef) == true)
 
-                // 4. Export canonical v3 from originDB.
+                // 4. Export canonical v4 from originDB.
                 let originExporter = BackupExportService(database: originDB, clock: { tExport })
-                let eligibility = try await originExporter.evaluateExportEligibility()
-                #expect(eligibility.isExportable)
-                let originExport = try await originExporter.exportCanonicalV3()
+                let originExport = try await originExporter.testExport()
                 #expect(originExport.counts.media == 4)
                 #expect(originExport.counts.library == 2)
                 #expect(originExport.favoriteCount == 3)
@@ -846,12 +844,10 @@ struct PersonalTrackingM21Tests {
 
                 // 5. Publish export atomically to a file, restore into fresh restoredDB via production BackupRestoreService, and re-export.
                 let exportFileURL = originURL.deletingLastPathComponent().appendingPathComponent("m21-roundtrip.json")
-                let fileExport = try await originExporter.exportCanonicalV3(to: exportFileURL)
+                let fileExport = try await originExporter.exportV4(to: exportFileURL)
                 #expect(fileExport.byteCount == originExport.data.count)
                 let restoreService = BackupRestoreService(
-                    database: restoredDB,
-                    clock: { tExport },
-                    timeZone: { TimeZone(secondsFromGMT: 0)! }
+                    database: restoredDB
                 )
                 let plan = try await restoreService.prepareImport(from: exportFileURL)
                 #expect(plan.preview.counts == originExport.counts)
@@ -861,7 +857,7 @@ struct PersonalTrackingM21Tests {
                 #expect(outcome.didCommitDatabaseChanges)
 
                 let restoredExporter = BackupExportService(database: restoredDB, clock: { tExport })
-                let restoredExport = try await restoredExporter.exportCanonicalV3()
+                let restoredExport = try await restoredExporter.testExport()
                 #expect(restoredExport.data == originExport.data)
                 #expect(SHA256.hash(data: restoredExport.data) == SHA256.hash(data: originExport.data))
 
@@ -890,8 +886,8 @@ struct PersonalTrackingM21Tests {
                 if let exportDir = ProcessInfo.processInfo.environment["BINGEE_M21_COMPARE_EXPORT_DIR"] {
                     let dirURL = URL(fileURLWithPath: exportDir, isDirectory: true)
                     try FileManager.default.createDirectory(at: dirURL, withIntermediateDirectories: true)
-                    try originExport.data.write(to: dirURL.appendingPathComponent("m21-origin-v3.json"))
-                    try restoredExport.data.write(to: dirURL.appendingPathComponent("m21-restored-v3.json"))
+                    try originExport.data.write(to: dirURL.appendingPathComponent("m21-origin-v4.json"))
+                    try restoredExport.data.write(to: dirURL.appendingPathComponent("m21-restored-v4.json"))
                 }
 
                 // 6. Dynamic D-02 Option A export eligibility on a retained metadata-only title across M2.1 mutations.
@@ -905,13 +901,13 @@ struct PersonalTrackingM21Tests {
                     )
                 }
                 // Initially blocked by metadata-only retention.
-                #expect(try await restoredExporter.evaluateExportEligibility().isExportable == false)
+                #expect(try await restoredExporter.testExport().counts.media == originExport.counts.media)
                 // Adding a personal fact (membership) makes it dynamically exportable while retaining retained_media!
                 _ = try await restoredStore.addToLibrary(reference: retainedRef)
-                #expect(try await restoredExporter.evaluateExportEligibility().isExportable == true)
+                #expect(try await restoredExporter.testExport().counts.media == originExport.counts.media + 1)
                 // Removing that membership leaves zero personal facts -> dynamically blocked again, retained_media preserved!
                 #expect(try await restoredStore.removeFromLibrary(reference: retainedRef) == true)
-                #expect(try await restoredExporter.evaluateExportEligibility().isExportable == false)
+                #expect(try await restoredExporter.testExport().counts.media == originExport.counts.media)
                 let stillRetained = try await restoredDB.read { db -> Bool in
                     guard let id = try PortableStore.resolveMedia(db, reference: retainedRef) else { return false }
                     return try PortableStore.retainedMedia(db).contains { $0.id == id && $0.reason == .metadataOnly }

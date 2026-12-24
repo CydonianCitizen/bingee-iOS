@@ -5,26 +5,6 @@ import Testing
 @testable import Bingee
 
 struct BackupOperationalRestoreTests {
-    private static let fixedClockInstant = PortableInstant(iso8601: "2026-06-02T12:00:00Z")!
-
-    private static func makeService(
-        database: AppDatabase,
-        instant: PortableInstant = fixedClockInstant,
-        timeZone: TimeZone = TimeZone(secondsFromGMT: 0)!,
-        postCommitHandler: any BackupPostCommitHandling = NoOpBackupPostCommitHandler(),
-        maxEncodedBytes: Int = BackupLimits.maxEncodedBytes,
-        faultInjector: RestoreFaultInjector? = nil
-    ) -> BackupRestoreService {
-        BackupRestoreService(
-            database: database,
-            clock: { instant },
-            timeZone: { timeZone },
-            postCommitHandler: postCommitHandler,
-            maxEncodedBytes: maxEncodedBytes,
-            faultInjector: faultInjector
-        )
-    }
-
     // MARK: - Section 4: Plan Immutability, Confirmation, Staleness & Simultaneous Previews
 
     @Test func preparesOnceIgnoresSubsequentExternalFileMutationAndCancelLeavesDatabaseUntouched() async throws {
@@ -37,9 +17,9 @@ struct BackupOperationalRestoreTests {
 
             let tempDir = dbURL.deletingLastPathComponent()
             let inputFile = tempDir.appendingPathComponent("mutable-backup.json")
-            try Data(Self.sampleV3BackupJSON(title: "Restored Movie", language: "ITALIAN").utf8).write(to: inputFile)
+            try Data(Self.sampleV4BackupJSON(title: "Restored Movie").utf8).write(to: inputFile)
 
-            let service = Self.makeService(database: database)
+            let service = BackupRestoreService(database: database)
             let plan = try await service.prepareImport(from: inputFile)
 
             // Mutate and then delete the external file after preview creation.
@@ -54,7 +34,7 @@ struct BackupOperationalRestoreTests {
 
             // Prepare a second plan and explicitly cancel it: zero DB changes, cannot later be applied.
             let cancelledPlan = try await service.prepareImport(
-                data: Data(Self.sampleV3BackupJSON(title: "Cancelled", language: "ENGLISH").utf8)
+                data: Data(Self.sampleV4BackupJSON(title: "Cancelled").utf8)
             )
             try await service.cancelImport(cancelledPlan)
             #expect(await service.planStatus(for: cancelledPlan.id) == .cancelled)
@@ -98,18 +78,15 @@ struct BackupOperationalRestoreTests {
             let dbB = try AppDatabase.makeDatabase(at: dbURLB)
             defer { try? dbB.close() }
 
-            let serviceA = Self.makeService(database: dbA)
-            let serviceA2 = Self.makeService(database: dbA)
-            let serviceB = Self.makeService(database: dbB)
+            let serviceA = BackupRestoreService(database: dbA)
+            let serviceA2 = BackupRestoreService(database: dbA)
+            let serviceB = BackupRestoreService(database: dbB)
 
-            let losslessData = Data(Self.sampleV3BackupJSON(title: "Alpha", language: "ENGLISH").utf8)
-            let importOnlyData = Data(Self.sampleImportOnlyBackupJSON().utf8)
+            let losslessData = Data(Self.sampleV4BackupJSON(title: "Alpha").utf8)
 
             let plan1 = try await serviceA.prepareImport(data: losslessData)
             let plan2 = try await serviceA.prepareImport(data: losslessData)
             let crossServicePlan = try await serviceA2.prepareImport(data: losslessData)
-            let importOnlyPlan = try await serviceA.prepareImport(data: importOnlyData)
-            #expect(importOnlyPlan.requiresImportOnlyConfirmation)
 
             // 1. Confirmation built for Plan 2 cannot apply Plan 1.
             await #expect(throws: BackupRestoreFailure.confirmationInvalid(
@@ -130,29 +107,6 @@ struct BackupOperationalRestoreTests {
             }
             await #expect(throws: BackupRestoreFailure.wrongDatabase(expected: dbB.instanceID, actual: dbA.instanceID)) {
                 try await serviceB.cancelImport(plan1)
-            }
-
-            // 3. Import-only plan requires separate explicit acknowledgement of exact blocking reasons.
-            let expectedReasons = importOnlyPlan.preview.exportEligibility.blockingReasons
-            #expect(!expectedReasons.isEmpty)
-            await #expect(throws: BackupRestoreFailure.confirmationInvalid(
-                .importOnlyAcknowledgmentRequired(expectedReasons)
-            )) {
-                _ = try await serviceA.applyRestore(
-                    plan: importOnlyPlan,
-                    confirmation: .confirmReplaceAllPortableData(for: importOnlyPlan)
-                )
-            }
-            await #expect(throws: BackupRestoreFailure.confirmationInvalid(
-                .importOnlyAcknowledgmentMismatch(expected: expectedReasons, acknowledged: [])
-            )) {
-                _ = try await serviceA.applyRestore(
-                    plan: importOnlyPlan,
-                    confirmation: .confirmReplaceAllPortableDataAllowingImportOnly(
-                        for: importOnlyPlan,
-                        acknowledgingReasons: []
-                    )
-                )
             }
 
             // 4. Personal-data mutation after preview invalidates Plan 1 (never silently overwrites).
@@ -193,49 +147,6 @@ struct BackupOperationalRestoreTests {
         }
     }
 
-    @Test func localizedPreviewCountsPluralsAndDiagnosticsRenderInEnglishAndItalian() async throws {
-        let database = try AppDatabase.makeDatabase(inMemory: true)
-        let service = Self.makeService(database: database)
-
-        // Singular counts (1 title, 1 season, 1 episode, 1 favorite, 1 rating, 1 watched film, etc.) + import-only.
-        let singleImportOnly = try await service.prepareImport(data: Data(Self.sampleImportOnlyBackupJSON().utf8))
-        let enSingle = BackupPreviewPresenter.present(singleImportOnly.preview, language: .english)
-        let itSingle = BackupPreviewPresenter.present(singleImportOnly.preview, language: .italian)
-
-        #expect(enSingle.titleCountText == "2 titles")
-        #expect(itSingle.titleCountText == "2 titoli")
-        #expect(enSingle.seasonCountText == "1 season")
-        #expect(itSingle.seasonCountText == "1 stagione")
-        #expect(enSingle.episodeCountText == "1 episode")
-        #expect(itSingle.episodeCountText == "1 episodio")
-        #expect(enSingle.favoriteCountText == "1 favorite")
-        #expect(itSingle.favoriteCountText == "1 preferito")
-        #expect(enSingle.ratingCountText == "0 ratings")
-        #expect(itSingle.ratingCountText == "0 valutazioni")
-        #expect(enSingle.replaceWarning.contains("replaces"))
-        #expect(itSingle.replaceWarning.contains("sostituisce"))
-        #expect(enSingle.importOnlyWarning != nil)
-        #expect(itSingle.importOnlyWarning != nil)
-        #expect(enSingle.blockingReasonDescriptions.count == 2)
-        #expect(itSingle.blockingReasonDescriptions.count == 2)
-        #expect(enSingle.blockingReasonDescriptions.contains { $0.contains("1 imported title") })
-        #expect(itSingle.blockingReasonDescriptions.contains { $0.contains("1 titolo importato") })
-        #expect(enSingle.blockingReasonDescriptions.contains { $0.contains("1 imported TV series") })
-        #expect(itSingle.blockingReasonDescriptions.contains { $0.contains("1 serie TV importata") })
-
-        // Verify all 11 canonical error categories localize distinctly in EN and IT.
-        for category in BackupErrorCategory.allCases {
-            let en = BackupPreviewPresenter.describeErrorCategory(category, language: .english)
-            let it = BackupPreviewPresenter.describeErrorCategory(category, language: .italian)
-            #expect(!en.isEmpty && !en.hasPrefix("backup.error."))
-            #expect(!it.isEmpty && !it.hasPrefix("backup.error."))
-            #expect(en != it)
-        }
-        #expect(BackupPreviewPresenter.describeStalePlan(language: .english) != BackupPreviewPresenter.describeStalePlan(language: .italian))
-    }
-
-    // MARK: - Sections 6 & 11: Sentinel Cleanup (R-05) & Device-Local Protection
-
     @Test func replacementClearsAllPortableAndTechnicalSentinelsWhilePreservingDeviceLocalStateAndCredentials() async throws {
         try await withDatabaseLocation { dbURL in
             let database = try AppDatabase.makeDatabase(at: dbURL)
@@ -261,34 +172,10 @@ struct BackupOperationalRestoreTests {
             defer { try? testKeychain.deleteToken() }
             #expect(try testKeychain.readToken() == syntheticToken)
 
-            let service = Self.makeService(database: database)
-            let emptyV3 = """
-            {
-              "formatId": "bingee-backup",
-              "schemaVersion": 3,
-              "exportedAt": "2026-06-02T00:00:00Z",
-              "data": {
-                "media": [], "seasons": [], "episodes": [],
-                "library": [], "movieProgress": [], "seriesProgress": [],
-                "abandonedSeries": [], "episodeProgress": [], "ratings": [],
-                "preferences": {
-                  "notificationLeadDays": 7,
-                  "notifyMovieReleases": false,
-                  "notifySeasonPremieres": true,
-                  "notifyEpisodeAirings": false,
-                  "theme": "LIGHT",
-                  "language": "ITALIAN",
-                  "hideEpisodeSpoilers": true,
-                  "profileDisplayModes": {
-                    "watchedMovies": "GRID", "watchedTvSeries": "LIST",
-                    "watchLaterMovies": "GRID", "watchLaterTvSeries": "GRID",
-                    "favoritesMovies": "LIST", "favoritesTvSeries": "GRID"
-                  }
-                }
-              }
-            }
-            """
-            let plan = try await service.prepareImport(data: Data(emptyV3.utf8))
+            let service = BackupRestoreService(database: database)
+            let previous = try await database.read(PortableStore.preferences)
+            let emptyV4 = #"{"formatId":"bingee-backup","schemaVersion":4,"exportedAt":"2026-06-02T00:00:00Z","movies":[],"series":[]}"#
+            let plan = try await service.prepareImport(data: Data(emptyV4.utf8))
             let outcome = try await service.applyRestore(
                 plan: plan,
                 confirmation: .confirmReplaceAllPortableData(for: plan)
@@ -308,12 +195,7 @@ struct BackupOperationalRestoreTests {
                     #expect(count == 0, "Expected table \(table) to be empty after empty restore, got \(String(describing: count))")
                 }
                 let prefs = try PortableStore.preferences(db)
-                #expect(prefs.theme == .light)
-                #expect(prefs.language == .italian)
-                #expect(prefs.hideEpisodeSpoilers)
-                #expect(prefs.notificationLeadDays == .seven)
-                #expect(prefs.displayModes.watchedMovies == .grid)
-                #expect(prefs.displayModes.favoritesTvSeries == .grid)
+                #expect(prefs == previous)
                 let migrations = try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations ORDER BY identifier")
                 #expect(migrations == [PortableSchema.migration])
                 let fkIssues = try Row.fetchAll(db, sql: "PRAGMA foreign_key_check")
@@ -336,347 +218,11 @@ struct BackupOperationalRestoreTests {
         }
     }
 
-    // MARK: - Section 10: Release-Event Reconstruction & Coverage/Freshness Separation (R-02, R-07, R-11)
-
-    @Test func reconstructsAliasSafeReleaseEventsPreservesCoverageWithoutFabricatingFreshness() async throws {
-        let database = try AppDatabase.makeDatabase(inMemory: true)
-        let service = Self.makeService(database: database)
-
-        let json = """
-        {
-          "formatId": "bingee-backup",
-          "schemaVersion": 3,
-          "exportedAt": "2026-06-02T00:00:00Z",
-          "data": {
-            "media": [
-              {
-                "primaryRef": {"source": "TMDB", "externalId": "100"},
-                "externalRefs": [{"source": "TMDB", "externalId": "100"}, {"source": "TMDB", "externalId": "900100"}],
-                "mediaType": "MOVIE",
-                "title": "Multi-Alias Film",
-                "releaseDate": "2026-07-01",
-                "isFavorite": true,
-                "genres": []
-              },
-              {
-                "primaryRef": {"source": "TMDB", "externalId": "101"},
-                "externalRefs": [{"source": "TMDB", "externalId": "101"}],
-                "mediaType": "MOVIE",
-                "title": "Undated Film",
-                "releaseDate": null,
-                "isFavorite": true,
-                "genres": []
-              },
-              {
-                "primaryRef": {"source": "TMDB", "externalId": "200"},
-                "externalRefs": [
-                  {"source": "TMDB", "externalId": "200"},
-                  {"source": "TMDB", "externalId": "800200"},
-                  {"source": "TMDB", "externalId": "900200"}
-                ],
-                "mediaType": "SERIES",
-                "title": "Multi-Alias Series",
-                "releaseDate": "2025-01-01",
-                "isFavorite": false,
-                "genres": []
-              }
-            ],
-            "seasons": [
-              {
-                "mediaRef": {"source": "TMDB", "externalId": "800200"},
-                "externalRef": {"source": "TMDB", "externalId": "2001"},
-                "seasonNumber": 1,
-                "airDate": "2026-08-10",
-                "episodeCount": 5,
-                "isKnownEmpty": false
-              },
-              {
-                "mediaRef": {"source": "TMDB", "externalId": "900200"},
-                "externalRef": {"source": "TMDB", "externalId": "2002"},
-                "seasonNumber": 2,
-                "airDate": "2026-09-01",
-                "episodeCount": 0,
-                "isKnownEmpty": true
-              },
-              {
-                "mediaRef": {"source": "TMDB", "externalId": "200"},
-                "externalRef": {"source": "TMDB", "externalId": "2003"},
-                "seasonNumber": 3,
-                "airDate": null,
-                "episodeCount": 0,
-                "isKnownEmpty": false
-              }
-            ],
-            "episodes": [
-              {
-                "seasonRef": {"source": "TMDB", "externalId": "2001"},
-                "externalRef": {"source": "TMDB", "externalId": "20011"},
-                "episodeNumber": 1,
-                "title": "Dated Ep",
-                "airDate": "2026-08-10"
-              },
-              {
-                "seasonRef": {"source": "TMDB", "externalId": "2001"},
-                "externalRef": {"source": "TMDB", "externalId": "20012"},
-                "episodeNumber": 2,
-                "title": "Undated Ep",
-                "airDate": null
-              }
-            ],
-            "library": [{"mediaRef": {"source": "TMDB", "externalId": "900200"}, "mediaType": "SERIES", "addedAt": "2026-06-01T00:00:00Z"}],
-            "movieProgress": [], "seriesProgress": [], "abandonedSeries": [], "episodeProgress": [], "ratings": [],
-            "preferences": {
-              "notificationLeadDays": 1, "notifyMovieReleases": true,
-              "notifySeasonPremieres": true, "notifyEpisodeAirings": true,
-              "theme": "SYSTEM_DEFAULT", "language": "ENGLISH", "hideEpisodeSpoilers": false,
-              "profileDisplayModes": {
-                "watchedMovies": "LIST", "watchedTvSeries": "LIST",
-                "watchLaterMovies": "LIST", "watchLaterTvSeries": "LIST",
-                "favoritesMovies": "LIST", "favoritesTvSeries": "LIST"
-              }
-            }
-          }
-        }
+    static func sampleV4BackupJSON(title: String) -> String {
         """
-
-        // Run replacement twice to verify idempotent alias-safe reconstruction.
-        for _ in 1...2 {
-            let plan = try await service.prepareImport(data: Data(json.utf8))
-            let outcome = try await service.applyRestore(
-                plan: plan,
-                confirmation: .confirmReplaceAllPortableData(for: plan)
-            )
-            let summary = try #require(outcome.commitSummary)
-            // Exact 4 events: 1 movie release (100), 2 season premieres (2001, 2002), 1 episode airing (20011).
-            // Multi-alias movie (2 aliases) and series (3 aliases) produce ZERO duplicates; undated items & series releaseDate produce 0 events.
-            #expect(summary.reconstructedReleaseEventCount == 4)
-
-            try await database.read { db in
-                let events = try PortableStore.releaseEvents(db)
-                #expect(events.count == 4)
-
-                // Coverage independent of freshness (R-07).
-                let s1 = try #require(PortableStore.season(db, reference: SeasonReference(identifier: try testIdentifier("2001"))))
-                let s2 = try #require(PortableStore.season(db, reference: SeasonReference(identifier: try testIdentifier("2002"))))
-                let s3 = try #require(PortableStore.season(db, reference: SeasonReference(identifier: try testIdentifier("2003"))))
-                let s1Cov = try PortableStore.coverage(db, season: s1.id)?.state
-                let s2Cov = try PortableStore.coverage(db, season: s2.id)?.state
-                let s3Cov = try PortableStore.coverage(db, season: s3.id)?.state
-                #expect(s1Cov == .partial)
-                #expect(s2Cov == .knownEmpty)
-                #expect(s3Cov == .unknown)
-
-                let cacheRows = try Int.fetchOne(db, sql: "SELECT count(*) FROM season_cache_state")
-                #expect(cacheRows == 0)
-
-                // Both aliases resolve to the same local movie ID and all three aliases resolve to the same series ID.
-                let m1 = try PortableStore.resolveMedia(db, reference: try testMediaRef(.movie, 100))
-                let m2 = try PortableStore.resolveMedia(db, reference: try testMediaRef(.movie, 900100))
-                #expect(m1 != nil && m1 == m2)
-                let ser1 = try PortableStore.resolveMedia(db, reference: try testMediaRef(.tvSeries, 200))
-                let ser2 = try PortableStore.resolveMedia(db, reference: try testMediaRef(.tvSeries, 800200))
-                let ser3 = try PortableStore.resolveMedia(db, reference: try testMediaRef(.tvSeries, 900200))
-                #expect(ser1 != nil && ser1 == ser2 && ser2 == ser3)
-            }
-        }
-    }
-
-    // MARK: - Section 9: D-02 Option A Durable Import-Only Integration
-
-    @Test func importOnlyFactsSurviveReopenMigrationCacheCleanupMutationsAndFailedRestore() async throws {
-        try await withDatabaseLocation { dbURL in
-            let db1 = try AppDatabase.makeDatabase(at: dbURL)
-            defer { try? db1.close() }
-            let restoreService = Self.makeService(database: db1)
-
-            let plan = try await restoreService.prepareImport(data: Data(Self.sampleImportOnlyBackupJSON().utf8))
-            #expect(plan.requiresImportOnlyConfirmation)
-
-            let confirmation = BackupRestoreConfirmation.confirmReplaceAllPortableDataAllowingImportOnly(
-                for: plan,
-                acknowledgingReasons: plan.preview.exportEligibility.blockingReasons
-            )
-            let outcome = try await restoreService.applyRestore(plan: plan, confirmation: confirmation)
-            #expect(outcome.didCommitDatabaseChanges)
-            #expect(outcome.commitSummary?.retainedRowCount == 2)
-
-            // Insert an ordinary disposable cache-only title (retention: nil) alongside protected metadata-only title.
-            try await db1.write { db in
-                _ = try PortableStore.insertMedia(db, metadata: try testMetadata([try testMediaRef(.movie, 9999)], title: ExactText("Disposable Cache")))
-                try PortableStore.setPreferences(db, testPreferences)
-            }
-
-            // Prune disposable cache: ordinary cache title is deleted, protected imported metadata-only title survives!
-            let pruned = try await db1.write { try PortableStore.pruneDisposableCacheMedia($0) }
-            #expect(pruned == 1)
-
-            // Reopen database with the exact v1_baseline schema and verify import-only retention still survives.
-            try db1.close()
-            let reopened = try AppDatabase.makeDatabase(at: dbURL)
-            defer { try? reopened.close() }
-            let reopenedExport = BackupExportService(database: reopened, clock: { Self.fixedClockInstant })
-
-            // Trigger a failed replacement attempt and verify import-only retention still survives completely.
-            let failingRestore = Self.makeService(
-                database: reopened,
-                faultInjector: RestoreFaultInjector { stage, _ in
-                    if stage == .duringRetentionInsertion {
-                        throw TestRestoreError.injected
-                    }
-                }
-            )
-            let doomedPlan = try await failingRestore.prepareImport(
-                data: Data(Self.sampleV3BackupJSON(title: "Doomed", language: "ENGLISH").utf8)
-            )
-            await #expect(throws: BackupRestoreFailure.self) {
-                _ = try await failingRestore.applyRestore(
-                    plan: doomedPlan,
-                    confirmation: .confirmReplaceAllPortableData(for: doomedPlan)
-                )
-            }
-
-            // Repeated live eligibility evaluation dynamically detects both blockers after reopen + migration + failed replace.
-            for _ in 1...2 {
-                let liveEligibility = try await reopenedExport.evaluateExportEligibility()
-                #expect(liveEligibility.isImportOnly)
-                #expect(liveEligibility.blockingReasons.count == 2)
-                #expect(liveEligibility.blockingReasons.contains {
-                    if case .metadataOnlyMedia(let entries) = $0 { return entries.count == 1 }
-                    return false
-                })
-                #expect(liveEligibility.blockingReasons.contains {
-                    if case .positiveSeriesRuntime(let entries) = $0 { return entries.count == 1 && entries[0].runtime.value == 48 }
-                    return false
-                })
-                do {
-                    _ = try await reopenedExport.exportCanonicalV3()
-                    Issue.record("Expected blocked export while import-only facts remain unresolved")
-                } catch BackupOperationalExportError.blocked(let blocked) {
-                    #expect(blocked.blockingReasons.count == 2)
-                }
-            }
-
-            // Adding a personal fact to the metadata-only movie resolves the metadata-only blocker dynamically,
-            // while positiveSeriesRuntime continues blocking lossy export.
-            let metaOnlyID = try await reopened.read { db in
-                try PortableStore.resolveMedia(db, reference: try testMediaRef(.movie, 501))
-            }
-            let resolvedMetaOnlyID = try #require(metaOnlyID)
-            try await reopened.write { db in
-                try PortableStore.insertMediaFacts(db, id: resolvedMetaOnlyID, facts: .init(favorite: Favorite(addedAt: Self.fixedClockInstant)))
-            }
-            let afterFactEligibility = try await reopenedExport.evaluateExportEligibility()
-            #expect(afterFactEligibility.isImportOnly)
-            #expect(afterFactEligibility.blockingReasons.count == 1)
-            #expect(afterFactEligibility.blockingReasons.contains {
-                if case .positiveSeriesRuntime = $0 { return true }
-                return false
-            })
-
-            // Removing that personal fact re-exposes the protected metadata-only blocker (never silently dropped as cache).
-            try await reopened.write { db in
-                try db.execute(sql: "DELETE FROM favorites WHERE media_id = ?", arguments: [resolvedMetaOnlyID.value])
-            }
-            let afterRemovalEligibility = try await reopenedExport.evaluateExportEligibility()
-            #expect(afterRemovalEligibility.blockingReasons.count == 2)
-
-            // Verify byte-ceiling blocking on live export too (tight custom maxEncodedBytes).
-            let tightExport = BackupExportService(
-                database: reopened,
-                clock: { Self.fixedClockInstant },
-                maxEncodedBytes: 200
-            )
-            let tightEligibility = try await tightExport.evaluateExportEligibility()
-            #expect(tightEligibility.blockingReasons.contains {
-                if case .encodedBytesExceedLimit(let limit, let observed) = $0 {
-                    return limit == 200 && observed > 200
-                }
-                return false
-            })
-        }
-    }
-
-    // MARK: - Shared Helpers
-
-    static func sampleV3BackupJSON(title: String, language: String) -> String {
-        """
-        {
-          "formatId": "bingee-backup",
-          "schemaVersion": 3,
-          "exportedAt": "2026-06-02T00:00:00Z",
-          "data": {
-            "media": [
-              {
-                "primaryRef": {"source": "TMDB", "externalId": "77"},
-                "externalRefs": [{"source": "TMDB", "externalId": "77"}],
-                "mediaType": "MOVIE",
-                "title": "\(title)",
-                "releaseDate": "2026-06-01",
-                "isFavorite": true,
-                "favoriteAddedAt": "2026-06-01T10:00:00Z",
-                "runtimeMinutes": 110,
-                "genres": [{"name": "Sci-Fi", "source": "TMDB", "genreId": 878}]
-              }
-            ],
-            "seasons": [], "episodes": [],
-            "library": [{"mediaRef": {"source": "TMDB", "externalId": "77"}, "mediaType": "MOVIE", "addedAt": "2026-06-01T10:00:00Z"}],
-            "movieProgress": [{"mediaRef": {"source": "TMDB", "externalId": "77"}, "watchedAt": "2026-06-01T12:00:00.000000001Z", "watchedDate": "2026-06-01"}],
-            "seriesProgress": [], "abandonedSeries": [], "episodeProgress": [],
-            "ratings": [{"mediaRef": {"source": "TMDB", "externalId": "77"}, "mediaType": "MOVIE", "rating": 8, "ratedAt": "2026-06-01T12:00:00Z", "updatedAt": "2026-06-01T12:00:00Z"}],
-            "preferences": {
-              "notificationLeadDays": 3,
-              "notifyMovieReleases": true,
-              "notifySeasonPremieres": false,
-              "notifyEpisodeAirings": true,
-              "theme": "DARK",
-              "language": "\(language)",
-              "hideEpisodeSpoilers": true,
-              "profileDisplayModes": {
-                "watchedMovies": "GRID", "watchedTvSeries": "LIST",
-                "watchLaterMovies": "LIST", "watchLaterTvSeries": "GRID",
-                "favoritesMovies": "GRID", "favoritesTvSeries": "LIST"
-              }
-            }
-          }
-        }
-        """
-    }
-
-    static func sampleImportOnlyBackupJSON() -> String {
-        """
-        {
-          "formatId": "bingee-backup",
-          "schemaVersion": 2,
-          "exportedAt": "2026-06-02T00:00:00Z",
-          "data": {
-            "media": [
-              {
-                "primaryRef": {"source": "TMDB", "externalId": "501"},
-                "externalRefs": [{"source": "TMDB", "externalId": "501"}],
-                "mediaType": "MOVIE",
-                "title": "Imported Meta Only",
-                "genres": []
-              },
-              {
-                "primaryRef": {"source": "TMDB", "externalId": "502"},
-                "externalRefs": [{"source": "TMDB", "externalId": "502"}],
-                "mediaType": "SERIES",
-                "title": "Series With Runtime",
-                "isFavorite": true,
-                "runtimeMinutes": 48,
-                "genres": []
-              }
-            ],
-            "seasons": [
-              {"mediaRef": {"source": "TMDB", "externalId": "502"}, "externalRef": {"source": "TMDB", "externalId": "5021"}, "seasonNumber": 1, "episodeCount": 1}
-            ],
-            "episodes": [
-              {"seasonRef": {"source": "TMDB", "externalId": "5021"}, "externalRef": {"source": "TMDB", "externalId": "50211"}, "episodeNumber": 1, "title": "Pilot"}
-            ],
-            "library": [], "movieProgress": [], "seriesProgress": [], "abandonedSeries": [], "episodeProgress": [], "ratings": [],
-            "preferences": {"notificationLeadDays": 1, "notifyMovieReleases": true, "notifySeasonPremieres": true, "notifyEpisodeAirings": true}
-          }
-        }
+        {"formatId":"bingee-backup","schemaVersion":4,"exportedAt":"2026-06-02T00:00:00Z",
+         "movies":[{"tmdbId":77,"title":"\(title)","addedAt":"2026-06-01T10:00:00Z","favorite":true,
+         "watchedAt":"2026-06-01T11:00:00.000000001Z","rating":{"value":8,"ratedAt":"2026-06-01T12:00:00Z"}}],"series":[]}
         """
     }
 
@@ -748,4 +294,17 @@ struct BackupOperationalRestoreTests {
 
 private enum TestRestoreError: Error, Equatable {
     case injected
+}
+
+extension BackupExportService {
+    /// Exercise the app's atomic file writer, then independently decode its output.
+    func testExport() async throws -> (data: Data, counts: PortableStore.PortableRecordCounts, favoriteCount: Int, exportedAt: PortableInstant) {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let summary = try await exportV4(to: url)
+        let data = try Data(contentsOf: url)
+        let doc = try BackupV4Decoder.decode(data: data)
+        #expect(summary.byteCount == data.count)
+        return (data, doc.counts, doc.favoriteCount, doc.exportedAt)
+    }
 }

@@ -108,21 +108,13 @@ struct PortableTimeTests {
         #expect(CivilDate(iso8601: input) == nil)
     }
 
-    @Test func civilDateArithmeticAndCutoff() throws {
+    @Test func civilDateArithmeticAndOffsets() throws {
         let date = try #require(CivilDate(year: 2026, month: 11, day: 29))
         let cutoff = try #require(PortableInstant(iso8601: "2026-11-28T10:00:00Z"))
-        let justBefore = try #require(cutoff.adding(nanoseconds: -1))
-        let justAfter = try #require(cutoff.adding(nanoseconds: 1))
-        #expect(date.utcPlus14Midnight == cutoff)
-        #expect(date.utcPlus14Midnight <= cutoff)
-        #expect(date.utcPlus14Midnight <= justAfter)
-        #expect(justBefore < date.utcPlus14Midnight)
         for offset in ["2026-11-29T00:00:00+14:00", "2026-11-28T00:00:00-10:00"] {
             #expect(PortableInstant(iso8601: offset) == cutoff)
             #expect(date.iso8601 == "2026-11-29")
         }
-        #expect(PortableInstant.min < CivilDate.min.utcPlus14Midnight)
-        #expect(CivilDate.max.utcPlus14Midnight < PortableInstant.max)
         #expect(CivilDate.min.adding(days: -1) == nil)
         #expect(CivilDate.max.adding(days: 1) == nil)
         #expect(CivilDate.max.adding(days: .max) == nil)
@@ -130,17 +122,6 @@ struct PortableTimeTests {
         #expect(CivilDate(epochDay: .min) == nil)
         #expect(CivilDate(epochDay: .max) == nil)
         #expect(CivilDate(year: 2000, month: 2, day: 28)?.adding(days: 2) == CivilDate(iso8601: "2000-03-01"))
-    }
-
-    @Test func watchedDateRestorePolicyUsesBothInclusiveLimits() throws {
-        let date = try #require(CivilDate(iso8601: "2026-06-03"))
-        let local = try #require(CivilDate(iso8601: "2026-06-02"))
-        let cutoff = try #require(PortableInstant(iso8601: "2026-06-02T10:00:00Z"))
-        let justBefore = try #require(cutoff.adding(nanoseconds: -1))
-        #expect(PortableWatchDatePolicy.permits(date, restoreLocalDate: local, exportedAt: cutoff, restoreInstant: cutoff))
-        #expect(!PortableWatchDatePolicy.permits(date, restoreLocalDate: local, exportedAt: justBefore, restoreInstant: cutoff))
-        #expect(!PortableWatchDatePolicy.permits(date, restoreLocalDate: local, exportedAt: cutoff, restoreInstant: justBefore))
-        #expect(PortableWatchDatePolicy.permits(date, restoreLocalDate: date, exportedAt: justBefore, restoreInstant: justBefore))
     }
 
     @Test func seededRoundTripsAndComparableOrder() throws {

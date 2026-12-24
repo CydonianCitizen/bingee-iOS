@@ -4,8 +4,8 @@ import Testing
 @testable import Bingee
 
 struct RestoreRecoveryR2Tests {
-    private static let input = Data(BackupOperationalRestoreTests.sampleV3BackupJSON(
-        title: "Synthetic R2", language: "ITALIAN"
+    private static let input = Data(BackupOperationalRestoreTests.sampleV4BackupJSON(
+        title: "Synthetic R2"
     ).utf8)
     private struct Failure: Error {}
 
@@ -155,7 +155,7 @@ extension RestoreRecoveryR2Tests {
             ) { _, _ in
                 if point == .staged { try gate.signalAndWait() }
             })
-            let task = Task { try await service.exportCanonicalV3(to: url) }
+            let task = Task { try await service.exportV4(to: url) }
             await gate.waitUntilSignaled()
             task.cancel()
             gate.release()
@@ -164,13 +164,13 @@ extension RestoreRecoveryR2Tests {
                 #expect(result.byteCount == (try Data(contentsOf: url)).count)
                 #expect(try Data(contentsOf: url) != old)
             } else {
-                await #expect(throws: BackupOperationalExportError.cancelled) { _ = try await task.value }
+                await #expect(throws: CancellationError.self) { _ = try await task.value }
                 #expect(try Data(contentsOf: url) == old)
             }
             let names = try FileManager.default.contentsOfDirectory(atPath: url.deletingLastPathComponent().path)
             #expect(names == [url.lastPathComponent])
             let published = try Data(contentsOf: url)
-            _ = try await BackupExportService(database: db, clock: clock).exportCanonicalV3(to: url)
+            _ = try await BackupExportService(database: db, clock: clock).exportV4(to: url)
             let fresh = try Data(contentsOf: url)
             if point == .published { #expect(fresh == published) }
             #expect(String(decoding: fresh, as: UTF8.self).contains("Synthetic R2"))

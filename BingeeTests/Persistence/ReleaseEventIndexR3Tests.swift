@@ -117,8 +117,7 @@ struct ReleaseEventIndexR3Tests {
             let reopened = try AppDatabase.makeDatabase(at: url)
             defer { try? reopened.close() }
             let exporter = BackupExportService(database: reopened)
-            let eligBeforePrune = try await exporter.evaluateExportEligibility()
-            #expect(!eligBeforePrune.isExportable && eligBeforePrune.isImportOnly)
+            #expect(try await exporter.testExport().counts.media == 2)
 
             // Partial cache pruning deletes only disposable media and cascades its release event cleanly.
             let eventsBeforePrune = try await reopened.read { try Int.fetchOne($0, sql: "SELECT count(*) FROM release_events") }
@@ -137,9 +136,8 @@ struct ReleaseEventIndexR3Tests {
             // Full atomic restore + repeated replacement + reopen succeed with indexed release events.
             let restore = BackupRestoreService(database: reopened)
             for title in ["First R3 Replace", "Second R3 Replace"] {
-                let plan = try await restore.prepareImport(data: Data(BackupOperationalRestoreTests.sampleV3BackupJSON(
-                    title: title,
-                    language: "ITALIAN"
+                let plan = try await restore.prepareImport(data: Data(BackupOperationalRestoreTests.sampleV4BackupJSON(
+                    title: title
                 ).utf8))
                 let outcome = try await restore.applyRestore(plan: plan, confirmation: .confirmReplaceAllPortableData(for: plan))
                 #expect(outcome.didCommitDatabaseChanges)
@@ -147,7 +145,7 @@ struct ReleaseEventIndexR3Tests {
             let reopenedFinal = try AppDatabase.makeDatabase(at: url)
             defer { try? reopenedFinal.close() }
             #expect(try await reopenedFinal.read { try Row.fetchAll($0, sql: "PRAGMA foreign_key_check").isEmpty })
-            #expect(try await BackupExportService(database: reopenedFinal).exportCanonicalV3().favoriteCount == 1)
+            #expect(try await BackupExportService(database: reopenedFinal).testExport().favoriteCount == 1)
         }
 
         // 2. Incompatible legacy v2 database is rejected without mutation.

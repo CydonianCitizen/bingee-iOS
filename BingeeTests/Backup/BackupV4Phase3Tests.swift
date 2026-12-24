@@ -77,7 +77,7 @@ struct BackupV4Phase3Tests {
         let service = BackupRestoreService(database: db, faultInjector: RestoreFaultInjector { stage, _ in
             if stage == .beforeCommit { throw CancellationError() }
         })
-        let plan = try await BackupFileAccessCoordinator.prepareImport(from: file, using: service, personalBackup: true)
+        let plan = try await BackupFileAccessCoordinator.prepareImport(from: file, using: service)
         try Data("changed".utf8).write(to: file)
         let result = try await service.applyRestore(plan: plan, confirmation: .confirmReplaceAllPortableData(for: plan))
         guard case .cancelledAfterAdmissionRolledBack = result else {
@@ -87,7 +87,7 @@ struct BackupV4Phase3Tests {
         let count = try await db.read { try Int.fetchOne($0, sql: "SELECT count(*) FROM media") }
         #expect(count == 0)
         do {
-            _ = try await BackupV4StreamingExporter(database: db, maxBytes: 16).export(to: file)
+            _ = try await BackupExportService(database: db, maxBytes: 16).exportV4(to: file)
             Issue.record("Expected a byte limit failure")
         } catch BackupV4OperationalError.limitExceeded {}
         #expect(try Data(contentsOf: file) == Data("changed".utf8))
@@ -95,15 +95,15 @@ struct BackupV4Phase3Tests {
         #expect(!files.contains { $0.hasSuffix(".tmp") })
     }
 
-    @Test func legacyFilesKeepLocalPreferences() async throws {
+    @Test func v4FilesKeepLocalPreferences() async throws {
         let (db, dir) = try makeTempDB()
         defer { try? db.close(); cleanup(dir) }
         let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().appendingPathComponent("ios-bootstrap-v2/backup/reference/android-reference-full-v3.json")
+            .deletingLastPathComponent().appendingPathComponent("BingeeTests/Fixtures/BackupV4/valid-full.json")
         let service = BackupRestoreService(database: db)
         let local = try await db.read { try PortableStore.preferences($0) }
-        let plan = try await BackupFileAccessCoordinator.prepareImport(from: file, using: service, personalBackup: true)
-        #expect(plan.preview.sourceVersion == .v3)
+        let plan = try await BackupFileAccessCoordinator.prepareImport(from: file, using: service)
+        #expect(plan.preview.sourceVersion == 4)
         #expect(plan.preview.preferences == local)
         let result = try await service.applyRestore(plan: plan, confirmation: .confirmReplaceAllPortableData(for: plan))
         #expect(result.commitSummary?.preferences == local)
@@ -196,8 +196,8 @@ struct BackupV4Phase3Tests {
 
         // Stream export v4 to file.
         let exportURL = sourceDir.appendingPathComponent("export-v4.json")
-        let exporter = BackupV4StreamingExporter(database: sourceDB, clock: { exportedAt })
-        let summary = try await exporter.export(to: exportURL)
+        let exporter = BackupExportService(database: sourceDB, clock: { exportedAt })
+        let summary = try await exporter.exportV4(to: exportURL)
         #expect(summary.movieCount == 1)
         #expect(summary.seriesCount == 1)
         #expect(summary.aliasCount == 2)
@@ -211,7 +211,7 @@ struct BackupV4Phase3Tests {
 
         // Prepare & apply v4 restore.
         let restorer = BackupRestoreService(database: targetDB)
-        let plan = try await restorer.preparePersonalImport(data: Data(contentsOf: exportURL))
+        let plan = try await restorer.prepareImport(data: Data(contentsOf: exportURL))
         #expect(plan.preview.counts.media == 2)
         #expect(plan.preview.counts.episodeProgress == 1)
         #expect(plan.preview.counts.ratings == 1)
@@ -257,7 +257,7 @@ struct BackupV4Phase3Tests {
 
         // 1. Injected failure before commit must roll back 100% of data.
         let failingRestorer = BackupRestoreService(database: db, invalidateProjection: { throw InjectedFailure() })
-        let failPlan = try await failingRestorer.preparePersonalImport(data: backupJSON)
+        let failPlan = try await failingRestorer.prepareImport(data: backupJSON)
         do {
             _ = try await failingRestorer.applyRestore(plan: failPlan, confirmation: .confirmReplaceAllPortableData(for: failPlan))
             Issue.record("Expected injected failure")
@@ -271,7 +271,7 @@ struct BackupV4Phase3Tests {
 
         // 2. Stale preview protection: mutate revision after prepareImport.
         let restorer = BackupRestoreService(database: db)
-        let stalePlan = try await restorer.preparePersonalImport(data: backupJSON)
+        let stalePlan = try await restorer.prepareImport(data: backupJSON)
         try await db.write { db in
             try db.execute(sql: "UPDATE restore_state SET revision = revision + 1 WHERE singleton = 1")
         }

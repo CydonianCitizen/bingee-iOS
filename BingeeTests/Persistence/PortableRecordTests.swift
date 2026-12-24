@@ -404,20 +404,14 @@ struct PortableRecordTests {
             }
 
             let exporter = BackupExportService(database: reopened)
-            let beforeFact = try await exporter.evaluateExportEligibility()
-            #expect(!beforeFact.isExportable)
-            #expect(beforeFact.blockingReasons.contains(.episodesExceedV3Limit(actual: 100_001, limit: 100_000)))
-            #expect(beforeFact.blockingReasons.contains(.episodeProgressExceedV3Limit(actual: 100_001, limit: 100_000)))
-            #expect(beforeFact.blockingReasons.contains(.metadataOnlyMedia([.init(reference: retainedRef, sourceVersion: .v2)])))
-            #expect(beforeFact.blockingReasons.contains(.positiveSeriesRuntime([.init(reference: retainedRef, runtime: runtime, sourceVersion: .v2)])))
-
-            // Adding a personal fact dynamically resolves metadata-only eligibility while retaining series runtime.
+            // The large progress graph fits v4. A nonrepresentable favorite must block publication.
+            #expect(try await exporter.testExport().counts.episodeProgress == 100_001)
             try await reopened.write { db in
                 try PortableStore.insertMediaFacts(db, id: retainedID, facts: .init(favorite: Favorite(addedAt: .min)))
             }
-            let afterFact = try await exporter.evaluateExportEligibility()
-            #expect(!afterFact.blockingReasons.contains { if case .metadataOnlyMedia = $0 { return true }; return false })
-            #expect(afterFact.blockingReasons.contains(.positiveSeriesRuntime([.init(reference: retainedRef, runtime: runtime, sourceVersion: .v2)])))
+            await #expect(throws: BackupV4OperationalError.self) {
+                _ = try await exporter.testExport()
+            }
         }
     }
 

@@ -890,15 +890,12 @@ final class BingeeUITests: XCTestCase {
 
     @MainActor
     func testM34SettingsBackupPreviewConfirmationAndRestore() throws {
-        // Stage a copy of the genuine sealed Android full v3 reference backup for the native restore flow.
+        // Stage the synthetic v4 parity fixture for the native restore flow.
         let repoRoot = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
         let androidFullURL = repoRoot
-            .appendingPathComponent("ios-bootstrap-v2")
-            .appendingPathComponent("backup")
-            .appendingPathComponent("reference")
-            .appendingPathComponent("android-reference-full-v3.json")
+            .appendingPathComponent("BingeeTests/Fixtures/parity-v4.json")
         let stagedURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("m34-uitest-android-full-\(UUID().uuidString).json")
         try FileManager.default.copyItem(at: androidFullURL, to: stagedURL)
@@ -954,7 +951,7 @@ final class BingeeUITests: XCTestCase {
         // Import Preview sheet
         let restoreButton = app.buttons[BingeeAccessibilityID.restoreButton].firstMatch
         XCTAssertTrue(app.navigationBars["Import preview"].waitForExistence(timeout: 8))
-        XCTAssertTrue(app.staticTexts["Version 3"].exists)
+        XCTAssertTrue(app.staticTexts["Version 4"].exists)
         capture("Backup-Preview-light", app)
 
         // Scroll to Restore button and trigger explicit destructive confirmation dialog
@@ -979,8 +976,7 @@ final class BingeeUITests: XCTestCase {
         // Verify navigation reset to Home tab and immediate offline rendering of restored Android data
         // (the local language stays English).
         XCTAssertTrue(app.navigationBars["bingee"].waitForExistence(timeout: 8))
-        XCTAssertTrue(app.staticTexts["Continue Watching"].waitForExistence(timeout: 8))
-        XCTAssertTrue(app.staticTexts["Orbite"].waitForExistence(timeout: 6))
+        XCTAssertFalse(app.buttons["home.mark"].exists)
         XCTAssertFalse(app.staticTexts["Titolo episodio nascosto"].exists)
         capture("Backup-RestoredHome-en-light", app)
         app.terminate()
@@ -990,7 +986,7 @@ final class BingeeUITests: XCTestCase {
     func testItalianPreviewExactTimeAndCancel() throws {
         let fixture = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("ios-bootstrap-v2/backup/reference/android-reference-full-v3.json")
+            .appendingPathComponent("BingeeTests/Fixtures/parity-v4.json")
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).json")
         try FileManager.default.copyItem(at: fixture, to: file)
         defer { try? FileManager.default.removeItem(at: file) }
@@ -1002,7 +998,7 @@ final class BingeeUITests: XCTestCase {
         let load = app.buttons["backup.uitest.load_file"].firstMatch
         XCTAssertTrue(load.waitForExistence(timeout: 10))
         load.tap()
-        XCTAssertTrue(app.staticTexts["Versione 3"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Versione 4"].waitForExistence(timeout: 15))
         app.descendants(matching: .any)["backup.preview.exported"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["2026-06-02T00:00:00Z"].waitForExistence(timeout: 5))
         capture("Preview-Italian", app)
@@ -1054,7 +1050,7 @@ final class BingeeUITests: XCTestCase {
     func testAuditOnboardingRestore() throws {
         let fixture = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("ios-bootstrap-v2/backup/reference/android-reference-full-v3.json")
+            .appendingPathComponent("BingeeTests/Fixtures/parity-v4.json")
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).json")
         try FileManager.default.copyItem(at: fixture, to: file)
         defer { try? FileManager.default.removeItem(at: file) }
@@ -1082,7 +1078,7 @@ final class BingeeUITests: XCTestCase {
         let done = app.buttons["backup.result.done"].firstMatch
         XCTAssertTrue(done.waitForExistence(timeout: 60))
         done.tap()
-        XCTAssertTrue(app.staticTexts["Orbite"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.navigationBars["bingee"].waitForExistence(timeout: 15))
         XCTAssertFalse(restore.exists)
     }
 
@@ -1092,14 +1088,11 @@ final class BingeeUITests: XCTestCase {
             .deletingLastPathComponent()
             .deletingLastPathComponent()
         let androidFullURL = repoRoot
-            .appendingPathComponent("ios-bootstrap-v2")
-            .appendingPathComponent("backup")
-            .appendingPathComponent("reference")
-            .appendingPathComponent("android-reference-full-v3.json")
+            .appendingPathComponent("BingeeTests/Fixtures/parity-v4.json")
         let tempDir = FileManager.default.temporaryDirectory
             .appendingPathComponent("bingee-m35-e2e-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
-        let stagedBackupURL = tempDir.appendingPathComponent("android-reference-full-v3.json")
+        let stagedBackupURL = tempDir.appendingPathComponent("valid-full.json")
         let exportOutputURL = tempDir.appendingPathComponent("m35-export.json")
         try FileManager.default.copyItem(at: androidFullURL, to: stagedBackupURL)
 
@@ -1135,11 +1128,8 @@ final class BingeeUITests: XCTestCase {
         scrollUntilVisible(doneBtn, in: app, maxSwipes: 3)
         doneBtn.tap()
 
-        // 6-7. Verify restored Home, mark Orbite next episode, add Luce to library & rate 10
-        XCTAssertTrue(app.staticTexts["Orbite"].waitForExistence(timeout: 8))
-        app.buttons["home.mark"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["home.undo"].firstMatch.waitForExistence(timeout: 8))
-
+        // A v4 backup has no unwatched episode cache. Edit the restored favorite offline.
+        XCTAssertFalse(app.buttons["home.mark"].exists)
         tabButton(in: app, named: "Your bingee").tap()
         let favShortcut = app.buttons["your_bingee.shortcut.favorites"].firstMatch
         scrollUntilVisible(favShortcut, in: app, maxSwipes: 4)
@@ -1155,7 +1145,11 @@ final class BingeeUITests: XCTestCase {
         app.buttons["details.rating"].firstMatch.tap()
         let ratingSlider = app.sliders["rating.slider"].firstMatch
         XCTAssertTrue(ratingSlider.waitForExistence(timeout: 5))
+        // Start away from the endpoint so the gesture from 9 to 10 isn't a tiny drag.
+        XCTAssertEqual(ratingSlider.value as? String, "9 out of 10")
+        ratingSlider.adjust(toNormalizedSliderPosition: 0.0)
         ratingSlider.adjust(toNormalizedSliderPosition: 1.0)
+        XCTAssertEqual(ratingSlider.value as? String, "10 out of 10")
         app.buttons["rating.save"].firstMatch.tap()
         XCTAssertTrue(app.buttons["details.rating"].firstMatch.waitForExistence(timeout: 6))
 

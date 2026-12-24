@@ -21,14 +21,13 @@ enum BackupSystemClock {
 /// strictly after the SQLite replacement transaction has durably committed.
 struct BackupPostCommitContext: Equatable, Sendable {
     let planID: UUID
-    let sourceVersion: PortableStore.ImportVersion
+    let sourceVersion: Int64
     let exportedAt: PortableInstant
     let committedGeneration: Int64
     let committedRevision: Int64
     let counts: PortableStore.PortableRecordCounts
     let preferences: PortablePreferences
     let reconstructedReleaseEventCount: Int
-    let isImportOnly: Bool
 }
 
 /// Non-transactional post-commit boundary for external adapters (notifications, widgets).
@@ -73,52 +72,26 @@ enum PreparedImportPlanStatus: Equatable, Sendable {
 }
 
 /// Explicit, plan-bound replacement confirmation token.
-/// Prevents accidental restore via a generic Boolean or unvalidated DTO and requires separate explicit
-/// acknowledgement of exact D-02 Option A blocking reasons when restoring an import-only backup.
 struct BackupRestoreConfirmation: Equatable, Sendable {
     enum Scope: Equatable, Sendable {
         case replaceAllPortableData
     }
 
-    struct ImportOnlyAcknowledgment: Equatable, Sendable {
-        let blockingReasons: [BackupExportBlockingReason]
-    }
-
     let planID: UUID
     let scope: Scope
-    let expectedSourceVersion: PortableStore.ImportVersion
+    let expectedSourceVersion: Int64
     let expectedExportedAt: PortableInstant
     let expectedCounts: PortableStore.PortableRecordCounts
-    let importOnlyAcknowledgment: ImportOnlyAcknowledgment?
-
-    private init(
-        plan: PreparedBackupImportPlan,
-        importOnlyAcknowledgment: ImportOnlyAcknowledgment?
-    ) {
+    private init(plan: PreparedBackupImportPlan) {
         self.planID = plan.id
         self.scope = .replaceAllPortableData
         self.expectedSourceVersion = plan.preview.sourceVersion
         self.expectedExportedAt = plan.preview.exportedAt
         self.expectedCounts = plan.preview.counts
-        self.importOnlyAcknowledgment = importOnlyAcknowledgment
     }
 
-    /// Confirms full portable replacement for a lossless (exportable) prepared plan.
-    /// Rejected if applied to an import-only plan lacking explicit import-only acknowledgement.
     static func confirmReplaceAllPortableData(for plan: PreparedBackupImportPlan) -> BackupRestoreConfirmation {
-        BackupRestoreConfirmation(plan: plan, importOnlyAcknowledgment: nil)
-    }
-
-    /// Confirms full portable replacement and separately acknowledges the exact D-02 Option A
-    /// import-only blocking reasons shown in the plan preview.
-    static func confirmReplaceAllPortableDataAllowingImportOnly(
-        for plan: PreparedBackupImportPlan,
-        acknowledgingReasons blockingReasons: [BackupExportBlockingReason]
-    ) -> BackupRestoreConfirmation {
-        BackupRestoreConfirmation(
-            plan: plan,
-            importOnlyAcknowledgment: ImportOnlyAcknowledgment(blockingReasons: blockingReasons)
-        )
+        BackupRestoreConfirmation(plan: plan)
     }
 }
 
@@ -127,7 +100,7 @@ struct BackupRestoreConfirmation: Equatable, Sendable {
 /// Durable commit summary produced only after SQLite commits the atomic replacement transaction.
 struct BackupRestoreCommitSummary: Equatable, Sendable {
     let planID: UUID
-    let sourceVersion: PortableStore.ImportVersion
+    let sourceVersion: Int64
     let exportedAt: PortableInstant
     let committedGeneration: Int64
     let committedRevision: Int64
@@ -136,7 +109,6 @@ struct BackupRestoreCommitSummary: Equatable, Sendable {
     let retainedRowCount: Int
     let reconstructedReleaseEventCount: Int
     let preferences: PortablePreferences
-    let exportEligibility: BackupExportEligibility
     /// Cancellation observed after a successful commit. The request may have raced COMMIT.
     let wasCancelledAfterCommit: Bool
 }
@@ -180,11 +152,7 @@ enum BackupRestoreStalenessReason: Equatable, Sendable {
 enum BackupRestoreConfirmationFailure: Equatable, Sendable {
     case planMismatch(expectedPlanID: UUID, confirmationPlanID: UUID)
     case previewSnapshotMismatch
-    case importOnlyAcknowledgmentRequired([BackupExportBlockingReason])
-    case importOnlyAcknowledgmentMismatch(
-        expected: [BackupExportBlockingReason],
-        acknowledged: [BackupExportBlockingReason]
-    )
+
 }
 
 /// Typed non-sensitive storage error classification for pre-commit and rollback failures.
@@ -222,7 +190,7 @@ struct BackupStorageErrorDetail: Equatable, Sendable, CustomStringConvertible {
 /// Typed operational restore failure distinguishing input rejection, stale/invalid plans,
 /// admission contention, pre-commit storage errors, and mid-transaction rollbacks.
 enum BackupRestoreFailure: Error, Equatable, Sendable {
-    case inputRejected(BackupFailure)
+    case inputRejected(BackupV4Error)
     case restoreAlreadyInProgress
     case wrongDatabase(expected: UUID, actual: UUID)
     case unknownPlan(UUID)
@@ -242,19 +210,6 @@ enum BackupRestoreFailure: Error, Equatable, Sendable {
     )
 }
 
-// MARK: - Operational Export Results & Failures
-
-/// Typed operational live-export error separating D-02 blocking, graph integrity, cancellation,
-/// database read errors, and file publication errors.
-enum BackupOperationalExportError: Error, Equatable, Sendable {
-    case cancelled
-    case blocked(BackupExportEligibility)
-    case invalidGraph(BackupFailure)
-    case databaseReadFailed(BackupStorageErrorDetail)
-    case invalidDestinationURL(String)
-    case filePublicationFailed(BackupStorageErrorDetail)
-}
-
 // MARK: - Internal Deterministic Fault-Injection Seam (Test-Only, Unused in Production)
 
 enum RestoreFaultStage: Hashable, Sendable {
@@ -262,12 +217,8 @@ enum RestoreFaultStage: Hashable, Sendable {
     case duringPortableCleanup
     case afterMediaInsertion
     case afterAliasInsertion
-    case afterGenreInsertion
     case duringSeasonAndEpisodeInsertion
     case duringPersonalFactInsertion
-    case duringPreferenceReplacement
-    case duringRetentionInsertion
-    case duringReleaseEventReconstruction
     case beforeCommit
     case duringExitCleanup
     case duringPostCommitSideEffects

@@ -152,8 +152,8 @@ struct MetadataRefreshM43Tests {
         case .language: _ = try await f.store.setLanguage(.italian)
         case .personal: _ = try await f.store.addFavorite(reference: movie)
         case .restore:
-            let restore = BackupRestoreService(database: f.store.database, clock: { Self.now }, timeZone: { .gmt })
-            let file = try ConformanceHarnessSupport.repositoryRoot().appendingPathComponent("BingeeTests/Fixtures/M24/m21-origin-v3.json")
+            let restore = BackupRestoreService(database: f.store.database)
+            let file = try ConformanceHarnessSupport.repositoryRoot().appendingPathComponent("BingeeTests/Fixtures/M24/m21-origin-v4.json")
             let plan = try await restore.prepareImport(from: file)
             let result = try await restore.applyRestore(plan: plan, confirmation: .confirmReplaceAllPortableData(for: plan))
             #expect(result.didCommitDatabaseChanges)

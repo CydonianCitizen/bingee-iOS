@@ -33,10 +33,7 @@ struct SettingsAndBackupM34Tests {
 
     private static var androidFullReferenceURL: URL {
         repoRoot()
-            .appendingPathComponent("ios-bootstrap-v2")
-            .appendingPathComponent("backup")
-            .appendingPathComponent("reference")
-            .appendingPathComponent("android-reference-full-v3.json")
+            .appendingPathComponent("BingeeTests/Fixtures/BackupV4/valid-full.json")
     }
 
     @MainActor
@@ -187,7 +184,7 @@ struct SettingsAndBackupM34Tests {
         #expect(!afterNotif.notifyEpisodeAirings)
         #expect(afterNotif.notificationLeadDays == .seven)
 
-        // Device-local settings live exclusively in UserDefaults and never enter canonical v3 export.
+        // Device-local settings live exclusively in UserDefaults and never enter canonical v4 export.
         await MainActor.run {
             #expect(!settingsStore.navy)
             settingsStore.navy = true
@@ -197,12 +194,12 @@ struct SettingsAndBackupM34Tests {
         }
 
         let exportService = BackupExportService(database: database, clock: { HomeFixture.now })
-        let exported = try await exportService.exportCanonicalV3()
+        let exported = try await exportService.testExport()
         let jsonString = try #require(String(data: exported.data, encoding: .utf8))
-        #expect(jsonString.contains("\"theme\":\"DARK\""))
-        #expect(jsonString.contains("\"language\":\"ITALIAN\""))
-        #expect(jsonString.contains("\"hideEpisodeSpoilers\":true"))
-        #expect(jsonString.contains("\"notificationLeadDays\":7"))
+        #expect(!jsonString.contains("theme"))
+        #expect(!jsonString.contains("language"))
+        #expect(!jsonString.contains("hideEpisodeSpoilers"))
+        #expect(!jsonString.contains("notificationLeadDays"))
         #expect(!jsonString.contains("localNotificationsEnabled"))
         #expect(!jsonString.contains("navy"))
         #expect(!jsonString.contains("textSizePreference"))
@@ -218,9 +215,7 @@ struct SettingsAndBackupM34Tests {
             timeZone: { HomeFixture.zone }
         )
         let restoreService = BackupRestoreService(
-            database: database,
-            clock: { HomeFixture.now },
-            timeZone: { HomeFixture.zone }
+            database: database
         )
         let exportService = BackupExportService(database: database, clock: { HomeFixture.now })
 
@@ -241,7 +236,7 @@ struct SettingsAndBackupM34Tests {
             settingsStore.hasCompletedOnboarding = true
         }
 
-        // Copy sealed genuine Android full v3 backup to a mutable temp path.
+        // Copy sealed genuine Android full v4 backup to a mutable temp path.
         let tempDir = try makeTempDir()
         defer { try? FileManager.default.removeItem(at: tempDir) }
         let mutableSourceURL = tempDir.appendingPathComponent("android-full.json")
@@ -259,8 +254,7 @@ struct SettingsAndBackupM34Tests {
             read(url)
             try Data("REPLACED AT ACCESSOR EXIT".utf8).write(to: url, options: .atomic)
         }
-        #expect(plan.preview.sourceVersion == .v3)
-        #expect(!plan.requiresImportOnlyConfirmation)
+        #expect(plan.preview.sourceVersion == 4)
         #expect((try await database.coordinationState()) == beforeCoords)
         let stillNorthbound = try await store.mediaDetailsSnapshot(
             for: MediaReference(kind: .tvSeries, identifier: ExternalIdentifier(provider: .tmdb, literal: "1")!)
@@ -337,21 +331,17 @@ struct SettingsAndBackupM34Tests {
         }
 
         // 8. Edit restored personal facts and export canonically again (verifying no credentials leak & temp cleanup).
-        let uneditedExport = try await exportService.exportCanonicalV3()
-        try uneditedExport.data.write(to: URL(fileURLWithPath: "/private/tmp/m34-android-full-reexport.json"))
-
         _ = try await store.setRating(10, for: firstRestored.primaryReference, expecting: restoredDetails.writeFence)
         let exportedURL = tempDir.appendingPathComponent("re-exported.json")
-        let fileExport = try await exportService.exportCanonicalV3(to: exportedURL)
+        let fileExport = try await exportService.exportV4(to: exportedURL)
         #expect(fileExport.byteCount > 0)
         let exportedBytes = try Data(contentsOf: exportedURL)
         let exportedText = try #require(String(data: exportedBytes, encoding: .utf8))
         #expect(!exportedText.contains(sentinelToken))
-        try exportedBytes.write(to: URL(fileURLWithPath: "/private/tmp/m34-edited-export.json"))
 
         // Round-trip the edited export into a fresh database and re-export for independent compare.py verification.
         let freshDB = try AppDatabase.makeDatabase(inMemory: true)
-        let freshRestore = BackupRestoreService(database: freshDB, clock: { HomeFixture.now }, timeZone: { HomeFixture.zone })
+        let freshRestore = BackupRestoreService(database: freshDB)
         let freshExport = BackupExportService(database: freshDB, clock: { HomeFixture.now })
         let freshPlan = try await BackupFileAccessCoordinator.prepareImport(from: exportedURL, using: freshRestore)
         let freshOutcome = try await freshRestore.applyRestore(
@@ -359,9 +349,8 @@ struct SettingsAndBackupM34Tests {
             confirmation: .confirmReplaceAllPortableData(for: freshPlan)
         )
         #expect(freshOutcome.didCommitDatabaseChanges)
-        let roundTripBytes = try await freshExport.exportCanonicalV3().data
+        let roundTripBytes = try await freshExport.testExport().data
         #expect(roundTripBytes == exportedBytes)
-        try roundTripBytes.write(to: URL(fileURLWithPath: "/private/tmp/m34-edited-roundtrip.json"))
 
         // Verify share-sheet staging cleans up owned temp files cleanly.
         let shareStore = await MainActor.run { BackupTemporaryShareStore() }
@@ -381,20 +370,9 @@ struct SettingsAndBackupM34Tests {
         #expect(!FileManager.default.fileExists(atPath: staged.url.path))
     }
 
-    @Test func mandatoryImportOnlyAcknowledgementStalePlanCancellationClockBlockAndFileProviderFailure() async throws {
+    @Test func boundedFileProviderFailuresAndCancellation() async throws {
         let database = try AppDatabase.makeDatabase(inMemory: true)
-        let store = PersonalTrackingStore(
-            database: database,
-            clock: { HomeFixture.now },
-            timeZone: { HomeFixture.zone }
-        )
-        let restoreService = BackupRestoreService(
-            database: database,
-            clock: { HomeFixture.now },
-            timeZone: { HomeFixture.zone }
-        )
-        let exportService = BackupExportService(database: database, clock: { HomeFixture.now })
-
+        let restoreService = BackupRestoreService(database: database)
         let tempDir = try makeTempDir()
         defer { try? FileManager.default.removeItem(at: tempDir) }
 
@@ -409,7 +387,7 @@ struct SettingsAndBackupM34Tests {
                 Issue.record("Expected .inputRejected for missing file, got \(failure)")
                 return
             }
-            #expect(backupFailure.code == .fileUnreadable)
+            #expect(backupFailure == .unreadable)
             #expect(!BackupRestoreErrorPresentation.describe(failure, language: .english).isEmpty)
             #expect(!BackupRestoreErrorPresentation.describe(failure, language: .italian).isEmpty)
         }
@@ -418,7 +396,7 @@ struct SettingsAndBackupM34Tests {
             _ = try await BackupFileAccessCoordinator.prepareImport(from: Self.androidFullReferenceURL, using: limited)
             Issue.record("Oversized input accepted")
         } catch BackupRestoreFailure.inputRejected(let failure) {
-            #expect(failure.code == .byteLimitExceeded)
+            guard case .sizeLimitExceeded = failure else { Issue.record("Expected size rejection"); return }
         }
         await #expect(throws: CancellationError.self) {
             let task = Task {
@@ -436,131 +414,6 @@ struct SettingsAndBackupM34Tests {
         }
         #expect((try await database.coordinationState()) == beforeFailureCoords)
 
-        // 2. Import-only backup (metadata-only media with no personal facts -> D-02 Option A)
-        let importOnlyJSON = """
-        {
-          "formatId": "bingee-backup",
-          "schemaVersion": 3,
-          "exportedAt": "2026-12-10T10:00:00Z",
-          "data": {
-            "media": [{
-              "primaryRef": {"source": "TMDB", "externalId": "501"},
-              "externalRefs": [{"source": "TMDB", "externalId": "501"}],
-              "mediaType": "MOVIE",
-              "title": "Metadata Only Film",
-              "genres": []
-            }],
-            "seasons": [],
-            "episodes": [],
-            "library": [],
-            "movieProgress": [],
-            "seriesProgress": [],
-            "abandonedSeries": [],
-            "episodeProgress": [],
-            "ratings": [],
-            "preferences": {
-              "notificationLeadDays": 1,
-              "notifyMovieReleases": true,
-              "notifySeasonPremieres": true,
-              "notifyEpisodeAirings": true,
-              "theme": "SYSTEM_DEFAULT",
-              "language": "ENGLISH",
-              "hideEpisodeSpoilers": false,
-              "profileDisplayModes": {
-                "watchedMovies": "LIST",
-                "watchedTvSeries": "LIST",
-                "watchLaterMovies": "LIST",
-                "watchLaterTvSeries": "LIST",
-                "favoritesMovies": "LIST",
-                "favoritesTvSeries": "LIST"
-              }
-            }
-          }
-        }
-        """
-        let importOnlyURL = tempDir.appendingPathComponent("import-only.json")
-        try Data(importOnlyJSON.utf8).write(to: importOnlyURL)
-
-        // Cancellation test: prepare -> cancel -> apply rejected without mutation.
-        let cancelledPlan = try await BackupFileAccessCoordinator.prepareImport(from: importOnlyURL, using: restoreService)
-        #expect(cancelledPlan.requiresImportOnlyConfirmation)
-        try await restoreService.cancelImport(cancelledPlan)
-        await #expect(throws: BackupRestoreFailure.planCancelled(cancelledPlan.id)) {
-            _ = try await restoreService.applyRestore(
-                plan: cancelledPlan,
-                confirmation: .confirmReplaceAllPortableDataAllowingImportOnly(
-                    for: cancelledPlan,
-                    acknowledgingReasons: cancelledPlan.preview.exportEligibility.importOnlyReasons
-                )
-            )
-        }
-
-        // Stale-plan rejection test: prepare -> mutate DB -> apply rejected with .stalePlan!
-        let stalePlan = try await BackupFileAccessCoordinator.prepareImport(from: importOnlyURL, using: restoreService)
-        _ = try await store.setHideEpisodeSpoilers(true)
-        do {
-            _ = try await restoreService.applyRestore(
-                plan: stalePlan,
-                confirmation: .confirmReplaceAllPortableDataAllowingImportOnly(
-                    for: stalePlan,
-                    acknowledgingReasons: stalePlan.preview.exportEligibility.importOnlyReasons
-                )
-            )
-            Issue.record("Expected stalePlan failure after intervening DB mutation")
-        } catch let failure as BackupRestoreFailure {
-            guard case .stalePlan = failure else {
-                Issue.record("Expected .stalePlan, got \(failure)")
-                return
-            }
-            let message = BackupRestoreErrorPresentation.describe(failure, language: .english)
-            #expect(!message.isEmpty)
-        }
-
-        // Mandatory import-only acknowledgement test: omitting acknowledgement is rejected!
-        let freshPlan = try await BackupFileAccessCoordinator.prepareImport(from: importOnlyURL, using: restoreService)
-        do {
-            _ = try await restoreService.applyRestore(
-                plan: freshPlan,
-                confirmation: .confirmReplaceAllPortableData(for: freshPlan)
-            )
-            Issue.record("Expected importOnlyAcknowledgmentRequired rejection")
-        } catch BackupRestoreFailure.confirmationInvalid(.importOnlyAcknowledgmentRequired(let reasons)) {
-            #expect(!reasons.isEmpty)
-        }
-
-        // Explicit import-only acknowledgement succeeds, retains metadata-only title, and blocks canonical v3 export!
-        let ackOutcome = try await restoreService.applyRestore(
-            plan: freshPlan,
-            confirmation: .confirmReplaceAllPortableDataAllowingImportOnly(
-                for: freshPlan,
-                acknowledgingReasons: freshPlan.preview.exportEligibility.importOnlyReasons
-            )
-        )
-        #expect(ackOutcome.didCommitDatabaseChanges)
-
-        let liveEligibility = try await exportService.evaluateExportEligibility()
-        #expect(!liveEligibility.isExportable)
-        #expect(liveEligibility.isImportOnly)
-        #expect(!liveEligibility.isTemporarilyBlocked)
-
-        // Blocked export preserves any pre-existing destination file untouched!
-        let existingDest = tempDir.appendingPathComponent("existing.json")
-        let sentinelBytes = Data("KEEP EXISTING FILE".utf8)
-        try sentinelBytes.write(to: existingDest)
-        await #expect(throws: BackupOperationalExportError.blocked(liveEligibility)) {
-            _ = try await exportService.exportCanonicalV3(to: existingDest)
-        }
-        #expect(try Data(contentsOf: existingDest) == sentinelBytes)
-
-        // 3. Separate temporary clock-cutoff restriction check (distinct from structural import-only).
-        let earlierClock = PortableInstant(epochSeconds: HomeFixture.now.epochSeconds - 30 * 86_400, nanoseconds: 0)!
-        let clockBlockedDB = try AppDatabase.makeDatabase(inMemory: true)
-        try await HomeFixture.seedM33(clockBlockedDB)
-        let rolledBackExportService = BackupExportService(database: clockBlockedDB, clock: { earlierClock })
-        let clockEligibility = try await rolledBackExportService.evaluateExportEligibility()
-        #expect(!clockEligibility.isExportable)
-        #expect(!clockEligibility.isImportOnly)
-        #expect(clockEligibility.isTemporarilyBlocked)
     }
 }
 #endif

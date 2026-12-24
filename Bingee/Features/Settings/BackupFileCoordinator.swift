@@ -29,7 +29,6 @@ enum BackupFileAccessCoordinator {
         from sourceURL: URL,
         using restoreService: BackupRestoreService,
         requireSecurityScope: Bool = false,
-        personalBackup: Bool = false,
         coordinate: @Sendable (URL, (URL) -> Void) throws -> Void = coordinateRead
     ) async throws -> PreparedBackupImportPlan {
         try Task.checkCancellation()
@@ -48,7 +47,7 @@ enum BackupFileAccessCoordinator {
         var result: Result<Data, Error>?
         try coordinate(sourceURL) { url in
             result = Result {
-                let limit = personalBackup ? BackupV4Limits.maxBackupBytes : restoreService.maxEncodedBytes
+                let limit = restoreService.maxEncodedBytes
                 return try BackupInputReader.acquire(fileURL: url, ceiling: limit, maxBytes: limit,
                                               isCancelled: { Task.isCancelled })
             }
@@ -56,9 +55,8 @@ enum BackupFileAccessCoordinator {
         try Task.checkCancellation()
         guard let result else { throw BackupFileAccessError.fileProviderUnavailable }
         do {
-            if personalBackup { return try await restoreService.preparePersonalImport(data: result.get()) }
             return try await restoreService.prepareImport(data: result.get())
-        } catch let failure as BackupFailure {
+        } catch let failure as BackupV4Error {
             throw BackupRestoreFailure.inputRejected(failure)
         }
     }

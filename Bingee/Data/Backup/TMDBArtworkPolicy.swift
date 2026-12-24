@@ -1,6 +1,6 @@
 import Foundation
 
-/// Exact TMDB portable artwork URL allowlist from BACKUP-002 / V3.md.
+/// Allowlist for TMDB artwork URLs used by the local metadata cache.
 ///
 /// Policy:
 /// - URL > 2,048 UTF-16 code units fails semantic validation (`.urlTooLong`).
@@ -27,7 +27,7 @@ enum TMDBArtworkPolicy {
 
     static func evaluate(_ candidate: ExactText?) -> Evaluation {
         guard let candidate else { return .absent }
-        guard candidate.utf16Count <= BackupLimits.maxURLUTF16Units else {
+        guard candidate.utf16Count <= 2_048 else {
             return .oversized
         }
         return isApprovedTMDBArtworkURL(candidate.string) ? .retained(candidate) : .strippedUnsupported

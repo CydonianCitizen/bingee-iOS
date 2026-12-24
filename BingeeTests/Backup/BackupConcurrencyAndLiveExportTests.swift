@@ -92,14 +92,11 @@ struct BackupConcurrencyAndLiveExportTests {
             }
 
             let exportService = BackupExportService(database: database, clock: { Self.fixedClock })
-            let eligibility = try await exportService.evaluateExportEligibility()
-            #expect(eligibility.isExportable)
-
-            let exported = try await exportService.exportCanonicalV3()
+            let exported = try await exportService.testExport()
             #expect(exported.exportedAt == Self.fixedClock)
             #expect(exported.counts.media == 6) // disposable cache #7 excluded!
             #expect(exported.counts.seasons == 1)
-            #expect(exported.counts.episodes == 2)
+            #expect(exported.counts.episodes == 1)
             #expect(exported.counts.library == 1)
             #expect(exported.counts.ratings == 1)
             #expect(exported.counts.movieProgress == 1)
@@ -107,7 +104,7 @@ struct BackupConcurrencyAndLiveExportTests {
             #expect(exported.counts.abandonedSeries == 1)
             #expect(exported.counts.episodeProgress == 1)
             #expect(exported.favoriteCount == 1)
-            #expect(exported.preferences == testPreferences)
+            #expect(!String(decoding: exported.data, as: UTF8.self).contains("preferences"))
 
             let rawJSON = String(decoding: exported.data, as: UTF8.self)
             #expect(!rawJSON.contains("Ordinary Disposable Cache"))
@@ -118,7 +115,7 @@ struct BackupConcurrencyAndLiveExportTests {
             // Safe atomic file publication: create, replace, and fail-safe existing-destination preservation.
             let outDir = dbURL.deletingLastPathComponent().appendingPathComponent("exports", isDirectory: true)
             let destFile = outDir.appendingPathComponent("bingee-backup.json")
-            let fileResult = try await exportService.exportCanonicalV3(to: destFile)
+            let fileResult = try await exportService.exportV4(to: destFile)
             #expect(fileResult.byteCount == exported.data.count)
             #expect(try Data(contentsOf: destFile) == exported.data)
 
@@ -140,9 +137,9 @@ struct BackupConcurrencyAndLiveExportTests {
                 }
             )
             do {
-                _ = try await failingPublisher.exportCanonicalV3(to: destFile)
+                _ = try await failingPublisher.exportV4(to: destFile)
                 Issue.record("Expected filePublicationFailed")
-            } catch BackupOperationalExportError.filePublicationFailed {
+            } catch TestExportFailure.diskFull {
                 // Expected.
             }
             #expect(try Data(contentsOf: destFile) == existingSentinelBytes)
@@ -152,24 +149,19 @@ struct BackupConcurrencyAndLiveExportTests {
             let blockedPublisher = BackupExportService(
                 database: database,
                 clock: { Self.fixedClock },
-                maxEncodedBytes: 128
+                maxBytes: 128
             )
             do {
-                _ = try await blockedPublisher.exportCanonicalV3(to: destFile)
+                _ = try await blockedPublisher.exportV4(to: destFile)
                 Issue.record("Expected blocked export")
-            } catch BackupOperationalExportError.blocked(let blocked) {
-                #expect(blocked.blockingReasons.contains {
-                    if case .encodedBytesExceedLimit = $0 { return true }
-                    return false
-                })
-            }
+            } catch BackupV4OperationalError.limitExceeded {}
             #expect(try Data(contentsOf: destFile) == existingSentinelBytes)
             #expect(try FileManager.default.contentsOfDirectory(atPath: outDir.path) == ["bingee-backup.json"])
 
             // Long valid filename (230 bytes, < NAME_MAX 255) must not fail with ENAMETOOLONG on temp file creation.
             let longName = String(repeating: "a", count: 225) + ".json"
             let longDestFile = outDir.appendingPathComponent(longName, isDirectory: false)
-            let longResult = try await exportService.exportCanonicalV3(to: longDestFile)
+            let longResult = try await exportService.exportV4(to: longDestFile)
             #expect(longResult.byteCount == exported.data.count)
             #expect(try Data(contentsOf: longDestFile) == exported.data)
             let filesAfterLong = try FileManager.default.contentsOfDirectory(atPath: outDir.path).sorted()
@@ -204,17 +196,15 @@ struct BackupConcurrencyAndLiveExportTests {
             let rollbackGate = SyncBarrier()
             let rollbackService = BackupRestoreService(
                 database: database,
-                clock: { Self.fixedClock },
-                timeZone: { TimeZone(secondsFromGMT: 0)! },
                 faultInjector: RestoreFaultInjector { stage, _ in
-                    if stage == .duringPreferenceReplacement {
+                    if stage == .duringPersonalFactInsertion {
                         try rollbackGate.signalAndWait()
                         throw TestExportFailure.injectedRollback
                     }
                 }
             )
             let rollbackPlan = try await rollbackService.prepareImport(
-                data: Data(BackupOperationalRestoreTests.sampleV3BackupJSON(title: "Rolled Back", language: "ITALIAN").utf8)
+                data: Data(BackupOperationalRestoreTests.sampleV4BackupJSON(title: "Rolled Back").utf8)
             )
             let rollbackTask = Task {
                 try await rollbackService.applyRestore(
@@ -231,13 +221,11 @@ struct BackupConcurrencyAndLiveExportTests {
 
             // Scenario 7 (Second restore request during active restore): immediately rejected with restoreAlreadyInProgress.
             let overlappingService = BackupRestoreService(
-                database: database,
-                clock: { Self.fixedClock },
-                timeZone: { TimeZone(secondsFromGMT: 0)! }
+                database: database
             )
             await #expect(throws: BackupRestoreFailure.restoreAlreadyInProgress) {
                 _ = try await overlappingService.prepareImport(
-                    data: Data(BackupOperationalRestoreTests.sampleV3BackupJSON(title: "Overlap", language: "ENGLISH").utf8)
+                    data: Data(BackupOperationalRestoreTests.sampleV4BackupJSON(title: "Overlap").utf8)
                 )
             }
 
@@ -270,16 +258,14 @@ struct BackupConcurrencyAndLiveExportTests {
             let commitGate = SyncBarrier()
             let commitService = BackupRestoreService(
                 database: database,
-                clock: { Self.fixedClock },
-                timeZone: { TimeZone(secondsFromGMT: 0)! },
                 faultInjector: RestoreFaultInjector { stage, _ in
-                    if stage == .duringPreferenceReplacement {
+                    if stage == .duringPersonalFactInsertion {
                         try commitGate.signalAndWait()
                     }
                 }
             )
             let commitPlan = try await commitService.prepareImport(
-                data: Data(BackupOperationalRestoreTests.sampleV3BackupJSON(title: "Committed Replacement", language: "ITALIAN").utf8)
+                data: Data(BackupOperationalRestoreTests.sampleV4BackupJSON(title: "Committed Replacement").utf8)
             )
             let preCommitFence = try await database.captureFence(checkLanguage: true, checkRevision: true)
 
@@ -292,10 +278,10 @@ struct BackupConcurrencyAndLiveExportTests {
             await commitGate.waitUntilSignaled()
             defer { commitGate.release() }
 
-            // Scenario 3 (Export concurrent with replacement): sees complete pre-restore state (which has import-only sentinels -> blocked consistently, never partial 1-title state!).
             let exportService = BackupExportService(database: database, clock: { Self.fixedClock })
-            let midExportEligibility = try await exportService.evaluateExportEligibility()
-            #expect(midExportEligibility.isImportOnly) // sentinel DB had retained metadata-only + positive series runtime!
+            await #expect(throws: PersistenceError.restoreActive) {
+                _ = try await exportService.testExport()
+            }
 
             // Queued writer using pre-commit fence is proven enqueued on GRDB's writer queue before releasing commit barrier.
             let commitWriterEnqueued = AsyncStream<Void>.makeStream()
@@ -324,18 +310,18 @@ struct BackupConcurrencyAndLiveExportTests {
             let observedAfterCommit = try await observer?.next()
             observer = nil
             #expect(observedAfterCommit?.media == 1)
-            #expect(observedAfterCommit?.lang == .italian)
+            #expect(observedAfterCommit?.lang == .english)
 
             // Export right after commit sees the complete new 1-movie ITALIAN snapshot cleanly.
-            let postExport = try await exportService.exportCanonicalV3()
+            let postExport = try await exportService.testExport()
             #expect(postExport.counts.media == 1)
-            #expect(postExport.preferences.language == .italian)
+            #expect(!String(decoding: postExport.data, as: UTF8.self).contains("preferences"))
 
             // 3. Scenarios 2, 5, 6, 8: Export during another mutation + stale revision + stale language + stale import preview.
             let revFence = try await database.captureFence(checkRevision: true)
             let langFence = try await database.captureFence(checkLanguage: true)
             let previewBeforeMutation = try await overlappingService.prepareImport(
-                data: Data(BackupOperationalRestoreTests.sampleV3BackupJSON(title: "Stale Preview", language: "ENGLISH").utf8)
+                data: Data(BackupOperationalRestoreTests.sampleV4BackupJSON(title: "Stale Preview").utf8)
             )
 
             // Hold a read snapshot while a concurrent writer mutates media + language; export read must see consistent pre-mutation revision.
@@ -360,7 +346,7 @@ struct BackupConcurrencyAndLiveExportTests {
                 var updatedPrefs = try PortableStore.preferences(db)
                 updatedPrefs = PortablePreferences(
                     theme: updatedPrefs.theme,
-                    language: .english,
+                    language: .italian,
                     hideEpisodeSpoilers: updatedPrefs.hideEpisodeSpoilers,
                     displayModes: updatedPrefs.displayModes,
                     notificationLeadDays: updatedPrefs.notificationLeadDays,
@@ -374,12 +360,12 @@ struct BackupConcurrencyAndLiveExportTests {
 
             let consistentRead = try await snapshotReader.value
             #expect(consistentRead.0 == 1 && consistentRead.2 == 1)
-            #expect(consistentRead.1 == .italian && consistentRead.3 == .italian)
+            #expect(consistentRead.1 == .english && consistentRead.3 == .english)
 
             // Export after mutation sees both the added movie AND English language together (same revision).
-            let afterMutationExport = try await exportService.exportCanonicalV3()
+            let afterMutationExport = try await exportService.testExport()
             #expect(afterMutationExport.counts.media == 2)
-            #expect(afterMutationExport.preferences.language == .english)
+            #expect(!String(decoding: afterMutationExport.data, as: UTF8.self).contains("preferences"))
 
             // Stale revision writer, stale language writer, and stale import preview all fail cleanly.
             await #expect(throws: PersistenceError.staleRevision) {
@@ -388,7 +374,7 @@ struct BackupConcurrencyAndLiveExportTests {
             await #expect(throws: PersistenceError.staleLanguage) {
                 try await database.write(expecting: langFence) { _ in }
             }
-            await #expect(throws: BackupRestoreFailure.stalePlan(.languageChanged(expectedLanguage: .italian))) {
+            await #expect(throws: BackupRestoreFailure.stalePlan(.languageChanged(expectedLanguage: .english))) {
                 _ = try await overlappingService.applyRestore(
                     plan: previewBeforeMutation,
                     confirmation: .confirmReplaceAllPortableData(for: previewBeforeMutation)

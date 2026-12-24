@@ -62,7 +62,7 @@ final class AppContainer {
         let widgets = projectionFile.map { WidgetPublication(file: $0) }
         self.widgetPublication = widgets
         self.backupRestoreService = BackupRestoreService(
-            database: database, clock: clock, timeZone: timeZone, postCommitHandler: notifications,
+            database: database, postCommitHandler: notifications,
             invalidateProjection: { try widgets?.invalidateProjection() }
         )
     }

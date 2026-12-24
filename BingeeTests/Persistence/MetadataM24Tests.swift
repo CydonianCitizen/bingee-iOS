@@ -13,7 +13,7 @@ struct MetadataM24Tests {
             let zone = TimeZone(secondsFromGMT: 0)!
             let store = PersonalTrackingStore(database: db, clock: { now }, timeZone: { zone })
             let exporter = BackupExportService(database: db, clock: { now })
-            let restore = BackupRestoreService(database: db, clock: { now }, timeZone: { zone })
+            let restore = BackupRestoreService(database: db)
             let root = try ConformanceHarnessSupport.repositoryRoot().appendingPathComponent("BingeeTests/Fixtures/M24")
             let out = ProcessInfo.processInfo.environment["BINGEE_M24_COMPARE_EXPORT_DIR"].map {
                 URL(fileURLWithPath: $0)
@@ -34,7 +34,7 @@ struct MetadataM24Tests {
             let day = try civilDate(2026, 6, 14)
             let future = try civilDate(2027, 1, 1)
             func capture(_ name: String) async throws {
-                let data = try await exporter.exportCanonicalV3().data
+                let data = try await exporter.testExport().data
                 let cols = try await store.collectionsSnapshot()
                 let cw = try await store.continueWatchingSnapshot()
                 let groups = [cols.watching, cols.watchLater, cols.watched, cols.favorites, cols.abandoned]
@@ -68,12 +68,13 @@ struct MetadataM24Tests {
                     if let out { try bytes.write(to: out.appendingPathComponent(name + suffix)) }
                     let expected = root.appendingPathComponent("expected/" + name + suffix)
                     if out == nil || FileManager.default.fileExists(atPath: expected.path) {
-                        #expect(try Data(contentsOf: expected) == bytes)
+                        #expect(try Data(contentsOf: expected) == bytes, "Mismatch in \(name)\(suffix)")
                     }
                 }
             }
             for (index, n) in [21, 23, 22].enumerated() {
-                try await load(root.appendingPathComponent("m\(n)-origin-v3.json"))
+                try await load(root.appendingPathComponent("m\(n)-origin-v4.json"))
+                if n != 21 { try await ConformanceHarnessSupport.enrich(db, fixture: root.appendingPathComponent("m\(n)-origin-v4.json")) }
                 try await capture("0\(index+1)-restore-m\(n)")
             }
             let meta = try makeMeta([movie], title: "Café 🎞", releaseDate: day)
@@ -225,14 +226,14 @@ struct MetadataM24Tests {
             #expect(try await fence() == postMove)
             try await capture("28-move")
             let file = url.deletingLastPathComponent().appendingPathComponent("final.json")
-            let data = try await exporter.exportCanonicalV3().data
+            let data = try await exporter.testExport().data
             try data.write(to: file)
             let old = try await fence()
             try await load(file)
             await #expect(throws: PersistenceError.staleGeneration) {
                 try await store.reconcileMetadata(base, seasons: [], expecting: old)
             }
-            #expect(try await exporter.exportCanonicalV3().data == data)
+            #expect(try await exporter.testExport().data == data)
             try await capture("29-restored")
         }
     }

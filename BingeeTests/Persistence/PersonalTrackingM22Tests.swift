@@ -1110,7 +1110,7 @@ struct PersonalTrackingM22Tests {
 
             // 6. Mark -> SUCCESSFUL backup restore -> Undo: MUST reject with staleRestoreGeneration and preserve restored state!
             let exportService = BackupExportService(database: db, clock: { t3 })
-            let exported = try await exportService.exportCanonicalV3()
+            let exported = try await exportService.testExport()
             let exportURL = url.deletingLastPathComponent().appendingPathComponent("undo-restore-snapshot.json")
             try exported.data.write(to: exportURL)
 
@@ -1118,7 +1118,7 @@ struct PersonalTrackingM22Tests {
             let markBeforeSuccessRestore = try await store.markEpisodeWatched(reference: s0e1)
             let preSuccessRestoreToken = try #require(markBeforeSuccessRestore.undoToken)
 
-            let restoreService = BackupRestoreService(database: db, clock: { t3 }, timeZone: { TimeZone(secondsFromGMT: 0)! })
+            let restoreService = BackupRestoreService(database: db)
             let plan = try await restoreService.prepareImport(from: exportURL)
             let confirmation = BackupRestoreConfirmation.confirmReplaceAllPortableData(for: plan)
             let restoreOutcome = try await restoreService.applyRestore(plan: plan, confirmation: confirmation)
@@ -1338,12 +1338,11 @@ struct PersonalTrackingM22Tests {
                 _ = try await store.setRating(8, for: series3)
                 _ = try await store.markEpisodeWatched(reference: ep3_1_1)
 
-                // Export canonical v3 from originDB.
+                // Export canonical v4 from originDB.
                 let originExporter = BackupExportService(database: originDB, clock: { tExport })
-                #expect(try await originExporter.evaluateExportEligibility().isExportable)
-                let originExport = try await originExporter.exportCanonicalV3()
+                let originExport = try await originExporter.testExport()
                 #expect(originExport.counts.media == 3)
-                #expect(originExport.counts.seasons == 5)
+                #expect(originExport.counts.seasons == 4)
                 #expect(originExport.counts.episodes == 5)
                 #expect(originExport.counts.library == 2)
                 #expect(originExport.counts.seriesProgress == 2)
@@ -1352,11 +1351,9 @@ struct PersonalTrackingM22Tests {
 
                 // Restore into fresh restoredDB via BackupRestoreService and re-export.
                 let exportFileURL = originURL.deletingLastPathComponent().appendingPathComponent("m22-roundtrip.json")
-                _ = try await originExporter.exportCanonicalV3(to: exportFileURL)
+                _ = try await originExporter.exportV4(to: exportFileURL)
                 let restoreService = BackupRestoreService(
-                    database: restoredDB,
-                    clock: { tExport },
-                    timeZone: { TimeZone(secondsFromGMT: 0)! }
+                    database: restoredDB
                 )
                 let plan = try await restoreService.prepareImport(from: exportFileURL)
                 let outcome = try await restoreService.applyRestore(
@@ -1366,7 +1363,7 @@ struct PersonalTrackingM22Tests {
                 #expect(outcome.didCommitDatabaseChanges)
 
                 let restoredExporter = BackupExportService(database: restoredDB, clock: { tExport })
-                let restoredExport = try await restoredExporter.exportCanonicalV3()
+                let restoredExport = try await restoredExporter.testExport()
                 #expect(restoredExport.data == originExport.data)
                 #expect(SHA256.hash(data: restoredExport.data) == SHA256.hash(data: originExport.data))
 
@@ -1376,9 +1373,9 @@ struct PersonalTrackingM22Tests {
                 let restoredStore = PersonalTrackingStore(database: restoredDB, clock: { tExport }, timeZone: { ny })
                 #expect(try await restoredStore.episodeViewing(for: ep1_1_1) == editedEp1)
                 let restoredS1 = try #require(try await restoredStore.seriesProgress(for: series1))
-                #expect(restoredS1.evaluation.trackingStatus == .watched)
-                #expect(restoredS1.evaluation.isDerivedComplete == true)
-                #expect(restoredS1.evaluation.regularSeasons[1].coverageStatus == .knownEmpty)
+                #expect(restoredS1.evaluation.trackingStatus == .watching)
+                #expect(!restoredS1.evaluation.isDerivedComplete)
+                #expect(!restoredS1.evaluation.hasSufficientCoverage)
                 #expect(restoredS1.evaluation.historicalCompletion == SeriesCompletion(
                     completedAt: t1,
                     watchedDate: try civilDate(2026, 6, 1)
@@ -1386,7 +1383,7 @@ struct PersonalTrackingM22Tests {
 
                 let restoredS2 = try #require(try await restoredStore.seriesProgress(for: series2))
                 #expect(restoredS2.evaluation.trackingStatus == .abandoned)
-                #expect(restoredS2.evaluation.isDerivedComplete == true)
+                #expect(!restoredS2.evaluation.isDerivedComplete)
                 #expect(restoredS2.evaluation.historicalCompletion == SeriesCompletion(completedAt: t2, watchedDate: nil))
 
                 let restoredS3 = try #require(try await restoredStore.seriesProgress(for: series3))
@@ -1398,8 +1395,8 @@ struct PersonalTrackingM22Tests {
                 if let exportDir = ProcessInfo.processInfo.environment["BINGEE_M22_COMPARE_EXPORT_DIR"] {
                     let dirURL = URL(fileURLWithPath: exportDir, isDirectory: true)
                     try FileManager.default.createDirectory(at: dirURL, withIntermediateDirectories: true)
-                    try originExport.data.write(to: dirURL.appendingPathComponent("m22-origin-v3.json"))
-                    try restoredExport.data.write(to: dirURL.appendingPathComponent("m22-restored-v3.json"))
+                    try originExport.data.write(to: dirURL.appendingPathComponent("m22-origin-v4.json"))
+                    try restoredExport.data.write(to: dirURL.appendingPathComponent("m22-restored-v4.json"))
                 }
 
                 // Dynamic D-02 Option A check: retained metadata-only series becomes dynamically exportable
@@ -1420,12 +1417,12 @@ struct PersonalTrackingM22Tests {
                     _ = try insertSeason(db, ref: retainedSeason, series: retainedSeries, number: 1, declaredCount: 1)
                     _ = try insertEpisode(db, ref: retainedEp, season: retainedSeason, number: 1, title: "E1", airDate: try civilDate(2026, 1, 1))
                 }
-                #expect(try await restoredExporter.evaluateExportEligibility().isExportable == false)
+                #expect(try await restoredExporter.testExport().counts.media == originExport.counts.media)
                 let markRetained = try await restoredStore.markEpisodeWatched(reference: retainedEp)
                 let retainedToken = try #require(markRetained.undoToken)
-                #expect(try await restoredExporter.evaluateExportEligibility().isExportable == true)
+                #expect(try await restoredExporter.testExport().counts.media == originExport.counts.media + 1)
                 #expect(try await restoredStore.undoEpisodeMark(retainedToken) == .undone(episode: retainedEp, removedWatchedAt: tExport))
-                #expect(try await restoredExporter.evaluateExportEligibility().isExportable == false)
+                #expect(try await restoredExporter.testExport().counts.media == originExport.counts.media)
                 let retentionIntact = try await restoredDB.read { db -> Bool in
                     guard let id = try PortableStore.resolveMedia(db, reference: retainedSeries) else { return false }
                     return try PortableStore.retainedMedia(db).contains { $0.id == id && $0.reason == .metadataOnly }

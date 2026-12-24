@@ -242,10 +242,9 @@ struct BackgroundRefreshM62Tests {
         case .credentials: try f.credentials.clearToken()
         case .membership: _ = try await f.store.removeFromLibrary(reference: reference)
         case .restore:
-            let restore = BackupRestoreService(database: f.store.database, clock: { Self.now }, timeZone: { .gmt },
+            let restore = BackupRestoreService(database: f.store.database,
                                                postCommitHandler: notifications)
-            let input = BackupOperationalRestoreTests.sampleV3BackupJSON(title: "Synthetic reset", language: "ITALIAN")
-                .replacingOccurrences(of: "\"releaseDate\": \"2026-06-01\"", with: "\"releaseDate\": \"2026-12-18\"")
+            let input = BackupOperationalRestoreTests.sampleV4BackupJSON(title: "Synthetic reset")
             let bytes = Data(input.utf8)
             let plan = try await restore.prepareImport(data: bytes)
             let restored = try await restore.applyRestore(plan: plan, confirmation: .confirmReplaceAllPortableData(for: plan))
@@ -258,10 +257,12 @@ struct BackgroundRefreshM62Tests {
             #expect(settings.localNotificationsEnabled && center.access.authorization == .authorized)
             #expect(center.permissionRequests == 0)
             #expect(center.requests[previous.id] == nil)
-            #expect(center.requests.values.map { $0.payload["id"] } == ["77"])
+            #expect(center.requests.isEmpty)
             #expect(try await f.store.notificationDestination(link) == nil)
-            let exported = try await BackupExportService(database: f.store.database, clock: { Self.now }).exportCanonicalV3()
-            let expected = try BackupCodec.exportCanonicalV3(plan.snapshot, exportedAt: Self.now)
+            let exported = try await BackupExportService(database: f.store.database, clock: { Self.now }).testExport()
+            var doc = try BackupV4Decoder.decode(data: bytes)
+            doc.exportedAt = Self.now
+            let expected = try BackupV4Encoder.encodeToData(doc)
             #expect(exported.data == expected)
         }
         gate.signal()
@@ -279,7 +280,7 @@ struct BackgroundRefreshM62Tests {
         case .membership:
             #expect(center.requests.isEmpty)
         case .restore:
-            #expect(center.requests.values.map { $0.payload["id"] } == ["77"])
+            #expect(center.requests.isEmpty)
         }
     }
 
@@ -332,8 +333,8 @@ struct BackgroundRefreshM62Tests {
         #expect(try await f.store.homeSnapshot().lastCalendarSuccess == Self.now)
         try await f.store.database.write { try $0.execute(sql: "DROP TRIGGER reject_background_claim") }
         #expect(await f.refresh.refreshCalendar(background: true).outcome == .success)
-        let restore = BackupRestoreService(database: f.store.database, clock: { Self.now }, timeZone: { .gmt })
-        let input = BackupOperationalRestoreTests.sampleV3BackupJSON(title: "Synthetic reset", language: "ITALIAN")
+        let restore = BackupRestoreService(database: f.store.database)
+        let input = BackupOperationalRestoreTests.sampleV4BackupJSON(title: "Synthetic reset")
         try await f.store.database.write {
             try $0.execute(sql: """
                 CREATE TRIGGER reject_background_replace BEFORE DELETE ON background_refresh_titles

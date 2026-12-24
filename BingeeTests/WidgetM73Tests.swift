@@ -108,6 +108,7 @@ struct WidgetM73Tests {
             let database = try AppDatabase.makeDatabase(at: dbURL)
             try await HomeFixture.seed(database)
             let store = store(database)
+            _ = try await store.setLanguage(.italian)
             let publisher = WidgetPublication(file: file, reload: {})
             let before = try await store.homeSnapshot()
             await publisher.publish(before, store: store)
@@ -116,7 +117,7 @@ struct WidgetM73Tests {
             #expect(WidgetRoute(link.url) == link)
             #expect(try await store.widgetDestination(link) != nil)
 
-            let input = Data(BackupOperationalRestoreTests.sampleV3BackupJSON(title: "Synthetic restore", language: "ITALIAN").utf8)
+            let input = Data(BackupOperationalRestoreTests.sampleV4BackupJSON(title: "Synthetic restore").utf8)
             let restore = BackupRestoreService(database: database, invalidateProjection: publisher.invalidateProjection)
             let plan = try await restore.prepareImport(data: input)
             let result = try await restore.applyRestore(plan: plan, confirmation: .confirmReplaceAllPortableData(for: plan))
@@ -154,7 +155,7 @@ struct WidgetM73Tests {
             await publisher.publish(home, store: store)
             #expect(file.read() != nil)
 
-            let input = Data(BackupOperationalRestoreTests.sampleV3BackupJSON(title: "Synthetic restore", language: "ITALIAN").utf8)
+            let input = Data(BackupOperationalRestoreTests.sampleV4BackupJSON(title: "Synthetic restore").utf8)
             let restore = BackupRestoreService(database: database, invalidateProjection: {
                 try publisher.invalidateProjection()
                 throw CocoaError(.fileWriteUnknown)

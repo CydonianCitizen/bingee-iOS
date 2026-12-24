@@ -1092,186 +1092,138 @@
         }
       }
     },
-    "backup.blocking.encoded_bytes_exceed_limit" : {
-      "extractionState" : "stale",
+    "backup.error.duplicate_property" : {
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Canonical v3 export exceeds the %1$lld-byte limit (observed at least %2$lld bytes)."
+            "value" : "The backup contains a repeated JSON key."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L'esportazione canonica v3 supera il limite di %1$lld byte (osservati almeno %2$lld byte)."
+            "value" : "Il backup contiene una chiave JSON ripetuta."
           }
         }
       }
     },
-    "backup.blocking.episode_progress_exceed_v3_limit" : {
-      "extractionState" : "stale",
+    "backup.error.invalid_timestamp" : {
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contains %1$lld episode progress records, exceeding the v3 export limit of %2$lld."
+            "value" : "The backup contains an invalid UTC timestamp."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contiene %1$lld progressi episodi, oltre il limite di esportazione v3 di %2$lld."
+            "value" : "Il backup contiene un istante UTC non valido."
           }
         }
       }
     },
-    "backup.blocking.episodes_exceed_v3_limit" : {
-      "extractionState" : "stale",
+    "backup.error.invalid_date" : {
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contains %1$lld episodes, exceeding the v3 export limit of %2$lld."
+            "value" : "The backup contains an invalid calendar date."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contiene %1$lld episodi, oltre il limite di esportazione v3 di %2$lld."
+            "value" : "Il backup contiene una data di calendario non valida."
           }
         }
       }
     },
-    "backup.blocking.metadata_only_media" : {
-      "extractionState" : "stale",
+    "backup.export.year" : {
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld imported title has metadata only and no personal facts, so v3 export cannot represent it without loss."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld imported titles have metadata only and no personal facts, so v3 export cannot represent them without loss."
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cannot export a release year outside 1–9999. No backup was saved."
           }
         },
         "it" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld titolo importato ha solo metadati senza dati personali e non può essere esportato in v3 senza perdita."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld titoli importati hanno solo metadati senza dati personali e non possono essere esportati in v3 senza perdita."
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile esportare un anno di uscita fuori dall’intervallo 1–9999. Nessun backup salvato."
           }
         }
       }
     },
-    "backup.blocking.positive_series_runtime" : {
-      "extractionState" : "stale",
+    "backup.export.data" : {
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld imported TV series includes a runtime value that canonical v3 export cannot emit."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld imported TV series include runtime values that canonical v3 export cannot emit."
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some personal data cannot be represented in v4. No backup was saved."
           }
         },
         "it" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld serie TV importata include una durata che l'esportazione canonica v3 non può emettere."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld serie TV importate includono durate che l'esportazione canonica v3 non può emettere."
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcuni dati personali non sono rappresentabili in v4. Nessun backup salvato."
           }
         }
       }
     },
-    "backup.blocking.record_cap_exceeded" : {
-      "extractionState" : "stale",
+    "backup.export.limit" : {
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Record count %1$lld exceeds the v3 export limit of %2$lld."
+            "value" : "The backup exceeds the v4 size or record limit. No backup was saved."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il conteggio di %1$lld record supera il limite di esportazione v3 di %2$lld."
+            "value" : "Il backup supera i limiti v4 di dimensione o numero di elementi. Nessun backup salvato."
           }
         }
       }
     },
-    "backup.blocking.unsupported_provider" : {
-      "extractionState" : "stale",
+    "Review a validated v4 backup before replacing your collection. Your preferences and credentials are kept." : {
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contains an unsupported external provider that canonical v3 export cannot encode."
+            "value" : "Review a validated v4 backup before replacing your collection. Your preferences and credentials are kept."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contiene un provider esterno non supportato che l'esportazione canonica v3 non può codificare."
+            "value" : "Controlla il backup v4 convalidato prima di sostituire la raccolta. Preferenze e credenziali restano invariate."
           }
         }
       }
     },
-    "backup.blocking.watched_date_cutoff" : {
-      "extractionState" : "stale",
+    "Your collection is available offline. Your preferences and credentials were preserved." : {
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Some watched dates require an export time of %@ or later. Check your device clock and try again."
+            "value" : "Your collection is available offline. Your preferences and credentials were preserved."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alcune date di visione richiedono un orario di esportazione pari o successivo a %@. Controlla l’orologio del dispositivo e riprova."
+            "value" : "La raccolta è disponibile offline. Preferenze e credenziali sono rimaste invariate."
           }
         }
       }
@@ -1361,53 +1313,36 @@
         }
       }
     },
-    "backup.error.missing_reference" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Backup references a title, season, or episode that is missing."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il backup fa riferimento a un titolo, una stagione o un episodio mancante."
-          }
-        }
-      }
-    },
     "backup.error.parser_limit_exceeded" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Backup exceeds defensive parser safety limits for nesting depth, key length, or complexity."
+            "value" : "The backup exceeds a v4 record, text or nesting limit."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il backup supera i limiti difensivi del parser per profondità, lunghezza delle chiavi o complessità."
+            "value" : "Il backup supera un limite v4 per numero di elementi, lunghezza del testo o profondità del JSON."
           }
         }
       }
     },
     "backup.error.too_large" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Backup exceeds the maximum allowed size or record limits."
+            "value" : "The backup exceeds the 512 MiB file limit."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il backup supera la dimensione massima o i limiti di record consentiti."
+            "value" : "Il backup supera il limite di 512 MiB."
           }
         }
       }
@@ -1430,35 +1365,18 @@
       }
     },
     "backup.error.unsupported_version" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Backup schema version is not supported."
+            "value" : "Only Bingee v4 backups are supported."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La versione dello schema del backup non è supportata."
-          }
-        }
-      }
-    },
-    "backup.error.validation" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Backup failed semantic data validation."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il backup non ha superato la validazione semantica dei dati."
+            "value" : "Sono supportati solo i backup Bingee v4."
           }
         }
       }
@@ -1476,269 +1394,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il file non è un backup portabile di bingee."
-          }
-        }
-      }
-    },
-    "backup.normalization.legacy_genre_identity_omitted" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld legacy genre entry omitted source and ID fields; null values were applied."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld legacy genre entries omitted source and ID fields; null values were applied."
-                }
-              }
-            }
-          }
-        },
-        "it" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld voce genere legacy ometteva fonte e ID; sono stati applicati valori nulli."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld voci genere legacy omettevano fonte e ID; sono stati applicati valori nulli."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "backup.normalization.legacy_preferences_defaulted" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Legacy backup omits appearance and display settings; default values will be applied."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il backup legacy omette aspetto e modalità di visualizzazione; verranno applicati i valori predefiniti."
-          }
-        }
-      }
-    },
-    "backup.normalization.non_canonical_instant" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld equivalent timestamp format was normalized to UTC."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld equivalent timestamp formats were normalized to UTC."
-                }
-              }
-            }
-          }
-        },
-        "it" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld formato equivalente di timestamp è stato normalizzato in UTC."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld formati equivalenti di timestamp sono stati normalizzati in UTC."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "backup.normalization.non_canonical_numeric" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld non-canonical integer value was normalized."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld non-canonical integer values were normalized."
-                }
-              }
-            }
-          }
-        },
-        "it" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld valore intero non canonico è stato normalizzato."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld valori interi non canonici sono stati normalizzati."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "backup.normalization.tmdb_leading_zeros" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld TMDB identifier with leading zeros was normalized."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld TMDB identifiers with leading zeros were normalized."
-                }
-              }
-            }
-          }
-        },
-        "it" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld identificativo TMDB con zeri iniziali è stato normalizzato."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld identificativi TMDB con zeri iniziali sono stati normalizzati."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "backup.normalization.unknown_fields_ignored" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld unrecognized additive field was ignored."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld unrecognized additive fields were ignored."
-                }
-              }
-            }
-          }
-        },
-        "it" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld campo aggiuntivo non riconosciuto è stato ignorato."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld campi aggiuntivi non riconosciuti sono stati ignorati."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "backup.normalization.unsupported_artwork_stripped" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld unsupported artwork URL was cleared without affecting personal records."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld unsupported artwork URLs were cleared without affecting personal records."
-                }
-              }
-            }
-          }
-        },
-        "it" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld URL immagine non supportato è stato rimosso senza alterare i dati personali."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld URL immagine non supportati sono stati rimossi senza alterare i dati personali."
-                }
-              }
-            }
           }
         }
       }
@@ -2153,23 +1808,6 @@
         }
       }
     },
-    "backup.preview.import_only_warning" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This backup can be restored locally, but cannot be re-exported as canonical v3 without data loss until all blocking items are resolved."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Questo backup può essere ripristinato in locale, ma non può essere riesportato in formato canonico v3 senza perdita finché non vengono risolti tutti gli elementi bloccanti."
-          }
-        }
-      }
-    },
     "backup.preview.replace_warning" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2401,23 +2039,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cancellata"
-          }
-        }
-      }
-    },
-    "Canonical v3 cannot represent the following imported facts without loss:" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Canonical v3 cannot represent the following imported facts without loss:"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il formato canonico v3 non può rappresentare i seguenti dati importati senza perdita:"
           }
         }
       }
@@ -3818,23 +3439,6 @@
         }
       }
     },
-    "Export blocked · Import-only data" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Export blocked · Import-only data"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esportazione bloccata · Dati solo importazione"
-          }
-        }
-      }
-    },
     "Export is currently blocked. Review the eligibility details above." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4259,22 +3863,6 @@
         }
       }
     },
-    "I understand this backup is import-only and canonical v3 export will remain blocked until resolved." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I understand this backup is import-only and canonical v3 export will remain blocked until resolved."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comprendo che questo backup è di sola importazione e che l'esportazione canonica v3 resterà bloccata finché non viene risolto."
-          }
-        }
-      }
-    },
     "If the problem continues, contact the bingee team before reinstalling the app." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4304,38 +3892,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Anteprima importazione"
-          }
-        }
-      }
-    },
-    "Import-only backup" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Import-only backup"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Backup solo importazione"
-          }
-        }
-      }
-    },
-    "Import-only restrictions" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Import-only restrictions"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restrizioni solo importazione"
           }
         }
       }
@@ -6965,23 +6521,6 @@
         }
       }
     },
-    "Ready to export canonical v3 backup" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ready to export canonical v3 backup"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pronto per esportare il backup canonico v3"
-          }
-        }
-      }
-    },
     "Recent" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7805,22 +7344,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Annulla l’ultimo episodio segnato"
-          }
-        }
-      }
-    },
-    "Review a validated v1, v2, v3 or v4 backup before replacing your collection. Your preferences and credentials are kept." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Review a validated v1, v2, v3 or v4 backup before replacing your collection. Your preferences and credentials are kept."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Controlla il backup v1, v2, v3 o v4 convalidato prima di sostituire la raccolta. Preferenze e credenziali restano invariate."
           }
         }
       }
@@ -9301,22 +8824,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il titolo di questa uscita non è più disponibile nella tua raccolta."
-          }
-        }
-      }
-    },
-    "This restored backup contains import-only facts. Canonical v3 export will stay blocked until resolved." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This restored backup contains import-only facts. Canonical v3 export will stay blocked until resolved."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Questo backup ripristinato contiene dati solo importazione. L'esportazione canonica v3 resterà bloccata finché non vengono risolti."
           }
         }
       }
@@ -11149,39 +10656,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La raccolta e la cronologia resteranno su questo dispositivo."
-          }
-        }
-      }
-    },
-    "Your portable collection and preferences are now active offline. Keychain credentials and device-local settings were preserved." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your portable collection and preferences are now active offline. Keychain credentials and device-local settings were preserved."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La tua raccolta portabile e le preferenze sono ora attive offline. Credenziali nel Portachiavi e impostazioni locali sono state conservate."
-          }
-        }
-      }
-    },
-    "Your preferences are saved now and included in portable backups where applicable. System notification permissions, background refresh, and alert delivery will arrive in M6." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your preferences are saved now and included in portable backups where applicable. System notification permissions, background refresh, and alert delivery will arrive in M6."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le tue preferenze vengono salvate ora e incluse nei backup portabili dove applicabile. Permessi di sistema, aggiornamento in background e invio delle notifiche arriveranno in M6."
           }
         }
       }

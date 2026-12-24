@@ -70,26 +70,6 @@ public struct PortableInstant: Hashable, Comparable, Sendable {
     }
 }
 
-extension CivilDate {
-    /// Earliest instant at which this civil day begins at UTC+14, for exact cutoff comparisons.
-    public var utcPlus14Midnight: PortableInstant {
-        // The entire LocalDate range, even shifted by 14 hours, fits within Instant's range.
-        PortableInstant(validatedSeconds: epochDay * GregorianDate.secondsPerDay - 14 * 3600, nanoseconds: 0)
-    }
-}
-
-/// BACKUP-002's restore rule for a supplied movie or series watched date.
-public enum PortableWatchDatePolicy {
-    public static func permits(
-        _ date: CivilDate,
-        restoreLocalDate: CivilDate,
-        exportedAt: PortableInstant,
-        restoreInstant: PortableInstant
-    ) -> Bool {
-        date <= restoreLocalDate || date.utcPlus14Midnight <= min(exportedAt, restoreInstant)
-    }
-}
-
 private extension ISODateTimeParser {
     mutating func readOffset() -> Int64? {
         if consume("Z") || consume("z") { return 0 }

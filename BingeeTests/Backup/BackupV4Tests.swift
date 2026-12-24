@@ -33,7 +33,10 @@ struct BackupV4Tests {
                 let doc = try BackupV4Decoder.decode(data: data)
                 let encoded = try BackupV4Encoder.encodeToData(doc)
                 let roundTripped = try BackupV4Decoder.decode(data: encoded)
-                #expect(roundTripped == doc, "Round-trip mismatch for \(name)")
+                var canonical = doc
+                canonical.movies.sort { $0.tmdbId < $1.tmdbId }
+                canonical.series.sort { $0.tmdbId < $1.tmdbId }
+                #expect(roundTripped == canonical, "Round-trip mismatch for \(name)")
             } else {
                 invalidCount += 1
                 #expect(throws: (any Error).self, "Expected invalid fixture \(name) to be rejected") {

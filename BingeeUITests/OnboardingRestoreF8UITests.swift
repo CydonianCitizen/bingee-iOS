@@ -3,7 +3,7 @@ import XCTest
 final class OnboardingRestoreF8UITests: XCTestCase {
     @MainActor
     func testInvalidOnboardingBackupReturnsWithoutCompletingOnboarding() throws {
-        let backupURL = try stageRepositoryFile("ios-bootstrap-v2/backup/fixtures/invalid-rating.json")
+        let backupURL = try stageRepositoryFile("BingeeTests/Fixtures/BackupV4/invalid-rating-range.json")
         defer { try? FileManager.default.removeItem(at: backupURL) }
 
         let app = launchOnboarding(with: backupURL)

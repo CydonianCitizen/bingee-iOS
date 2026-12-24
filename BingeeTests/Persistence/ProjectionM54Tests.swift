@@ -11,7 +11,8 @@ struct ProjectionM54Tests {
         let db = try AppDatabase.makeDatabase(inMemory: true)
         defer { try? db.close() }
         let store = PersonalTrackingStore(database: db, clock: { instant }, timeZone: { rome })
-        let service = BackupRestoreService(database: db, clock: { instant }, timeZone: { rome })
+        _ = try await store.setLanguage(.italian)
+        let service = BackupRestoreService(database: db)
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("ios-bootstrap-v2")
         let data = try Data(contentsOf: root.appendingPathComponent("backup/expected/parity-projection.json"))
@@ -21,12 +22,13 @@ struct ProjectionM54Tests {
         #expect(context["clock"] as? String == "2026-06-02T12:00:00Z")
         #expect(context["providerRefresh"] as? Bool == false)
         #expect(context["language"] as? String == "ITALIAN")
-        let fixture = root.appendingPathComponent(try #require(oracle["fixture"] as? String))
+        let fixture = ConformanceHarnessSupport.parity
         func restore() async throws {
             let plan = try await service.prepareImport(from: fixture)
             let outcome = try await service.applyRestore(plan: plan,
                 confirmation: .confirmReplaceAllPortableData(for: plan))
             #expect(outcome.didCommitDatabaseChanges)
+            try await ConformanceHarnessSupport.enrich(db)
             #expect(try await db.coordinationState().language == .italian)
         }
         // Separate readers with no intervening writer. The dashboard itself is a single read.

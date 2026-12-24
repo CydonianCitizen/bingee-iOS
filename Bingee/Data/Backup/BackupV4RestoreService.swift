@@ -16,9 +16,10 @@ extension BackupV4Document {
 
     var favoriteCount: Int { movies.count { $0.favorite } + series.count { $0.favorite } }
 
-    func replace(in db: Database, preview: BackupImportPreview, isCancelled: () -> Bool) throws {
+    func replace(in db: Database, preview: BackupImportPreview, isCancelled: () -> Bool, injector: RestoreFaultInjector?) throws {
         let doc = self
         try PortableStore.clearPortableAndTechnicalTables(db)
+        try injector?.trigger(.duringPortableCleanup, db: db)
         let insertMedia = try db.makeStatement(sql: """
             INSERT INTO media (kind, title, release_day)
             VALUES (?, ?, ?)
@@ -76,12 +77,14 @@ extension BackupV4Document {
             }
             try insertMedia.execute(arguments: ["MOVIE", titleData, releaseDay])
             let mediaId = db.lastInsertedRowID
+            try injector?.trigger(.afterMediaInsertion, db: db)
 
             try insertAlias.execute(arguments: ["MOVIE", movie.tmdbId, mediaId, 0])
             for alias in movie.tmdbAliases {
                 try insertAlias.execute(arguments: ["MOVIE", alias, mediaId, 1])
                 aliasCount += 1
             }
+            try injector?.trigger(.afterAliasInsertion, db: db)
             if let addedAt = movie.addedAt {
                 try insertLib.execute(arguments: [mediaId, addedAt.epochSeconds, Int64(addedAt.nanoseconds)])
             }
@@ -118,12 +121,14 @@ extension BackupV4Document {
             }
             try insertMedia.execute(arguments: ["SERIES", titleData, releaseDay])
             let mediaId = db.lastInsertedRowID
+            try injector?.trigger(.afterMediaInsertion, db: db)
 
             try insertAlias.execute(arguments: ["SERIES", series.tmdbId, mediaId, 0])
             for alias in series.tmdbAliases {
                 try insertAlias.execute(arguments: ["SERIES", alias, mediaId, 1])
                 aliasCount += 1
             }
+            try injector?.trigger(.afterAliasInsertion, db: db)
             if let addedAt = series.addedAt {
                 try insertLib.execute(arguments: [mediaId, addedAt.epochSeconds, Int64(addedAt.nanoseconds)])
             }
@@ -166,6 +171,7 @@ extension BackupV4Document {
                         seasonId = db.lastInsertedRowID
                         seasonIDs[ep.season] = seasonId
                     }
+                    try injector?.trigger(.duringSeasonAndEpisodeInsertion, db: db)
                     try insertEpisode.execute(arguments: [seasonId, ep.tmdbId, Int64(ep.episode)])
                     let episodeId = db.lastInsertedRowID
                     try insertEpView.execute(arguments: [episodeId, ep.watchedAt.epochSeconds, Int64(ep.watchedAt.nanoseconds)])
@@ -174,6 +180,7 @@ extension BackupV4Document {
             }
         }
 
+        try injector?.trigger(.duringPersonalFactInsertion, db: db)
         try PortableStore.verifyRestoredIntegrity(db, expectedCounts: preview.counts,
             expectedRetainedRowCount: 0, expectedReleaseEventCount: 0)
         guard try Int.fetchOne(db, sql: "SELECT count(*) FROM media_aliases") == preview.counts.media + aliasCount,

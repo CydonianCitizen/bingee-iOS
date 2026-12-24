@@ -15,13 +15,17 @@ struct ReleaseCalendarM61Tests {
         let root = try ConformanceHarnessSupport.repositoryRoot().appendingPathComponent("ios-bootstrap-v2/backup")
         let data = try Data(contentsOf: root.appendingPathComponent("expected/parity-projection.json"))
         let expected = try #require(JSONSerialization.jsonObject(with: data) as? NSDictionary)
-        let service = BackupRestoreService(database: db, clock: { now }, timeZone: { zone })
-        let plan = try await service.prepareImport(from: root.appendingPathComponent("fixtures/valid-v3-parity.json"))
+        _ = try await store.setLanguage(.italian)
+        let service = BackupRestoreService(database: db)
+        let plan = try await service.prepareImport(from: ConformanceHarnessSupport.parity)
         var stream = store.observeReleaseCenter().makeAsyncIterator()
         let before = try #require(await stream.next())
         #expect(!before.followed)
         let result = try await service.applyRestore(plan: plan, confirmation: .confirmReplaceAllPortableData(for: plan))
         #expect(result.didCommitDatabaseChanges)
+        let offline = try #require(await stream.next())
+        #expect(offline.grouped.isEmpty)
+        try await ConformanceHarnessSupport.enrich(db)
         let after = try #require(await stream.next())
         #expect(after.generation != before.generation && after.language == .italian)
         let home = try await store.homeSnapshot()
@@ -89,7 +93,7 @@ struct ReleaseCalendarM61Tests {
         #expect(empty.followed && empty.sections.isEmpty)
     }
 
-    @Test func directMembershipAndNewPrimaryAlias() async throws {
+    @Test func directMembershipPreservesPrimaryWhenAddingAlias() async throws {
         let db = try AppDatabase.makeDatabase(inMemory: true)
         let store = PersonalTrackingStore(database: db, clock: { HomeFixture.now }, timeZone: { HomeFixture.zone })
         let movie = MediaReference(kind: .movie, identifier: ExternalIdentifier(provider: .tmdb, literal: "99")!)
@@ -104,7 +108,8 @@ struct ReleaseCalendarM61Tests {
         let repeated = try await store.addToLibrary(metadata: updated)
         let home = try await store.homeSnapshot()
         #expect(repeated.localID == added.localID && home.events.map(\.id) == [first.id])
-        #expect(home.upcoming.first?.media == alias)
+        #expect(home.upcoming.first?.media == movie)
+        #expect(try await store.essentialDetails(for: alias)?.0.aliases.primary == movie)
         #expect(try await !store.validRelease(first, generation: home.restoreGeneration, center: false))
         _ = try await store.addFavorite(reference: movie)
         _ = try await store.removeFromLibrary(reference: alias)

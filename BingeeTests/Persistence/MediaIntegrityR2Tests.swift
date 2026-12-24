@@ -18,10 +18,10 @@ struct MediaIntegrityR2Tests {
             defer { try? reopened.close() }
             #expect(try await reopened.read { try Row.fetchAll($0, sql: "PRAGMA foreign_key_check").isEmpty })
             let exporter = BackupExportService(database: reopened)
-            #expect(try await !exporter.evaluateExportEligibility().isExportable)
+            #expect(try await exporter.testExport().counts.media == 2)
             let svc = BackupRestoreService(database: reopened)
-            let plan = try await svc.prepareImport(data: Data(BackupOperationalRestoreTests.sampleV3BackupJSON(
-                title: "Synthetic upgrade", language: "ITALIAN"
+            let plan = try await svc.prepareImport(data: Data(BackupOperationalRestoreTests.sampleV4BackupJSON(
+                title: "Synthetic upgrade"
             ).utf8))
             let outcome = try await svc.applyRestore(plan: plan, confirmation: .confirmReplaceAllPortableData(for: plan))
             #expect(outcome.didCommitDatabaseChanges)
@@ -35,7 +35,7 @@ struct MediaIntegrityR2Tests {
                 #expect(try Row.fetchAll(sql, sql: "SELECT * FROM retained_media").isEmpty)
                 #expect(try Row.fetchAll(sql, sql: "PRAGMA foreign_key_check").isEmpty)
             }
-            #expect(try await exporter.exportCanonicalV3().favoriteCount == 1)
+            #expect(try await exporter.testExport().favoriteCount == 1)
         }
     }
 
@@ -64,7 +64,7 @@ struct MediaIntegrityR2Tests {
                 _ = try PortableStore.insertMedia(db, metadata: testMetadata([testMediaRef(.tvSeries, 1)], runtime: RuntimeMinutes(45)))
             }
         }
-        #expect(try await BackupExportService(database: db).evaluateExportEligibility().isExportable)
+        #expect(try await BackupExportService(database: db).testExport().counts.media == 0)
         try await db.write(BackupOperationalRestoreTests.seedAllSentinelTables)
         try await db.write { db in
             _ = try PortableStore.insertMedia(db, metadata: testMetadata([testMediaRef(.tvSeries, 42)]))

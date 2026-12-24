@@ -104,8 +104,8 @@ struct DatabaseUpgradeTests {
             let expected = MediaReference(kind: .tvSeries, identifier: try #require(ExternalIdentifier(provider: .tmdb, literal: "95396")))
             let metadata = try await database.read { try PortableStore.media($0, id: MediaLocalID(22)) }
             #expect(metadata?.aliases.primary == expected)
-            let graph = try await database.read { try PortableStore.extractPortableGraph($0) }
-            #expect(graph.media.contains { $0.metadata.aliases.primary == expected })
+            let bytes = try await BackupExportService(database: database).testExport().data
+            #expect(try BackupV4Decoder.decode(data: bytes).series.contains { $0.tmdbId == 95396 })
             #expect(try await store.collectionsSnapshot(asOf: day).favorites.first?.primaryReference == expected)
             #expect(try await store.favorites(kind: .tvSeries).first?.primaryReference == expected)
             #expect(try await store.homeSnapshot(asOf: day).events.first?.media == expected)

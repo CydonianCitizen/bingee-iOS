@@ -8,48 +8,26 @@ protocol BackupByteSource: Sendable {
 
 /// Bounded input acquisition and strict RFC 3629 UTF-8 validation.
 enum BackupInputReader {
-    /// Acquires bounded raw bytes from an in-memory `Data` value and validates UTF-8 strictly.
-    static func acquire(
-        data: Data,
-        maxBytes: Int = BackupLimits.maxEncodedBytes
-    ) throws -> Data {
-        let effectiveMaxBytes = min(maxBytes, BackupLimits.maxEncodedBytes)
-        guard data.count <= effectiveMaxBytes else {
-            throw BackupFailure(
-                category: .tooLarge,
-                stage: .acquisition,
-                code: .byteLimitExceeded,
-                detail: "Input exceeds maximum allowed size of \(effectiveMaxBytes) bytes."
-            )
-        }
-        try validateUTF8(data)
-        return data
-    }
-
     // Read one sentinel byte only when the remaining budget is below a chunk.
     private static func requestSize(remaining: Int, chunkSize: Int) throws -> Int {
         guard remaining >= 0 else {
-            throw BackupFailure(
-                category: .tooLarge, stage: .acquisition, code: .byteLimitExceeded,
-                detail: "Negative input byte limit."
-            )
+            throw BackupV4Error.limitExceeded("Negative byte limit")
         }
-        let size = min(max(1, chunkSize), BackupLimits.maxEncodedBytes)
+        let size = min(max(1, chunkSize), BackupV4Limits.maxBackupBytes)
         return remaining < size ? remaining + 1 : size
     }
 
     /// Acquires bounded raw bytes from a custom byte source, enforcing `maxBytes` on actual bytes read.
     static func acquire<Source: BackupByteSource>(
         from source: inout Source,
-        maxBytes: Int = BackupLimits.maxEncodedBytes,
-        chunkSize: Int = BackupLimits.defaultReadChunkBytes,
+        maxBytes: Int = BackupV4Limits.maxBackupBytes,
+        chunkSize: Int = 65_536,
         isCancelled: () -> Bool = { false }
     ) throws -> Data {
         try acquireChunks(
             maxBytes: maxBytes,
             chunkSize: chunkSize,
-            isCancelled: isCancelled,
-            readErrorDetail: "Failed to read backup input stream."
+            isCancelled: isCancelled
         ) { requestSize in
             try source.readChunk(maxBytes: requestSize)
         }
@@ -59,42 +37,27 @@ enum BackupInputReader {
     /// rather than relying solely on file metadata.
     static func acquire(
         fileURL: URL,
-        ceiling: Int = BackupLimits.maxEncodedBytes,
-        maxBytes: Int = BackupLimits.maxEncodedBytes,
-        chunkSize: Int = BackupLimits.defaultReadChunkBytes,
+        ceiling: Int = BackupV4Limits.maxBackupBytes,
+        maxBytes: Int = BackupV4Limits.maxBackupBytes,
+        chunkSize: Int = 65_536,
         isCancelled: () -> Bool = { false }
     ) throws -> Data {
         guard fileURL.isFileURL else {
-            throw BackupFailure(
-                category: .unreadable,
-                stage: .acquisition,
-                code: .fileUnreadable,
-                detail: "Backup input URL is not a file URL."
-            )
+            throw BackupV4Error.unreadable
         }
 
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: fileURL.path, isDirectory: &isDirectory),
               !isDirectory.boolValue
         else {
-            throw BackupFailure(
-                category: .unreadable,
-                stage: .acquisition,
-                code: .fileUnreadable,
-                detail: "Backup file does not exist or is a directory."
-            )
+            throw BackupV4Error.unreadable
         }
 
         let handle: FileHandle
         do {
             handle = try FileHandle(forReadingFrom: fileURL)
         } catch {
-            throw BackupFailure(
-                category: .unreadable,
-                stage: .acquisition,
-                code: .fileUnreadable,
-                detail: "Unable to open backup file for reading."
-            )
+            throw BackupV4Error.unreadable
         }
         defer { try? handle.close() }
 
@@ -104,8 +67,7 @@ enum BackupInputReader {
             chunkSize: chunkSize,
             initialCapacity: fileSize,
             ceiling: ceiling,
-            isCancelled: isCancelled,
-            readErrorDetail: "I/O error while reading backup file."
+            isCancelled: isCancelled
         ) { requestSize in
             try handle.read(upToCount: requestSize) ?? Data()
         }
@@ -115,9 +77,8 @@ enum BackupInputReader {
         maxBytes: Int,
         chunkSize: Int,
         initialCapacity: Int = 0,
-        ceiling: Int = BackupLimits.maxEncodedBytes,
+        ceiling: Int = BackupV4Limits.maxBackupBytes,
         isCancelled: () -> Bool,
-        readErrorDetail: String,
         readNextChunk: (Int) throws -> Data
     ) throws -> Data {
         let effectiveMaxBytes = min(maxBytes, ceiling)
@@ -137,15 +98,10 @@ enum BackupInputReader {
                 chunk = try readNextChunk(size)
             } catch is CancellationError {
                 throw CancellationError()
-            } catch let failure as BackupFailure {
+            } catch let failure as BackupV4Error {
                 throw failure
             } catch {
-                throw BackupFailure(
-                    category: .unreadable,
-                    stage: .acquisition,
-                    code: .fileUnreadable,
-                    detail: readErrorDetail
-                )
+                throw BackupV4Error.unreadable
             }
 
             if chunk.isEmpty {
@@ -154,26 +110,20 @@ enum BackupInputReader {
 
             let (nextTotal, overflow) = totalRead.addingReportingOverflow(chunk.count)
             if overflow || nextTotal > effectiveMaxBytes {
-                throw BackupFailure(
-                    category: .tooLarge,
-                    stage: .acquisition,
-                    code: .byteLimitExceeded,
-                    detail: "Input exceeds maximum allowed size of \(effectiveMaxBytes) bytes."
-                )
+                throw BackupV4Error.sizeLimitExceeded(actual: nextTotal, limit: effectiveMaxBytes)
             }
             buffer.append(chunk)
             totalRead = nextTotal
         }
 
-        try validateUTF8(buffer)
         return buffer
     }
 
     /// Async cooperative-cancellation wrapper for file acquisition.
     static func acquireAsync(
         fileURL: URL,
-        maxBytes: Int = BackupLimits.maxEncodedBytes,
-        chunkSize: Int = BackupLimits.defaultReadChunkBytes
+        maxBytes: Int = BackupV4Limits.maxBackupBytes,
+        chunkSize: Int = 65_536
     ) async throws -> Data {
         try Task.checkCancellation()
         return try acquire(
@@ -187,19 +137,13 @@ enum BackupInputReader {
     /// Strict RFC 3629 UTF-8 validation directly over raw bytes without allocating a `String` copy.
     /// Rejects overlong sequences, encoded UTF-16 surrogates (U+D800–U+DFFF), code points > U+10FFFF,
     /// truncated multibyte sequences, stray continuation bytes, and invalid lead bytes.
-    static func validateUTF8(_ data: Data) throws {
-        try data.withUnsafeBytes { rawBuffer in
-            let bytes = rawBuffer.bindMemory(to: UInt8.self)
-            try validateUTF8(bytes)
-        }
-    }
-
     static func validateUTF8(_ bytes: UnsafeBufferPointer<UInt8>) throws {
         let count = bytes.count
         var i = 0
         guard let base = bytes.baseAddress else { return }
 
         while i < count {
+            if i.isMultiple(of: 65_536) { try Task.checkCancellation() }
             // Fast-path 8 ASCII bytes at a time when aligned/within bounds.
             while i + 8 <= count {
                 var word: UInt64 = 0
@@ -221,51 +165,51 @@ enum BackupInputReader {
             }
 
             if b0 >= 0xC2 && b0 <= 0xDF {
-                guard i + 1 < count else { throw invalidUTF8Error(at: i) }
+                guard i + 1 < count else { throw BackupV4Error.invalidUTF8 }
                 let b1 = base[i + 1]
-                guard (b1 & 0xC0) == 0x80 else { throw invalidUTF8Error(at: i) }
+                guard (b1 & 0xC0) == 0x80 else { throw BackupV4Error.invalidUTF8 }
                 i += 2
             } else if b0 == 0xE0 {
-                guard i + 2 < count else { throw invalidUTF8Error(at: i) }
+                guard i + 2 < count else { throw BackupV4Error.invalidUTF8 }
                 let b1 = base[i + 1]
                 let b2 = base[i + 2]
-                guard b1 >= 0xA0 && b1 <= 0xBF, (b2 & 0xC0) == 0x80 else { throw invalidUTF8Error(at: i) }
+                guard b1 >= 0xA0 && b1 <= 0xBF, (b2 & 0xC0) == 0x80 else { throw BackupV4Error.invalidUTF8 }
                 i += 3
             } else if (b0 >= 0xE1 && b0 <= 0xEC) || (b0 >= 0xEE && b0 <= 0xEF) {
-                guard i + 2 < count else { throw invalidUTF8Error(at: i) }
+                guard i + 2 < count else { throw BackupV4Error.invalidUTF8 }
                 let b1 = base[i + 1]
                 let b2 = base[i + 2]
-                guard (b1 & 0xC0) == 0x80, (b2 & 0xC0) == 0x80 else { throw invalidUTF8Error(at: i) }
+                guard (b1 & 0xC0) == 0x80, (b2 & 0xC0) == 0x80 else { throw BackupV4Error.invalidUTF8 }
                 i += 3
             } else if b0 == 0xED {
-                guard i + 2 < count else { throw invalidUTF8Error(at: i) }
+                guard i + 2 < count else { throw BackupV4Error.invalidUTF8 }
                 let b1 = base[i + 1]
                 let b2 = base[i + 2]
                 // Reject UTF-16 surrogates U+D800...U+DFFF (0xED 0xA0...0xBF).
-                guard b1 >= 0x80 && b1 <= 0x9F, (b2 & 0xC0) == 0x80 else { throw invalidUTF8Error(at: i) }
+                guard b1 >= 0x80 && b1 <= 0x9F, (b2 & 0xC0) == 0x80 else { throw BackupV4Error.invalidUTF8 }
                 i += 3
             } else if b0 == 0xF0 {
-                guard i + 3 < count else { throw invalidUTF8Error(at: i) }
+                guard i + 3 < count else { throw BackupV4Error.invalidUTF8 }
                 let b1 = base[i + 1]
                 let b2 = base[i + 2]
                 let b3 = base[i + 3]
                 guard b1 >= 0x90 && b1 <= 0xBF,
                       (b2 & 0xC0) == 0x80,
                       (b3 & 0xC0) == 0x80
-                else { throw invalidUTF8Error(at: i) }
+                else { throw BackupV4Error.invalidUTF8 }
                 i += 4
             } else if b0 >= 0xF1 && b0 <= 0xF3 {
-                guard i + 3 < count else { throw invalidUTF8Error(at: i) }
+                guard i + 3 < count else { throw BackupV4Error.invalidUTF8 }
                 let b1 = base[i + 1]
                 let b2 = base[i + 2]
                 let b3 = base[i + 3]
                 guard (b1 & 0xC0) == 0x80,
                       (b2 & 0xC0) == 0x80,
                       (b3 & 0xC0) == 0x80
-                else { throw invalidUTF8Error(at: i) }
+                else { throw BackupV4Error.invalidUTF8 }
                 i += 4
             } else if b0 == 0xF4 {
-                guard i + 3 < count else { throw invalidUTF8Error(at: i) }
+                guard i + 3 < count else { throw BackupV4Error.invalidUTF8 }
                 let b1 = base[i + 1]
                 let b2 = base[i + 2]
                 let b3 = base[i + 3]
@@ -273,20 +217,12 @@ enum BackupInputReader {
                 guard b1 >= 0x80 && b1 <= 0x8F,
                       (b2 & 0xC0) == 0x80,
                       (b3 & 0xC0) == 0x80
-                else { throw invalidUTF8Error(at: i) }
+                else { throw BackupV4Error.invalidUTF8 }
                 i += 4
             } else {
-                throw invalidUTF8Error(at: i)
+                throw BackupV4Error.invalidUTF8
             }
         }
     }
 
-    private static func invalidUTF8Error(at offset: Int) -> BackupFailure {
-        BackupFailure(
-            category: .invalidUTF8,
-            stage: .acquisition,
-            code: .invalidUTF8Sequence,
-            detail: "Invalid UTF-8 byte sequence at offset \(offset)."
-        )
-    }
 }

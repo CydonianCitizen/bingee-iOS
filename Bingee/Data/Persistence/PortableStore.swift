@@ -3,8 +3,9 @@ import GRDB
 
 /// Mappings operate on the caller's transaction. Composition and fencing belong to AppDatabase.
 enum PortableStore {
-    enum ImportVersion: Int, Comparable, Sendable {
-        case v1 = 1, v2, v3, v4
+    // Provenance of existing retained_media rows only. Never used for wire dispatch.
+    enum RetentionSource: Int, Comparable, Sendable {
+        case v1 = 1, v2, v3
 
         static func < (lhs: Self, rhs: Self) -> Bool { lhs.rawValue < rhs.rawValue }
     }
@@ -17,10 +18,10 @@ enum PortableStore {
     }
 
     struct ImportRetention: Hashable, Sendable {
-        let sourceVersion: ImportVersion
+        let sourceVersion: RetentionSource
         let reasons: Set<RetentionReason>
 
-        init?(sourceVersion: ImportVersion, reasons: Set<RetentionReason>) {
+        init?(sourceVersion: RetentionSource, reasons: Set<RetentionReason>) {
             guard !reasons.isEmpty else { return nil }
             self.sourceVersion = sourceVersion
             self.reasons = reasons
@@ -29,7 +30,7 @@ enum PortableStore {
 
     struct RetainedMedia: Equatable, Sendable {
         let id: MediaLocalID
-        let version: ImportVersion
+        let version: RetentionSource
         let reason: RetentionReason
     }
 
@@ -393,7 +394,7 @@ enum PortableStore {
     }
 
     private static func mapRetainedMedia(_ row: Row) throws -> RetainedMedia {
-        guard let version = ImportVersion(rawValue: row["source_version"]),
+        guard let version = RetentionSource(rawValue: row["source_version"]),
               let reason = RetentionReason(rawValue: row["reason"])
         else { throw PersistenceError.invalidRecord }
         return RetainedMedia(id: MediaLocalID(row["media_id"]), version: version, reason: reason)

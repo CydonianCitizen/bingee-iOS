@@ -5,21 +5,16 @@ import Testing
 @testable import Bingee
 
 struct BackupFaultInjectionAndRecoveryTests {
-    private static let fixedClock = PortableInstant(iso8601: "2026-06-02T12:00:00Z")!
 
-    // MARK: - Section 14: Complete 11 Pre-Commit Stage Fault-Injection Matrix
+    // MARK: - Section 14: Pre-Commit Stage Fault-Injection Matrix
 
     @Test(arguments: [
         RestoreFaultStage.afterAdmission,
         .duringPortableCleanup,
         .afterMediaInsertion,
         .afterAliasInsertion,
-        .afterGenreInsertion,
         .duringSeasonAndEpisodeInsertion,
         .duringPersonalFactInsertion,
-        .duringPreferenceReplacement,
-        .duringRetentionInsertion,
-        .duringReleaseEventReconstruction,
         .beforeCommit
     ])
     func preCommitFaultAtEveryStageRollsBackIdenticallyAndInvalidatesGeneration(_ failingStage: RestoreFaultStage) async throws {
@@ -33,8 +28,6 @@ struct BackupFaultInjectionAndRecoveryTests {
 
             let service = BackupRestoreService(
                 database: database,
-                clock: { Self.fixedClock },
-                timeZone: { TimeZone(secondsFromGMT: 0)! },
                 faultInjector: RestoreFaultInjector { stage, _ in
                     if stage == failingStage {
                         throw FaultError.stage(failingStage)
@@ -43,7 +36,7 @@ struct BackupFaultInjectionAndRecoveryTests {
             )
 
             let plan = try await service.prepareImport(
-                data: Data(Self.richReplacementV3JSON().utf8)
+                data: Data(Self.richReplacementJSON().utf8)
             )
 
             do {
@@ -54,6 +47,11 @@ struct BackupFaultInjectionAndRecoveryTests {
                 Issue.record("Expected rollback failure at stage \(failingStage)")
             } catch BackupRestoreFailure.transactionRolledBack(_, let invalidatedGeneration) {
                 #expect(invalidatedGeneration == beforeState.generation + 2)
+            }
+
+            #expect(await service.planStatus(for: plan.id) == .failed)
+            await #expect(throws: BackupRestoreFailure.planFailedPreviously(plan.id)) {
+                _ = try await service.applyRestore(plan: plan, confirmation: .confirmReplaceAllPortableData(for: plan))
             }
 
             // 100% byte-identical rollback across personal facts, preferences, metadata, retention, derived, and technical tables.
@@ -98,8 +96,6 @@ struct BackupFaultInjectionAndRecoveryTests {
             // 1. Genuine immediate SQLite constraint violation mid-transaction (invalid rating 11).
             let immediateConstraintService = BackupRestoreService(
                 database: database,
-                clock: { Self.fixedClock },
-                timeZone: { TimeZone(secondsFromGMT: 0)! },
                 faultInjector: RestoreFaultInjector { stage, db in
                     if stage == .duringPersonalFactInsertion, let db {
                         try db.execute(sql: "INSERT INTO ratings VALUES (99999, 11, 0, 0, 0, 0)")
@@ -107,7 +103,7 @@ struct BackupFaultInjectionAndRecoveryTests {
                 }
             )
             let plan1 = try await immediateConstraintService.prepareImport(
-                data: Data(Self.richReplacementV3JSON().utf8)
+                data: Data(Self.richReplacementJSON().utf8)
             )
             do {
                 _ = try await immediateConstraintService.applyRestore(
@@ -126,17 +122,15 @@ struct BackupFaultInjectionAndRecoveryTests {
             // caught by verifyRestoredIntegrity / SQLite COMMIT).
             let deferredFKService = BackupRestoreService(
                 database: database,
-                clock: { Self.fixedClock },
-                timeZone: { TimeZone(secondsFromGMT: 0)! },
                 faultInjector: RestoreFaultInjector { stage, db in
-                    if stage == .duringReleaseEventReconstruction, let db {
+                    if stage == .duringPersonalFactInsertion, let db {
                         // Flip season containing restored episode to declared_count = 0, is_known_empty = 1.
                         try db.execute(sql: "UPDATE seasons SET declared_count = 0, is_known_empty = 1")
                     }
                 }
             )
             let plan2 = try await deferredFKService.prepareImport(
-                data: Data(Self.richReplacementV3JSON().utf8)
+                data: Data(Self.richReplacementJSON().utf8)
             )
             do {
                 _ = try await deferredFKService.applyRestore(
@@ -167,12 +161,10 @@ struct BackupFaultInjectionAndRecoveryTests {
             let failingPostCommit = RecordingPostCommitHandler(errorToThrow: FaultError.postCommitAdapter)
             let service = BackupRestoreService(
                 database: database,
-                clock: { Self.fixedClock },
-                timeZone: { TimeZone(secondsFromGMT: 0)! },
                 postCommitHandler: failingPostCommit
             )
 
-            let plan = try await service.prepareImport(data: Data(Self.richReplacementV3JSON().utf8))
+            let plan = try await service.prepareImport(data: Data(Self.richReplacementJSON().utf8))
             let outcome = try await service.applyRestore(
                 plan: plan,
                 confirmation: .confirmReplaceAllPortableData(for: plan)
@@ -187,7 +179,7 @@ struct BackupFaultInjectionAndRecoveryTests {
             #expect(summary.committedGeneration == beforeState.generation + 2)
             #expect(summary.committedRevision == beforeState.revision + 1)
             #expect(summary.counts.media == 2)
-            #expect(summary.preferences.language == .italian)
+            #expect(summary.preferences.language == .english)
             #expect(await failingPostCommit.receivedContexts.count == 1)
 
             // Verify committed replacement data persisted durably across reopen (never rolled back or compensated).
@@ -199,7 +191,7 @@ struct BackupFaultInjectionAndRecoveryTests {
                 let language = try PortableStore.preferences(db).language
                 let shellCount = try Int.fetchOne(db, sql: "SELECT count(*) FROM foundation_media_items")
                 #expect(counts == summary.counts)
-                #expect(language == .italian)
+                #expect(language == .english)
                 #expect(shellCount == 0)
             }
         }
@@ -214,11 +206,9 @@ struct BackupFaultInjectionAndRecoveryTests {
             let beforeState = try await database.coordinationState()
 
             let service = BackupRestoreService(
-                database: database,
-                clock: { Self.fixedClock },
-                timeZone: { TimeZone(secondsFromGMT: 0)! }
+                database: database
             )
-            let plan = try await service.prepareImport(data: Data(Self.richReplacementV3JSON().utf8))
+            let plan = try await service.prepareImport(data: Data(Self.richReplacementJSON().utf8))
 
             // Turn the sibling restore lock path into a directory so `open(O_RDWR | O_EXLOCK)` fails deterministically before admission.
             let lockURL = AppDatabase.restoreLockURL(for: dbURL)
@@ -257,11 +247,9 @@ struct BackupFaultInjectionAndRecoveryTests {
 
             // 1. Cancel BEFORE admission: DB rows AND generation/revision stay 100% unchanged.
             let plainService = BackupRestoreService(
-                database: database,
-                clock: { Self.fixedClock },
-                timeZone: { TimeZone(secondsFromGMT: 0)! }
+                database: database
             )
-            let preCancelPlan = try await plainService.prepareImport(data: Data(Self.richReplacementV3JSON().utf8))
+            let preCancelPlan = try await plainService.prepareImport(data: Data(Self.richReplacementJSON().utf8))
             let preCancelTask = Task { () async throws -> BackupRestoreOutcome in
                 // Cancel self before calling applyRestore.
                 withUnsafeCurrentTask { $0?.cancel() }
@@ -281,15 +269,13 @@ struct BackupFaultInjectionAndRecoveryTests {
             let midGate = SyncBarrier()
             let midService = BackupRestoreService(
                 database: database,
-                clock: { Self.fixedClock },
-                timeZone: { TimeZone(secondsFromGMT: 0)! },
                 faultInjector: RestoreFaultInjector { stage, _ in
-                    if stage == .duringPreferenceReplacement {
+                    if stage == .duringPersonalFactInsertion {
                         try midGate.signalAndWait()
                     }
                 }
             )
-            let midCancelPlan = try await midService.prepareImport(data: Data(Self.richReplacementV3JSON().utf8))
+            let midCancelPlan = try await midService.prepareImport(data: Data(Self.richReplacementJSON().utf8))
             let midTask = Task {
                 try await midService.applyRestore(
                     plan: midCancelPlan,
@@ -312,11 +298,9 @@ struct BackupFaultInjectionAndRecoveryTests {
             let postHandler = CancellablePostCommitHandler(barrier: postGate)
             let postService = BackupRestoreService(
                 database: database,
-                clock: { Self.fixedClock },
-                timeZone: { TimeZone(secondsFromGMT: 0)! },
                 postCommitHandler: postHandler
             )
-            let postPlan = try await postService.prepareImport(data: Data(Self.richReplacementV3JSON().utf8))
+            let postPlan = try await postService.prepareImport(data: Data(Self.richReplacementJSON().utf8))
             let postTask = Task {
                 try await postService.applyRestore(
                     plan: postPlan,
@@ -354,15 +338,13 @@ struct BackupFaultInjectionAndRecoveryTests {
             let admissionGate = SyncBarrier()
             let ownerService = BackupRestoreService(
                 database: ownerDB,
-                clock: { Self.fixedClock },
-                timeZone: { TimeZone(secondsFromGMT: 0)! },
                 faultInjector: RestoreFaultInjector { stage, _ in
                     if stage == .afterAdmission {
                         try admissionGate.signalAndWait()
                     }
                 }
             )
-            let ownerPlan = try await ownerService.prepareImport(data: Data(Self.richReplacementV3JSON().utf8))
+            let ownerPlan = try await ownerService.prepareImport(data: Data(Self.richReplacementJSON().utf8))
             let activeRestore = Task {
                 try await ownerService.applyRestore(
                     plan: ownerPlan,
@@ -399,8 +381,6 @@ struct BackupFaultInjectionAndRecoveryTests {
             let committedDump = try await ownerDB.read(BackupOperationalRestoreTests.fullDatabaseDump)
             let exitFailService = BackupRestoreService(
                 database: ownerDB,
-                clock: { Self.fixedClock },
-                timeZone: { TimeZone(secondsFromGMT: 0)! },
                 faultInjector: RestoreFaultInjector { stage, _ in
                     if stage == .duringPortableCleanup {
                         throw FaultError.stage(.duringPortableCleanup)
@@ -411,7 +391,7 @@ struct BackupFaultInjectionAndRecoveryTests {
                 }
             )
             let interruptedPlan = try await exitFailService.prepareImport(
-                data: Data(BackupOperationalRestoreTests.sampleV3BackupJSON(title: "Never Committed", language: "ENGLISH").utf8)
+                data: Data(BackupOperationalRestoreTests.sampleV4BackupJSON(title: "Never Committed").utf8)
             )
             do {
                 _ = try await exitFailService.applyRestore(
@@ -516,70 +496,12 @@ struct BackupFaultInjectionAndRecoveryTests {
 
     // MARK: - Helpers
 
-    private static func richReplacementV3JSON() -> String {
+    private static func richReplacementJSON() -> String {
         """
-        {
-          "formatId": "bingee-backup",
-          "schemaVersion": 3,
-          "exportedAt": "2026-06-02T00:00:00Z",
-          "data": {
-            "media": [
-              {
-                "primaryRef": {"source": "TMDB", "externalId": "101"},
-                "externalRefs": [{"source": "TMDB", "externalId": "101"}, {"source": "TMDB", "externalId": "90101"}],
-                "mediaType": "MOVIE",
-                "title": "Replacement Movie",
-                "releaseDate": "2026-06-15",
-                "isFavorite": true,
-                "favoriteAddedAt": "2026-06-01T12:00:00.123456789Z",
-                "runtimeMinutes": 115,
-                "genres": [{"name": "Drama", "source": "TMDB", "genreId": 18}]
-              },
-              {
-                "primaryRef": {"source": "TMDB", "externalId": "202"},
-                "externalRefs": [{"source": "TMDB", "externalId": "202"}],
-                "mediaType": "SERIES",
-                "title": "Replacement Series",
-                "isFavorite": false,
-                "genres": [{"name": "Legacy", "source": null, "genreId": null}]
-              }
-            ],
-            "seasons": [
-              {"mediaRef": {"source": "TMDB", "externalId": "202"}, "externalRef": {"source": "TMDB", "externalId": "2021"}, "seasonNumber": 1, "airDate": "2026-06-20", "episodeCount": 1, "isKnownEmpty": false}
-            ],
-            "episodes": [
-              {"seasonRef": {"source": "TMDB", "externalId": "2021"}, "externalRef": {"source": "TMDB", "externalId": "20211"}, "episodeNumber": 1, "title": "Ep 1", "airDate": "2026-06-20", "runtimeMinutes": 45}
-            ],
-            "library": [
-              {"mediaRef": {"source": "TMDB", "externalId": "202"}, "mediaType": "SERIES", "addedAt": "2026-06-01T10:00:00Z"}
-            ],
-            "movieProgress": [
-              {"mediaRef": {"source": "TMDB", "externalId": "101"}, "watchedAt": "2026-06-01T12:00:00Z", "watchedDate": "2026-06-01"}
-            ],
-            "seriesProgress": [],
-            "abandonedSeries": [{"mediaRef": {"source": "TMDB", "externalId": "202"}}],
-            "episodeProgress": [
-              {"episodeRef": {"source": "TMDB", "externalId": "20211"}, "watchedAt": "2026-06-01T13:00:00Z"}
-            ],
-            "ratings": [
-              {"mediaRef": {"source": "TMDB", "externalId": "101"}, "mediaType": "MOVIE", "rating": 9, "ratedAt": "2026-06-01T12:00:00Z", "updatedAt": "2026-06-01T12:00:00Z"}
-            ],
-            "preferences": {
-              "notificationLeadDays": 7,
-              "notifyMovieReleases": true,
-              "notifySeasonPremieres": true,
-              "notifyEpisodeAirings": false,
-              "theme": "LIGHT",
-              "language": "ITALIAN",
-              "hideEpisodeSpoilers": true,
-              "profileDisplayModes": {
-                "watchedMovies": "GRID", "watchedTvSeries": "GRID",
-                "watchLaterMovies": "LIST", "watchLaterTvSeries": "LIST",
-                "favoritesMovies": "GRID", "favoritesTvSeries": "GRID"
-              }
-            }
-          }
-        }
+        {"formatId":"bingee-backup","schemaVersion":4,"exportedAt":"2026-06-02T00:00:00Z",
+         "movies":[{"tmdbId":77,"tmdbAliases":[78],"title":"Synthetic movie","favorite":true}],
+         "series":[{"tmdbId":88,"title":"Synthetic series","addedAt":"2026-06-01T00:00:00Z",
+         "watchedEpisodes":[{"tmdbId":91,"season":1,"episode":1,"watchedAt":"2026-06-01T01:00:00Z"}]}]}
         """
     }
 }

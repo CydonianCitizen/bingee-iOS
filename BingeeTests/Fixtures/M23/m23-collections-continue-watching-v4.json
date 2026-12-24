@@ -1,0 +1,152 @@
+{
+  "formatId": "bingee-backup",
+  "schemaVersion": 4,
+  "exportedAt": "2026-06-15T12:00:00Z",
+  "movies": [
+    {
+      "tmdbId": 500,
+      "title": "Café Étoile",
+      "year": 2024,
+      "addedAt": "2026-06-10T10:00:00Z",
+      "favorite": true,
+      "favoriteAddedAt": "2026-06-14T18:00:00.000000500Z",
+      "watchedAt": "2026-06-12T20:00:00Z",
+      "watchedDate": "2026-06-12",
+      "rating": {
+        "value": 9,
+        "ratedAt": "2026-06-12T21:00:00Z",
+        "updatedAt": "2026-06-12T21:00:00Z"
+      }
+    },
+    {
+      "tmdbId": 501,
+      "title": "Queued Horizon",
+      "year": 2025,
+      "addedAt": "2026-06-12T10:00:00Z"
+    },
+    {
+      "tmdbId": 502,
+      "title": "Off-Library Gem",
+      "year": 2020,
+      "favorite": true,
+      "watchedAt": "2026-06-13T20:00:00Z"
+    }
+  ],
+  "series": [
+    {
+      "tmdbId": 500,
+      "title": "Chronicle Alpha",
+      "tmdbAliases": [
+        9500
+      ],
+      "year": 2023,
+      "addedAt": "2026-06-11T10:00:00Z",
+      "favorite": true,
+      "favoriteAddedAt": "2026-06-14T18:00:00Z",
+      "rating": {
+        "value": 8,
+        "ratedAt": "2026-06-12T21:00:00Z",
+        "updatedAt": "2026-06-12T21:00:00Z"
+      },
+      "watchedEpisodes": [
+        {
+          "tmdbId": 50000,
+          "season": 0,
+          "episode": 1,
+          "watchedAt": "2026-06-15T11:59:59.999999999Z"
+        },
+        {
+          "tmdbId": 50011,
+          "season": 1,
+          "episode": 1,
+          "watchedAt": "2026-06-15T10:00:00Z"
+        },
+        {
+          "tmdbId": 50012,
+          "season": 1,
+          "episode": 2,
+          "watchedAt": "2026-06-15T10:00:00.000000001Z"
+        }
+      ]
+    },
+    {
+      "tmdbId": 503,
+      "title": "Completed Saga",
+      "year": 2022,
+      "addedAt": "2026-06-13T10:00:00Z",
+      "completedAt": "2026-06-13T15:00:00Z",
+      "watchedEpisodes": [
+        {
+          "tmdbId": 50311,
+          "season": 1,
+          "episode": 1,
+          "watchedAt": "2026-06-13T15:00:00Z"
+        }
+      ]
+    },
+    {
+      "tmdbId": 504,
+      "title": "Completed But Abandoned",
+      "year": 2021,
+      "addedAt": "2026-06-14T10:00:00Z",
+      "favorite": true,
+      "favoriteAddedAt": "2026-06-15T09:00:00.125Z",
+      "completedAt": "2026-06-14T15:00:00Z",
+      "watchedDate": "2026-06-14",
+      "abandoned": true,
+      "watchedEpisodes": [
+        {
+          "tmdbId": 50411,
+          "season": 1,
+          "episode": 1,
+          "watchedAt": "2026-06-14T15:00:00Z"
+        }
+      ]
+    },
+    {
+      "tmdbId": 505,
+      "title": "Partial Cache Drama",
+      "year": 2024,
+      "addedAt": "2026-06-14T12:00:00Z",
+      "watchedEpisodes": [
+        {
+          "tmdbId": 50511,
+          "season": 1,
+          "episode": 1,
+          "watchedAt": "2026-06-14T16:00:00Z"
+        }
+      ]
+    },
+    {
+      "tmdbId": 506,
+      "title": "Gap & Tie Series",
+      "year": 2024,
+      "addedAt": "2026-06-15T08:00:00Z",
+      "rating": {
+        "value": 10,
+        "ratedAt": "2026-06-15T10:05:00Z",
+        "updatedAt": "2026-06-15T10:05:00Z"
+      },
+      "watchedEpisodes": [
+        {
+          "tmdbId": 50612,
+          "season": 1,
+          "episode": 2,
+          "watchedAt": "2026-06-15T10:00:00Z"
+        },
+        {
+          "tmdbId": 50613,
+          "season": 1,
+          "episode": 3,
+          "watchedAt": "2026-06-15T10:00:00Z"
+        }
+      ]
+    },
+    {
+      "tmdbId": 507,
+      "title": "Queued Series",
+      "year": 2026,
+      "addedAt": "2026-06-15T09:00:00Z"
+    }
+  ]
+}

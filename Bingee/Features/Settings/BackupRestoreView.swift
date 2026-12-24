@@ -276,7 +276,7 @@ struct BackupRestoreView: View {
         } header: {
             Text("Restore backup")
         } footer: {
-            Text("Review a validated v1, v2, v3 or v4 backup before replacing your collection. Your preferences and credentials are kept.")
+            Text("Review a validated v4 backup before replacing your collection. Your preferences and credentials are kept.")
         }
         .listRowBackground(palette.navy ? palette.surface : nil)
     }
@@ -302,12 +302,10 @@ struct BackupRestoreView: View {
                 exportDefaultFilename = staged.url.lastPathComponent
                 exportDocument = BackupExportDocument(url: staged.url)
                 isShowingFileExporter = true
-            } catch BackupV4OperationalError.cancelled {
-                return
             } catch is CancellationError {
                 return
             } catch {
-                errorMessage = L10n.string("Unable to export backup.", locale: currentLanguage.locale)
+                errorMessage = BackupPreviewPresenter.exportError(error, language: currentLanguage)
             }
         }
     }
@@ -328,12 +326,10 @@ struct BackupRestoreView: View {
                 guard !Task.isCancelled else { return }
                 errorMessage = nil
                 successMessage = "Backup exported."
-            } catch BackupV4OperationalError.cancelled {
-                return
             } catch is CancellationError {
                 return
             } catch {
-                errorMessage = L10n.string("Unable to export backup.", locale: currentLanguage.locale)
+                errorMessage = BackupPreviewPresenter.exportError(error, language: currentLanguage)
             }
         }
     }
@@ -356,12 +352,10 @@ struct BackupRestoreView: View {
                     return
                 }
                 shareFileURL = staged.url
-            } catch BackupV4OperationalError.cancelled {
-                return
             } catch is CancellationError {
                 return
             } catch {
-                errorMessage = L10n.string("Unable to prepare backup for sharing.", locale: currentLanguage.locale)
+                errorMessage = BackupPreviewPresenter.exportError(error, language: currentLanguage)
             }
         }
     }
@@ -380,7 +374,7 @@ struct BackupRestoreView: View {
                 let plan = try await BackupFileAccessCoordinator.prepareImport(
                     from: url,
                     using: restoreService,
-                    requireSecurityScope: requireSecurityScope, personalBackup: true
+                    requireSecurityScope: requireSecurityScope
                 )
                 guard !Task.isCancelled else {
                     _ = try? await restoreService.cancelImport(plan)
@@ -433,7 +427,6 @@ struct BackupRestorePreviewSheet: View {
     let onCancelled: () -> Void
     let onCommitted: (BackupRestoreCommitSummary, Bool) -> Void
 
-    @State private var importOnlyAcknowledged = false
     @State private var isConfirmingReplace = false
     @State private var isApplying = false
     @State private var applyTask: Task<Void, Never>?
@@ -444,18 +437,14 @@ struct BackupRestorePreviewSheet: View {
     }
 
     private var canProceedToConfirm: Bool {
-        if isApplying { return false }
-        if plan.requiresImportOnlyConfirmation && !importOnlyAcknowledged {
-            return false
-        }
-        return true
+        !isApplying && errorMessage == nil
     }
 
     var body: some View {
         NavigationStack {
             Form {
                 Section("Backup summary") {
-                    Text("Version \(Int(plan.preview.sourceVersion.rawValue))")
+                    Text("Version \(Int(plan.preview.sourceVersion))")
                     DisclosureGroup {
                         Text(verbatim: plan.preview.exportedAt.iso8601)
                             .textSelection(.enabled)
@@ -484,57 +473,6 @@ struct BackupRestorePreviewSheet: View {
                     countRow(presentation.abandonedSeriesCountText, systemImage: "pause.circle")
                 }
                 .listRowBackground(palette.navy ? palette.surface : nil)
-
-                if !presentation.normalizationDescriptions.isEmpty {
-                    Section("Normalizations") {
-                        ForEach(Array(presentation.normalizationDescriptions.enumerated()), id: \.offset) { _, line in
-                            Label {
-                                Text(verbatim: line)
-                                    .font(.footnote)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            } icon: {
-                                Image(systemName: "wand.and.stars")
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                    .listRowBackground(palette.navy ? palette.surface : nil)
-                }
-
-                if let importOnlyWarning = presentation.importOnlyWarning {
-                    Section {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Label("Import-only backup", systemImage: "exclamationmark.octagon.fill")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(.orange)
-                            Text(verbatim: importOnlyWarning)
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                            ForEach(Array(presentation.blockingReasonDescriptions.enumerated()), id: \.offset) { _, reason in
-                                HStack(alignment: .top, spacing: 6) {
-                                    Text(verbatim: "•")
-                                    Text(verbatim: reason)
-                                }
-                                .font(.footnote)
-                                .fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                        .padding(.vertical, 4)
-
-                        Toggle(isOn: $importOnlyAcknowledged) {
-                            Text("I understand this backup is import-only and canonical v3 export will remain blocked until resolved.")
-                                .font(.footnote)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .tint(BingeeStyle.accent)
-                        .disabled(isApplying)
-                        .accessibilityIdentifier("backup.preview.import_only_toggle")
-                    } header: {
-                        Text("Import-only restrictions")
-                    }
-                    .listRowBackground(palette.navy ? palette.surface : nil)
-                }
 
                 Section {
                     HStack(alignment: .top, spacing: 10) {
@@ -645,18 +583,10 @@ struct BackupRestorePreviewSheet: View {
     }
 
     private func executeConfirmedRestore() {
-        errorMessage = nil
+        guard canProceedToConfirm else { return }
         isApplying = true
 
-        let confirmation: BackupRestoreConfirmation
-        if plan.requiresImportOnlyConfirmation {
-            confirmation = .confirmReplaceAllPortableDataAllowingImportOnly(
-                for: plan,
-                acknowledgingReasons: plan.preview.exportEligibility.importOnlyReasons
-            )
-        } else {
-            confirmation = .confirmReplaceAllPortableData(for: plan)
-        }
+        let confirmation = BackupRestoreConfirmation.confirmReplaceAllPortableData(for: plan)
 
         applyTask = Task {
             defer { isApplying = false }
@@ -696,9 +626,7 @@ struct BackupRestoreResultSheet: View {
                 exportedAt: summary.exportedAt,
                 counts: summary.counts,
                 favoriteCount: summary.favoriteCount,
-                preferences: summary.preferences,
-                normalizations: BackupNormalizationSummary(),
-                exportEligibility: summary.exportEligibility
+                preferences: summary.preferences
             ),
             language: summary.preferences.language
         )
@@ -714,7 +642,7 @@ struct BackupRestoreResultSheet: View {
                         Text("Backup restored")
                             .font(.title2.bold())
                             .accessibilityAddTraits(.isHeader)
-                        Text("Your portable collection and preferences are now active offline. Keychain credentials and device-local settings were preserved.")
+                        Text("Your collection is available offline. Your preferences and credentials were preserved.")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
@@ -734,7 +662,7 @@ struct BackupRestoreResultSheet: View {
                 }
 
                 Section("Restored snapshot") {
-                    LabeledContent("Source format", value: "v\(summary.sourceVersion.rawValue)")
+                    LabeledContent("Source format", value: "v\(summary.sourceVersion)")
                     LabeledContent("Titles", value: presentation.titleCountText)
                     LabeledContent("Collection", value: presentation.libraryCountText)
                     LabeledContent("Favorites", value: presentation.favoriteCountText)
@@ -742,15 +670,6 @@ struct BackupRestoreResultSheet: View {
                     LabeledContent("Episodes watched", value: presentation.episodeProgressCountText)
                 }
                 .listRowBackground(palette.navy ? palette.surface : nil)
-
-                if summary.exportEligibility.isImportOnly {
-                    Section {
-                        Label("This restored backup contains import-only facts. Canonical v3 export will stay blocked until resolved.", systemImage: "exclamationmark.octagon")
-                            .font(.footnote)
-                            .foregroundStyle(.orange)
-                    }
-                    .listRowBackground(palette.navy ? palette.surface : nil)
-                }
 
                 Section {
                     Button {
@@ -808,7 +727,7 @@ enum BackupRestoreErrorPresentation {
 }
 
 // MARK: - Native UIKit Share Sheet Bridge
-// Uses Apple's native `UIActivityViewController` instead of `ShareLink` so canonical v3 export runs
+// Uses Apple's native `UIActivityViewController` instead of `ShareLink` so canonical v4 export runs
 // asynchronously on user demand and the owned temporary file is deterministically cleaned up on completion.
 
 private struct ActivityShareSheet: UIViewControllerRepresentable {

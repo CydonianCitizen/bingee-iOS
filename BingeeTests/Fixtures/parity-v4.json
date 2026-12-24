@@ -1,0 +1,73 @@
+{
+  "formatId": "bingee-backup",
+  "schemaVersion": 4,
+  "exportedAt": "2026-06-02T00:00:00Z",
+  "movies": [
+    {
+      "tmdbId": 1399,
+      "title": "Luce 東京 🎬",
+      "year": 2026,
+      "favorite": true,
+      "favoriteAddedAt": "2026-06-01T12:00:00.125001009Z",
+      "watchedAt": "2026-06-01T12:00:00.125001009Z",
+      "watchedDate": "2026-05-31",
+      "rating": {
+        "value": 9,
+        "ratedAt": "2026-06-01T12:00:00Z",
+        "updatedAt": "2026-06-01T12:00:00.125001009Z"
+      }
+    }
+  ],
+  "series": [
+    {
+      "tmdbId": 1399,
+      "title": "Orbite",
+      "addedAt": "2026-06-01T12:00:00Z",
+      "rating": {
+        "value": 7,
+        "ratedAt": "2026-06-01T12:00:00.125Z",
+        "updatedAt": "2026-06-01T12:00:00.125001Z"
+      },
+      "watchedEpisodes": [
+        {
+          "tmdbId": 100,
+          "season": 0,
+          "episode": 1,
+          "watchedAt": "2026-06-01T12:00:00.125001009Z"
+        },
+        {
+          "tmdbId": 111,
+          "season": 1,
+          "episode": 1,
+          "watchedAt": "2026-06-01T12:00:00Z"
+        },
+        {
+          "tmdbId": 112,
+          "season": 1,
+          "episode": 2,
+          "watchedAt": "2026-06-01T12:00:00.125Z"
+        }
+      ]
+    },
+    {
+      "tmdbId": 1400,
+      "title": "Serie conclusa",
+      "completedAt": "2026-06-01T12:00:00.125001Z",
+      "watchedDate": "2026-06-01",
+      "watchedEpisodes": [
+        {
+          "tmdbId": 211,
+          "season": 1,
+          "episode": 1,
+          "watchedAt": "2026-06-01T12:00:00.125001Z"
+        }
+      ]
+    },
+    {
+      "tmdbId": 1401,
+      "title": "Serie sospesa",
+      "addedAt": "2026-06-01T12:00:00Z",
+      "abandoned": true
+    }
+  ]
+}

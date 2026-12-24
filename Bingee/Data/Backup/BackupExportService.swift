@@ -1,298 +1,284 @@
 import Darwin
 import Foundation
 import GRDB
-import os
 
-/// Result of a consistent live GRDB snapshot export encoded to canonical compact UTF-8 v3 JSON.
-struct BackupExportResult: Equatable, Sendable {
-    fileprivate let encodedData: Data
-    var data: Data { encodedData }
-    let exportedAt: PortableInstant
-    let counts: PortableStore.PortableRecordCounts
-    let favoriteCount: Int
-    let preferences: PortablePreferences
-    let snapshotGeneration: Int64
-    let snapshotRevision: Int64
-}
+// MARK: - Streaming v4 Export Summary & Errors
 
-/// Result of atomically publishing a canonical v3 backup to a destination file URL.
-struct BackupFileExportResult: Equatable, Sendable {
+struct BackupV4ExportSummary: Equatable, Sendable {
     let destinationURL: URL
-    fileprivate let publishedByteCount: Int
-    var byteCount: Int { publishedByteCount }
+    let byteCount: Int
     let exportedAt: PortableInstant
-    let counts: PortableStore.PortableRecordCounts
-    let favoriteCount: Int
+    let movieCount: Int
+    let seriesCount: Int
+    let aliasCount: Int
+    let watchedEpisodeCount: Int
     let snapshotGeneration: Int64
     let snapshotRevision: Int64
 }
 
-/// Operational headless live backup export service backed by single-snapshot GRDB reads
-/// and the canonical compact UTF-8 v3 encoder.
-/// Independent of SwiftUI, network access, credentials, and document pickers.
+enum BackupV4OperationalError: Error, Equatable, Sendable {
+    case invalidDestinationURL(String)
+    case limitExceeded(String)
+    case invalidYear
+    case invalidData(String)
+    case ioFailed(String)
+    case integrityCheckFailed(String)
+}
+
+// MARK: - Streaming GRDB -> JSON v4 Exporter
+
 struct BackupExportService: Sendable {
     private let database: AppDatabase
     private let clock: @Sendable () -> PortableInstant
-    private let maxEncodedBytes: Int
+    private let maxBytes: Int
     private let fileFaultInjector: ExportFileFaultInjector?
 
-    /// Production initializer (zero test-only hooks).
     init(
         database: AppDatabase,
         clock: @escaping @Sendable () -> PortableInstant = BackupSystemClock.now,
-        maxEncodedBytes: Int = BackupLimits.maxEncodedBytes
+        maxBytes: Int = BackupV4Limits.maxBackupBytes,
+        fileFaultInjector: ExportFileFaultInjector? = nil
     ) {
         self.database = database
-        self.clock = clock
-        self.maxEncodedBytes = min(maxEncodedBytes, BackupLimits.maxEncodedBytes)
-        self.fileFaultInjector = nil
-    }
-
-    /// Internal initializer with deterministic file-publication fault hook for testing only.
-    init(
-        database: AppDatabase,
-        clock: @escaping @Sendable () -> PortableInstant = BackupSystemClock.now,
-        maxEncodedBytes: Int = BackupLimits.maxEncodedBytes,
-        fileFaultInjector: ExportFileFaultInjector?
-    ) {
-        self.database = database
-        self.clock = clock
-        self.maxEncodedBytes = min(maxEncodedBytes, BackupLimits.maxEncodedBytes)
         self.fileFaultInjector = fileFaultInjector
+        self.clock = clock
+        self.maxBytes = min(maxBytes, BackupV4Limits.maxBackupBytes)
     }
 
-    // MARK: - Live Export Eligibility Evaluation
-
-    /// Dynamically evaluates lossless canonical v3 export eligibility against one consistent
-    /// committed GRDB read snapshot (never relying on stale preview flags or separate reads).
-    func exportV4(to url: URL) async throws -> BackupV4ExportSummary {
-        try await BackupV4StreamingExporter(database: database, clock: clock).export(to: url)
-    }
-
-    func evaluateExportEligibility(expecting fence: WriteFence? = nil) async throws -> BackupExportEligibility {
-        if Task.isCancelled {
-            throw BackupOperationalExportError.cancelled
-        }
-        let exportedAt = clock()
-        let extracted = try await readConsistentPortableSnapshot(expecting: fence)
-        if Task.isCancelled {
-            throw BackupOperationalExportError.cancelled
-        }
-
-        do {
-            return try BackupGraphValidator.validateForExport(
-                extracted.graph,
-                exportedAt: exportedAt,
-                maxEncodedBytes: maxEncodedBytes
-            ).exportEligibility
-        } catch is CancellationError {
-            throw BackupOperationalExportError.cancelled
-        } catch let failure as BackupFailure {
-            throw BackupOperationalExportError.invalidGraph(failure)
-        }
-    }
-
-    // MARK: - Operational Live Export (Bytes)
-
-    /// Acquires one consistent GRDB read snapshot, evaluates lossless eligibility against that exact
-    /// snapshot, and encodes it through the canonical compact UTF-8 v3 writer.
-    func exportCanonicalV3() async throws -> BackupExportResult {
-        if Task.isCancelled {
-            throw BackupOperationalExportError.cancelled
-        }
-        let exportedAt = clock()
-        let (bytes, snapshot, generation, revision): (Data, ValidatedBackupSnapshot, Int64, Int64) = try await {
-            let extracted = try await readConsistentPortableSnapshot()
-            if Task.isCancelled {
-                throw BackupOperationalExportError.cancelled
-            }
-            do {
-                let encoded = try CanonicalBackupV3Encoder.encodeWithSnapshot(
-                    extracted.graph,
-                    exportedAt: exportedAt,
-                    maxEncodedBytes: maxEncodedBytes,
-                    onEncoding: fileFaultInjector?.onEncoding
-                )
-                return (encoded.data, encoded.snapshot, extracted.generation, extracted.revision)
-            } catch is CancellationError {
-                throw BackupOperationalExportError.cancelled
-            } catch BackupExportError.blocked(let eligibility) {
-                throw BackupOperationalExportError.blocked(eligibility)
-            } catch BackupExportError.invalidGraph(let failure) {
-                throw BackupOperationalExportError.invalidGraph(failure)
-            }
-        }()
-
-        if Task.isCancelled {
-            throw BackupOperationalExportError.cancelled
-        }
-
-        return BackupExportResult(
-            encodedData: bytes,
-            exportedAt: exportedAt,
-            counts: snapshot.counts,
-            favoriteCount: snapshot.favoriteCount,
-            preferences: snapshot.preferences,
-            snapshotGeneration: generation,
-            snapshotRevision: revision
-        )
-    }
-
-    // MARK: - Safe Atomic File Publication
-
-    /// Exports a consistent snapshot and atomically publishes it to `destinationURL`.
-    /// Never overwrites an existing destination file with incomplete, blocked, or invalid bytes,
-    /// and cleans up any temporary staging file on failure or cancellation.
-    func exportCanonicalV3(to destinationURL: URL) async throws -> BackupFileExportResult {
+    /// Streams canonical compact UTF-8 JSON v4 from a single coherent GRDB snapshot directly
+    /// to a temporary file and atomically replaces `destinationURL` on success.
+    func exportV4(to destinationURL: URL) async throws -> BackupV4ExportSummary {
+        try Task.checkCancellation()
         guard destinationURL.isFileURL else {
-            throw BackupOperationalExportError.invalidDestinationURL("Destination URL must be a local file URL.")
+            throw BackupV4OperationalError.invalidDestinationURL("Destination URL must be a local file URL.")
         }
-        var isDirectory: ObjCBool = false
-        if FileManager.default.fileExists(atPath: destinationURL.path, isDirectory: &isDirectory),
-           isDirectory.boolValue
-        {
-            throw BackupOperationalExportError.invalidDestinationURL("Destination URL points to a directory.")
+        var isDir: ObjCBool = false
+        if FileManager.default.fileExists(atPath: destinationURL.path, isDirectory: &isDir), isDir.boolValue {
+            throw BackupV4OperationalError.invalidDestinationURL("Destination URL points to a directory.")
         }
 
-        // Complete snapshot read, validation, eligibility check, and canonical encoding BEFORE touching destination.
-        let exported = try await exportCanonicalV3()
-        if Task.isCancelled {
-            throw BackupOperationalExportError.cancelled
-        }
+        let exportedAt = clock()
+        let parentDir = destinationURL.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: parentDir, withIntermediateDirectories: true)
+        let tempURL = parentDir.appendingPathComponent(".bingee-export-\(UUID().uuidString).tmp")
+        guard FileManager.default.createFile(atPath: tempURL.path, contents: nil,
+            attributes: [.posixPermissions: 0o600, .protectionKey: FileProtectionType.complete])
+        else { throw BackupV4OperationalError.ioFailed("Cannot create protected temporary file") }
 
-        let parentDirectory = destinationURL.deletingLastPathComponent()
-        let tempFileName = ".bingee-export-\(UUID().uuidString).tmp"
-        let tempURL = parentDirectory.appendingPathComponent(tempFileName, isDirectory: false)
-
-        var published = false
-        var tempCreated = false
+        var keepTemp = false
         defer {
-            if tempCreated && !published {
-                _ = Darwin.unlink(tempURL.path)
+            if !keepTemp {
+                try? FileManager.default.removeItem(at: tempURL)
             }
         }
 
+        let fileHandle: FileHandle
         do {
-            try FileManager.default.createDirectory(at: parentDirectory, withIntermediateDirectories: true)
-
-            let fd = Darwin.open(tempURL.path, O_CREAT | O_EXCL | O_WRONLY | O_CLOEXEC, S_IRUSR | S_IWUSR)
-            guard fd >= 0 else {
-                throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno))
-            }
-            tempCreated = true
-
-            var closed = false
-            defer {
-                if !closed {
-                    _ = Darwin.close(fd)
-                }
-            }
-
-            try writeAllBytes(exported.data, to: fd)
-
-            if Task.isCancelled {
-                throw BackupOperationalExportError.cancelled
-            }
-
-            guard Darwin.fsync(fd) == 0 else {
-                throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno))
-            }
-            guard Darwin.close(fd) == 0 else {
-                closed = true
-                throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno))
-            }
-            closed = true
-
-            if let fileFaultInjector {
-                try fileFaultInjector.trigger(.afterTempWriteBeforePublish, tempURL: tempURL)
-            }
-            if Task.isCancelled {
-                throw BackupOperationalExportError.cancelled
-            }
-
-            // Atomic same-directory rename replaces any existing destination in a single kernel operation.
-            guard Darwin.rename(tempURL.path, destinationURL.path) == 0 else {
-                throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno))
-            }
-            published = true
-            fileFaultInjector?.onPublished?()
-        } catch let exportError as BackupOperationalExportError {
-            throw exportError
-        } catch is CancellationError {
-            throw BackupOperationalExportError.cancelled
+            fileHandle = try FileHandle(forWritingTo: tempURL)
         } catch {
-            throw BackupOperationalExportError.filePublicationFailed(BackupStorageErrorDetail(error: error))
+            throw BackupV4OperationalError.ioFailed("Cannot open temporary export file: \(error.localizedDescription)")
         }
 
-        return BackupFileExportResult(
+        let maxBytes = self.maxBytes
+        let stats: (movieCount: Int, seriesCount: Int, aliasCount: Int, watchedEpisodeCount: Int, bytes: Int, gen: Int64, rev: Int64)
+        do {
+            stats = try await database.read { db in
+                let writer = BackupV4Writer(maxBytes: maxBytes) { try fileHandle.write(contentsOf: $0) }
+                let coordRow = try Row.fetchOne(db, sql: "SELECT generation, revision FROM restore_state WHERE singleton = 1")
+                guard let gen: Int64 = coordRow?["generation"], gen.isMultiple(of: 2) else {
+                    throw PersistenceError.restoreActive
+                }
+                guard try Row.fetchOne(db, sql: """
+                    SELECT 1 FROM media m WHERE NOT EXISTS (
+                        SELECT 1 FROM media_aliases a WHERE a.media_id=m.id AND a.is_alias=0
+                    ) LIMIT 1
+                    """) == nil else { throw BackupV4OperationalError.invalidData("Missing primary ID") }
+                let rev: Int64 = coordRow?["revision"] ?? 0
+
+                fileFaultInjector?.onEncoding?()
+                try Task.checkCancellation()
+                try writer.begin(exportedAt)
+                // Stream movies joined with personal facts.
+                let movieRows = try Row.fetchCursor(db, sql: """
+                    SELECT
+                        m.id,
+                        ma.external_id AS tmdb_id,
+                        CASE WHEN length(m.title) <= 32768 THEN m.title END AS title,
+                        m.release_day,
+                        lm.added_s, lm.added_ns,
+                        f.media_id AS is_fav, f.added_s AS fav_s, f.added_ns AS fav_ns,
+                        mv.watched_s, mv.watched_ns, mv.watched_day,
+                        r.value AS rating_value, r.rated_s, r.rated_ns, r.updated_s, r.updated_ns
+                    FROM media m
+                    JOIN media_aliases ma ON ma.media_id = m.id AND ma.kind = 'MOVIE' AND ma.is_alias = 0
+                    LEFT JOIN library_membership lm ON lm.media_id = m.id
+                    LEFT JOIN favorites f ON f.media_id = m.id
+                    LEFT JOIN movie_viewing mv ON mv.media_id = m.id
+                    LEFT JOIN ratings r ON r.media_id = m.id
+                    WHERE m.kind = 'MOVIE'
+                      AND (lm.media_id IS NOT NULL OR f.media_id IS NOT NULL OR mv.media_id IS NOT NULL OR r.media_id IS NOT NULL)
+                    ORDER BY ma.external_id ASC
+                    """)
+
+                while let row = try movieRows.next() {
+                    let facts = try Facts(db, row, remainingAliases: BackupV4Limits.maxAliases - writer.aliasCount)
+                    try writer.movie(BackupV4Movie(tmdbId: row["tmdb_id"], title: facts.title,
+                        tmdbAliases: facts.aliases, year: facts.year, addedAt: facts.added,
+                        favorite: facts.favorite, favoriteAddedAt: facts.favoriteAt,
+                        watchedAt: try Facts.instant(row, "watched"), watchedDate: facts.day, rating: facts.rating))
+                }
+                try writer.beginSeries()
+                // Stream series joined with personal facts.
+                let seriesRows = try Row.fetchCursor(db, sql: """
+                    SELECT
+                        m.id,
+                        ma.external_id AS tmdb_id,
+                        CASE WHEN length(m.title) <= 32768 THEN m.title END AS title,
+                        m.release_day,
+                        lm.added_s, lm.added_ns,
+                        f.media_id AS is_fav, f.added_s AS fav_s, f.added_ns AS fav_ns,
+                        sc.completed_s, sc.completed_ns, sc.watched_day,
+                        ab.media_id AS is_abandoned,
+                        r.value AS rating_value, r.rated_s, r.rated_ns, r.updated_s, r.updated_ns
+                    FROM media m
+                    JOIN media_aliases ma ON ma.media_id = m.id AND ma.kind = 'SERIES' AND ma.is_alias = 0
+                    LEFT JOIN library_membership lm ON lm.media_id = m.id
+                    LEFT JOIN favorites f ON f.media_id = m.id
+                    LEFT JOIN series_completion sc ON sc.media_id = m.id
+                    LEFT JOIN abandoned_series ab ON ab.media_id = m.id
+                    LEFT JOIN ratings r ON r.media_id = m.id
+                    WHERE m.kind = 'SERIES'
+                      AND (
+                          lm.media_id IS NOT NULL
+                          OR f.media_id IS NOT NULL
+                          OR sc.media_id IS NOT NULL
+                          OR ab.media_id IS NOT NULL
+                          OR r.media_id IS NOT NULL
+                          OR EXISTS (
+                              SELECT 1 FROM seasons s
+                              JOIN episodes e ON e.season_id = s.id
+                              JOIN episode_viewing ev ON ev.episode_id = e.id
+                              WHERE s.media_id = m.id
+                          )
+                      )
+                    ORDER BY ma.external_id ASC
+                    """)
+
+                while let row = try seriesRows.next() {
+                    let mediaId: Int64 = row["id"]
+                    let facts = try Facts(db, row, remainingAliases: BackupV4Limits.maxAliases - writer.aliasCount)
+                    try writer.series(BackupV4Series(tmdbId: row["tmdb_id"], title: facts.title,
+                        tmdbAliases: facts.aliases, year: facts.year, addedAt: facts.added,
+                        favorite: facts.favorite, favoriteAddedAt: facts.favoriteAt,
+                        completedAt: try Facts.instant(row, "completed"), watchedDate: facts.day,
+                        abandoned: (row["is_abandoned"] as Int64?) != nil, rating: facts.rating))
+                    // Stream watched episodes for this series.
+                    let epRows = try Row.fetchCursor(db, sql: """
+                        SELECT e.external_id, s.position AS season_num, e.position AS ep_num, ev.watched_s, ev.watched_ns
+                        FROM seasons s
+                        JOIN episodes e ON e.season_id = s.id
+                        JOIN episode_viewing ev ON ev.episode_id = e.id
+                        WHERE s.media_id = ?
+                        ORDER BY s.position ASC, e.position ASC
+                        """, arguments: [mediaId])
+                    while let ep = try epRows.next() {
+                        guard let watched = try Facts.instant(ep, "watched") else {
+                            throw BackupV4OperationalError.invalidData("Episode instant")
+                        }
+                        try writer.episode(.init(tmdbId: ep["external_id"], season: ep["season_num"],
+                                                 episode: ep["ep_num"], watchedAt: watched))
+                    }
+                    try writer.endSeries()
+                }
+                try writer.finish()
+                return (writer.movieCount, writer.seriesCount, writer.aliasCount, writer.episodeCount,
+                        writer.totalBytesWritten, gen, rev)
+            }
+
+            try fileHandle.synchronize()
+            try fileHandle.close()
+        } catch {
+            try? fileHandle.close()
+            throw error
+        }
+
+        try fileFaultInjector?.trigger(.afterTempWriteBeforePublish, tempURL: tempURL)
+        try Task.checkCancellation()
+        let fm = FileManager.default
+        if fm.fileExists(atPath: destinationURL.path) {
+            _ = try fm.replaceItemAt(destinationURL, withItemAt: tempURL)
+        } else {
+            try fm.moveItem(at: tempURL, to: destinationURL)
+        }
+        keepTemp = true
+        fileFaultInjector?.onPublished?()
+
+        return BackupV4ExportSummary(
             destinationURL: destinationURL,
-            publishedByteCount: exported.data.count,
-            exportedAt: exported.exportedAt,
-            counts: exported.counts,
-            favoriteCount: exported.favoriteCount,
-            snapshotGeneration: exported.snapshotGeneration,
-            snapshotRevision: exported.snapshotRevision
+            byteCount: stats.bytes,
+            exportedAt: exportedAt,
+            movieCount: stats.movieCount,
+            seriesCount: stats.seriesCount,
+            aliasCount: stats.aliasCount,
+            watchedEpisodeCount: stats.watchedEpisodeCount,
+            snapshotGeneration: stats.gen,
+            snapshotRevision: stats.rev
         )
     }
 
-    // MARK: - Helpers
 
-    private struct ExtractedSnapshot: Sendable {
-        let graph: PortableBackupGraph
-        let generation: Int64
-        let revision: Int64
-    }
+    private struct Facts {
+        let title: String
+        var aliases: [Int64] = []
+        var year: Int?
+        let added: PortableInstant?
+        let favorite: Bool
+        let favoriteAt: PortableInstant?
+        var day: CivilDate?
+        var rating: BackupV4Rating?
 
-    private func readConsistentPortableSnapshot(expecting fence: WriteFence? = nil) async throws -> ExtractedSnapshot {
-        let cancelState = OSAllocatedUnfairLock(initialState: Task.isCancelled)
-        let isCancelled: @Sendable () -> Bool = { cancelState.withLock { $0 } }
-
-        do {
-            return try await withTaskCancellationHandler {
-                try await database.read { db in
-                    if isCancelled() { throw CancellationError() }
-                    guard let stateRow = try Row.fetchOne(
-                        db,
-                        sql: "SELECT generation, revision FROM restore_state WHERE singleton = 1"
-                    ) else {
-                        throw PersistenceError.invalidRecord
-                    }
-                    let generation: Int64 = stateRow[0]
-                    let revision: Int64 = stateRow[1]
-                    if let fence, fence.generation != generation || (fence.revision != nil && fence.revision != revision) {
-                        throw CancellationError()
-                    }
-                    let graph = try PortableStore.extractPortableGraph(db, isCancelled: isCancelled)
-                    return ExtractedSnapshot(graph: graph, generation: generation, revision: revision)
-                }
-            } onCancel: {
-                cancelState.withLock { $0 = true }
+        init(_ db: Database, _ row: Row, remainingAliases: Int) throws {
+            guard let bytes: Data = row["title"], let title = String(data: bytes, encoding: .utf8) else {
+                throw BackupV4OperationalError.invalidData("Title")
             }
-        } catch is CancellationError {
-            throw BackupOperationalExportError.cancelled
-        } catch {
-            throw BackupOperationalExportError.databaseReadFailed(BackupStorageErrorDetail(error: error))
+            self.title = title
+            let owner: Int64 = row["id"]
+            let cursor = try Int64.fetchCursor(db, sql: """
+                SELECT external_id FROM media_aliases WHERE media_id=? AND is_alias=1 ORDER BY external_id
+                """, arguments: [owner])
+            while let alias = try cursor.next() {
+                try Task.checkCancellation()
+                guard aliases.count < remainingAliases else { throw BackupV4OperationalError.limitExceeded("Aliases") }
+                aliases.append(alias)
+            }
+            if let release: Int64 = row["release_day"] {
+                guard let date = CivilDate(epochDay: release) else { throw BackupV4OperationalError.invalidYear }
+                year = Int(date.year)
+            }
+            added = try Self.instant(row, "added")
+            favorite = (row["is_fav"] as Int64?) != nil
+            favoriteAt = try Self.instant(row, "fav")
+            if let watched: Int64 = row["watched_day"] {
+                guard let date = CivilDate(epochDay: watched) else { throw BackupV4OperationalError.invalidData("Date") }
+                day = date
+            }
+            if let value: Int = row["rating_value"] {
+                guard let rated = try Self.instant(row, "rated"), let updated = try Self.instant(row, "updated") else {
+                    throw BackupV4OperationalError.invalidData("Rating")
+                }
+                rating = .init(value: value, ratedAt: rated, updatedAt: updated)
+            }
         }
-    }
 
-    private func writeAllBytes(_ data: Data, to fd: Int32) throws {
-        try data.withUnsafeBytes { rawBuffer in
-            guard let base = rawBuffer.baseAddress else { return }
-            var remaining = rawBuffer.count
-            var offset = 0
-            while remaining > 0 {
-                if Task.isCancelled {
-                    throw CancellationError()
-                }
-                let written = Darwin.write(fd, base.advanced(by: offset), remaining)
-                if written < 0 {
-                    let code = errno
-                    if code == EINTR { continue }
-                    throw NSError(domain: NSPOSIXErrorDomain, code: Int(code))
-                }
-                offset += written
-                remaining -= written
+        static func instant(_ row: Row, _ prefix: String) throws -> PortableInstant? {
+            let seconds: Int64? = row[prefix + "_s"]
+            let nanos: Int64? = row[prefix + "_ns"]
+            if seconds == nil && nanos == nil { return nil }
+            guard let seconds, let nanos, let ns = Int32(exactly: nanos),
+                  let value = PortableInstant(epochSeconds: seconds, nanoseconds: ns) else {
+                throw BackupV4OperationalError.invalidData("Instant")
             }
+            return value
         }
     }
 }

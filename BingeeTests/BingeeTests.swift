@@ -280,7 +280,7 @@ struct BingeeBootstrapTests {
             title: ExactText("The Matrix")
         ))
         _ = try await tracking.addToLibrary(metadata: metadata)
-        let exported = try await exportService.exportCanonicalV3()
+        let exported = try await exportService.testExport()
 
         let restoredDB = try AppDatabase.makeDatabase(inMemory: true)
         let (restoredTracking, restoredService) = try await MainActor.run {

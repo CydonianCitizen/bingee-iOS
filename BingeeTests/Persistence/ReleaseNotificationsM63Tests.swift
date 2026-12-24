@@ -306,17 +306,16 @@ struct ReleaseNotificationsM63Tests {
         let source = try await Harness()
         _ = try await source.tracking.setNotificationPreferences(leadDays: .one)
         let sourceExport = BackupExportService(database: source.db, clock: { HomeFixture.now })
-        let bytes = try await sourceExport.exportCanonicalV3().data
+        let bytes = try await sourceExport.testExport().data
         #expect(await target.scheduler.enqueue().value)
         let pendingBefore = target.center.requests
         let technicalBefore = try await target.db.read { db in
             try Row.fetchAll(db, sql: "SELECT * FROM release_notification_ledger ORDER BY request_id")
                 .map(\.description)
         }
-        let failingRestore = BackupRestoreService(database: target.db, clock: { HomeFixture.now },
-            timeZone: { HomeFixture.zone }, postCommitHandler: target.scheduler,
+        let failingRestore = BackupRestoreService(database: target.db, postCommitHandler: target.scheduler,
             faultInjector: RestoreFaultInjector { stage, _ in
-                if stage == .duringReleaseEventReconstruction { throw ReleaseNotificationError.schedulingIncomplete }
+                if stage == .duringPersonalFactInsertion { throw ReleaseNotificationError.schedulingIncomplete }
             })
         let doomed = try await failingRestore.prepareImport(data: bytes)
         await #expect(throws: BackupRestoreFailure.self) {
@@ -327,19 +326,18 @@ struct ReleaseNotificationsM63Tests {
             try Row.fetchAll(db, sql: "SELECT * FROM release_notification_ledger ORDER BY request_id").map(\.description)
         } == technicalBefore)
 
-        let restore = BackupRestoreService(database: target.db, clock: { HomeFixture.now },
-                                          timeZone: { HomeFixture.zone }, postCommitHandler: target.scheduler)
+        let restore = BackupRestoreService(database: target.db, postCommitHandler: target.scheduler)
         let plan = try await restore.prepareImport(data: bytes)
-        target.center.failNext = true
+        let local = try await target.tracking.portablePreferences()
         let result = try await restore.applyRestore(plan: plan, confirmation: .confirmReplaceAllPortableData(for: plan))
-        guard case .committedWithPostCommitFailure(let summary, _) = result else {
-            Issue.record("Expected a committed restore with a separate scheduling warning")
+        guard case .committed(let summary) = result else {
+            Issue.record("Expected a committed offline restore")
             return
         }
-        #expect(summary.preferences.notificationLeadDays == .one)
+        #expect(summary.preferences == local)
         #expect(target.settings.localNotificationsEnabled)
         #expect(target.center.permissionRequests == 0)
-        let exported = try await BackupExportService(database: target.db, clock: { HomeFixture.now }).exportCanonicalV3()
+        let exported = try await BackupExportService(database: target.db, clock: { HomeFixture.now }).testExport()
         #expect(exported.data == bytes)
         #expect(Set(target.center.requests.keys).isDisjoint(with: pendingBefore.keys))
         #expect(await target.scheduler.enqueue().value)
@@ -357,7 +355,7 @@ struct ReleaseNotificationsM63Tests {
         let destination = try #require(try await harness.tracking.notificationDestination(link))
         #expect(destination.0 == .title(link.reference, "Paper Satellites"))
         let export = BackupExportService(database: harness.db, clock: { HomeFixture.now })
-        let before = try await export.exportCanonicalV3().data
+        let before = try await export.testExport().data
         inbox.consume(cold)
         inbox.receive(id: id, link: link)
         #expect(inbox.next == nil)
@@ -372,7 +370,7 @@ struct ReleaseNotificationsM63Tests {
         inbox.consume(seriesTap)
         inbox.receive(id: id + "4", link: nil)
         #expect(inbox.next?.id == id + "4" && inbox.next?.link == nil)
-        #expect(try await export.exportCanonicalV3().data == before)
+        #expect(try await export.testExport().data == before)
         try await harness.db.write { db in
             try db.execute(sql: "DELETE FROM library_membership WHERE media_id=3")
         }

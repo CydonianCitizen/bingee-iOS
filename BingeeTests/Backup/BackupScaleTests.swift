@@ -60,13 +60,13 @@ struct BackupScaleTests {
         let second = dir.appendingPathComponent("b.json")
         let restore = BackupRestoreService(database: target)
         let start = ContinuousClock.now
-        let info = try await BackupV4StreamingExporter(database: source, clock: { instant }).export(to: file)
+        let info = try await BackupExportService(database: source, clock: { instant }).exportV4(to: file)
         let exported = ContinuousClock.now
-        let plan = try await restore.preparePersonalImport(data: Data(contentsOf: file))
+        let plan = try await restore.prepareImport(data: Data(contentsOf: file))
         let prepared = ContinuousClock.now
         _ = try await restore.applyRestore(plan: plan, confirmation: .confirmReplaceAllPortableData(for: plan))
         let committed = ContinuousClock.now
-        _ = try await BackupV4StreamingExporter(database: target, clock: { instant }).export(to: second)
+        _ = try await BackupExportService(database: target, clock: { instant }).exportV4(to: second)
         let finished = ContinuousClock.now
         var usage = rusage()
         getrusage(RUSAGE_SELF, &usage)

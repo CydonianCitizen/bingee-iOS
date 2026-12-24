@@ -83,15 +83,16 @@ struct SystemDestinationsM74Tests {
         #expect(inbox.next?.destination == nil)
     }
 
-    @Test func installedShortcutsFollowStoredAndRestoredLanguage() async throws {
+    @Test func installedShortcutsFollowLocalLanguageAcrossRestore() async throws {
         let app = UIApplication.shared
         let previous = app.shortcutItems
         defer { app.shortcutItems = previous }
         let db = try AppDatabase.makeDatabase(inMemory: true)
         defer { try? db.close() }
         let store = PersonalTrackingStore(database: db)
-        let restore = BackupRestoreService(database: db, clock: { HomeFixture.now }, timeZone: { HomeFixture.zone })
-        let file = Self.repoRoot.appendingPathComponent("ios-bootstrap-v2/backup/fixtures/valid-v3-parity.json")
+        let restore = BackupRestoreService(database: db)
+        _ = try await store.setLanguage(.italian)
+        let file = ConformanceHarnessSupport.parity
         let plan = try await restore.prepareImport(from: file)
         _ = try await restore.applyRestore(plan: plan, confirmation: .confirmReplaceAllPortableData(for: plan))
         for (language, title) in [(PortablePreferences.Language.italian, "Cerca"), (.english, "Search")] {

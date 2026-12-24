@@ -474,7 +474,7 @@ struct CollectionsAndContinueWatchingM23Tests {
         }
     }
 
-    // MARK: - 4. Persisted Six Collection Display Modes, Reopen, Observation, No-Op Revision & v1/v2/v3 Backup Round-Trip
+    // MARK: - 4. Persisted Six Collection Display Modes, Reopen, Observation, No-Op Revision & v4 Backup Round-Trip
 
     @Test func collectionDisplayModesIndependentPersistenceObservationNoOpAndBackupRoundTrip() async throws {
         try await withDatabaseLocation { url in
@@ -572,7 +572,7 @@ struct CollectionsAndContinueWatchingM23Tests {
                 try db.execute(sql: "DROP TRIGGER test_abort_pref_update")
             }
 
-            // Add tracking facts and verify canonical v3 export -> restore -> re-export byte identity.
+            // Add tracking facts and verify canonical v4 export -> restore -> re-export byte identity.
             let movieRef = try mediaRef(.movie, "1201")
             let seriesRef = try mediaRef(.tvSeries, "1202")
             let s1Ref = try seasonRef("12021")
@@ -589,17 +589,15 @@ struct CollectionsAndContinueWatchingM23Tests {
             _ = try await store2.markEpisodeWatched(reference: ep1Ref)
 
             let originExporter = BackupExportService(database: db2, clock: { exportClock })
-            let originExport = try await originExporter.exportCanonicalV3()
-            let originFileURL = url.deletingLastPathComponent().appendingPathComponent("m23-origin-v3.json")
+            let originExport = try await originExporter.testExport()
+            let originFileURL = url.deletingLastPathComponent().appendingPathComponent("m23-origin-v4.json")
             try originExport.data.write(to: originFileURL, options: .atomic)
 
             try await withDatabaseLocation { restoredURL in
                 let restoredDB = try AppDatabase.makeDatabase(at: restoredURL)
                 defer { try? restoredDB.close() }
                 let restoreService = BackupRestoreService(
-                    database: restoredDB,
-                    clock: { exportClock },
-                    timeZone: { TimeZone(secondsFromGMT: 0)! }
+                    database: restoredDB
                 )
                 let plan = try await restoreService.prepareImport(from: originFileURL)
                 let confirmation = BackupRestoreConfirmation.confirmReplaceAllPortableData(for: plan)
@@ -607,43 +605,21 @@ struct CollectionsAndContinueWatchingM23Tests {
                 #expect(restoreOutcome.didCommitDatabaseChanges)
 
                 let restoredStore = PersonalTrackingStore(database: restoredDB, clock: { exportClock }, timeZone: { TimeZone(secondsFromGMT: 0)! })
-                #expect(try await restoredStore.portablePreferences() == baselinePrefs.updating(displayModes: expectedModes))
+                #expect(try await restoredStore.portablePreferences() == plan.preview.preferences)
                 let restoredCW = try await restoredStore.continueWatchingSnapshot()
-                #expect(restoredCW.entries.map(\.seriesReference) == [seriesRef])
-                #expect(restoredCW.entries.first?.nextEpisode.reference == ep2Ref)
+                #expect(restoredCW.entries.isEmpty) // Unwatched cache is not in the file.
 
                 let restoredExporter = BackupExportService(database: restoredDB, clock: { exportClock })
-                let reExport = try await restoredExporter.exportCanonicalV3()
+                let reExport = try await restoredExporter.testExport()
                 #expect(reExport.data == originExport.data)
 
                 if let exportDir = ProcessInfo.processInfo.environment["BINGEE_M23_COMPARE_EXPORT_DIR"], !exportDir.isEmpty {
                     let dirURL = URL(fileURLWithPath: exportDir, isDirectory: true)
                     try FileManager.default.createDirectory(at: dirURL, withIntermediateDirectories: true)
-                    try originExport.data.write(to: dirURL.appendingPathComponent("m23-origin-v3.json"), options: .atomic)
-                    try reExport.data.write(to: dirURL.appendingPathComponent("m23-restored-v3.json"), options: .atomic)
+                    try originExport.data.write(to: dirURL.appendingPathComponent("m23-origin-v4.json"), options: .atomic)
+                    try reExport.data.write(to: dirURL.appendingPathComponent("m23-restored-v4.json"), options: .atomic)
                 }
 
-                // Verify legacy v1 and v2 backup restores default all 6 display modes to LIST.
-                let root = try ConformanceHarnessSupport.repositoryRoot()
-                for legacyFixture in [
-                    "ios-bootstrap-v2/backup/fixtures/valid-minimal.json",
-                    "ios-bootstrap-v2/backup/fixtures/valid-v2-parity.json"
-                ] {
-                    let legacyURL = root.appendingPathComponent(legacyFixture)
-                    let legacyPlan = try await restoreService.prepareImport(from: legacyURL)
-                    let legacyConfirmation: BackupRestoreConfirmation
-                    if legacyPlan.preview.exportEligibility.isExportable {
-                        legacyConfirmation = .confirmReplaceAllPortableData(for: legacyPlan)
-                    } else {
-                        legacyConfirmation = .confirmReplaceAllPortableDataAllowingImportOnly(
-                            for: legacyPlan,
-                            acknowledgingReasons: legacyPlan.preview.exportEligibility.blockingReasons
-                        )
-                    }
-                    let legacyOutcome = try await restoreService.applyRestore(plan: legacyPlan, confirmation: legacyConfirmation)
-                    #expect(legacyOutcome.didCommitDatabaseChanges)
-                    #expect(try await restoredStore.collectionDisplayModes() == PortablePreferences.DisplayModes())
-                }
             }
         }
     }
@@ -1028,10 +1004,10 @@ struct CollectionsAndContinueWatchingM23Tests {
             }
 
             let exporter = BackupExportService(database: db, clock: { t3 })
-            let exported = try await exporter.exportCanonicalV3()
+            let exported = try await exporter.testExport()
             let exportURL = url.deletingLastPathComponent().appendingPathComponent("cw-undo-restore-snapshot.json")
             try exported.data.write(to: exportURL, options: .atomic)
-            let restorer = BackupRestoreService(database: db, clock: { t3 }, timeZone: { TimeZone(secondsFromGMT: 0)! })
+            let restorer = BackupRestoreService(database: db)
             let plan = try await restorer.prepareImport(from: exportURL)
             let conf = BackupRestoreConfirmation.confirmReplaceAllPortableData(for: plan)
             let restoreOutcome = try await restorer.applyRestore(plan: plan, confirmation: conf)
@@ -1127,20 +1103,21 @@ struct CollectionsAndContinueWatchingM23Tests {
     @Test func deterministicConfGHFixturesAndImmutableParityProjectionMatchExpectedOracle() async throws {
         let root = try ConformanceHarnessSupport.repositoryRoot()
 
-        // A. Verify immutable ios-bootstrap-v2 valid-v3-parity.json against parity-projection.json (R-01 oracle!).
+        // A. Verify the synthetic v4 fixture against parity-projection.json (R-01 oracle!).
         try await withDatabaseLocation { url in
             let db = try AppDatabase.makeDatabase(at: url)
             defer { try? db.close() }
 
             let parityClock = try instant("2026-06-02T12:00:00Z")
             let rome = try #require(TimeZone(identifier: "Europe/Rome"))
-            let parityURL = root.appendingPathComponent("ios-bootstrap-v2/backup/fixtures/valid-v3-parity.json")
-            let restorer = BackupRestoreService(database: db, clock: { parityClock }, timeZone: { rome })
+            let parityURL = ConformanceHarnessSupport.parity
+            let restorer = BackupRestoreService(database: db)
             let plan = try await restorer.prepareImport(from: parityURL)
             let conf = BackupRestoreConfirmation.confirmReplaceAllPortableData(for: plan)
             let restoreOutcome = try await restorer.applyRestore(plan: plan, confirmation: conf)
             #expect(restoreOutcome.didCommitDatabaseChanges)
 
+            try await ConformanceHarnessSupport.enrich(db)
             let store = PersonalTrackingStore(database: db, clock: { parityClock }, timeZone: { rome })
             let cw = try await store.continueWatchingSnapshot()
             // parity-projection.json: series TMDB:1399 ("Orbite"), latest = 112 (R-01 exact nanos), next = 113.
@@ -1152,7 +1129,7 @@ struct CollectionsAndContinueWatchingM23Tests {
             #expect(entry.nextEpisode.seasonNumber == SeasonNumber(1))
             #expect(entry.nextEpisode.episodeNumber == EpisodeNumber(3))
 
-            // Verify collections on valid-v3-parity.json:
+            // Verify collections on parity-v4.json:
             // Library members: SERIES:1399 (Watching) and SERIES:1401 (Abandoned).
             // Favorites: MOVIE:1399 (out-of-library favorite!).
             // SERIES:1400 is out-of-library completed -> excluded from all collections!
@@ -1169,13 +1146,16 @@ struct CollectionsAndContinueWatchingM23Tests {
             let db = try AppDatabase.makeDatabase(at: url)
             defer { try? db.close() }
 
-            let fixtureURL = root.appendingPathComponent("BingeeTests/Fixtures/M23/m23-collections-continue-watching-v3.json")
+            let fixtureURL = root.appendingPathComponent("BingeeTests/Fixtures/M23/m23-collections-continue-watching-v4.json")
             let expectedBytes = try Data(contentsOf: root.appendingPathComponent("BingeeTests/Fixtures/M23/m23-collections-continue-watching-expected.json"))
             let expected = try JSONDecoder().decode(M23ExpectedOracle.self, from: expectedBytes)
 
             let day1Clock = try instant(expected.snapshots[0].clock)
             let clock = MutableClock(day1Clock)
-            let restorer = BackupRestoreService(database: db, clock: clock.now, timeZone: { TimeZone(secondsFromGMT: 0)! })
+            let restorer = BackupRestoreService(database: db)
+            try await db.write { db in
+                try db.execute(sql: "UPDATE portable_preferences SET watched_movies='GRID',watch_later_movies='GRID',watch_later_series='GRID',favorite_series='GRID'")
+            }
             let plan = try await restorer.prepareImport(from: fixtureURL)
             let conf = BackupRestoreConfirmation.confirmReplaceAllPortableData(for: plan)
             let restoreOutcome = try await restorer.applyRestore(plan: plan, confirmation: conf)
@@ -1183,6 +1163,7 @@ struct CollectionsAndContinueWatchingM23Tests {
 
             let store = PersonalTrackingStore(database: db, clock: clock.now, timeZone: { TimeZone(secondsFromGMT: 0)! })
 
+            try await ConformanceHarnessSupport.enrich(db, fixture: fixtureURL)
             for expectedSnap in expected.snapshots {
                 clock.set(try instant(expectedSnap.clock))
                 let cols = try await store.collectionsSnapshot()
