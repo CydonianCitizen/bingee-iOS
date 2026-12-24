@@ -104,7 +104,7 @@ struct BackupExportService: Sendable {
                         m.id,
                         ma.external_id AS tmdb_id,
                         CASE WHEN length(m.title) <= 32768 THEN m.title END AS title,
-                        m.release_day,
+                        m.release_day, m.release_year,
                         lm.added_s, lm.added_ns,
                         f.media_id AS is_fav, f.added_s AS fav_s, f.added_ns AS fav_ns,
                         mv.watched_s, mv.watched_ns, mv.watched_day,
@@ -134,7 +134,7 @@ struct BackupExportService: Sendable {
                         m.id,
                         ma.external_id AS tmdb_id,
                         CASE WHEN length(m.title) <= 32768 THEN m.title END AS title,
-                        m.release_day,
+                        m.release_day, m.release_year,
                         lm.added_s, lm.added_ns,
                         f.media_id AS is_fav, f.added_s AS fav_s, f.added_ns AS fav_ns,
                         sc.completed_s, sc.completed_ns, sc.watched_day,
@@ -254,6 +254,8 @@ struct BackupExportService: Sendable {
             if let release: Int64 = row["release_day"] {
                 guard let date = CivilDate(epochDay: release) else { throw BackupV4OperationalError.invalidYear }
                 year = Int(date.year)
+            } else {
+                year = row["release_year"]
             }
             added = try Self.instant(row, "added")
             favorite = (row["is_fav"] as Int64?) != nil

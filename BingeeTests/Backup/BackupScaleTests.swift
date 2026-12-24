@@ -28,10 +28,10 @@ struct BackupScaleTests {
                 CREATE TEMP TABLE nums(i INTEGER PRIMARY KEY);
                 WITH RECURSIVE seq(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM seq WHERE i<\(movies))
                 INSERT INTO nums SELECT i FROM seq;
-                INSERT INTO media(kind,title,release_day)
-                SELECT 'MOVIE',CAST('Movie Title '||i AS BLOB),unixepoch((1970+i%56)||'-01-01')/86400 FROM nums;
-                INSERT INTO media(kind,title,release_day)
-                SELECT 'SERIES',CAST('Series Title '||i AS BLOB),unixepoch((1980+i%46)||'-01-01')/86400 FROM nums WHERE i<=\(shows);
+                INSERT INTO media(kind,title,release_year)
+                SELECT 'MOVIE',CAST('Movie Title '||i AS BLOB),1970+i%56 FROM nums;
+                INSERT INTO media(kind,title,release_year)
+                SELECT 'SERIES',CAST('Series Title '||i AS BLOB),1980+i%46 FROM nums WHERE i<=\(shows);
                 INSERT INTO media_aliases SELECT 'TMDB',kind,(id-1)%\(movies)+1,id,0 FROM media;
                 CREATE TEMP VIEW seed AS SELECT media_id id,external_id i,kind FROM media_aliases;
                 INSERT INTO library_membership SELECT id,1735689600+i,0 FROM seed WHERE i%10!=0;
@@ -78,7 +78,7 @@ struct BackupScaleTests {
         #expect(fm.contentsEqual(atPath: file.path, andPath: second.path))
         // Compare persisted facts independently of either wire codec. Fresh databases
         // allocate media IDs in matching order. Synthetic season IDs are local.
-        for query in ["SELECT kind,hex(title),release_day FROM media ORDER BY id",
+        for query in ["SELECT kind,hex(title),release_day,release_year FROM media ORDER BY id",
                       "SELECT * FROM media_aliases ORDER BY media_id",
                       "SELECT e.external_id,s.media_id,s.position,e.position,v.watched_s,v.watched_ns FROM episodes e JOIN seasons s ON s.id=e.season_id JOIN episode_viewing v ON e.id=v.episode_id ORDER BY e.external_id"]
             + ["library_membership","ratings","favorites","movie_viewing","series_completion","abandoned_series"].map({ "SELECT * FROM \($0) ORDER BY media_id" }) {

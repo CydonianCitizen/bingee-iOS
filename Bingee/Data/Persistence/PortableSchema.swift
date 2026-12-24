@@ -1,7 +1,61 @@
+import Foundation
 import GRDB
 
 enum PortableSchema {
     static let migration = "v1_baseline"
+    static let listsMigration = "v2_custom_lists_release_precision"
+
+    static let listsSQL = """
+        ALTER TABLE media ADD COLUMN release_year INTEGER
+            CHECK (release_year IS NULL OR (release_day IS NULL AND release_year BETWEEN 1 AND 9999));
+        CREATE TABLE custom_lists (
+            id TEXT PRIMARY KEY NOT NULL COLLATE BINARY,
+            name BLOB NOT NULL CHECK (length(name) BETWEEN 1 AND 360),
+            position INTEGER NOT NULL UNIQUE CHECK (position >= 0),
+            CHECK (length(id) = 36 AND id = lower(id) AND
+                substr(id,9,1) = '-' AND substr(id,14,1) = '-' AND
+                substr(id,19,1) = '-' AND substr(id,24,1) = '-' AND
+                substr(id,15,1) = '4' AND substr(id,20,1) IN ('8','9','a','b') AND
+                length(replace(id,'-','')) = 32 AND replace(id,'-','') NOT GLOB '*[^0-9a-f]*')
+        ) STRICT;
+        CREATE TABLE custom_list_items (
+            list_id TEXT NOT NULL REFERENCES custom_lists(id) ON DELETE CASCADE,
+            media_id INTEGER NOT NULL REFERENCES media(id) ON DELETE RESTRICT,
+            position INTEGER NOT NULL CHECK (position >= 0),
+            PRIMARY KEY (list_id, media_id),
+            UNIQUE (list_id, position)
+        ) STRICT;
+        CREATE INDEX custom_list_items_media ON custom_list_items(media_id, list_id);
+        """
+
+    /// Checks invariants that SQLite cannot express with row-local constraints.
+    static func validateLists(_ db: Database) throws {
+        let lists = try Row.fetchAll(db, sql: "SELECT id, name, position FROM custom_lists ORDER BY position")
+        guard lists.count <= 1000 else { throw PersistenceError.invalidRecord }
+        var total = 0
+        for (index, row) in lists.enumerated() {
+            let name: Data = row["name"]
+            guard CustomListID(row["id"]) != nil, row["position"] as Int == index,
+                  let text = String(data: name, encoding: .utf8), CustomListName(text) != nil else {
+                throw PersistenceError.invalidRecord
+            }
+            let positions = try Int.fetchAll(db, sql: """
+                SELECT position FROM custom_list_items WHERE list_id = ? ORDER BY position
+                """, arguments: [row["id"] as String])
+            total += positions.count
+            guard positions.count <= 50_000, total <= 100_000,
+                  positions.enumerated().allSatisfy({ $0.offset == $0.element }) else {
+                throw PersistenceError.invalidRecord
+            }
+        }
+        let distinct = try Int.fetchOne(db, sql: "SELECT count(DISTINCT media_id) FROM custom_list_items") ?? 0
+        guard distinct <= 50_000 else { throw PersistenceError.invalidRecord }
+        let missingPrimary = try Bool.fetchOne(db, sql: """
+            SELECT EXISTS(SELECT 1 FROM custom_list_items i WHERE NOT EXISTS (
+                SELECT 1 FROM media_aliases a WHERE a.media_id = i.media_id AND a.is_alias = 0))
+            """)
+        guard missingPrimary != true else { throw PersistenceError.invalidRecord }
+    }
 
     static let legacyMigrations: Set<String> = [
         "v0_foundation_bootstrap", "v1_portable_persistence", "v2_media_integrity",

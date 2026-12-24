@@ -125,11 +125,11 @@ enum PortableStore {
             throw PersistenceError.invalidRecord
         }
         try db.execute(sql: """
-            INSERT INTO media (kind, title, original_title, overview, poster_url, release_day, runtime_minutes)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO media (kind, title, original_title, overview, poster_url, release_day, runtime_minutes, release_year)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """, arguments: [
                 kind.portableName, metadata.title.bytes, metadata.originalTitle?.bytes, metadata.overview?.bytes,
-                metadata.posterURL?.bytes, metadata.releaseDate?.epochDay, metadata.runtime?.value
+                metadata.posterURL?.bytes, metadata.releaseDate?.epochDay, metadata.runtime?.value, metadata.releaseYear
             ])
         let id = db.lastInsertedRowID
         for alias in aliases {
@@ -179,7 +179,7 @@ enum PortableStore {
               let metadata = try MediaItem.PortableMetadata(
                 aliases: group, title: row.requiredText("title"), originalTitle: row.exactText("original_title"),
                 overview: row.exactText("overview"), posterURL: row.exactText("poster_url"),
-                releaseDate: row.civilDate("release_day"), runtime: row.runtime(), genres: genres)
+                releaseDate: row.civilDate("release_day"), releaseYear: row["release_year"], runtime: row.runtime(), genres: genres)
         else { throw PersistenceError.invalidRecord }
         return metadata
     }
@@ -360,6 +360,7 @@ enum PortableStore {
         try db.execute(sql: """
             DELETE FROM media
             WHERE NOT EXISTS (SELECT 1 FROM retained_media r WHERE r.media_id = media.id)
+              AND NOT EXISTS (SELECT 1 FROM custom_list_items i WHERE i.media_id = media.id)
               AND NOT EXISTS (SELECT 1 FROM library_membership l WHERE l.media_id = media.id)
               AND NOT EXISTS (SELECT 1 FROM favorites f WHERE f.media_id = media.id)
               AND NOT EXISTS (SELECT 1 FROM ratings rt WHERE rt.media_id = media.id)
@@ -386,6 +387,7 @@ enum PortableStore {
             DELETE FROM release_events;
             DELETE FROM calendar_refresh;
             DELETE FROM background_refresh_schedule;
+            DELETE FROM custom_lists;
             DELETE FROM media_details;
             DELETE FROM season_cache_state;
             DELETE FROM media;

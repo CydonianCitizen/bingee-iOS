@@ -168,7 +168,12 @@ struct ReleaseCalendarM61Tests {
                 _ = try await store.addToLibrary(reference: movie)
             }
             let events = try await store.homeSnapshot().events
-            if i == 3 { #expect(events.isEmpty); break }
+            if i == 3 {
+                #expect(events.count == 1)
+                #expect(events.first?.eventKind == .movieRelease)
+                #expect(events.first?.date == HomeFixture.day.adding(days: 2))
+                break
+            }
             if i == 0 { ids = Set(events.map(\.id)) }
             #expect(events.count == 3 && ids.count == 3 && Set(events.map(\.id)) == ids)
             #expect(events.allSatisfy { $0.date == HomeFixture.day.adding(days: i == 0 ? 0 : 2) })

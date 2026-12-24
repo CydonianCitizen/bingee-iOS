@@ -583,6 +583,7 @@ struct PersonalTrackingStore: Sendable {
             overview: metadata.overview,
             posterURL: sanitizedPoster,
             releaseDate: metadata.releaseDate,
+            releaseYear: metadata.releaseYear,
             runtime: metadata.runtime,
             genres: metadata.genres
         ) else {
@@ -676,7 +677,9 @@ struct PersonalTrackingStore: Sendable {
         let mergedOriginalTitle = metadata.originalTitle ?? existing.originalTitle
         let mergedOverview = metadata.overview ?? existing.overview
         let mergedPosterURL = metadata.posterURL ?? existing.posterURL
-        let mergedReleaseDate = clearReleaseDate ? nil : metadata.releaseDate ?? existing.releaseDate
+        // An absent or less precise provider value never erases a known day.
+        let mergedReleaseDate = metadata.releaseDate ?? existing.releaseDate
+        let mergedReleaseYear = mergedReleaseDate == nil ? metadata.releaseYear ?? existing.releaseYear : nil
 
         if kind == .movie {
             let mergedRuntime = metadata.runtime ?? existing.runtime
@@ -685,12 +688,13 @@ struct PersonalTrackingStore: Sendable {
                 || mergedOverview != existing.overview
                 || mergedPosterURL != existing.posterURL
                 || mergedReleaseDate != existing.releaseDate
+                || mergedReleaseYear != existing.releaseYear
                 || mergedRuntime != existing.runtime
             if metadataChanged {
                 try db.execute(
                     sql: """
                         UPDATE media
-                        SET title = ?, original_title = ?, overview = ?, poster_url = ?, release_day = ?, runtime_minutes = ?
+                        SET title = ?, original_title = ?, overview = ?, poster_url = ?, release_day = ?, release_year = ?, runtime_minutes = ?
                         WHERE id = ?
                         """,
                     arguments: [
@@ -699,6 +703,7 @@ struct PersonalTrackingStore: Sendable {
                         mergedOverview?.utf8Bytes,
                         mergedPosterURL?.utf8Bytes,
                         mergedReleaseDate?.epochDay,
+                        mergedReleaseYear,
                         mergedRuntime?.value,
                         mediaID.value
                     ]
@@ -712,11 +717,12 @@ struct PersonalTrackingStore: Sendable {
                 || mergedOverview != existing.overview
                 || mergedPosterURL != existing.posterURL
                 || mergedReleaseDate != existing.releaseDate
+                || mergedReleaseYear != existing.releaseYear
             if metadataChanged {
                 try db.execute(
                     sql: """
                         UPDATE media
-                        SET title = ?, original_title = ?, overview = ?, poster_url = ?, release_day = ?
+                        SET title = ?, original_title = ?, overview = ?, poster_url = ?, release_day = ?, release_year = ?
                         WHERE id = ?
                         """,
                     arguments: [
@@ -725,6 +731,7 @@ struct PersonalTrackingStore: Sendable {
                         mergedOverview?.utf8Bytes,
                         mergedPosterURL?.utf8Bytes,
                         mergedReleaseDate?.epochDay,
+                        mergedReleaseYear,
                         mediaID.value
                     ]
                 )

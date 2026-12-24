@@ -638,8 +638,20 @@ struct AppDatabase: Sendable {
             return existing == true ? ["unversioned"] : []
         }
         let applied = try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations ORDER BY identifier")
-        if Set(applied) == PortableSchema.legacyMigrations { return [] }
-        return applied.filter { $0 != PortableSchema.migration }
+        let identifiers = Set(applied)
+        if identifiers == PortableSchema.legacyMigrations
+            || identifiers == [PortableSchema.migration]
+            || identifiers == [PortableSchema.migration, PortableSchema.listsMigration] {
+            return []
+        }
+        if identifiers.isEmpty {
+            let populated = try Bool.fetchOne(db, sql: """
+                SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table'
+                    AND name NOT IN ('grdb_migrations', 'sqlite_sequence') AND name NOT LIKE 'sqlite_%')
+                """)
+            return populated == true ? ["unversioned"] : []
+        }
+        return applied
     }
 
     static var migrator: DatabaseMigrator {
@@ -651,6 +663,14 @@ struct AppDatabase: Sendable {
                 try PortableSchema.upgradeLegacyDatabase(db)
             } else {
                 throw PersistenceError.incompatibleDatabaseSchema(existingMigrations: applied.sorted())
+            }
+        }
+        migrator.registerMigration(PortableSchema.listsMigration) { db in
+            try db.execute(sql: PortableSchema.listsSQL)
+            try PortableSchema.validateLists(db)
+            guard try Row.fetchAll(db, sql: "PRAGMA foreign_key_check").isEmpty,
+                  try String.fetchOne(db, sql: "PRAGMA integrity_check") == "ok" else {
+                throw PersistenceError.invalidRecord
             }
         }
         return migrator

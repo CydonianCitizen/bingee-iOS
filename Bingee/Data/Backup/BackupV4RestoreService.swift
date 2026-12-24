@@ -21,7 +21,7 @@ extension BackupV4Document {
         try PortableStore.clearPortableAndTechnicalTables(db)
         try injector?.trigger(.duringPortableCleanup, db: db)
         let insertMedia = try db.makeStatement(sql: """
-            INSERT INTO media (kind, title, release_day)
+            INSERT INTO media (kind, title, release_year)
             VALUES (?, ?, ?)
             """)
         let insertAlias = try db.makeStatement(sql: """
@@ -72,10 +72,7 @@ extension BackupV4Document {
         for movie in doc.movies {
                 if isCancelled() { throw CancellationError() }
             let titleData = Data(movie.title.utf8)
-            let releaseDay: Int64? = movie.year.flatMap { y in
-                (CivilDate(year: Int32(y), month: 1, day: 1))?.epochDay
-            }
-            try insertMedia.execute(arguments: ["MOVIE", titleData, releaseDay])
+            try insertMedia.execute(arguments: ["MOVIE", titleData, movie.year])
             let mediaId = db.lastInsertedRowID
             try injector?.trigger(.afterMediaInsertion, db: db)
 
@@ -116,10 +113,7 @@ extension BackupV4Document {
         for series in doc.series {
                 if isCancelled() { throw CancellationError() }
             let titleData = Data(series.title.utf8)
-            let releaseDay: Int64? = series.year.flatMap { y in
-                (CivilDate(year: Int32(y), month: 1, day: 1))?.epochDay
-            }
-            try insertMedia.execute(arguments: ["SERIES", titleData, releaseDay])
+            try insertMedia.execute(arguments: ["SERIES", titleData, series.year])
             let mediaId = db.lastInsertedRowID
             try injector?.trigger(.afterMediaInsertion, db: db)
 

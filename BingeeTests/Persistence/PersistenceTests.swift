@@ -8,7 +8,7 @@ struct PersistenceTests {
         try await withDatabaseLocation { url in
             let database = try AppDatabase.makeDatabase(at: url)
             defer { try? database.close() }
-            #expect(try await database.appliedMigrations() == [PortableSchema.migration])
+            #expect(try await database.appliedMigrations() == [PortableSchema.migration, PortableSchema.listsMigration])
             let prefs = try await database.read(PortableStore.preferences)
             #expect(prefs == PortablePreferences(
                 notificationLeadDays: .one,
@@ -18,7 +18,7 @@ struct PersistenceTests {
             ))
             let reopened = try AppDatabase.makeDatabase(at: url)
             defer { try? reopened.close() }
-            #expect(try await reopened.appliedMigrations() == [PortableSchema.migration])
+            #expect(try await reopened.appliedMigrations() == [PortableSchema.migration, PortableSchema.listsMigration])
         }
 
         try await withDatabaseLocation { url in
@@ -50,7 +50,7 @@ struct PersistenceTests {
             defer { try? database.close() }
             #expect(try await database.isForeignKeysEnabled())
             #expect(try await database.enforcesForeignKeyConstraints())
-            #expect(try await database.appliedMigrations() == [PortableSchema.migration])
+            #expect(try await database.appliedMigrations() == [PortableSchema.migration, PortableSchema.listsMigration])
             let version = try await database.sqliteVersion()
             #expect(!version.isEmpty)
 
@@ -96,7 +96,7 @@ struct PersistenceTests {
             }
 
             let expectedTables = [
-                "abandoned_series", "background_refresh_schedule", "background_refresh_titles", "calendar_refresh", "episode_viewing", "episodes", "favorites", "foundation_media_items",
+                "abandoned_series", "background_refresh_schedule", "background_refresh_titles", "calendar_refresh", "custom_list_items", "custom_lists", "episode_viewing", "episodes", "favorites", "foundation_media_items",
                 "library_membership", "media", "media_aliases", "media_details", "media_genres", "media_requirements", "movie_viewing",
                 "portable_preferences", "ratings", "release_events", "release_notification_aliases", "release_notification_ledger", "restore_state", "retained_media",
                 "season_cache_state", "seasons", "series_completion"

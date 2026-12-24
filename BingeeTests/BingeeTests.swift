@@ -163,7 +163,7 @@ struct BingeeBootstrapTests {
             let db = try AppDatabase.makeDatabase(at: databaseURL, fileManager: fileManager)
             defer { try? db.close() }
             #expect(fileManager.fileExists(atPath: databaseURL.path))
-            #expect(try await db.appliedMigrations() == [PortableSchema.migration])
+            #expect(try await db.appliedMigrations() == [PortableSchema.migration, PortableSchema.listsMigration])
             #expect(try await db.tableExists("media"))
             #expect(try await db.isForeignKeysEnabled())
             #expect(try await db.enforcesForeignKeyConstraints())
@@ -179,7 +179,7 @@ struct BingeeBootstrapTests {
         do {
             let reopened = try AppDatabase.makeDatabase(at: databaseURL, fileManager: fileManager)
             defer { try? reopened.close() }
-            #expect(try await reopened.appliedMigrations() == [PortableSchema.migration])
+            #expect(try await reopened.appliedMigrations() == [PortableSchema.migration, PortableSchema.listsMigration])
             #expect(try await reopened.isForeignKeysEnabled())
             #expect(try await reopened.enforcesForeignKeyConstraints())
 

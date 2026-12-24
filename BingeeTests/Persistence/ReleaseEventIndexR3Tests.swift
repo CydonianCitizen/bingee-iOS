@@ -8,7 +8,7 @@ struct ReleaseEventIndexR3Tests {
         try await withDatabaseLocation { url in
             let db = try AppDatabase.makeDatabase(at: url)
             defer { try? db.close() }
-            #expect(try await db.appliedMigrations() == [PortableSchema.migration])
+            #expect(try await db.appliedMigrations() == [PortableSchema.migration, PortableSchema.listsMigration])
 
             try await db.write { sql in
                 let series = try PortableStore.insertMedia(sql, metadata: testMetadata([testMediaRef(.tvSeries, 10), testMediaRef(.tvSeries, 11)]))
@@ -109,7 +109,7 @@ struct ReleaseEventIndexR3Tests {
                     event: .init(target: .movieRelease(media: disposableMovie), eventDate: CivilDate(year: 2026, month: 8, day: 1)!)
                 )
             }
-            #expect(try await db.appliedMigrations() == [PortableSchema.migration])
+            #expect(try await db.appliedMigrations() == [PortableSchema.migration, PortableSchema.listsMigration])
             #expect(try await db.read { try Row.fetchAll($0, sql: "PRAGMA foreign_key_check").isEmpty })
             #expect(try await db.read { try String.fetchOne($0, sql: "PRAGMA integrity_check") } == "ok")
 

@@ -197,7 +197,7 @@ struct BackupOperationalRestoreTests {
                 let prefs = try PortableStore.preferences(db)
                 #expect(prefs == previous)
                 let migrations = try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations ORDER BY identifier")
-                #expect(migrations == [PortableSchema.migration])
+                #expect(migrations == [PortableSchema.migration, PortableSchema.listsMigration])
                 let fkIssues = try Row.fetchAll(db, sql: "PRAGMA foreign_key_check")
                 #expect(fkIssues.isEmpty)
             }
