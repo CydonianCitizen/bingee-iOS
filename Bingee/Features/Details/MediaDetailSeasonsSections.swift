@@ -420,62 +420,72 @@ extension MediaDetailsView {
         let seasonNumber = Int(episode.seasonNumber.value)
         let episodeNumber = Int(episode.episodeNumber.value)
 
-        return HStack(alignment: .center, spacing: 6) {
+        let rowLayout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 0))
+            : AnyLayout(HStackLayout(spacing: 6))
+        let still = EpisodeStillPlaceholderView(
+            stillURL: hideSpoilers ? nil : episode.stillURL,
+            isSpoilerHidden: hideSpoilers
+        )
+        let metadata = VStack(alignment: .leading, spacing: 4) {
+            WrappingChipLayout(horizontalSpacing: 6, verticalSpacing: 4) {
+                Text(verbatim: code)
+                    .font(.caption.weight(.bold))
+                    .monospacedDigit()
+                    .foregroundStyle(BingeeStyle.accent)
+                if episode.isFuture {
+                    Text("Upcoming")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(palette.surfaceSecondary, in: Capsule())
+                }
+            }
+
+            if let visibleTitle {
+                Text(verbatim: visibleTitle)
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(.primary)
+            } else if hideSpoilers {
+                Text("Spoiler hidden")
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+            }
+
+            if airDateString != nil || episode.runtime != nil {
+                WrappingChipLayout(horizontalSpacing: 8, verticalSpacing: 2) {
+                    if let airDateString {
+                        Text(verbatim: airDateString)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    if let runtime = episode.runtime {
+                        Text(verbatim: CivilDatePickerBridge.formattedRuntime(runtime, locale: locale))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+        .multilineTextAlignment(.leading)
+
+        return rowLayout {
             NavigationLink(value: route) {
-                HStack(alignment: .center, spacing: 10) {
-                    EpisodeStillPlaceholderView(
-                        stillURL: hideSpoilers ? nil : episode.stillURL,
-                        isSpoilerHidden: hideSpoilers
-                    )
-                    .frame(width: 112, height: 63)
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack(spacing: 6) {
-                            Text(verbatim: code)
-                                .font(.caption.weight(.bold))
-                                .monospacedDigit()
-                                .foregroundStyle(BingeeStyle.accent)
-                            if episode.isFuture {
-                                Text("Upcoming")
-                                    .font(.caption2.weight(.semibold))
-                                    .foregroundStyle(.secondary)
-                                    .padding(.horizontal, 6)
-                                    .padding(.vertical, 2)
-                                    .background(palette.surfaceSecondary, in: Capsule())
-                            }
-                        }
-
-                        if let visibleTitle {
-                            Text(verbatim: visibleTitle)
-                                .font(.body.weight(.medium))
-                                .foregroundStyle(.primary)
-                                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
-                                .multilineTextAlignment(.leading)
-                        } else if hideSpoilers {
-                            Text("Spoiler hidden")
-                                .font(.body)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
-                        }
-
-                        if airDateString != nil || episode.runtime != nil {
-                            WrappingChipLayout(horizontalSpacing: 8, verticalSpacing: 2) {
-                                if let airDateString {
-                                    Text(verbatim: airDateString)
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
-                                if let runtime = episode.runtime {
-                                    Text(verbatim: CivilDatePickerBridge.formattedRuntime(runtime, locale: locale))
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
-                            }
+                ViewThatFits(in: .horizontal) {
+                    if !dynamicTypeSize.isAccessibilitySize {
+                        HStack(spacing: 10) {
+                            still.frame(width: 112, height: 63)
+                            metadata
                         }
                     }
-                    .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 8) {
+                        still.frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? 224 : 112)
+                        metadata
+                    }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(minWidth: 44, maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .contentShape(Rectangle())
                 .padding(.vertical, 10)
             }
@@ -486,45 +496,47 @@ extension MediaDetailsView {
             .accessibilityHint(Text("Opens episode details"))
             .accessibilityIdentifier("details.episode.row.\(seasonNumber).\(episodeNumber)")
 
-            if previousCount > 0 {
-                Menu {
-                    Button {
-                        pendingDialog = .markPreviousEpisodes(target: episode, count: previousCount)
+            HStack(spacing: 6) {
+                if previousCount > 0 {
+                    Menu {
+                        Button {
+                            pendingDialog = .markPreviousEpisodes(target: episode, count: previousCount)
+                        } label: {
+                            Label("Mark previous episodes watched", systemImage: "checkmark.circle.badge.plus")
+                        }
+                        .disabled(isMutating)
                     } label: {
-                        Label("Mark previous episodes watched", systemImage: "checkmark.circle.badge.plus")
+                        Image(systemName: "ellipsis")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
-                    .disabled(isMutating)
+                    .accessibilityLabel(Text("More options for \(code)"))
+                    .accessibilityIdentifier("details.episode.more.\(seasonNumber).\(episodeNumber)")
+                }
+
+                Button {
+                    toggleEpisodeWatched(episode, snapshot: snapshot)
                 } label: {
-                    Image(systemName: "ellipsis")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                    Image(systemName: episode.isWatched ? "checkmark.circle.fill" : (episode.isFuture ? "clock" : "circle"))
+                        .font(.title3)
+                        .foregroundStyle(
+                            episode.isWatched ? BingeeStyle.accent : (episode.isFuture ? Color.secondary.opacity(0.5) : Color.secondary)
+                        )
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }
-                .accessibilityLabel(Text("More options for \(code)"))
-                .accessibilityIdentifier("details.episode.more.\(seasonNumber).\(episodeNumber)")
+                .buttonStyle(.borderless)
+                .disabled(!canToggle)
+                .accessibilityLabel(
+                    episode.isWatched
+                        ? Text("Mark \(code) unwatched")
+                        : (episode.isFuture ? Text("\(code) not yet aired") : Text("Mark \(code) watched"))
+                )
+                .accessibilityValue(episode.isWatched ? Text(LocalizedStringKey("status.watched")) : (episode.isFuture ? Text("Upcoming") : Text("Not watched")))
+                .accessibilityIdentifier("details.episode.toggle.\(seasonNumber).\(episodeNumber)")
             }
-
-            Button {
-                toggleEpisodeWatched(episode, snapshot: snapshot)
-            } label: {
-                Image(systemName: episode.isWatched ? "checkmark.circle.fill" : (episode.isFuture ? "clock" : "circle"))
-                    .font(.title3)
-                    .foregroundStyle(
-                        episode.isWatched ? BingeeStyle.accent : (episode.isFuture ? Color.secondary.opacity(0.5) : Color.secondary)
-                    )
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.borderless)
-            .disabled(!canToggle)
-            .accessibilityLabel(
-                episode.isWatched
-                    ? Text("Mark \(code) unwatched")
-                    : (episode.isFuture ? Text("\(code) not yet aired") : Text("Mark \(code) watched"))
-            )
-            .accessibilityValue(episode.isWatched ? Text(LocalizedStringKey("status.watched")) : (episode.isFuture ? Text("Upcoming") : Text("Not watched")))
-            .accessibilityIdentifier("details.episode.toggle.\(seasonNumber).\(episodeNumber)")
         }
         .padding(.vertical, 2)
         .contextMenu {

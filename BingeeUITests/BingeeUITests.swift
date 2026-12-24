@@ -843,6 +843,62 @@ final class BingeeUITests: XCTestCase {
     }
 
     @MainActor
+    func testDashboardAndEpisodeLayout() {
+        for large in [false, true] {
+            let size = large ? "AccessibilityXL" : "L"
+            let app = launchCleanOfflineApp(
+                skipOnboarding: true, m33Fixture: true, hideSpoilers: true,
+                contentSizeCategory: "UICTContentSizeCategory" + size
+            )
+            let tab = tabButton(in: app, named: "Your bingee")
+            XCTAssertTrue(tab.waitForExistence(timeout: 20))
+            tab.tap()
+            let series = app.buttons["your_bingee.preview.tvSeries.1"].firstMatch
+            XCTAssertTrue(series.waitForExistence(timeout: 10))
+
+            let scroll = app.scrollViews.firstMatch
+            let breakdown = app.descendants(matching: .any)["Watch time breakdown"].firstMatch
+            scrollUntilVisible(breakdown, in: app, maxSwipes: 10)
+            XCTAssertEqual(breakdown.value as? String, "Movies 38%, TV Series 62%")
+            let movies = app.staticTexts["38%"].firstMatch
+            let episodes = app.staticTexts["62%"].firstMatch
+            XCTAssertTrue(movies.exists && episodes.exists)
+            if large {
+                XCTAssertGreaterThan(episodes.frame.minY, movies.frame.maxY)
+            } else {
+                XCTAssertEqual(episodes.frame.midY, movies.frame.midY, accuracy: 1)
+            }
+            capture("Dashboard-" + size, app)
+
+            for _ in 0..<10 {
+                if series.isHittable { break }
+                scroll.swipeDown()
+            }
+            series.tap()
+            let row = app.buttons["details.episode.row.1.4"].firstMatch
+            revealRow(row, in: app)
+            XCTAssertTrue(row.isHittable)
+            XCTAssertTrue(row.label.contains("Spoiler hidden"))
+            XCTAssertFalse(row.label.contains("First Snow"))
+            let more = app.buttons["details.episode.more.1.4"].firstMatch
+            let toggle = app.buttons["details.episode.toggle.1.4"].firstMatch
+            for control in [row, more, toggle] {
+                XCTAssertGreaterThanOrEqual(control.frame.width, 44)
+                XCTAssertGreaterThanOrEqual(control.frame.height, 44)
+                XCTAssertFalse(control.label.isEmpty)
+            }
+            XCTAssertFalse(toggle.isEnabled)
+            if large {
+                XCTAssertGreaterThanOrEqual(more.frame.minY, row.frame.maxY)
+                revealRow(more, in: app)
+            }
+            XCTAssertTrue(more.isHittable)
+            capture("Episodes-" + size, app)
+            app.terminate()
+        }
+    }
+
+    @MainActor
     func testFastScrollingExpandedSeason() {
         let app = launchCleanOfflineApp(skipOnboarding: true, m33Fixture: true)
         let yourBingeeTab = tabButton(in: app, named: "Your bingee")

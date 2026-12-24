@@ -7,6 +7,17 @@ import os
 
 @Suite(.timeLimit(.minutes(1)))
 struct DetailsAndCollectionsM33Tests {
+    @Test func dashboardWatchTimePercentagesRoundOnlyOnce() {
+        let activity = ViewingActivity(movies: .init(minutes: 15), episodes: .init(minutes: 105))
+        let shares = activity.watchTimePercentages
+        #expect(shares.movies == 13)
+        #expect(shares.series == 87)
+        #expect(shares.movies + shares.series == 100)
+        #expect(ViewingActivity().watchTimePercentages == (0, 0))
+        #expect(ViewingActivity(movies: .init(minutes: 15)).watchTimePercentages == (100, 0))
+        #expect(ViewingActivity(episodes: .init(minutes: 105)).watchTimePercentages == (0, 100))
+    }
+
     private func makeRef(_ kind: MediaKind, _ id: String) throws -> MediaReference {
         let identifier = try #require(ExternalIdentifier(provider: .tmdb, literal: id))
         return MediaReference(kind: kind, identifier: identifier)

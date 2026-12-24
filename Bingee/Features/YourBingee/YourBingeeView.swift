@@ -90,7 +90,7 @@ struct YourBingeeView: View {
                         accessibilityPrefix: "your_bingee.watching",
                         cardWidth: posterCardWidth,
                         posterCornerRadius: 16,
-                        titleFont: .system(size: 17, weight: .semibold),
+                        titleFont: .body.weight(.semibold),
                         titleLineLimit: 2,
                         contentSpacing: 8
                     )
@@ -107,7 +107,7 @@ struct YourBingeeView: View {
                         accessibilityPrefix: "your_bingee.favorites",
                         cardWidth: posterCardWidth,
                         posterCornerRadius: 12,
-                        titleFont: .system(size: 15, weight: .medium),
+                        titleFont: .subheadline.weight(.medium),
                         titleLineLimit: 2,
                         contentSpacing: 4
                     )
@@ -185,7 +185,7 @@ struct YourBingeeView: View {
             headerLayout {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(title)
-                        .font(.system(size: 22, weight: .semibold))
+                        .font(.title2.weight(.semibold))
                         .foregroundStyle(BingeeStyle.onSurface)
                         .accessibilityAddTraits(.isHeader)
                     countBadge(count)
@@ -273,7 +273,7 @@ struct YourBingeeView: View {
     private func collectionShortcutsSection(_ preview: CollectionsDashboardPreview) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Collections")
-                .font(.system(size: 22, weight: .semibold))
+                .font(.title2.weight(.semibold))
                 .foregroundStyle(BingeeStyle.onSurface)
                 .accessibilityAddTraits(.isHeader)
 
@@ -290,25 +290,25 @@ struct YourBingeeView: View {
 
     @ViewBuilder
     private func collectionShortcutTile(_ collection: CollectionKind, count: Int) -> some View {
-        if collection == .abandoned {
+        if collection == .abandoned && !dynamicTypeSize.isAccessibilitySize {
             NavigationLink(value: ShellNavigation.Route.collection(.abandoned)) {
                 HStack(spacing: 12) {
                     Image(systemName: "pause.circle.fill")
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.callout.weight(.semibold))
                         .foregroundStyle(BingeeStyle.onSurfaceVariant)
-                        .frame(width: 36, height: 36)
+                        .frame(minWidth: 36, minHeight: 36)
                         .background(palette.surfaceContainer, in: Circle())
                         .accessibilityHidden(true)
                     Text(collection.localizedTitle)
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(.body.weight(.semibold))
                         .foregroundStyle(BingeeStyle.onSurface)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text(count, format: .number)
-                        .font(.system(size: 22, weight: .semibold))
+                        .font(.title2.weight(.semibold))
                         .monospacedDigit()
                         .foregroundStyle(BingeeStyle.onSurface)
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 14, weight: .medium))
+                        .font(.subheadline.weight(.medium))
                         .foregroundStyle(BingeeStyle.onSurfaceVariant)
                 }
                 .padding(.horizontal, 16)
@@ -325,26 +325,26 @@ struct YourBingeeView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     HStack {
                         Image(systemName: collectionIcon(collection))
-                            .font(.system(size: 16, weight: .semibold))
+                            .font(.callout.weight(.semibold))
                             .foregroundStyle(collectionIconColor(collection))
-                            .frame(width: 36, height: 36)
+                            .frame(minWidth: 36, minHeight: 36)
                             .background(collectionIconBackground(collection), in: Circle())
                             .accessibilityHidden(true)
                         Spacer(minLength: 8)
                         Text(count, format: .number)
-                            .font(.system(size: 22, weight: .semibold))
+                            .font(.title2.weight(.semibold))
                             .monospacedDigit()
                             .foregroundStyle(BingeeStyle.onSurface)
                     }
                     HStack(spacing: 6) {
                         Text(collection.localizedTitle)
-                            .font(.system(size: 17, weight: .semibold))
+                            .font(.body.weight(.semibold))
                             .foregroundStyle(BingeeStyle.onSurface)
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 4)
                         Image(systemName: "chevron.right")
-                            .font(.system(size: 14, weight: .medium))
+                            .font(.subheadline.weight(.medium))
                             .foregroundStyle(BingeeStyle.onSurfaceVariant)
                     }
                 }
@@ -391,7 +391,7 @@ struct YourBingeeView: View {
     private func insightsSection(_ data: ViewingStatistics?) -> some View {
         VStack(alignment: .leading, spacing: 28) {
             Text("Activity & insights")
-                .font(.system(size: 22, weight: .semibold))
+                .font(.title2.weight(.semibold))
                 .foregroundStyle(BingeeStyle.onSurface)
                 .accessibilityAddTraits(.isHeader)
 
@@ -440,9 +440,9 @@ struct YourBingeeView: View {
         NavigationLink(value: route) {
             HStack(alignment: .center, spacing: 14) {
                 Image(systemName: systemImage)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.callout.weight(.semibold))
                     .foregroundStyle(iconColor)
-                    .frame(width: 36, height: 36)
+                    .frame(minWidth: 36, minHeight: 36)
                     .background(
                         iconBackground,
                         in: RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -452,11 +452,11 @@ struct YourBingeeView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 8) {
                         Text(title)
-                            .font(.system(size: 16, weight: .semibold))
+                            .font(.callout.weight(.semibold))
                             .foregroundStyle(BingeeStyle.onSurface)
                     }
                     Text(subtitle)
-                        .font(.system(size: 13))
+                        .font(.footnote)
                         .foregroundStyle(BingeeStyle.onSurfaceVariant)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -480,29 +480,34 @@ struct YourBingeeView: View {
         let movies = data.lifetime.movies.minutes
         let series = data.lifetime.episodes.minutes
         let total = data.lifetime.totalMinutes
-        let moviePercent = sharePercent(movies, of: total)
-        let seriesPercent = sharePercent(series, of: total)
+        let (moviePercent, seriesPercent) = data.lifetime.watchTimePercentages
+        let headerLayout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(alignment: .top))
+        let tileLayout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 12))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
 
         return VStack(alignment: .leading, spacing: 10) {
             sectionEyebrow("Viewing time")
             VStack(alignment: .leading, spacing: 16) {
-                HStack(alignment: .top) {
+                headerLayout {
                     VStack(alignment: .leading, spacing: 4) {
-                            Text("Total watch time")
-                            .font(.system(size: 13))
+                        Text("Total watch time")
+                            .font(.footnote)
                             .foregroundStyle(BingeeStyle.onSurfaceVariant)
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
                             Text(days(total))
-                                .font(.system(size: 32, weight: .bold))
+                                .font(.largeTitle.weight(.bold))
                                 .monospacedDigit()
                             Text("days")
-                                .font(.system(size: 13, weight: .medium))
+                                .font(.footnote.weight(.medium))
                                 .foregroundStyle(BingeeStyle.onSurfaceVariant)
                         }
                     }
-                    Spacer(minLength: 8)
+                    if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 8) }
                     Text("All-time")
-                        .font(.system(size: 13))
+                        .font(.footnote)
                         .foregroundStyle(BingeeStyle.onSurfaceVariant)
                         .padding(.top, 1)
                 }
@@ -530,7 +535,7 @@ struct YourBingeeView: View {
                 .accessibilityLabel(Text("Watch time breakdown"))
                 .accessibilityValue(Text("Movies \(moviePercent)%, TV Series \(seriesPercent)%"))
 
-                HStack(spacing: 12) {
+                tileLayout {
                     watchTimeTile(title: "Movies", minutes: movies, percent: moviePercent, color: BingeeStyle.movieAccent)
                     watchTimeTile(title: "TV Series", minutes: series, percent: seriesPercent, color: BingeeStyle.seriesAccent)
                 }
@@ -538,7 +543,7 @@ struct YourBingeeView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         Rectangle().fill(palette.outlineVariant).frame(height: 1)
                         Label("Watch time is incomplete", systemImage: "info.circle")
-                            .font(.system(size: 13))
+                            .font(.footnote)
                             .foregroundStyle(BingeeStyle.onSurfaceVariant)
                     }
                     .padding(.top, 2)
@@ -555,18 +560,16 @@ struct YourBingeeView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Circle().fill(color).frame(width: 10, height: 10)
-                Text(title).font(.system(size: 13, weight: .medium)).lineLimit(1)
+                Text(title).font(.footnote.weight(.medium))
             }
             Text(days(minutes) + " d")
-                .font(.system(size: 22, weight: .semibold))
+                .font(.title2.weight(.semibold))
                 .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
             HStack(spacing: 3) {
                 Text(Double(percent) / 100, format: .percent.precision(.fractionLength(0)))
                 Text("of total")
             }
-            .font(.system(size: 12))
+            .font(.caption)
             .foregroundStyle(BingeeStyle.onSurfaceVariant)
         }
         .padding(12)
@@ -589,20 +592,25 @@ struct YourBingeeView: View {
     }
 
     private func libraryRow(_ title: LocalizedStringKey, systemImage: String, count: Int64, color: Color) -> some View {
-        HStack(spacing: 14) {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(spacing: 14))
+        return HStack(spacing: 14) {
             Image(systemName: systemImage)
-                .font(.system(size: 17, weight: .medium))
+                .font(.body.weight(.medium))
                 .foregroundStyle(color)
-                .frame(width: 22)
+                .frame(minWidth: 22)
                 .accessibilityHidden(true)
-            Text(title)
-                .font(.system(size: 15))
-                .foregroundStyle(BingeeStyle.onSurface)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Text(count, format: .number.locale(locale))
-                .font(.system(size: 17, weight: .semibold))
-                .monospacedDigit()
-                .foregroundStyle(BingeeStyle.onSurfaceVariant)
+            layout {
+                Text(title)
+                    .font(.subheadline)
+                    .foregroundStyle(BingeeStyle.onSurface)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text(count, format: .number.locale(locale))
+                    .font(.body.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(BingeeStyle.onSurfaceVariant)
+            }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
@@ -610,17 +618,12 @@ struct YourBingeeView: View {
 
     private func sectionEyebrow(_ title: LocalizedStringKey) -> some View {
         Text(title)
-            .font(.system(size: 12, weight: .semibold))
+            .font(.caption.weight(.semibold))
             .tracking(0.6)
             .textCase(.uppercase)
             .foregroundStyle(BingeeStyle.onSurfaceVariant)
             .padding(.horizontal, 16)
             .accessibilityAddTraits(.isHeader)
-    }
-
-    private func sharePercent(_ value: Int64, of total: Int64) -> Int {
-        guard total > 0 else { return 0 }
-        return Int((Double(value) / Double(total) * 100).rounded())
     }
 
     private func days(_ minutes: Int64) -> String {
@@ -629,7 +632,7 @@ struct YourBingeeView: View {
 
     private func countBadge(_ count: Int) -> some View {
         Text(count, format: .number)
-            .font(.system(size: 12, weight: .semibold))
+            .font(.caption.weight(.semibold))
             .monospacedDigit()
             .foregroundStyle(BingeeStyle.onSurfaceVariant)
             .padding(.horizontal, 8)
@@ -656,5 +659,13 @@ struct YourBingeeView: View {
             .accessibilityIdentifier("your_bingee.retry")
         }
         .padding()
+    }
+}
+
+extension ViewingActivity {
+    var watchTimePercentages: (movies: Int, series: Int) {
+        guard totalMinutes > 0 else { return (0, 0) }
+        let movieShare = Int((Double(movies.minutes) / Double(totalMinutes) * 100).rounded())
+        return (movieShare, 100 - movieShare)
     }
 }
