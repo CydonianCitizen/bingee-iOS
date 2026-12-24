@@ -15,6 +15,8 @@ struct ShellNavigation: Equatable {
         case settingsBackupRestore
         case settingsPrivacyCredentials
         case settingsAbout
+        case customLists
+        case customList(CustomListID)
         case collection(CollectionKind)
         case title(MediaReference, String)
         case episode(MediaReference, EpisodeReference, String, episodeCode: String)
@@ -381,6 +383,13 @@ struct RootTabView: View {
                     PrivacyAndCredentialsView(credentialRepository: container.credentialRepository)
                 case .settingsAbout:
                     AboutSettingsView()
+                case .customLists:
+                    CustomListsView(store: container.tracking)
+                case .customList(let id):
+                    CustomListDetailView(store: container.tracking, id: id) {
+                        navigation.search = []
+                        navigation.tab = .search
+                    }
                 case .collection(let kind):
                     CollectionDetailView(collection: kind, store: container.tracking)
                 case .title(let reference, let title):

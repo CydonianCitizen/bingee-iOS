@@ -20,6 +20,12 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
     @Environment(\.metadataRefresh) private var metadataRefresh
 
     @State private var unavailableBackdrop: ExactText?
+    private struct ListSelection: Identifiable {
+        let metadata: MediaItem.PortableMetadata
+        var id: MediaReference { metadata.aliases.primary }
+    }
+
+    @State private var listSelection: ListSelection?
     @State private var displayedFence: WriteFence?
     @State private var loadState: LoadState = .loading
     @State private var retryCount = 0
@@ -104,6 +110,21 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
         .background(palette.canvas)
         .navigationTitle(currentSnapshot == nil && previewMetadata == nil ? fallbackTitle : "")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if let metadata = currentSnapshot?.metadata ?? previewMetadata {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { listSelection = ListSelection(metadata: metadata) } label: {
+                        Label("My Lists", systemImage: "text.badge.plus")
+                    }
+                    .accessibilityIdentifier("details.lists")
+                }
+            }
+        }
+        .sheet(item: $listSelection) { selection in
+            NavigationStack {
+                CustomListsView(store: store, title: selection.metadata)
+            }
+        }
         .modifier(RefreshTask(reference: reference, state: $refresh))
         .safeAreaInset(edge: .bottom) {
             if let feedbackMessage {
@@ -951,8 +972,9 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
             if currentSnapshot != next { loadState = .loaded(next) }
         } else {
             if currentSnapshot != nil { resetEdits() }
-            if let initialMetadata {
-                loadState = .preview(initialMetadata)
+            // The final list removal can prune a title while its picker is still open.
+            if let metadata = initialMetadata ?? listSelection?.metadata {
+                loadState = .preview(metadata)
             } else {
                 loadState = .missing
             }

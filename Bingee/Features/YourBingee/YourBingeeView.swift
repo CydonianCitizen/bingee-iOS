@@ -36,6 +36,13 @@ struct YourBingeeView: View {
         .navigationTitle(L10n.yourBingeeTitle)
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                NavigationLink(value: ShellNavigation.Route.customLists) {
+                    Label("My Lists", systemImage: "list.bullet")
+                        .labelStyle(.titleAndIcon)
+                }
+                .accessibilityIdentifier("your_bingee.lists")
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink(value: ShellNavigation.Route.settings) {
                     Image(systemName: "gearshape")

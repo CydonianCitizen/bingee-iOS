@@ -2,6 +2,165 @@ import XCTest
 
 final class BingeeUITests: XCTestCase {
     @MainActor
+    private func createList(_ name: String, in app: XCUIApplication) {
+        let newList = app.buttons["lists.new"].firstMatch
+        XCTAssertTrue(newList.waitForExistence(timeout: 8))
+        newList.tap()
+        let field = app.textFields["lists.name"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 6))
+        field.tap()
+        XCTAssertFalse(app.buttons["lists.save"].isEnabled)
+        field.typeText(name)
+        app.buttons["lists.save"].tap()
+        let saved = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+        XCTAssertTrue(saved.waitForExistence(timeout: 8))
+    }
+
+    @MainActor
+    func testCustomListsItalianLargeText() throws {
+        let app = launchCleanOfflineApp(language: "it", locale: "it_IT", skipOnboarding: true,
+                                       contentSizeCategory: "UICTContentSizeCategoryAccessibilityXL")
+        let tab = tabButton(in: app, named: "Il tuo bingee")
+        XCTAssertTrue(tab.waitForExistence(timeout: 12))
+        tab.tap()
+        app.buttons["your_bingee.lists"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Le mie liste"].waitForExistence(timeout: 6))
+        createList("Cinema", in: app)
+        createList("Viaggi", in: app)
+        let actions = app.buttons.matching(identifier: "lists.actions")
+        let lists = app.buttons.matching(identifier: "lists.open")
+        XCTAssertTrue(actions.firstMatch.waitForExistence(timeout: 6))
+        actions.firstMatch.tap()
+        app.buttons["lists.move_down"].firstMatch.tap()
+        let first = lists.element(boundBy: 0)
+        let moved = expectation(for: NSPredicate(format: "label CONTAINS 'Viaggi'"), evaluatedWith: first)
+        wait(for: [moved], timeout: 6)
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .dynamicType, .textClipped])
+        capture("Lists-Italian-Large", app)
+        let edit = app.buttons["lists.edit"].firstMatch
+        edit.tap()
+        let editing = expectation(for: NSPredicate(format: "label == 'Fine'"), evaluatedWith: edit)
+        wait(for: [editing], timeout: 5)
+        edit.tap()
+        actions.firstMatch.tap()
+        app.buttons["lists.rename"].firstMatch.tap()
+        let field = app.textFields["lists.name"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 6))
+        field.tap()
+        field.typeText(" 2026")
+        app.buttons["lists.save"].tap()
+        let renamed = expectation(for: NSPredicate(format: "label CONTAINS '2026'"), evaluatedWith: first)
+        wait(for: [renamed], timeout: 6)
+        actions.firstMatch.tap()
+        app.buttons["lists.delete"].firstMatch.tap()
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        alert.buttons["Elimina"].tap()
+        let deleted = expectation(for: NSPredicate(format: "label CONTAINS 'Cinema'"), evaluatedWith: first)
+        wait(for: [deleted], timeout: 6)
+        XCTAssertEqual(lists.count, 1)
+    }
+
+    @MainActor
+    func testCustomListUnfollowedMoviesAndOrder() throws {
+        let app = launchCleanOfflineApp(skipOnboarding: true, m41SearchFixture: true)
+        let search = tabButton(in: app, named: "Search")
+        XCTAssertTrue(search.waitForExistence(timeout: 12))
+        search.tap()
+        enterSearchQuery("pagerr", in: app)
+        for id in ["1399", "438631"] {
+            let result = app.buttons["search.result.movie." + id].firstMatch
+            XCTAssertTrue(result.waitForExistence(timeout: 10))
+            result.tap()
+            let picker = app.buttons["details.lists"].firstMatch
+            XCTAssertTrue(picker.waitForExistence(timeout: 10))
+            picker.tap()
+            if id == "1399" { createList("Weekend", in: app) }
+            let choice = app.buttons["lists.choose"].firstMatch
+            XCTAssertTrue(choice.waitForExistence(timeout: 6))
+            XCTAssertFalse(choice.isSelected)
+            choice.tap()
+            let added = expectation(for: NSPredicate(format: "selected == true"), evaluatedWith: choice)
+            wait(for: [added], timeout: 8)
+            app.buttons["lists.done"].tap()
+            goBack(in: app)
+            let membership = app.buttons["search.membership.movie." + id].firstMatch
+            XCTAssertTrue(membership.waitForExistence(timeout: 6))
+            XCTAssertEqual(membership.value as? String, "Not in collection")
+        }
+        tabButton(in: app, named: "Your bingee").tap()
+        app.buttons["your_bingee.lists"].firstMatch.tap()
+        app.buttons["lists.open"].firstMatch.tap()
+        let actions = app.buttons.matching(identifier: "lists.title_actions")
+        XCTAssertTrue(actions.firstMatch.waitForExistence(timeout: 6))
+        XCTAssertEqual(actions.count, 2)
+        actions.firstMatch.tap()
+        app.buttons["lists.move_down"].firstMatch.tap()
+        let first = app.buttons.matching(identifier: "lists.title").element(boundBy: 0)
+        let moved = expectation(for: NSPredicate(format: "label CONTAINS 'Dune'"), evaluatedWith: first)
+        wait(for: [moved], timeout: 6)
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .dynamicType, .textClipped])
+        capture("Lists-English-Titles", app)
+        actions.firstMatch.tap()
+        app.buttons["lists.remove"].firstMatch.tap()
+        let removed = expectation(for: NSPredicate(format: "NOT (label CONTAINS 'Dune')"), evaluatedWith: first)
+        wait(for: [removed], timeout: 6)
+        XCTAssertEqual(actions.count, 1)
+        first.tap()
+        let picker = app.buttons["details.lists"].firstMatch
+        XCTAssertTrue(picker.waitForExistence(timeout: 6))
+        picker.tap()
+        let choice = app.buttons["lists.choose"].firstMatch
+        XCTAssertTrue(choice.waitForExistence(timeout: 5))
+        XCTAssertTrue(choice.isSelected)
+        choice.tap()
+        let deselected = expectation(for: NSPredicate(format: "selected == false"), evaluatedWith: choice)
+        wait(for: [deselected], timeout: 6)
+        XCTAssertTrue(choice.exists)
+        choice.tap()
+        let restored = expectation(for: NSPredicate(format: "selected == true"), evaluatedWith: choice)
+        wait(for: [restored], timeout: 6)
+    }
+
+    @MainActor
+    func testCustomListFollowedSeriesSurvivesDeletion() {
+        let app = launchCleanOfflineApp(appearance: "dark", skipOnboarding: true, m33Fixture: true)
+        let tab = tabButton(in: app, named: "Your bingee")
+        XCTAssertTrue(tab.waitForExistence(timeout: 12))
+        tab.tap()
+        let series = app.buttons["your_bingee.preview.tvSeries.1"].firstMatch
+        XCTAssertTrue(series.waitForExistence(timeout: 8))
+        series.tap()
+        let picker = app.buttons["details.lists"].firstMatch
+        XCTAssertTrue(picker.waitForExistence(timeout: 8))
+        picker.tap()
+        createList("Series night", in: app)
+        let choice = app.buttons["lists.choose"].firstMatch
+        choice.tap()
+        let added = expectation(for: NSPredicate(format: "selected == true"), evaluatedWith: choice)
+        wait(for: [added], timeout: 8)
+        app.buttons["lists.done"].tap()
+        goBack(in: app)
+        app.buttons["your_bingee.lists"].firstMatch.tap()
+        app.buttons["lists.open"].firstMatch.tap()
+        let title = app.buttons["lists.title"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 6))
+        XCTAssertTrue(title.label.contains("Northbound"))
+        XCTAssertTrue(title.label.contains("TV Series"))
+        goBack(in: app)
+        app.buttons["lists.actions"].firstMatch.tap()
+        app.buttons["lists.delete"].firstMatch.tap()
+        app.alerts.firstMatch.buttons["Cancel"].tap()
+        XCTAssertTrue(app.buttons["lists.open"].firstMatch.exists)
+        app.buttons["lists.actions"].firstMatch.tap()
+        app.buttons["lists.delete"].firstMatch.tap()
+        app.alerts.firstMatch.buttons["Delete"].tap()
+        XCTAssertTrue(app.buttons["lists.new"].firstMatch.waitForExistence(timeout: 6))
+        goBack(in: app)
+        XCTAssertTrue(series.waitForExistence(timeout: 6))
+    }
+
+    @MainActor
     func testM63NotificationSettings() {
         let app = launchCleanOfflineApp(skipOnboarding: true)
         openNotificationSettings(app)
