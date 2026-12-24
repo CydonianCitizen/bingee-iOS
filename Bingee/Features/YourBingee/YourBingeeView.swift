@@ -13,7 +13,7 @@ struct YourBingeeView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @Environment(\.locale) private var locale
-    @State private var statistics: ViewingStatistics?
+    @State private var statistics: DashboardSnapshot?
     @State private var failed = false
     @State private var retryCount = 0
 
@@ -25,7 +25,7 @@ struct YourBingeeView: View {
         Group {
             if failed {
                 errorView
-            } else if let preview = statistics?.dashboard {
+            } else if let preview = statistics {
                 dashboardContent(preview)
             } else {
                 StatusMessage(error: nil)
@@ -53,7 +53,7 @@ struct YourBingeeView: View {
         }
         .task(id: retryCount) {
             do {
-                for try await value in store.observeViewing(dashboard: true) {
+                for try await value in store.observeDashboard() {
                     guard !Task.isCancelled else { return }
                     statistics = value
                 }
@@ -66,7 +66,7 @@ struct YourBingeeView: View {
         }
     }
 
-    private func isLibraryCompletelyEmpty(_ preview: CollectionsDashboardPreview) -> Bool {
+    private func isLibraryCompletelyEmpty(_ preview: DashboardSnapshot) -> Bool {
         preview.counts.watching == 0
             && preview.counts.watchLater == 0
             && preview.counts.watched == 0
@@ -74,7 +74,7 @@ struct YourBingeeView: View {
             && preview.counts.abandoned == 0
     }
 
-    private func dashboardContent(_ preview: CollectionsDashboardPreview) -> some View {
+    private func dashboardContent(_ preview: DashboardSnapshot) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 if isLibraryCompletelyEmpty(preview) {
@@ -113,7 +113,7 @@ struct YourBingeeView: View {
                     )
                 }
 
-                insightsSection(statistics)
+                insightsSection(preview)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 24)
@@ -168,7 +168,7 @@ struct YourBingeeView: View {
     private func posterShelfSection(
         title: LocalizedStringKey,
         count: Int,
-        items: [CollectionItem],
+        items: [DashboardPoster],
         destination: ShellNavigation.Route,
         accessibilityPrefix: String,
         cardWidth: CGFloat,
@@ -226,7 +226,7 @@ struct YourBingeeView: View {
     }
 
     private func posterPreviewCard(
-        _ item: CollectionItem,
+        _ item: DashboardPoster,
         cardWidth: CGFloat,
         cornerRadius: CGFloat,
         titleFont: Font,
@@ -270,7 +270,7 @@ struct YourBingeeView: View {
 
     // MARK: - Collection Shortcuts Grid
 
-    private func collectionShortcutsSection(_ preview: CollectionsDashboardPreview) -> some View {
+    private func collectionShortcutsSection(_ preview: DashboardSnapshot) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Collections")
                 .font(.title2.weight(.semibold))
@@ -388,7 +388,7 @@ struct YourBingeeView: View {
 
     // MARK: - History and Statistics
 
-    private func insightsSection(_ data: ViewingStatistics?) -> some View {
+    private func insightsSection(_ data: DashboardSnapshot) -> some View {
         VStack(alignment: .leading, spacing: 28) {
             Text("Activity & insights")
                 .font(.title2.weight(.semibold))
@@ -420,10 +420,8 @@ struct YourBingeeView: View {
             }
             .background(palette.surfaceContainerLow, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
 
-            if let data {
-                viewingTimeSection(data)
-                librarySection(data)
-            }
+            viewingTimeSection(data)
+            librarySection(data)
         }
         .padding(.vertical, 8)
     }
@@ -476,7 +474,7 @@ struct YourBingeeView: View {
         .accessibilityIdentifier(identifier)
     }
 
-    private func viewingTimeSection(_ data: ViewingStatistics) -> some View {
+    private func viewingTimeSection(_ data: DashboardSnapshot) -> some View {
         let movies = data.lifetime.movies.minutes
         let series = data.lifetime.episodes.minutes
         let total = data.lifetime.totalMinutes
@@ -577,7 +575,7 @@ struct YourBingeeView: View {
         .background(palette.surfaceContainer, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 
-    private func librarySection(_ data: ViewingStatistics) -> some View {
+    private func librarySection(_ data: DashboardSnapshot) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             sectionEyebrow("Library")
             VStack(spacing: 0) {

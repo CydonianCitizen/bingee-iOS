@@ -57,6 +57,7 @@ struct MediaDetailsSnapshot: Equatable, Sendable {
     let seriesProgress: SeriesProgressEvaluation?
     /// Regular seasons (`1...N`) ascending followed by optional Specials (`0`) at the end.
     let seasons: [MediaDetailsSeason]
+    fileprivate let previousEligibleCounts: [EpisodeLocalID: Int]
     /// Earliest unwatched trackable regular episode (`seasonNumber > 0`), if any exists locally.
     let nextEligibleEpisode: MediaDetailsEpisode?
     let hideEpisodeSpoilers: Bool
@@ -76,20 +77,7 @@ struct MediaDetailsSnapshot: Equatable, Sendable {
     /// Count of earlier unwatched trackable regular episodes strictly before `target`.
     /// Always `0` for specials (`seasonNumber == 0`).
     func markPreviousEligibleCount(before target: MediaDetailsEpisode) -> Int {
-        guard !target.isSpecial else { return 0 }
-        var count = 0
-        for season in seasons where !season.isSpecial {
-            if season.seasonNumber > target.seasonNumber { break }
-            for episode in season.episodes {
-                if season.seasonNumber == target.seasonNumber && episode.episodeNumber >= target.episodeNumber {
-                    break
-                }
-                if episode.isTrackable && !episode.isWatched {
-                    count += 1
-                }
-            }
-        }
-        return count
+        previousEligibleCounts[target.localID] ?? 0
     }
 }
 
@@ -251,8 +239,11 @@ extension PersonalTrackingStore {
         let seriesProgress: SeriesProgressEvaluation?
         let nextEligibleEpisode: MediaDetailsEpisode?
 
+        var previousCounts: [EpisodeLocalID: Int] = [:]
         if kind == .tvSeries {
-            let loadedSeasons = try Self.fetchDetailsSeasons(db, mediaID: mediaID, today: today)
+            let loadedSeasons = try Self.fetchDetailsSeasons(
+                db, mediaID: mediaID, today: today, previousCounts: &previousCounts
+            )
             let regular = loadedSeasons.filter { !$0.isSpecial }
             let specials = loadedSeasons.filter(\.isSpecial)
             seasons = regular + specials
@@ -298,6 +289,7 @@ extension PersonalTrackingStore {
             progressFraction: progressFraction,
             seriesProgress: seriesProgress,
             seasons: seasons,
+            previousEligibleCounts: previousCounts,
             nextEligibleEpisode: nextEligibleEpisode,
             hideEpisodeSpoilers: preferences.hideEpisodeSpoilers,
             backdropURL: backdrop.map { ExactText($0) },
@@ -311,7 +303,8 @@ extension PersonalTrackingStore {
     private static func fetchDetailsSeasons(
         _ db: Database,
         mediaID: MediaLocalID,
-        today: CivilDate
+        today: CivilDate,
+        previousCounts: inout [EpisodeLocalID: Int]
     ) throws -> [MediaDetailsSeason] {
         let seasonRows = try Row.fetchAll(
             db,
@@ -341,7 +334,10 @@ extension PersonalTrackingStore {
         )
 
         var episodesBySeason: [Int64: [MediaDetailsEpisode]] = [:]
+        // The query orders regular episodes by season and episode position.
+        var eligible = 0
         for row in episodeRows {
+            try Task.checkCancellation()
             let seasonID: Int64 = row["season_id"]
             let seasonExtID: Int64 = row["season_ext"]
             let episodeExtID: Int64 = row["external_id"]
@@ -369,6 +365,10 @@ extension PersonalTrackingStore {
                 isTrackable: !isFuture,
                 isFuture: isFuture
             )
+            if !episode.isSpecial {
+                previousCounts[episode.localID] = eligible
+                if episode.isTrackable && !episode.isWatched { eligible += 1 }
+            }
             episodesBySeason[seasonID, default: []].append(episode)
         }
 

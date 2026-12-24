@@ -108,7 +108,10 @@ extension PersonalTrackingStore {
             months: year == today.year ? current : selected)
     }
 
-    private static func completedSeriesCount(_ db: Database, _ today: CivilDate) throws -> Int {
+    static func completedSeriesCount(
+        _ db: Database, _ today: CivilDate,
+        onStarted: (_ mediaID: Int64, _ complete: Bool) -> Void = { _, _ in }
+    ) throws -> Int {
         let sql = """
             WITH candidate_series(media_id) AS (
               SELECT DISTINCT s.media_id FROM episode_viewing v
@@ -124,10 +127,12 @@ extension PersonalTrackingStore {
         var previous: Int64?
         var count = 0
         func finishSeries() {
-            guard !summaries.isEmpty else { return }
+            guard let previous, !summaries.isEmpty else { return }
             // Only derived completion is relevant, independent of membership and historical evidence.
-            if SeriesProgressPolicy.evaluateSeries(seasonSummaries: summaries, isInLibrary: false,
-                isAbandoned: false, historicalCompletion: nil).isDerivedComplete { count += 1 }
+            let complete = SeriesProgressPolicy.evaluateSeries(seasonSummaries: summaries, isInLibrary: false,
+                isAbandoned: false, historicalCompletion: nil).isDerivedComplete
+            if complete { count += 1 }
+            onStarted(previous, complete)
             summaries.removeAll(keepingCapacity: true)
         }
         while let row = try rows.next() {

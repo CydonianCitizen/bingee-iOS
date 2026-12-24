@@ -61,10 +61,15 @@ extension MediaDetailsView {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .bingeeCardSurface(cornerRadius: 18)
             } else {
-                LazyVStack(alignment: .leading, spacing: 12) {
-                    ForEach(snapshot.seasons, id: \.localID) { season in
-                        seasonCard(season, snapshot: snapshot)
-                    }
+                let cards = ForEach(snapshot.seasons, id: \.localID) { season in
+                    seasonCard(season, snapshot: snapshot)
+                }
+                // Avoid repeated lazy height estimates for tall expanded cards at AX sizes.
+                // Bound eager layout to short runs of seasons. Episodes remain paginated.
+                if dynamicTypeSize.isAccessibilitySize && snapshot.seasons.count <= 10 {
+                    VStack(alignment: .leading, spacing: 12) { cards }
+                } else {
+                    LazyVStack(alignment: .leading, spacing: 12) { cards }
                 }
             }
         }

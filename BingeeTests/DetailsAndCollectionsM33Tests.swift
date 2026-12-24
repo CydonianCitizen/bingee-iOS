@@ -74,6 +74,11 @@ struct DetailsAndCollectionsM33Tests {
         #expect(seriesDetails.seasons[0].summary.coverageStatus == .complete)
         #expect(seriesDetails.seasons[1].summary.coverageStatus == .partial)
         #expect(seriesDetails.seasons[2].isSpecial)
+        // The unwatched S1 E3 carries over to S2. Future S1 E4 and specials never add to the prefix.
+        let prefixes = seriesDetails.seasons.map { season in
+            season.episodes.map { seriesDetails.markPreviousEligibleCount(before: $0) }
+        }
+        #expect(prefixes == [[0, 0, 0, 1], [1], [0]])
         #expect(seriesDetails.nextEligibleEpisode?.reference == (try makeEpisodeRef("1003")))
 
         // Minimal metadata title never fabricates missing fields.
@@ -375,6 +380,42 @@ struct DetailsAndCollectionsM33Tests {
         let northboundRef = try makeRef(.tvSeries, "1")
         await #expect(throws: PersonalTrackingError.seriesCompletionNotFound(northboundRef)) {
             _ = try await store.setSeriesCompletionDate(.today, for: northboundRef)
+        }
+    }
+
+    @Test func dashboardMatchesFullProjectionAcrossTiesAndMembershipChanges() async throws {
+        let db = try AppDatabase.makeDatabase(inMemory: true)
+        defer { try? db.close() }
+        try await HomeFixture.seedM33(db)
+        let store = PersonalTrackingStore(database: db, clock: { HomeFixture.now }, timeZone: { HomeFixture.zone })
+        try await db.write { conn in
+            // Synthetic ties spanning more than one batch, with unknown favorite dates.
+            try conn.execute(sql: """
+                WITH RECURSIVE seq(i) AS (VALUES(100) UNION ALL SELECT i+1 FROM seq WHERE i<249)
+                INSERT INTO media(id,kind,title)
+                SELECT i,'SERIES',CAST(CASE WHEN i%2=0 THEN 'alpha' ELSE 'Alpha' END AS BLOB) FROM seq;
+                INSERT INTO media_aliases(source,kind,external_id,media_id,is_alias)
+                SELECT 'TMDB',kind,id,id,0 FROM media WHERE id>=100;
+                INSERT INTO library_membership SELECT id,0,0 FROM media WHERE id>=100;
+                INSERT INTO favorites SELECT id,NULL,NULL FROM media WHERE id>=100;
+                INSERT INTO seasons(id,media_id,external_id,position,declared_count)
+                SELECT id,id,id+1000,1,2 FROM media WHERE id>=100;
+                INSERT INTO episodes(id,season_id,external_id,position,title)
+                SELECT id,id,id+10000,1,X'41' FROM seasons WHERE id>=100;
+                INSERT INTO episode_viewing SELECT id,0,0 FROM episodes WHERE id>=100;
+                """)
+        }
+        var updates = store.observeDashboard().makeAsyncIterator()
+        for step in 0...1 {
+            if step == 1 { _ = try await store.removeFromLibrary(reference: makeRef(.tvSeries, "2")) }
+            let value = try #require(await updates.next())
+            let full = try await store.collectionsSnapshot().dashboardPreview()
+            let statistics = try await store.viewingStatistics()
+            #expect(value.counts == full.counts)
+            #expect(value.generation == full.restoreGeneration && value.revision == full.mutationRevision)
+            #expect(value.lifetime == statistics.lifetime && value.completedSeries == statistics.completedSeries)
+            #expect(value.watching.map(\.id) == full.watching.map(\.id))
+            #expect(value.favorites.map(\.id) == full.favorites.map(\.id))
         }
     }
 
