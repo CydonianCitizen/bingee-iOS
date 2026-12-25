@@ -159,27 +159,13 @@ struct CollectionsAndContinueWatchingM23Tests {
             #expect(offMovieItem.isFavorite == true)
             #expect(offMovieItem.progressFraction == ProgressFraction(watched: 1, total: 1))
 
-            // Partial series with historical completion stays Watching with nil progressFraction (not Watched!).
+            // Partial series with historical completion preserves historicalCompletion across forward mark
+            // and still stays in Watching with nil progressFraction (not Watched!).
             let histItem = try #require(beforeAbandon.watching.first { $0.primaryReference == seriesHistoricalOnlyPartial })
             #expect(histItem.trackingStatus == .watching)
-            #expect(histItem.seriesProgress?.historicalCompletion == nil) // reconciled away on explicit epHist1 mark
+            #expect(histItem.seriesProgress?.historicalCompletion?.completedAt == t2)
+            #expect(!beforeAbandon.watched.contains { $0.primaryReference == seriesHistoricalOnlyPartial })
             #expect(histItem.progressFraction == nil)
-
-            // Re-insert historical series_completion directly (simulating provider metadata change after prior completion)
-            // and verify historical completion still does NOT place partial series in Watched!
-            try await db.write { db in
-                let histID = try #require(try PortableStore.resolveMedia(db, reference: seriesHistoricalOnlyPartial))
-                try PortableStore.insertMediaFacts(
-                    db,
-                    id: histID,
-                    facts: .init(seriesCompletion: SeriesCompletion(completedAt: t2, watchedDate: nil))
-                )
-            }
-            let withHistorical = try await store.collectionsSnapshot()
-            #expect(withHistorical.watching.contains { $0.primaryReference == seriesHistoricalOnlyPartial })
-            #expect(!withHistorical.watched.contains { $0.primaryReference == seriesHistoricalOnlyPartial })
-            let histItem2 = try #require(withHistorical.watching.first { $0.primaryReference == seriesHistoricalOnlyPartial })
-            #expect(histItem2.seriesProgress?.historicalCompletion?.completedAt == t2)
 
             // Abandon completed series -> moves out of Watched into Abandoned while staying in Favorites.
             #expect(try await store.abandonSeries(reference: seriesCompletedThenAbandoned) == true)

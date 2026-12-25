@@ -16,12 +16,12 @@ extension PersonalTrackingStore {
         let externalID = try Self.tmdbExternalID(reference.identifier)
         let now = clock
         let zone = timeZone
-        let committed = try await database.writeConditionalDetailed(expecting: fence) { db -> (EpisodeMarkResult, Bool) in
+        let committed = try await database.writeConditionalDetailed(expecting: fence) { db -> ((EpisodeMarkResult, SeriesCompletion?), Bool) in
             guard let episode = try Self.resolveEpisodeRow(db, externalID: externalID) else {
                 throw PersonalTrackingError.episodeNotFound(reference)
             }
             if let existing = try Self.fetchEpisodeViewing(db, episodeID: episode.id) {
-                return (EpisodeMarkResult(viewing: existing, didInsert: false, undoToken: nil), false)
+                return ((EpisodeMarkResult(viewing: existing, didInsert: false, undoToken: nil), nil), false)
             }
 
             let sampledNow = now()
@@ -30,30 +30,45 @@ extension PersonalTrackingStore {
                 throw PersonalTrackingError.futureEpisodeNotTrackable(airDate: airDate, today: today)
             }
 
+            let priorCompletion: SeriesCompletion? = episode.seasonPosition.value > 0
+                ? try Self.fetchSeriesCompletion(db, mediaID: episode.mediaID)
+                : nil
+
             try db.execute(
                 sql: "INSERT INTO episode_viewing (episode_id, watched_s, watched_ns) VALUES (?, ?, ?)",
                 arguments: [episode.id.value, sampledNow.epochSeconds, sampledNow.nanoseconds]
             )
             if episode.seasonPosition.value > 0 {
-                _ = try Self.reconcileSeriesCompletion(db, mediaID: episode.mediaID, now: sampledNow, today: today)
+                _ = try Self.reconcileSeriesCompletion(
+                    db,
+                    mediaID: episode.mediaID,
+                    now: sampledNow,
+                    today: today,
+                    allowRemoval: false
+                )
             }
-            return (EpisodeMarkResult(viewing: EpisodeViewing(watchedAt: sampledNow), didInsert: true, undoToken: nil), true)
+            return (
+                (EpisodeMarkResult(viewing: EpisodeViewing(watchedAt: sampledNow), didInsert: true, undoToken: nil), priorCompletion),
+                true
+            )
         }
 
-        if committed.value.didInsert {
+        let (result, priorCompletion) = committed.value
+        if result.didInsert {
             let token = EpisodeMarkUndoToken(
                 episode: reference,
-                watchedAt: committed.value.viewing.watchedAt,
+                watchedAt: result.viewing.watchedAt,
                 restoreGeneration: committed.generation,
-                mutationRevision: committed.revision
+                mutationRevision: committed.revision,
+                priorSeriesCompletion: priorCompletion
             )
             return EpisodeMarkResult(
-                viewing: committed.value.viewing,
+                viewing: result.viewing,
                 didInsert: true,
                 undoToken: token
             )
         }
-        return committed.value
+        return result
     }
 
     /// Removes the watched record for a single episode (DOMAIN-PROGRESS-001).
@@ -79,7 +94,13 @@ extension PersonalTrackingStore {
             if episode.seasonPosition.value > 0 {
                 let sampledNow = now()
                 let today = try Self.resolveToday(sampledNow, timeZone: zone())
-                _ = try Self.reconcileSeriesCompletion(db, mediaID: episode.mediaID, now: sampledNow, today: today)
+                _ = try Self.reconcileSeriesCompletion(
+                    db,
+                    mediaID: episode.mediaID,
+                    now: sampledNow,
+                    today: today,
+                    allowRemoval: true
+                )
             }
             return (true, true)
         }
@@ -134,7 +155,13 @@ extension PersonalTrackingStore {
             let didMutate = !markedReferences.isEmpty
             let completion: SeriesCompletion?
             if didMutate && season.position.value > 0 {
-                completion = try Self.reconcileSeriesCompletion(db, mediaID: season.mediaID, now: sampledNow, today: today).completion
+                completion = try Self.reconcileSeriesCompletion(
+                    db,
+                    mediaID: season.mediaID,
+                    now: sampledNow,
+                    today: today,
+                    allowRemoval: false
+                ).completion
             } else {
                 completion = try Self.fetchSeriesCompletion(db, mediaID: season.mediaID)
             }
@@ -176,7 +203,13 @@ extension PersonalTrackingStore {
             if season.position.value > 0 {
                 let sampledNow = now()
                 let today = try Self.resolveToday(sampledNow, timeZone: zone())
-                _ = try Self.reconcileSeriesCompletion(db, mediaID: season.mediaID, now: sampledNow, today: today)
+                _ = try Self.reconcileSeriesCompletion(
+                    db,
+                    mediaID: season.mediaID,
+                    now: sampledNow,
+                    today: today,
+                    allowRemoval: true
+                )
             }
             return (removedCount, true)
         }
@@ -252,7 +285,13 @@ extension PersonalTrackingStore {
             let didMutate = !markedReferences.isEmpty
             let completion: SeriesCompletion?
             if didMutate {
-                completion = try Self.reconcileSeriesCompletion(db, mediaID: episode.mediaID, now: sampledNow, today: today).completion
+                completion = try Self.reconcileSeriesCompletion(
+                    db,
+                    mediaID: episode.mediaID,
+                    now: sampledNow,
+                    today: today,
+                    allowRemoval: false
+                ).completion
             } else {
                 completion = try Self.fetchSeriesCompletion(db, mediaID: episode.mediaID)
             }
@@ -541,8 +580,6 @@ extension PersonalTrackingStore {
     /// Reconciles `series_completion` consistently when undoing a regular episode mark.
     func undoEpisodeMark(_ token: EpisodeMarkUndoToken) async throws -> EpisodeUndoOutcome {
         let externalID = try Self.tmdbExternalID(token.episode.identifier)
-        let now = clock
-        let zone = timeZone
         return try await database.writeConditional(expecting: nil) { db in
             guard let stateRow = try Row.fetchOne(
                 db,
@@ -595,9 +632,25 @@ extension PersonalTrackingStore {
             }
 
             if episode.seasonPosition.value > 0 {
-                let sampledNow = now()
-                let today = try Self.resolveToday(sampledNow, timeZone: zone())
-                _ = try Self.reconcileSeriesCompletion(db, mediaID: episode.mediaID, now: sampledNow, today: today)
+                let currentCompletion = try Self.fetchSeriesCompletion(db, mediaID: episode.mediaID)
+                if let prior = token.priorSeriesCompletion {
+                    if currentCompletion != prior {
+                        try db.execute(
+                            sql: """
+                                INSERT OR REPLACE INTO series_completion (media_id, completed_s, completed_ns, watched_day)
+                                VALUES (?, ?, ?, ?)
+                                """,
+                            arguments: [
+                                episode.mediaID.value,
+                                prior.completedAt.epochSeconds,
+                                prior.completedAt.nanoseconds,
+                                prior.watchedDate?.epochDay
+                            ]
+                        )
+                    }
+                } else if currentCompletion != nil {
+                    try db.execute(sql: "DELETE FROM series_completion WHERE media_id = ?", arguments: [episode.mediaID.value])
+                }
             }
             return (.undone(episode: token.episode, removedWatchedAt: token.watchedAt), true)
         }
@@ -851,11 +904,13 @@ extension PersonalTrackingStore {
     }
 
     /// Reconciles persisted `series_completion` inside an explicit regular-episode progress transaction (DOMAIN-PROGRESS-002).
+    /// Forward marks pass `allowRemoval: false` so pre-existing historical completion (and any manual date) is never erased.
     static func reconcileSeriesCompletion(
         _ db: Database,
         mediaID: MediaLocalID,
         now: PortableInstant,
-        today: CivilDate
+        today: CivilDate,
+        allowRemoval: Bool
     ) throws -> (completion: SeriesCompletion?, didMutate: Bool) {
         let seasonInputs = try fetchSeasonProgressInputs(db, mediaID: mediaID)
         let existing = try fetchSeriesCompletion(db, mediaID: mediaID)
@@ -879,12 +934,11 @@ extension PersonalTrackingStore {
                 arguments: [mediaID.value, now.epochSeconds, now.nanoseconds]
             )
             return (SeriesCompletion(completedAt: now, watchedDate: nil), true)
+        } else if allowRemoval, existing != nil {
+            try db.execute(sql: "DELETE FROM series_completion WHERE media_id = ?", arguments: [mediaID.value])
+            return (nil, db.changesCount > 0)
         } else {
-            if existing != nil {
-                try db.execute(sql: "DELETE FROM series_completion WHERE media_id = ?", arguments: [mediaID.value])
-                return (nil, db.changesCount > 0)
-            }
-            return (nil, false)
+            return (existing, false)
         }
     }
 

@@ -484,17 +484,20 @@ public struct EpisodeMarkUndoToken: Hashable, Sendable {
     public let watchedAt: PortableInstant
     public let restoreGeneration: Int64
     public let mutationRevision: Int64
+    public let priorSeriesCompletion: SeriesCompletion?
 
     public init(
         episode: EpisodeReference,
         watchedAt: PortableInstant,
         restoreGeneration: Int64,
-        mutationRevision: Int64
+        mutationRevision: Int64,
+        priorSeriesCompletion: SeriesCompletion? = nil
     ) {
         self.episode = episode
         self.watchedAt = watchedAt
         self.restoreGeneration = restoreGeneration
         self.mutationRevision = mutationRevision
+        self.priorSeriesCompletion = priorSeriesCompletion
     }
 }
 

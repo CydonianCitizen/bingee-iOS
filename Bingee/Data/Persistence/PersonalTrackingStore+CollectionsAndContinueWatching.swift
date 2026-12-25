@@ -242,28 +242,28 @@ extension PersonalTrackingStore {
         let now = clock
         let zone = timeZone
 
-        let committed = try await database.writeConditionalDetailed(expecting: fence) { db -> (ContinueWatchingMarkNextOutcome, Bool) in
+        let committed = try await database.writeConditionalDetailed(expecting: fence) { db -> ((ContinueWatchingMarkNextOutcome, SeriesCompletion?), Bool) in
             let state = try Self.fetchCoordinationCoordinates(db)
             if state.generation != expectedGeneration {
                 return (
-                    .rejected(.staleRestoreGeneration(expected: expectedGeneration, actual: state.generation)),
+                    (.rejected(.staleRestoreGeneration(expected: expectedGeneration, actual: state.generation)), nil),
                     false
                 )
             }
             if requireExactRevision && state.revision != expectedRevision {
                 return (
-                    .rejected(.staleMutationRevision(expected: expectedRevision, actual: state.revision)),
+                    (.rejected(.staleMutationRevision(expected: expectedRevision, actual: state.revision)), nil),
                     false
                 )
             }
 
             guard let mediaID = try Self.resolveMediaID(db, kind: .tvSeries, externalID: seriesExternalID) else {
-                return (.rejected(.seriesNotEligible), false)
+                return ((.rejected(.seriesNotEligible), nil), false)
             }
             guard try Self.fetchMembership(db, mediaID: mediaID) != nil,
                   try !Self.fetchIsAbandoned(db, mediaID: mediaID)
             else {
-                return (.rejected(.seriesNotEligible), false)
+                return ((.rejected(.seriesNotEligible), nil), false)
             }
 
             let sampledNow = now()
@@ -284,48 +284,60 @@ extension PersonalTrackingStore {
                 episodes: seriesData.episodeCandidates,
                 today: today
             ) else {
-                return (.rejected(.seriesNotEligible), false)
+                return ((.rejected(.seriesNotEligible), nil), false)
             }
 
             guard selected.nextEpisode.reference == expectedEpisodeRef else {
                 return (
-                    .rejected(.targetEpisodeMismatch(
+                    (.rejected(.targetEpisodeMismatch(
                         expected: expectedEpisodeRef,
                         actual: selected.nextEpisode.reference
-                    )),
+                    )), nil),
                     false
                 )
             }
 
             guard let targetEpisodeID = seriesData.episodeIDByExternalID[targetEpisodeExternalID] else {
-                return (.rejected(.seriesNotEligible), false)
+                return ((.rejected(.seriesNotEligible), nil), false)
             }
             if try Self.fetchEpisodeViewing(db, episodeID: targetEpisodeID) != nil {
-                return (.rejected(.seriesNotEligible), false)
+                return ((.rejected(.seriesNotEligible), nil), false)
             }
 
+            let priorCompletion = historicalCompletion
             try db.execute(
                 sql: "INSERT INTO episode_viewing (episode_id, watched_s, watched_ns) VALUES (?, ?, ?)",
                 arguments: [targetEpisodeID.value, sampledNow.epochSeconds, sampledNow.nanoseconds]
             )
-            _ = try Self.reconcileSeriesCompletion(db, mediaID: mediaID, now: sampledNow, today: today)
+            _ = try Self.reconcileSeriesCompletion(
+                db,
+                mediaID: mediaID,
+                now: sampledNow,
+                today: today,
+                allowRemoval: false
+            )
 
             return (
-                .marked(EpisodeMarkResult(
-                    viewing: EpisodeViewing(watchedAt: sampledNow),
-                    didInsert: true,
-                    undoToken: nil
-                )),
+                (
+                    .marked(EpisodeMarkResult(
+                        viewing: EpisodeViewing(watchedAt: sampledNow),
+                        didInsert: true,
+                        undoToken: nil
+                    )),
+                    priorCompletion
+                ),
                 true
             )
         }
 
-        if committed.didMutate, case .marked(let markResult) = committed.value {
+        let (outcome, priorCompletion) = committed.value
+        if committed.didMutate, case .marked(let markResult) = outcome {
             let token = EpisodeMarkUndoToken(
                 episode: expectedEpisodeRef,
                 watchedAt: markResult.viewing.watchedAt,
                 restoreGeneration: committed.generation,
-                mutationRevision: committed.revision
+                mutationRevision: committed.revision,
+                priorSeriesCompletion: priorCompletion
             )
             return .marked(EpisodeMarkResult(
                 viewing: markResult.viewing,
@@ -333,7 +345,7 @@ extension PersonalTrackingStore {
                 undoToken: token
             ))
         }
-        return committed.value
+        return outcome
     }
 
     // MARK: - Internal Set-Based Projection Queries

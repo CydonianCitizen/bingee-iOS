@@ -1499,6 +1499,116 @@ struct PersonalTrackingM22Tests {
         )
     }
 
+    @Test func forwardMarksAndUndoPreserveHistoricalSeriesCompletionWithManualDate() async throws {
+        try await withDatabaseLocation { url in
+            let db = try AppDatabase.makeDatabase(at: url)
+            defer { try? db.close() }
+
+            let tComplete = try instant("2026-03-10T10:00:00.123456789Z")
+            let tForward = try instant("2026-06-15T12:00:00.000000001Z")
+            let manualDate = try civilDate(2026, 3, 9)
+            let clock = MutableClock(tComplete)
+            let store = PersonalTrackingStore(database: db, clock: clock.now, timeZone: { .gmt })
+
+            let series = try mediaRef(.tvSeries, "8801")
+            let s1 = try seasonRef("88011")
+            let s2 = try seasonRef("88012")
+            let s3 = try seasonRef("88013")
+            let s1e1 = try episodeRef("880111")
+            let s2e1 = try episodeRef("880121")
+            let s2e2 = try episodeRef("880122")
+            let s3e1 = try episodeRef("880131")
+
+            let meta = try makeMeta([series], title: "Historical Series", releaseDate: try civilDate(2025, 1, 1))
+            _ = try await store.addToLibrary(metadata: meta)
+            try await db.write { db in
+                _ = try insertSeason(db, ref: s1, series: series, number: 1, declaredCount: 1)
+                _ = try insertEpisode(db, ref: s1e1, season: s1, number: 1, title: "S1E1", airDate: try civilDate(2025, 2, 1))
+            }
+
+            _ = try await store.markEpisodeWatched(reference: s1e1)
+            let historical = try await store.setSeriesCompletionDate(.custom(manualDate), for: series)
+            #expect(historical == SeriesCompletion(completedAt: tComplete, watchedDate: manualDate))
+
+            // New episodes arrive (S2 with 2 episodes, S3 with 1 episode) -> series is no longer derived complete.
+            clock.set(tForward)
+            try await db.write { db in
+                _ = try insertSeason(db, ref: s2, series: series, number: 2, declaredCount: 2)
+                _ = try insertEpisode(db, ref: s2e1, season: s2, number: 1, title: "S2E1", airDate: try civilDate(2026, 6, 1))
+                _ = try insertEpisode(db, ref: s2e2, season: s2, number: 2, title: "S2E2", airDate: try civilDate(2026, 6, 8))
+                _ = try insertSeason(db, ref: s3, series: series, number: 3, declaredCount: 1)
+                _ = try insertEpisode(db, ref: s3e1, season: s3, number: 1, title: "S3E1", airDate: try civilDate(2026, 6, 14))
+            }
+
+            // 1. Forward single episode mark while series remains incomplete preserves historical completion + manual date.
+            let markS2E1 = try await store.markEpisodeWatched(reference: s2e1)
+            let undoS2E1 = try #require(markS2E1.undoToken)
+            #expect(try await store.seriesCompletion(for: series) == historical)
+
+            // 2. Undo of that forward mark restores historical completion + manual date.
+            guard case .undone = try await store.undoEpisodeMark(undoS2E1) else {
+                Issue.record("Expected undo of S2E1 to succeed")
+                return
+            }
+            #expect(try await store.seriesCompletion(for: series) == historical)
+
+            // 3. Continue Watching markNextEpisodeWatched while incomplete + Undo preserve historical completion.
+            let cwEntry = try #require(try await store.continueWatchingSnapshot().entries.first { $0.seriesReference == series })
+            #expect(cwEntry.nextEpisode.reference == s2e1)
+            guard case .marked(let cwMark) = try await store.markNextEpisodeWatched(for: cwEntry) else {
+                Issue.record("Expected Continue Watching mark to succeed")
+                return
+            }
+            #expect(try await store.seriesCompletion(for: series) == historical)
+            guard case .undone = try await store.undoEpisodeMark(try #require(cwMark.undoToken)) else {
+                Issue.record("Expected Continue Watching undo to succeed")
+                return
+            }
+            #expect(try await store.seriesCompletion(for: series) == historical)
+
+            // 4. Bulk forward marks (markPreviousEpisodesWatched & markSeasonWatched) while incomplete preserve historical completion.
+            let prev = try await store.markPreviousEpisodesWatched(before: s2e2)
+            #expect(prev.markedEpisodes == [s2e1])
+            #expect(prev.seriesCompletion == historical)
+            #expect(try await store.seriesCompletion(for: series) == historical)
+
+            let seasonBulk = try await store.markSeasonWatched(reference: s2)
+            #expect(seasonBulk.markedEpisodes == [s2e2])
+            #expect(seasonBulk.seriesCompletion == historical)
+            #expect(try await store.seriesCompletion(for: series) == historical)
+
+            // 5. Completing the final new episode (S3E1) keeps historical completion, and Undo STILL preserves it!
+            let cwFinal = try #require(try await store.continueWatchingSnapshot().entries.first { $0.seriesReference == series })
+            #expect(cwFinal.nextEpisode.reference == s3e1)
+            guard case .marked(let finalMark) = try await store.markNextEpisodeWatched(for: cwFinal) else {
+                Issue.record("Expected final episode mark to succeed")
+                return
+            }
+            #expect(try await store.seriesCompletion(for: series) == historical)
+            guard case .undone = try await store.undoEpisodeMark(try #require(finalMark.undoToken)) else {
+                Issue.record("Expected undo of final episode mark to succeed")
+                return
+            }
+            #expect(try await store.seriesCompletion(for: series) == historical)
+
+            // 6. Offline v4-like season without declared_count (insufficient coverage): forward mark + undo preserve historical completion.
+            try await db.write { db in
+                try db.execute(sql: "UPDATE seasons SET declared_count = NULL")
+            }
+            let offlineMark = try await store.markEpisodeWatched(reference: s3e1)
+            #expect(try await store.seriesCompletion(for: series) == historical)
+            guard case .undone = try await store.undoEpisodeMark(try #require(offlineMark.undoToken)) else {
+                Issue.record("Expected offline undo to succeed")
+                return
+            }
+            #expect(try await store.seriesCompletion(for: series) == historical)
+
+            // 7. Explicit user reversal (markEpisodeUnwatched) still clears series_completion per DOMAIN-PROGRESS-002.
+            #expect(try await store.markEpisodeUnwatched(reference: s2e2) == true)
+            #expect(try await store.seriesCompletion(for: series) == nil)
+        }
+    }
+
     private func civilDate(_ year: Int32, _ month: Int32, _ day: Int32) throws -> CivilDate {
         try #require(CivilDate(year: year, month: month, day: day))
     }
