@@ -126,9 +126,22 @@ struct SystemDestinationsM74Tests {
         let shortcuts = try JSONSerialization.jsonObject(
             with: Data(contentsOf: Self.repoRoot.appending(path: "Bingee/Resources/AppShortcuts.xcstrings"))
         ) as! [String: Any]
-        let phrases = shortcuts["strings"] as! [String: Any]
-        #expect(phrases.count == 6)
-        #expect(phrases.keys.allSatisfy { $0.contains("${applicationName}") })
+        let phrases = try #require(shortcuts["strings"] as? [String: [String: Any]])
+        #expect(phrases.count == 3)
+        for (key, entry) in phrases {
+            #expect(key.contains("${applicationName}"), "\(key)")
+            #expect(entry["extractionState"] as? String != "stale", "\(key)")
+            let localizations = try #require(entry["localizations"] as? [String: [String: Any]], "\(key)")
+            for language in ["en", "it"] {
+                let stringSet = try #require(localizations[language]?["stringSet"] as? [String: Any], "\(key).\(language)")
+                let values = try #require(stringSet["values"] as? [String], "\(key).\(language)")
+                #expect(values.count == 2, "\(key).\(language)")
+                #expect(values.allSatisfy { $0.contains("${applicationName}") }, "\(key).\(language)")
+                if language == "it" {
+                    #expect(stringSet["state"] as? String == "translated", "\(key).it")
+                }
+            }
+        }
     }
 
     @Test func dispatcherDeliversToAttachedInboxAndDeduplicates() {

@@ -22,12 +22,15 @@ struct BingeeApp: App {
     @State private var startupAttempt: Task<Void, Never>?
     @State private var backgroundRefresh: BackgroundRefreshLifecycle?
     private let containerFactory: AppContainerFactory
+    #if DEBUG
     private let preferredColorScheme: ColorScheme?
     private let launchArguments: [String]
     private let isRunningUnitTests: Bool
     private let isRunningUITests: Bool
+    #endif
 
     init() {
+        #if DEBUG
         let processInfo = ProcessInfo.processInfo
         let arguments = processInfo.arguments
         let isRunningUnitTests = processInfo.environment["XCTestConfigurationFilePath"] != nil
@@ -38,19 +41,21 @@ struct BingeeApp: App {
         self.isRunningUnitTests = isRunningUnitTests
         self.isRunningUITests = isRunningUITests
         self.preferredColorScheme = isRunningUITests ? Self.parsePreferredColorScheme(from: arguments) : nil
-        #if DEBUG
         let failureInjection = StartupFailureInjection(arguments: arguments, isRunningUITests: isRunningUITests)
-        #endif
         self.containerFactory = AppContainerFactory {
-            #if DEBUG
             try failureInjection.failIfRequested()
-            #endif
             return try await Self.makeLaunchContainer(
                 arguments: arguments,
                 isRunningUnitTests: isRunningUnitTests,
                 isRunningUITests: isRunningUITests
             )
         }
+        #else
+        self.containerFactory = AppContainerFactory {
+            let database = try await AppDatabase.openForLaunch { try AppDatabase.makeDatabase(inMemory: false) }
+            return try AppContainer(database: database)
+        }
+        #endif
         let lifecycle = BackgroundRefreshLifecycle(coordinator: nil, scheduler: AppleCalendarBackgroundScheduler())
         lifecycle.register()
         _startupState = State(initialValue: .starting)
@@ -59,6 +64,7 @@ struct BingeeApp: App {
         _backgroundRefresh = State(initialValue: lifecycle)
     }
 
+    #if DEBUG
     private static func makeLaunchContainer(
         arguments: [String],
         isRunningUnitTests: Bool,
@@ -70,24 +76,22 @@ struct BingeeApp: App {
                 : "com.cydoniancitizen.bingee.uitest"
             let runID = UUID().uuidString
             let suiteName = "\(prefix).\(runID)"
-            let defaults = UserDefaults(suiteName: suiteName)!
+            guard let defaults = UserDefaults(suiteName: suiteName) else {
+                throw CocoaError(.fileNoSuchFile)
+            }
             defaults.removePersistentDomain(forName: suiteName)
             let isolatedStore = KeychainTokenStore(service: suiteName, account: "isolated-test-token")
             var tmdbClient = TMDBClient()
-            #if DEBUG
             if isRunningUITests && arguments.contains("-bingee-m41-search-fixture") {
                 tmdbClient = TMDBClient(session: SearchUITestURLProtocol.makeSession())
                 if !arguments.contains("-bingee-m41-no-token") {
                     try? isolatedStore.saveToken(SearchUITestURLProtocol.syntheticToken)
                 }
             }
-            #endif
             let isolatedCredentials = DefaultCredentialRepository(
                 tokenStore: isolatedStore,
                 tmdbClient: tmdbClient
             )
-            var notificationCenter: (any ReleaseNotificationCenter)?
-            #if DEBUG
             let authorization: ReleaseNotificationAuthorization
             if arguments.contains("-bingee-notifications-denied") {
                 authorization = .denied
@@ -96,8 +100,7 @@ struct BingeeApp: App {
             } else {
                 authorization = .undetermined
             }
-            notificationCenter = FixtureReleaseNotificationCenter(authorization)
-            #endif
+            let notificationCenter = FixtureReleaseNotificationCenter(authorization)
             let container = try AppContainer(
                 database: await AppDatabase.openForLaunch { try AppDatabase.makeDatabase(inMemory: true) },
                 inMemory: true,
@@ -118,6 +121,7 @@ struct BingeeApp: App {
         let database = try await AppDatabase.openForLaunch { try AppDatabase.makeDatabase(inMemory: false) }
         return try AppContainer(database: database)
     }
+    #endif
 
     @MainActor
     private func startStartupAttempt() {
@@ -151,20 +155,24 @@ struct BingeeApp: App {
 
     @MainActor
     private func publish(_ container: AppContainer) {
-        var automaticRefresh = !isRunningUnitTests && !isRunningUITests
         #if DEBUG
-        automaticRefresh = automaticRefresh || (isRunningUITests
-            && launchArguments.contains("-bingee-home-fixture")
-            && launchArguments.contains("-bingee-m41-search-fixture")
-            && launchArguments.contains("-bingee-m62-background-fixture"))
+        let automaticRefresh = (!isRunningUnitTests && !isRunningUITests)
+            || (isRunningUITests
+                && launchArguments.contains("-bingee-home-fixture")
+                && launchArguments.contains("-bingee-m41-search-fixture")
+                && launchArguments.contains("-bingee-m62-background-fixture"))
+        let coordinator: MetadataRefreshCoordinator? = automaticRefresh ? container.metadataRefresh : nil
+        #else
+        let coordinator: MetadataRefreshCoordinator? = container.metadataRefresh
         #endif
         backgroundRefresh?.attach(
-            coordinator: automaticRefresh ? container.metadataRefresh : nil,
+            coordinator: coordinator,
             notifications: container.releaseNotifications
         )
         startupState = .ready(container)
     }
 
+    #if DEBUG
     private static func parsePreferredColorScheme(from arguments: [String]) -> ColorScheme? {
         guard let index = arguments.firstIndex(of: "-bingee-appearance"),
               arguments.indices.contains(index + 1) else {
@@ -179,6 +187,7 @@ struct BingeeApp: App {
             return nil
         }
     }
+    #endif
 
     @Environment(\.scenePhase) private var phase
     @State private var theme: PortablePreferences.Theme = .systemDefault
@@ -202,7 +211,7 @@ struct BingeeApp: App {
                 .onOpenURL { notificationLifecycle.inbox.receive(widgetURL: $0) }
                 .environment(\.palette, BingeeStyle.Palette(navy: usesNavy))
                 .tint(BingeeStyle.accent)
-                .preferredColorScheme(preferredColorScheme ?? theme.scheme)
+                .preferredColorScheme(effectiveColorScheme)
                 .modifier(OptionalLocaleModifier(locale: localeOverride))
                 .modifier(OptionalDynamicTypeModifier(size: textSizeOverride))
                 .task(id: observationKey ? preferenceObservation.attempt : nil) {
@@ -284,8 +293,16 @@ struct BingeeApp: App {
         return container.settingsStore.localNotificationsEnabled
     }
 
+    private var effectiveColorScheme: ColorScheme? {
+        #if DEBUG
+        preferredColorScheme ?? theme.scheme
+        #else
+        theme.scheme
+        #endif
+    }
+
     private var usesNavy: Bool {
-        guard theme == .dark, preferredColorScheme != .light,
+        guard theme == .dark, effectiveColorScheme != .light,
               case .ready(let container) = startupState else { return false }
         return container.settingsStore.navy
     }

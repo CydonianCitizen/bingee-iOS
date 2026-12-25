@@ -50,7 +50,6 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		64E3FC6030DB313D0021ADEE /* series-episodes.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = "series-episodes.html"; sourceTree = "<group>"; };
 		B20000012D00000100000001 /* Bingee.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Bingee.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B20000022D00000100000001 /* BingeeWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BingeeWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		B20000032D00000100000001 /* BingeeTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BingeeTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -135,7 +134,6 @@
 		B80000012D00000100000001 = {
 			isa = PBXGroup;
 			children = (
-				64E3FC6030DB313D0021ADEE /* series-episodes.html */,
 				B60000012D00000100000001 /* Bingee */,
 				B60000022D00000100000001 /* BingeeWidgets */,
 				B60000032D00000100000001 /* BingeeTests */,
@@ -584,7 +582,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
-				DEVELOPMENT_TEAM = V65QNCS7UE;
 				GENERATE_INFOPLIST_FILE = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(BINGEE_BUNDLE_ID_BASE).tests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -596,7 +593,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
-				DEVELOPMENT_TEAM = V65QNCS7UE;
 				GENERATE_INFOPLIST_FILE = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(BINGEE_BUNDLE_ID_BASE).tests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -607,7 +603,6 @@
 		BD0000092D00000100000001 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				DEVELOPMENT_TEAM = V65QNCS7UE;
 				GENERATE_INFOPLIST_FILE = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(BINGEE_BUNDLE_ID_BASE).uitests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -618,7 +613,6 @@
 		BD0000102D00000100000001 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				DEVELOPMENT_TEAM = PZJJ9N92S9;
 				GENERATE_INFOPLIST_FILE = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(BINGEE_BUNDLE_ID_BASE).uitests";
 				PRODUCT_NAME = "$(TARGET_NAME)";

@@ -14,9 +14,12 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Apri Cerca in ${applicationName}"
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Apri Cerca in ${applicationName}",
+              "Cerca in ${applicationName}"
+            ]
           }
         }
       }
@@ -34,9 +37,12 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Apri Da vedere in ${applicationName}"
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Apri Da vedere in ${applicationName}",
+              "Mostra Da vedere in ${applicationName}"
+            ]
           }
         }
       }
@@ -54,42 +60,12 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Apri In visione in ${applicationName}"
-          }
-        }
-      }
-    },
-    "Search ${applicationName}" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
+          "stringSet" : {
             "state" : "translated",
-            "value" : "Cerca in ${applicationName}"
-          }
-        }
-      }
-    },
-    "Show my watch later in ${applicationName}" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostra Da vedere in ${applicationName}"
-          }
-        }
-      }
-    },
-    "Show what I'm watching in ${applicationName}" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostra cosa sto guardando in ${applicationName}"
+            "values" : [
+              "Apri In visione in ${applicationName}",
+              "Mostra cosa sto guardando in ${applicationName}"
+            ]
           }
         }
       }

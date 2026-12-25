@@ -21,7 +21,10 @@ extension BGAppRefreshTask: CalendarBackgroundTask {
 }
 
 struct AppleCalendarBackgroundScheduler: CalendarBackgroundScheduler {
-    static let identifier = "com.cydoniancitizen.bingee.calendar-refresh"
+    static func identifier(for bundleIdentifier: String? = Bundle.main.bundleIdentifier) -> String {
+        "\(bundleIdentifier ?? "com.cydoniancitizen.bingee").calendar-refresh"
+    }
+    static var identifier: String { identifier() }
     private static var registration: Bool?
 
     func register(_ launch: @escaping @MainActor (any CalendarBackgroundTask) -> Void) -> Bool {
