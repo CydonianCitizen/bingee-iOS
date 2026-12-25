@@ -4,15 +4,14 @@ import Testing
 @testable import Bingee
 
 // Synthetic seed translated from BackupV4EndToEndBenchmarkTest.kt.
+// Heavy profiles (> D1) are opt-in: run with TEST_RUNNER_BINGEE_V4_SCALE_BENCH=1.
 struct BackupScaleTests {
     @Test func androidProfiles() async throws {
-        #if DEBUG
         try await run("D1", 60, 40, 30)
-        #else
-        for (index, factor) in [1, 10, 50, 200, 500, 500].enumerated() {
-            try await run(index == 5 ? "D5-100%" : "D\(index+1)", factor*60, factor*40, index == 5 ? 50 : 30)
+        guard ProcessInfo.processInfo.environment["BINGEE_V4_SCALE_BENCH"] == "1" else { return }
+        for (index, factor) in [10, 50, 200, 500, 500].enumerated() {
+            try await run(index == 4 ? "D5-100%" : "D\(index+2)", factor*60, factor*40, index == 4 ? 50 : 30)
         }
-        #endif
     }
 
     private func run(_ name: String, _ movies: Int, _ shows: Int, _ n: Int) async throws {
@@ -62,7 +61,7 @@ struct BackupScaleTests {
         let start = ContinuousClock.now
         let info = try await BackupExportService(database: source, clock: { instant }).exportV4(to: file)
         let exported = ContinuousClock.now
-        let plan = try await restore.prepareImport(data: Data(contentsOf: file))
+        let plan = try await restore.prepareImport(from: file)
         let prepared = ContinuousClock.now
         _ = try await restore.applyRestore(plan: plan, confirmation: .confirmReplaceAllPortableData(for: plan))
         let committed = ContinuousClock.now

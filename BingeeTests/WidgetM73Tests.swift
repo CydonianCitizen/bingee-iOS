@@ -1,4 +1,3 @@
-#if DEBUG
 import Combine
 import GRDB
 import Foundation
@@ -298,4 +297,3 @@ struct WidgetM73Tests {
         #expect(try await store.widgetDestination(wrongParent) == nil)
     }
 }
-#endif

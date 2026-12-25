@@ -153,7 +153,7 @@ struct MetadataRefreshM43Tests {
         case .personal: _ = try await f.store.addFavorite(reference: movie)
         case .restore:
             let restore = BackupRestoreService(database: f.store.database)
-            let file = try ConformanceHarnessSupport.repositoryRoot().appendingPathComponent("BingeeTests/Fixtures/M24/m21-origin-v4.json")
+            let file = try ConformanceHarnessSupport.fixture("m21-origin-v4.json")
             let plan = try await restore.prepareImport(from: file)
             let result = try await restore.applyRestore(plan: plan, confirmation: .confirmReplaceAllPortableData(for: plan))
             #expect(result.didCommitDatabaseChanges)

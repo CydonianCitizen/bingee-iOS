@@ -1,10 +1,10 @@
-#if DEBUG
 import Foundation
 import Testing
 @testable import Bingee
 
 @Suite(.timeLimit(.minutes(1)))
 struct LocalizationAndAccessibilityM35Tests {
+    #if targetEnvironment(simulator)
     private static func repoRoot() -> URL {
         URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent() // BingeeTests
@@ -42,6 +42,7 @@ struct LocalizationAndAccessibilityM35Tests {
         #expect(missingItalian.isEmpty, "Missing Italian translations: \(missingItalian)")
         #expect(pluralHacks.isEmpty, "Found unpluralized '(s)' keys: \(pluralHacks)")
     }
+    #endif
 
     @Test func localeAwareLookupAndPluralFormsResolveInEnglishAndItalian() {
         let en = Locale(identifier: "en")
@@ -157,4 +158,3 @@ struct LocalizationAndAccessibilityM35Tests {
         #expect(instant.iso8601 == "2026-06-01T12:00:00.125001009Z")
     }
 }
-#endif

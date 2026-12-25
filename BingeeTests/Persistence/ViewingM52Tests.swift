@@ -26,9 +26,7 @@ struct ViewingM52Tests {
         let db = try AppDatabase.makeDatabase(inMemory: true)
         defer { try? db.close() }
         let store = PersonalTrackingStore(database: db, clock: { instant }, timeZone: { rome })
-        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().appendingPathComponent("ios-bootstrap-v2/backup")
-        let data = try Data(contentsOf: root.appendingPathComponent("expected/parity-projection.json"))
+        let data = try Data(contentsOf: ConformanceHarnessSupport.parityProjection())
         let expected = try #require(JSONSerialization.jsonObject(with: data) as? NSDictionary)
         _ = try await store.setLanguage(.italian)
         let service = BackupRestoreService(database: db)
@@ -43,7 +41,7 @@ struct ViewingM52Tests {
         try await HomeFixture.seedM33(db)
         let previous = try #require(await stream.next())
         #expect(previous.ratings.titles.contains { $0.title == "Northbound" })
-        let replacement = try await service.prepareImport(from: ConformanceHarnessSupport.parity)
+        let replacement = try await service.prepareImport(from: ConformanceHarnessSupport.parity())
         let outcome = try await service.applyRestore(plan: replacement,
             confirmation: .confirmReplaceAllPortableData(for: replacement))
         #expect(outcome.didCommitDatabaseChanges)

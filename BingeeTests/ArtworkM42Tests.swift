@@ -1,4 +1,3 @@
-#if DEBUG
 import Foundation
 import UIKit
 import Testing
@@ -165,4 +164,3 @@ struct ArtworkM42Tests {
         #expect(cancelled.withLock { $0 })
     }
 }
-#endif

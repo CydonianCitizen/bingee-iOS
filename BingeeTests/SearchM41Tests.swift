@@ -280,7 +280,6 @@ struct SearchM41Tests {
         let store = PersonalTrackingStore(database: db)
         let creds = InMemoryCredentialRepository(token: Self.syntheticTokenA)
 
-        // Verify page 500 boundary clamping on TMDBPagedResults.
         let page500 = TMDBPagedResults(
             page: 500,
             totalPages: 750,
@@ -290,8 +289,15 @@ struct SearchM41Tests {
         #expect(page500.effectiveTotalPages == 500)
         #expect(!page500.hasNextPage)
 
-        let service = MockSearchService { _ in
-            TMDBPagedResults(page: 1, totalPages: 1, totalResults: 1, results: page500.results)
+        let requestedPages = OSAllocatedUnfairLock(initialState: [Int]())
+        let service = MockSearchService { request in
+            requestedPages.withLock { $0.append(request.page) }
+            return TMDBPagedResults(
+                page: request.page,
+                totalPages: 750,
+                totalResults: 15000,
+                results: [Self.makeItem(kind: .movie, id: "\(request.page)", title: "Boundary \(request.page)")]
+            )
         }
         let controller = SearchController(
             searchService: service,
@@ -301,7 +307,21 @@ struct SearchM41Tests {
         )
         controller.query = "boundary"
         await controller.awaitActiveTasks()
+        #expect(controller.effectiveTotalPages == TMDBPaginationLimits.maxPage)
+        #expect(controller.hasMorePages)
+
+        for _ in 2...TMDBPaginationLimits.maxPage {
+            controller.loadNextPage()
+            await controller.awaitActiveTasks()
+        }
+        #expect(controller.loadedPage == TMDBPaginationLimits.maxPage)
         #expect(!controller.hasMorePages)
+
+        controller.loadNextPage()
+        await controller.awaitActiveTasks()
+        let pages = requestedPages.withLock { $0 }
+        #expect(pages.count == TMDBPaginationLimits.maxPage)
+        #expect(pages.last == TMDBPaginationLimits.maxPage)
     }
 
     @Test @MainActor func rejectsStaleDelayedResponsesAndNeverSurfacesCancellationAsError() async throws {

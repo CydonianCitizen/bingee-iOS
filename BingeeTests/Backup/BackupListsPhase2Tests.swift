@@ -4,11 +4,8 @@ import Testing
 @testable import Bingee
 
 struct BackupListsPhase2Tests {
-    private static let fixtures = URL(fileURLWithPath: #filePath)
-        .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Fixtures")
-
     private func fixture(_ name: String) throws -> Data {
-        try Data(contentsOf: Self.fixtures.appendingPathComponent(name))
+        try Data(contentsOf: ConformanceHarnessSupport.fixture(name))
     }
 
     @Test func contractFixtureRoundTripsThroughStore() async throws {

@@ -1,4 +1,3 @@
-#if DEBUG
 import Foundation
 import GRDB
 import SwiftUI
@@ -25,15 +24,8 @@ struct SettingsAndBackupM34Tests {
         #expect(BackupPreviewPresenter.localExportTime(.max, locale: .current, timeZone: .gmt) == PortableInstant.max.iso8601)
     }
 
-    private static func repoRoot() -> URL {
-        URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent() // BingeeTests
-            .deletingLastPathComponent() // repo root
-    }
-
-    private static var androidFullReferenceURL: URL {
-        repoRoot()
-            .appendingPathComponent("BingeeTests/Fixtures/BackupV4/valid-full.json")
+    private static func androidFullReferenceURL() throws -> URL {
+        try ConformanceHarnessSupport.fixture("valid-full.json")
     }
 
     @MainActor
@@ -240,7 +232,7 @@ struct SettingsAndBackupM34Tests {
         let tempDir = try makeTempDir()
         defer { try? FileManager.default.removeItem(at: tempDir) }
         let mutableSourceURL = tempDir.appendingPathComponent("android-full.json")
-        try FileManager.default.copyItem(at: Self.androidFullReferenceURL, to: mutableSourceURL)
+        try FileManager.default.copyItem(at: Self.androidFullReferenceURL(), to: mutableSourceURL)
 
         let beforeCoords = try await database.coordinationState()
         let beforeNorthbound = try await store.mediaDetailsSnapshot(
@@ -393,14 +385,14 @@ struct SettingsAndBackupM34Tests {
         }
         let limited = BackupRestoreService(database: database, maxEncodedBytes: 8)
         do {
-            _ = try await BackupFileAccessCoordinator.prepareImport(from: Self.androidFullReferenceURL, using: limited)
+            _ = try await BackupFileAccessCoordinator.prepareImport(from: Self.androidFullReferenceURL(), using: limited)
             Issue.record("Oversized input accepted")
         } catch BackupRestoreFailure.inputRejected(let failure) {
             guard case .sizeLimitExceeded = failure else { Issue.record("Expected size rejection"); return }
         }
         await #expect(throws: CancellationError.self) {
             let task = Task {
-                try await BackupFileAccessCoordinator.prepareImport(from: Self.androidFullReferenceURL, using: restoreService) {
+                try await BackupFileAccessCoordinator.prepareImport(from: Self.androidFullReferenceURL(), using: restoreService) {
                     url, read in
                     withUnsafeCurrentTask { $0?.cancel() }
                     read(url)
@@ -416,4 +408,3 @@ struct SettingsAndBackupM34Tests {
 
     }
 }
-#endif

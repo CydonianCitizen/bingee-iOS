@@ -70,8 +70,7 @@ struct BackupV4Phase3Tests {
         let (db, dir) = try makeTempDB()
         defer { try? db.close(); cleanup(dir) }
         let file = dir.appendingPathComponent("backup.json")
-        let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Fixtures/BackupV4/valid-full.json")
+        let fixture = try ConformanceHarnessSupport.fixture("valid-full.json")
         let input = try Data(contentsOf: fixture)
         try input.write(to: file)
         let service = BackupRestoreService(database: db, faultInjector: RestoreFaultInjector { stage, _ in
@@ -98,8 +97,7 @@ struct BackupV4Phase3Tests {
     @Test func v4FilesKeepLocalPreferences() async throws {
         let (db, dir) = try makeTempDB()
         defer { try? db.close(); cleanup(dir) }
-        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().appendingPathComponent("BingeeTests/Fixtures/BackupV4/valid-full.json")
+        let file = try ConformanceHarnessSupport.fixture("valid-full.json")
         let service = BackupRestoreService(database: db)
         let local = try await db.read { try PortableStore.preferences($0) }
         let plan = try await BackupFileAccessCoordinator.prepareImport(from: file, using: service)

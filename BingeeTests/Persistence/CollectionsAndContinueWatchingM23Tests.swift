@@ -1101,8 +1101,6 @@ struct CollectionsAndContinueWatchingM23Tests {
     // MARK: - 8. Deterministic CONF-G/H Fixture Verification (M2.3 Fixture & Immutable parity-projection.json)
 
     @Test func deterministicConfGHFixturesAndImmutableParityProjectionMatchExpectedOracle() async throws {
-        let root = try ConformanceHarnessSupport.repositoryRoot()
-
         // A. Verify the synthetic v4 fixture against parity-projection.json (R-01 oracle!).
         try await withDatabaseLocation { url in
             let db = try AppDatabase.makeDatabase(at: url)
@@ -1110,7 +1108,7 @@ struct CollectionsAndContinueWatchingM23Tests {
 
             let parityClock = try instant("2026-06-02T12:00:00Z")
             let rome = try #require(TimeZone(identifier: "Europe/Rome"))
-            let parityURL = ConformanceHarnessSupport.parity
+            let parityURL = try ConformanceHarnessSupport.parity()
             let restorer = BackupRestoreService(database: db)
             let plan = try await restorer.prepareImport(from: parityURL)
             let conf = BackupRestoreConfirmation.confirmReplaceAllPortableData(for: plan)
@@ -1146,8 +1144,8 @@ struct CollectionsAndContinueWatchingM23Tests {
             let db = try AppDatabase.makeDatabase(at: url)
             defer { try? db.close() }
 
-            let fixtureURL = root.appendingPathComponent("BingeeTests/Fixtures/M23/m23-collections-continue-watching-v4.json")
-            let expectedBytes = try Data(contentsOf: root.appendingPathComponent("BingeeTests/Fixtures/M23/m23-collections-continue-watching-expected.json"))
+            let fixtureURL = try ConformanceHarnessSupport.fixture("m23-collections-continue-watching-v4.json")
+            let expectedBytes = try Data(contentsOf: ConformanceHarnessSupport.fixture("m23-collections-continue-watching-expected.json"))
             let expected = try JSONDecoder().decode(M23ExpectedOracle.self, from: expectedBytes)
 
             let day1Clock = try instant(expected.snapshots[0].clock)

@@ -181,7 +181,7 @@ struct CalendarM44Tests {
         case .personal: _ = try await f.store.addFavorite(reference: movie)
         case .restore:
             let restore = BackupRestoreService(database: f.store.database)
-            let url = try ConformanceHarnessSupport.repositoryRoot().appendingPathComponent("BingeeTests/Fixtures/M24/m21-origin-v4.json")
+            let url = try ConformanceHarnessSupport.fixture("m21-origin-v4.json")
             let plan = try await restore.prepareImport(from: url)
             let applied = try await restore.applyRestore(plan: plan, confirmation: .confirmReplaceAllPortableData(for: plan))
             #expect(applied.didCommitDatabaseChanges)

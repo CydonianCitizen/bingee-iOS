@@ -3,29 +3,32 @@ import GRDB
 @testable import Bingee
 
 enum ConformanceHarnessSupport {
-    static func repositoryRoot(filePath: String = #filePath) throws -> URL {
-        let root = URL(fileURLWithPath: filePath)
-            .deletingLastPathComponent() // Conformance
-            .deletingLastPathComponent() // BingeeTests
-            .deletingLastPathComponent() // repo root
-        guard FileManager.default.fileExists(atPath: root.appendingPathComponent("ios-bootstrap-v2").path) else {
-            throw ConformanceHarnessError.repositoryRootNotFound(filePath)
+    private final class BundleToken {}
+    private static let bundle = Bundle(for: BundleToken.self)
+
+    static func fixture(_ name: String) throws -> URL {
+        guard let url = bundle.url(forResource: name, withExtension: nil) else {
+            throw ConformanceHarnessError.fixtureNotFound(name)
         }
-        return root
+        return url
     }
 
-    static var parity: URL {
-        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Fixtures/parity-v4.json")
+    static func parity() throws -> URL {
+        try fixture("parity-v4.json")
+    }
+
+    static func parityProjection() throws -> URL {
+        try fixture("parity-projection.json")
     }
 
     /// Simulate provider enrichment separately from the offline personal restore.
-    static func enrich(_ db: AppDatabase, fixture: URL = parity) async throws {
-        let sql = try String(contentsOf: fixture.deletingPathExtension().appendingPathExtension("sql"), encoding: .utf8)
+    static func enrich(_ db: AppDatabase, fixture: URL? = nil) async throws {
+        let target = try fixture ?? parity()
+        let sql = try String(contentsOf: target.deletingPathExtension().appendingPathExtension("sql"), encoding: .utf8)
         try await db.write { try $0.execute(sql: sql) }
     }
 }
 
 enum ConformanceHarnessError: Error {
-    case repositoryRootNotFound(String)
+    case fixtureNotFound(String)
 }

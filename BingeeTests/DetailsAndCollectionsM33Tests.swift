@@ -1,4 +1,3 @@
-#if DEBUG
 import Foundation
 import GRDB
 import Testing
@@ -676,4 +675,3 @@ struct DetailsAndCollectionsM33Tests {
         #expect(cleared?.value == nil)
     }
 }
-#endif

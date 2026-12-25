@@ -6,7 +6,9 @@ import UIKit
 @Suite(.serialized)
 @MainActor
 struct SystemDestinationsM74Tests {
+    #if targetEnvironment(simulator)
     private static let repoRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    #endif
 
     @Test func destinationsRoundTripThroughShortcutTypeAndCanonicalURL() {
         #expect(SystemDestination.allCases.count == 3)
@@ -92,7 +94,7 @@ struct SystemDestinationsM74Tests {
         let store = PersonalTrackingStore(database: db)
         let restore = BackupRestoreService(database: db)
         _ = try await store.setLanguage(.italian)
-        let file = ConformanceHarnessSupport.parity
+        let file = try ConformanceHarnessSupport.parity()
         let plan = try await restore.prepareImport(from: file)
         _ = try await restore.applyRestore(plan: plan, confirmation: .confirmReplaceAllPortableData(for: plan))
         for (language, title) in [(PortablePreferences.Language.italian, "Cerca"), (.english, "Search")] {
@@ -113,6 +115,7 @@ struct SystemDestinationsM74Tests {
         for symbol in SystemDestination.allCases.map(\.symbol) { #expect(UIImage(systemName: symbol) != nil) }
     }
 
+    #if targetEnvironment(simulator)
     @Test func intentAndShortcutStringsExistInEnglishAndItalian() throws {
         let catalog = try JSONSerialization.jsonObject(
             with: Data(contentsOf: Self.repoRoot.appending(path: "Bingee/Resources/Localizable.xcstrings"))
@@ -143,6 +146,7 @@ struct SystemDestinationsM74Tests {
             }
         }
     }
+    #endif
 
     @Test func dispatcherDeliversToAttachedInboxAndDeduplicates() {
         let inbox = ReleaseNotificationInbox()
@@ -190,9 +194,11 @@ struct SystemDestinationsM74Tests {
         #expect(AboutInfo.officialLinks.count == 3)
     }
 
+    #if targetEnvironment(simulator)
     @Test func noUnapprovedUpdateNetworkingExistsInApplicationSources() throws {
         let sources = Self.repoRoot.appending(path: "Bingee")
-        let files = FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil)!.compactMap { $0 as? URL }
+        let enumerator = try #require(FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil))
+        let files = enumerator.compactMap { $0 as? URL }
             .filter { $0.pathExtension == "swift" }
         #expect(files.count > 50)
         let forbidden = ["api.github.com", "/releases/latest", "checkForUpdates", "Check for Updates", "UpdateChecker", ".apk", "itunes.apple.com/lookup"]
@@ -203,6 +209,7 @@ struct SystemDestinationsM74Tests {
         let catalog = try String(contentsOf: sources.appending(path: "Resources/Localizable.xcstrings"), encoding: .utf8)
         #expect(!catalog.contains("Check for Updates"))
     }
+    #endif
 
     @Test func packagedThirdPartyNoticeAndAppShortcutCatalogShipInBundle() throws {
         let app = Bundle.main

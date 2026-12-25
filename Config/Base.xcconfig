@@ -16,4 +16,8 @@ BINGEE_APP_GROUP_ID = group.com.cydoniancitizen.bingee
 CODE_SIGN_STYLE = Automatic
 DEVELOPMENT_TEAM =
 
+// Expose unit-test host isolation only when ENABLE_TESTABILITY=YES (never in distribution builds).
+BINGEE_TEST_HOST_FLAG_YES = BINGEE_TEST_HOST
+BINGEE_TEST_HOST_FLAG_NO =
+
 #include? "Signing.local.xcconfig"

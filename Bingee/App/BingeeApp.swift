@@ -22,23 +22,33 @@ struct BingeeApp: App {
     @State private var startupAttempt: Task<Void, Never>?
     @State private var backgroundRefresh: BackgroundRefreshLifecycle?
     private let containerFactory: AppContainerFactory
+    #if BINGEE_TEST_HOST
+    private let isRunningUnitTests: Bool
+    #endif
     #if DEBUG
     private let preferredColorScheme: ColorScheme?
     private let launchArguments: [String]
-    private let isRunningUnitTests: Bool
     private let isRunningUITests: Bool
     #endif
 
     init() {
+        #if BINGEE_TEST_HOST
+        let isRunningUnitTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        self.isRunningUnitTests = isRunningUnitTests
+        #endif
+
         #if DEBUG
-        let processInfo = ProcessInfo.processInfo
-        let arguments = processInfo.arguments
-        let isRunningUnitTests = processInfo.environment["XCTestConfigurationFilePath"] != nil
+        let arguments = ProcessInfo.processInfo.arguments
+        #if BINGEE_TEST_HOST
+        let isRunningUITests = !isRunningUnitTests && (
+            arguments.contains("-bingee-ui-testing")
+            || arguments.contains("-bingee-reset-state")
+        )
+        #else
         let isRunningUITests = arguments.contains("-bingee-ui-testing")
             || arguments.contains("-bingee-reset-state")
-
+        #endif
         self.launchArguments = arguments
-        self.isRunningUnitTests = isRunningUnitTests
         self.isRunningUITests = isRunningUITests
         self.preferredColorScheme = isRunningUITests ? Self.parsePreferredColorScheme(from: arguments) : nil
         let failureInjection = StartupFailureInjection(arguments: arguments, isRunningUITests: isRunningUITests)
@@ -46,7 +56,6 @@ struct BingeeApp: App {
             try failureInjection.failIfRequested()
             return try await Self.makeLaunchContainer(
                 arguments: arguments,
-                isRunningUnitTests: isRunningUnitTests,
                 isRunningUITests: isRunningUITests
             )
         }
@@ -56,8 +65,18 @@ struct BingeeApp: App {
             return try AppContainer(database: database)
         }
         #endif
-        let lifecycle = BackgroundRefreshLifecycle(coordinator: nil, scheduler: AppleCalendarBackgroundScheduler())
-        lifecycle.register()
+
+        #if BINGEE_TEST_HOST
+        let lifecycle: BackgroundRefreshLifecycle? = isRunningUnitTests
+            ? nil
+            : BackgroundRefreshLifecycle(coordinator: nil, scheduler: AppleCalendarBackgroundScheduler())
+        #else
+        let lifecycle: BackgroundRefreshLifecycle? = BackgroundRefreshLifecycle(
+            coordinator: nil,
+            scheduler: AppleCalendarBackgroundScheduler()
+        )
+        #endif
+        lifecycle?.register()
         _startupState = State(initialValue: .starting)
         _didBeginInitialStartup = State(initialValue: false)
         _startupAttempt = State(initialValue: nil)
@@ -67,22 +86,18 @@ struct BingeeApp: App {
     #if DEBUG
     private static func makeLaunchContainer(
         arguments: [String],
-        isRunningUnitTests: Bool,
         isRunningUITests: Bool
     ) async throws -> AppContainer {
-        if isRunningUnitTests || isRunningUITests {
-            let prefix = isRunningUnitTests
-                ? "com.cydoniancitizen.bingee.test-host"
-                : "com.cydoniancitizen.bingee.uitest"
+        if isRunningUITests {
             let runID = UUID().uuidString
-            let suiteName = "\(prefix).\(runID)"
+            let suiteName = "com.cydoniancitizen.bingee.uitest.\(runID)"
             guard let defaults = UserDefaults(suiteName: suiteName) else {
                 throw CocoaError(.fileNoSuchFile)
             }
             defaults.removePersistentDomain(forName: suiteName)
             let isolatedStore = KeychainTokenStore(service: suiteName, account: "isolated-test-token")
             var tmdbClient = TMDBClient()
-            if isRunningUITests && arguments.contains("-bingee-m41-search-fixture") {
+            if arguments.contains("-bingee-m41-search-fixture") {
                 tmdbClient = TMDBClient(session: SearchUITestURLProtocol.makeSession())
                 if !arguments.contains("-bingee-m41-no-token") {
                     try? isolatedStore.saveToken(SearchUITestURLProtocol.syntheticToken)
@@ -109,12 +124,10 @@ struct BingeeApp: App {
                 credentialRepository: isolatedCredentials,
                 notificationCenter: notificationCenter
             )
-            if isRunningUITests {
-                if arguments.contains("-bingee-italian-preference") {
-                    _ = try await container.tracking.setLanguage(.italian)
-                }
-                container.settingsStore.hasCompletedOnboarding = arguments.contains("-bingee-skip-onboarding")
+            if arguments.contains("-bingee-italian-preference") {
+                _ = try await container.tracking.setLanguage(.italian)
             }
+            container.settingsStore.hasCompletedOnboarding = arguments.contains("-bingee-skip-onboarding")
             return container
         }
 
@@ -156,7 +169,7 @@ struct BingeeApp: App {
     @MainActor
     private func publish(_ container: AppContainer) {
         #if DEBUG
-        let automaticRefresh = (!isRunningUnitTests && !isRunningUITests)
+        let automaticRefresh = !isRunningUITests
             || (isRunningUITests
                 && launchArguments.contains("-bingee-home-fixture")
                 && launchArguments.contains("-bingee-m41-search-fixture")
@@ -203,7 +216,20 @@ struct BingeeApp: App {
 
     var body: some Scene {
         WindowGroup {
-            contentView
+            #if BINGEE_TEST_HOST
+            if isRunningUnitTests {
+                Color.clear
+            } else {
+                appRootView
+            }
+            #else
+            appRootView
+            #endif
+        }
+    }
+
+    private var appRootView: some View {
+        contentView
                 .task {
                     guard !didBeginInitialStartup else { return }
                     startStartupAttempt()
@@ -285,7 +311,6 @@ struct BingeeApp: App {
                         container.widgetPublication?.refresh(store: container.tracking)
                     }
                 }
-        }
     }
 
     private var localNotificationsEnabled: Bool {

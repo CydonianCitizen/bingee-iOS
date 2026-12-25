@@ -1,4 +1,3 @@
-#if DEBUG
 import Foundation
 import GRDB
 import Testing
@@ -361,4 +360,3 @@ struct HomeM32Tests {
         #expect(snapshot.isEmpty)
     }
 }
-#endif

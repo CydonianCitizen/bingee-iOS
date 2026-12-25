@@ -1,4 +1,3 @@
-#if DEBUG
 import Foundation
 import GRDB
 import Testing
@@ -12,12 +11,11 @@ struct ReleaseCalendarM61Tests {
         let now = PortableInstant(iso8601: "2026-06-02T12:00:00Z")!
         let zone = TimeZone(identifier: "Europe/Rome")!
         let store = PersonalTrackingStore(database: db, clock: { now }, timeZone: { zone })
-        let root = try ConformanceHarnessSupport.repositoryRoot().appendingPathComponent("ios-bootstrap-v2/backup")
-        let data = try Data(contentsOf: root.appendingPathComponent("expected/parity-projection.json"))
+        let data = try Data(contentsOf: ConformanceHarnessSupport.parityProjection())
         let expected = try #require(JSONSerialization.jsonObject(with: data) as? NSDictionary)
         _ = try await store.setLanguage(.italian)
         let service = BackupRestoreService(database: db)
-        let plan = try await service.prepareImport(from: ConformanceHarnessSupport.parity)
+        let plan = try await service.prepareImport(from: ConformanceHarnessSupport.parity())
         var stream = store.observeReleaseCenter().makeAsyncIterator()
         let before = try #require(await stream.next())
         #expect(!before.followed)
@@ -180,4 +178,3 @@ struct ReleaseCalendarM61Tests {
         }
     }
 }
-#endif

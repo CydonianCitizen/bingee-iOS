@@ -304,7 +304,9 @@ struct ReleaseNotificationsM63Tests {
     @Test func restoreFailureKeepsSchedulesAndPostCommitFailureKeepsRestoredFacts() async throws {
         let target = try await Harness()
         let source = try await Harness()
-        _ = try await source.tracking.setNotificationPreferences(leadDays: .one)
+        try await source.db.write { db in
+            try db.execute(sql: "UPDATE media SET release_day = release_day + 1 WHERE id = 6")
+        }
         let sourceExport = BackupExportService(database: source.db, clock: { HomeFixture.now })
         let bytes = try await sourceExport.testExport().data
         #expect(await target.scheduler.enqueue().value)
@@ -329,21 +331,27 @@ struct ReleaseNotificationsM63Tests {
         let restore = BackupRestoreService(database: target.db, postCommitHandler: target.scheduler)
         let plan = try await restore.prepareImport(data: bytes)
         let local = try await target.tracking.portablePreferences()
+        target.center.failNext = true
         let result = try await restore.applyRestore(plan: plan, confirmation: .confirmReplaceAllPortableData(for: plan))
-        guard case .committed(let summary) = result else {
-            Issue.record("Expected a committed offline restore")
+        guard case .committedWithPostCommitFailure(let summary, _) = result else {
+            Issue.record("Expected committedWithPostCommitFailure after injected post-commit scheduling error")
             return
         }
+        #expect(!target.center.failNext)
+        #expect(target.scheduler.schedulingFailed)
         #expect(summary.preferences == local)
         #expect(target.settings.localNotificationsEnabled)
         #expect(target.center.permissionRequests == 0)
         let exported = try await BackupExportService(database: target.db, clock: { HomeFixture.now }).testExport()
         #expect(exported.data == bytes)
-        // A restored full release date can retain the same notification identity.
-        // Season and episode dates are local cache and must disappear on replacement.
-        #expect(target.center.requests.values.allSatisfy { $0.payload["kind"] == "MOVIE" })
         #expect(summary.reconstructedReleaseEventCount > 0)
+        // Unchanged full release dates retain their identity, while the changed movie failed post-commit and recovers on retry.
+        #expect(target.center.requests.count == 3)
+        #expect(target.center.requests.values.allSatisfy { $0.payload["kind"] == "MOVIE" })
         #expect(await target.scheduler.enqueue().value)
+        #expect(!target.scheduler.schedulingFailed)
+        #expect(target.center.requests.count == 4)
+        #expect(target.center.requests.values.allSatisfy { $0.payload["kind"] == "MOVIE" })
     }
 
     @Test func linksResolveQualifiedTargetsAndDeduplicateColdAndWarmCallbacks() async throws {

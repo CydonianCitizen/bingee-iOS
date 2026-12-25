@@ -46,8 +46,7 @@ struct BackupV4BaselineTests {
     }
 
     @Test func androidFullWriterBytes() async throws {
-        let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Fixtures/BackupV4/valid-full.json")
+        let fixture = try ConformanceHarnessSupport.fixture("valid-full.json")
         let bytes = try await Self.writers(Data(contentsOf: fixture))
         let hash = SHA256.hash(data: bytes.file).map { String(format: "%02x", $0) }.joined()
         #expect(hash == "f392a06ac97014cf8b80af76f8ec80b7a270bb488b9a88603e1d33cb61e48624")

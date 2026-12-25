@@ -14,7 +14,6 @@ struct MetadataM24Tests {
             let store = PersonalTrackingStore(database: db, clock: { now }, timeZone: { zone })
             let exporter = BackupExportService(database: db, clock: { now })
             let restore = BackupRestoreService(database: db)
-            let root = try ConformanceHarnessSupport.repositoryRoot().appendingPathComponent("BingeeTests/Fixtures/M24")
             let out = ProcessInfo.processInfo.environment["BINGEE_M24_COMPARE_EXPORT_DIR"].map {
                 URL(fileURLWithPath: $0)
             }
@@ -66,15 +65,18 @@ struct MetadataM24Tests {
                 }
                 for (suffix, bytes) in [(".json", data), (".txt", Data(lines.joined(separator: "\n").utf8))] {
                     if let out { try bytes.write(to: out.appendingPathComponent(name + suffix)) }
-                    let expected = root.appendingPathComponent("expected/" + name + suffix)
-                    if out == nil || FileManager.default.fileExists(atPath: expected.path) {
+                    if out == nil {
+                        let expected = try ConformanceHarnessSupport.fixture(name + suffix)
+                        #expect(try Data(contentsOf: expected) == bytes, "Mismatch in \(name)\(suffix)")
+                    } else if let expected = try? ConformanceHarnessSupport.fixture(name + suffix) {
                         #expect(try Data(contentsOf: expected) == bytes, "Mismatch in \(name)\(suffix)")
                     }
                 }
             }
             for (index, n) in [21, 23, 22].enumerated() {
-                try await load(root.appendingPathComponent("m\(n)-origin-v4.json"))
-                if n != 21 { try await ConformanceHarnessSupport.enrich(db, fixture: root.appendingPathComponent("m\(n)-origin-v4.json")) }
+                let origin = try ConformanceHarnessSupport.fixture("m\(n)-origin-v4.json")
+                try await load(origin)
+                if n != 21 { try await ConformanceHarnessSupport.enrich(db, fixture: origin) }
                 try await capture("0\(index+1)-restore-m\(n)")
             }
             let meta = try makeMeta([movie], title: "Café 🎞", releaseDate: day)

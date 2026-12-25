@@ -4,49 +4,74 @@ import Testing
 @testable import Bingee
 
 struct BackupV4Tests {
-    private static func fixturesURL() throws -> URL {
-        let thisFile = URL(fileURLWithPath: #filePath)
-        return thisFile
-            .deletingLastPathComponent() // Backup/
-            .deletingLastPathComponent() // BingeeTests/
-            .appendingPathComponent("Fixtures/BackupV4", isDirectory: true)
-    }
+    private static let validFixtureNames = [
+        "valid-aliases.json",
+        "valid-full.json",
+        "valid-minimal.json"
+    ]
+
+    private static let invalidFixtureExpectations: [(name: String, matches: @Sendable (BackupV4Error) -> Bool)] = [
+        ("invalid-abandoned-outside-library.json", { if case .invalidStructure = $0 { true } else { false } }),
+        ("invalid-alias-conflict.json", { if case .duplicateIdentity = $0 { true } else { false } }),
+        ("invalid-alias-duplicate.json", { if case .duplicateIdentity = $0 { true } else { false } }),
+        ("invalid-alias-null.json", { if case .malformedJSON = $0 { true } else { false } }),
+        ("invalid-alias-primary.json", { if case .duplicateIdentity = $0 { true } else { false } }),
+        ("invalid-conflicting-episode-coordinates.json", { if case .conflictingReference = $0 { true } else { false } }),
+        ("invalid-conflicting-episode-id-cross-series.json", { if case .conflictingReference = $0 { true } else { false } }),
+        ("invalid-duplicate-movie-id.json", { if case .duplicateIdentity = $0 { true } else { false } }),
+        ("invalid-duplicate-property.json", { if case .duplicateProperty = $0 { true } else { false } }),
+        ("invalid-duplicate-series-id.json", { if case .duplicateIdentity = $0 { true } else { false } }),
+        ("invalid-favorite-timestamp-without-flag.json", { if case .invalidStructure = $0 { true } else { false } }),
+        ("invalid-malformed.json", { if case .malformedJSON = $0 { true } else { false } }),
+        ("invalid-no-personal-data.json", { if case .invalidStructure = $0 { true } else { false } }),
+        ("invalid-rating-range.json", { if case .invalidStructure = $0 { true } else { false } }),
+        ("invalid-rating-timestamp-order.json", { if case .invalidStructure = $0 { true } else { false } }),
+        ("invalid-timestamp.json", { if case .invalidTimestamp = $0 { true } else { false } }),
+        ("invalid-tmdb-id-overflow.json", { if case .invalidStructure = $0 { true } else { false } }),
+        ("invalid-unsupported-version.json", { $0 == .unsupportedVersion(99) }),
+        ("invalid-watched-date-without-watched-at.json", { if case .invalidStructure = $0 { true } else { false } }),
+        ("invalid-wrong-format.json", { if case .invalidFormatID = $0 { true } else { false } })
+    ]
 
     @Test("All 23 Android v4 fixtures match expected valid/invalid outcomes")
     func androidV4Fixtures() throws {
-        let dir = try Self.fixturesURL()
-        let files = try FileManager.default
-            .contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)
-            .filter { $0.pathExtension == "json" }
-            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+        #if targetEnvironment(simulator)
+        let dir = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("Fixtures/BackupV4", isDirectory: true)
+        let onDisk = Set(
+            try FileManager.default
+                .contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)
+                .filter { $0.pathExtension == "json" }
+                .map(\.lastPathComponent)
+        )
+        let expectedNames = Set(Self.validFixtureNames + Self.invalidFixtureExpectations.map(\.name))
+        #expect(onDisk == expectedNames)
+        #endif
 
-        #expect(files.count == 23)
-
-        var validCount = 0
-        var invalidCount = 0
-
-        for url in files {
-            let name = url.lastPathComponent
-            let data = try Data(contentsOf: url)
-            if name.hasPrefix("valid-") {
-                validCount += 1
-                let doc = try BackupV4Decoder.decode(data: data)
-                let encoded = try BackupV4Encoder.encodeToData(doc)
-                let roundTripped = try BackupV4Decoder.decode(data: encoded)
-                var canonical = doc
-                canonical.movies.sort { $0.tmdbId < $1.tmdbId }
-                canonical.series.sort { $0.tmdbId < $1.tmdbId }
-                #expect(roundTripped == canonical, "Round-trip mismatch for \(name)")
-            } else {
-                invalidCount += 1
-                #expect(throws: (any Error).self, "Expected invalid fixture \(name) to be rejected") {
-                    _ = try BackupV4Decoder.decode(data: data)
-                }
-            }
+        for name in Self.validFixtureNames {
+            let data = try Data(contentsOf: ConformanceHarnessSupport.fixture(name))
+            let doc = try BackupV4Decoder.decode(data: data)
+            let encoded = try BackupV4Encoder.encodeToData(doc)
+            let roundTripped = try BackupV4Decoder.decode(data: encoded)
+            var canonical = doc
+            canonical.movies.sort { $0.tmdbId < $1.tmdbId }
+            canonical.series.sort { $0.tmdbId < $1.tmdbId }
+            #expect(roundTripped == canonical, "Round-trip mismatch for \(name)")
         }
 
-        #expect(validCount == 3)
-        #expect(invalidCount == 20)
+        for (name, matches) in Self.invalidFixtureExpectations {
+            let data = try Data(contentsOf: ConformanceHarnessSupport.fixture(name))
+            do {
+                _ = try BackupV4Decoder.decode(data: data)
+                Issue.record("Expected invalid fixture \(name) to be rejected")
+            } catch let error as BackupV4Error {
+                #expect(matches(error), "Unexpected BackupV4Error \(error) for \(name)")
+            } catch {
+                Issue.record("Expected BackupV4Error for \(name), got \(error)")
+            }
+        }
     }
 
     @Test("PortableInstant nanosecond precision and clock-independent CivilDate round-trip")
@@ -123,11 +148,16 @@ struct BackupV4Tests {
             #expect(try db.tableExists("release_notification_aliases"))
         }
 
-        // Verify is_alias column and unique single primary per media_id
-        do {
-            _ = try await db.read { db in
-                try db.execute(sql: "SELECT is_alias FROM media_aliases LIMIT 1")
-                return true
+        // Verify is_alias column and unique single primary (is_alias = 0) per media_id.
+        try await db.write { db in
+            try db.execute(sql: "INSERT INTO media (id, kind, title) VALUES (1, 'MOVIE', X'41')")
+            try db.execute(sql: "INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) VALUES ('TMDB', 'MOVIE', 100, 1, 0)")
+            try db.execute(sql: "INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) VALUES ('TMDB', 'MOVIE', 101, 1, 1)")
+            do {
+                try db.execute(sql: "INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) VALUES ('TMDB', 'MOVIE', 102, 1, 0)")
+                Issue.record("Expected unique single-primary constraint violation")
+            } catch let error as DatabaseError {
+                #expect(error.resultCode == .SQLITE_CONSTRAINT)
             }
         }
     }

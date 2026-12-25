@@ -54,9 +54,12 @@ struct BackupV4BoundaryTests {
         }
         let writer = BackupExportService(database: db, clock: { plan.preview.exportedAt }, maxBytes: data.count)
         let canonical = Data(Self.empty.dropLast().appending(#","lists":[]}"#).utf8)
+        do {
+            _ = try await writer.testExport()
+            Issue.record("Expected export to reject output exceeding maxBytes")
+        } catch BackupV4OperationalError.limitExceeded {}
         let canonicalWriter = BackupExportService(database: db, clock: { plan.preview.exportedAt }, maxBytes: canonical.count)
         #expect(try await canonicalWriter.testExport().data == canonical)
-        _ = writer
     }
 
     @Test(arguments: ["MOVIE", "SERIES"])

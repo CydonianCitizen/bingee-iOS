@@ -13,16 +13,14 @@ struct ProjectionM54Tests {
         let store = PersonalTrackingStore(database: db, clock: { instant }, timeZone: { rome })
         _ = try await store.setLanguage(.italian)
         let service = BackupRestoreService(database: db)
-        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().appendingPathComponent("ios-bootstrap-v2")
-        let data = try Data(contentsOf: root.appendingPathComponent("backup/expected/parity-projection.json"))
+        let data = try Data(contentsOf: ConformanceHarnessSupport.parityProjection())
         let oracle = try #require(JSONSerialization.jsonObject(with: data) as? NSDictionary)
         let context = try #require(oracle["context"] as? NSDictionary)
         #expect(context["zone"] as? String == rome.identifier)
         #expect(context["clock"] as? String == "2026-06-02T12:00:00Z")
         #expect(context["providerRefresh"] as? Bool == false)
         #expect(context["language"] as? String == "ITALIAN")
-        let fixture = ConformanceHarnessSupport.parity
+        let fixture = try ConformanceHarnessSupport.parity()
         func restore() async throws {
             let plan = try await service.prepareImport(from: fixture)
             let outcome = try await service.applyRestore(plan: plan,
