@@ -44,6 +44,22 @@ struct BackupRestoreView: View {
         activeProgressLabel != nil
     }
 
+    static func localPreviewBinding(
+        plan: Binding<PreparedBackupImportPlan?>,
+        isCommitted: @escaping () -> Bool,
+        restoreService: BackupRestoreService
+    ) -> Binding<PreparedBackupImportPlan?> {
+        Binding(
+            get: { plan.wrappedValue },
+            set: { newValue in
+                if newValue == nil, let current = plan.wrappedValue, !isCommitted() {
+                    Task { _ = try? await restoreService.cancelImport(current) }
+                }
+                plan.wrappedValue = newValue
+            }
+        )
+    }
+
     #if DEBUG
     private var uiTestBackupFileURL: URL? {
         let args = ProcessInfo.processInfo.arguments
@@ -166,18 +182,20 @@ struct BackupRestoreView: View {
                 .ignoresSafeArea()
             }
         }
-        .sheet(item: $preparedPlan, onDismiss: {
-            if let (summary, warning) = committedResult,
-               case .local(let onCommitted) = previewPresentation {
-                committedResult = nil
-                onCommitted(summary, warning)
-                return
+        .sheet(
+            item: Self.localPreviewBinding(
+                plan: $preparedPlan,
+                isCommitted: { committedResult != nil },
+                restoreService: restoreService
+            ),
+            onDismiss: {
+                if let (summary, warning) = committedResult,
+                   case .local(let onCommitted) = previewPresentation {
+                    committedResult = nil
+                    onCommitted(summary, warning)
+                }
             }
-            // If user swiped down to dismiss without confirming, cancel the unused plan cleanly.
-            if let plan = preparedPlan {
-                Task { _ = try? await restoreService.cancelImport(plan) }
-            }
-        }) { plan in
+        ) { plan in
             BackupRestorePreviewSheet(
                 plan: plan,
                 language: currentLanguage,

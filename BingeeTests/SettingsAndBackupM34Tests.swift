@@ -407,4 +407,40 @@ struct SettingsAndBackupM34Tests {
         #expect((try await database.coordinationState()) == beforeFailureCoords)
 
     }
+
+    @MainActor
+    @Test func localPreviewSwipeDismissCancelsUncommittedPlanAndKeepsCommittedPlan() async throws {
+        let database = try AppDatabase.makeDatabase(inMemory: true)
+        defer { try? database.close() }
+        let service = BackupRestoreService(database: database)
+        let fixture = try Self.androidFullReferenceURL()
+
+        var presented: PreparedBackupImportPlan? = try await service.prepareImport(from: fixture)
+        let uncommittedID = try #require(presented?.id)
+        var committed = false
+        let binding = BackupRestoreView.localPreviewBinding(
+            plan: Binding(get: { presented }, set: { presented = $0 }),
+            isCommitted: { committed },
+            restoreService: service
+        )
+
+        // Simulate SwiftUI swipe-to-dismiss clearing the sheet binding before onDismiss runs.
+        binding.wrappedValue = nil
+        #expect(presented == nil)
+        for _ in 0..<50 {
+            if await service.planStatus(for: uncommittedID) == .cancelled { break }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(await service.planStatus(for: uncommittedID) == .cancelled)
+
+        // A committed plan dismissed by the sheet must stay committed.
+        let second = try await service.prepareImport(from: fixture)
+        presented = second
+        _ = try await service.applyRestore(plan: second, confirmation: .confirmReplaceAllPortableData(for: second))
+        committed = true
+        binding.wrappedValue = nil
+        #expect(presented == nil)
+        try await Task.sleep(for: .milliseconds(30))
+        #expect(await service.planStatus(for: second.id) == .consumed)
+    }
 }

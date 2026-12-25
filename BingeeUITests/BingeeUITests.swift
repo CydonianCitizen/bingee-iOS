@@ -1059,6 +1059,11 @@ final class BingeeUITests: XCTestCase {
         XCTAssertTrue(movie.waitForExistence(timeout: 12))
         movie.tap()
         XCTAssertTrue(app.buttons["details.movie.toggle_watched"].firstMatch.waitForExistence(timeout: 12))
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "details.status_badge").count, 1)
+        let movieNavBar = app.navigationBars.firstMatch
+        let movieTitle = app.staticTexts["The Glass Observatory"].firstMatch
+        XCTAssertTrue(movieTitle.waitForExistence(timeout: 5))
+        XCTAssertGreaterThanOrEqual(movieTitle.frame.minY, movieNavBar.frame.maxY)
         capture("DetailHeader-Movie-NoBackdrop", app)
 
         let savedRatingButton = app.buttons["details.rating"].firstMatch
@@ -1098,6 +1103,10 @@ final class BingeeUITests: XCTestCase {
         XCTAssertTrue(series.waitForExistence(timeout: 12))
         series.tap()
         XCTAssertTrue(app.buttons["details.favorite"].firstMatch.waitForExistence(timeout: 12))
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "details.status_badge").count, 1)
+        let seriesNavBar = app.navigationBars.firstMatch
+        let seriesBadge = app.descendants(matching: .any).matching(identifier: "details.status_badge").firstMatch
+        XCTAssertGreaterThanOrEqual(seriesBadge.frame.minY, seriesNavBar.frame.maxY)
         capture("DetailHeader-Series-NoBackdrop", app)
     }
 

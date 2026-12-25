@@ -18,6 +18,33 @@ final class OnboardingRestoreF8UITests: XCTestCase {
     }
 
     @MainActor
+    func testOnboardingPreviewSwipeDismissAllowsReloadAndReturn() throws {
+        let backupURL = try stageRepositoryFile("BingeeTests/Fixtures/BackupV4/valid-full.json")
+        defer { try? FileManager.default.removeItem(at: backupURL) }
+
+        let app = launchOnboarding(with: backupURL)
+        app.buttons["onboarding.restore_backup"].tap()
+        XCTAssertTrue(app.navigationBars["Backup & Restore"].waitForExistence(timeout: 10))
+        let loadButton = app.buttons["backup.uitest.load_file"].firstMatch
+        XCTAssertTrue(loadButton.waitForExistence(timeout: 10))
+        loadButton.tap()
+
+        let previewBar = app.navigationBars["Import preview"]
+        XCTAssertTrue(previewBar.waitForExistence(timeout: 10))
+        let start = previewBar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.92))
+        start.press(forDuration: 0.05, thenDragTo: end)
+
+        XCTAssertTrue(loadButton.waitForExistence(timeout: 10))
+        loadButton.tap()
+        XCTAssertTrue(previewBar.waitForExistence(timeout: 10))
+        app.buttons["backup.preview.cancel"].firstMatch.tap()
+        XCTAssertTrue(loadButton.waitForExistence(timeout: 10))
+        app.buttons["onboarding.restore.done"].tap()
+        XCTAssertTrue(app.buttons["onboarding.restore_backup"].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
     private func launchOnboarding(with backupURL: URL) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [

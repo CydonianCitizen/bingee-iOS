@@ -17,6 +17,27 @@ struct DetailsAndCollectionsM33Tests {
         #expect(ViewingActivity(episodes: .init(minutes: 105)).watchTimePercentages == (0, 100))
     }
 
+    @MainActor
+    @Test func detailBackdropHeightClearsNavigationSafeAreaAcrossLayouts() {
+        let layouts: [(CGSize, CGFloat)] = [
+            (CGSize(width: 414, height: 896), 92),  // iPhone 11 portrait
+            (CGSize(width: 896, height: 414), 44),  // iPhone landscape
+            (CGSize(width: 402, height: 874), 106), // Dynamic Island portrait
+            (CGSize(width: 375, height: 667), 64),  // iPhone SE portrait
+            (CGSize(width: 834, height: 1194), 74)  // iPad portrait
+        ]
+        for (size, safeTop) in layouts {
+            let posterWidth = min(size.width * 0.28, 180)
+            let overlap = posterWidth * 0.75
+            let height = MediaDetailsView<Int>.backdropHeight(
+                viewportSize: size,
+                safeAreaTop: safeTop,
+                overlap: overlap
+            )
+            #expect(height - overlap >= safeTop + 16, "Header overlapped safe area for \(size)")
+        }
+    }
+
     private func makeRef(_ kind: MediaKind, _ id: String) throws -> MediaReference {
         let identifier = try #require(ExternalIdentifier(provider: .tmdb, literal: id))
         return MediaReference(kind: kind, identifier: identifier)

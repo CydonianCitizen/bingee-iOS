@@ -241,16 +241,31 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
 
     // MARK: - Adaptive Hero
 
+    static func backdropHeight(viewportSize: CGSize, safeAreaTop: CGFloat, overlap: CGFloat) -> CGFloat {
+        max(
+            min(viewportSize.width * 0.55, viewportSize.height * 0.4),
+            overlap + safeAreaTop + 16
+        )
+    }
+
     private func detailScroll<Content: View>(
         _ metadata: MediaItem.PortableMetadata,
         snapshot: MediaDetailsSnapshot? = nil,
         @ViewBuilder content: () -> Content
     ) -> some View {
         let sections = content()
+        let backdrop = snapshot?.backdropURL ?? initialBackdrop
+        let showBackdrop = backdrop != nil && backdrop != unavailableBackdrop
         return GeometryReader { viewport in
             ScrollView {
                 VStack(spacing: 0) {
-                    detailHeader(metadata, snapshot: snapshot, viewport: viewport)
+                    detailHeader(
+                        metadata,
+                        snapshot: snapshot,
+                        backdrop: backdrop,
+                        showBackdrop: showBackdrop,
+                        viewport: viewport
+                    )
                     sections
                 }
             }
@@ -264,25 +279,25 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                     force: true
                 )
             }
-            .ignoresSafeArea(edges: .top)
+            .ignoresSafeArea(edges: showBackdrop ? .top : [])
         }
     }
 
     private func detailHeader(
         _ metadata: MediaItem.PortableMetadata,
         snapshot: MediaDetailsSnapshot?,
+        backdrop: ExactText?,
+        showBackdrop: Bool,
         viewport: GeometryProxy
     ) -> some View {
         let kind = metadata.aliases.primary.kind
         let posterWidth = min(viewport.size.width * 0.28, 180)
-        let backdrop = snapshot?.backdropURL ?? initialBackdrop
-        let showBackdrop = backdrop != nil && backdrop != unavailableBackdrop
         let overlap = posterWidth * 0.75
         let topShade = colorScheme == .dark ? Color.black.opacity(0.35) : Color.white.opacity(0.28)
-        let statusBarInset = max(viewport.safeAreaInsets.top - 56, 0)
-        let backdropHeight = max(
-            min(viewport.size.width * 0.55, viewport.size.height * 0.4) + statusBarInset,
-            overlap + statusBarInset + 8
+        let backdropHeight = Self.backdropHeight(
+            viewportSize: viewport.size,
+            safeAreaTop: viewport.safeAreaInsets.top,
+            overlap: overlap
         )
         let layout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
@@ -295,6 +310,17 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
             metadata.runtime.map { Duration.seconds(Int64($0.value) * 60)
                 .formatted(.units(allowed: [.minutes], width: .abbreviated).locale(locale)) }
         ].compactMap { $0 }.joined(separator: " · ")
+        let originalTitle: String? = {
+            guard let original = metadata.originalTitle, original != metadata.title,
+                  !original.string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                return nil
+            }
+            return original.string
+        }()
+        let hasSubheaderDetails = originalTitle != nil
+            || snapshot?.productionStatus != nil
+            || snapshot?.seasonCount != nil
+            || snapshot?.episodeCount != nil
 
         return VStack(spacing: 0) {
             if showBackdrop {
@@ -332,12 +358,10 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                     Text(verbatim: facts)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
-                    if let snapshot {
-                        if let status = snapshot.trackingStatus {
-                            statusPill(status)
-                        } else {
-                            metadataPill(text: "Not in collection", systemImage: "tray")
-                        }
+                    if let status = snapshot?.trackingStatus {
+                        statusPill(status)
+                    } else {
+                        metadataPill(text: "Not in collection", systemImage: "tray")
                     }
                 }
                 .fixedSize(horizontal: false, vertical: true)
@@ -346,33 +370,25 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
             .padding(.horizontal, 24)
             .padding(.top, showBackdrop ? -overlap : 16)
 
-            VStack(alignment: .leading, spacing: 10) {
-                if let original = metadata.originalTitle, original != metadata.title,
-                   !original.string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    Text(verbatim: original.string).font(.subheadline).foregroundStyle(.secondary)
-                }
-                Group {
-                    if let status = snapshot?.trackingStatus {
-                        statusPill(status)
-                    } else {
-                        metadataPill(text: "Not in collection", systemImage: "tray")
+            if hasSubheaderDetails {
+                VStack(alignment: .leading, spacing: 10) {
+                    if let originalTitle {
+                        Text(verbatim: originalTitle).font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    if let status = snapshot?.productionStatus {
+                        Text(LocalizedStringKey(status)).accessibilityIdentifier("metadata.status")
+                    }
+                    if let count = snapshot?.seasonCount {
+                        LabeledContent("Seasons", value: String(count))
+                    }
+                    if let count = snapshot?.episodeCount {
+                        LabeledContent("Episodes", value: String(count))
                     }
                 }
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-                if let status = snapshot?.productionStatus {
-                    Text(LocalizedStringKey(status)).accessibilityIdentifier("metadata.status")
-                }
-                if let count = snapshot?.seasonCount {
-                    LabeledContent("Seasons", value: String(count))
-                }
-                if let count = snapshot?.episodeCount {
-                    LabeledContent("Episodes", value: String(count))
-                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 24)
+                .padding(.top, 16)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 24)
-            .padding(.top, 16)
         }
     }
 
