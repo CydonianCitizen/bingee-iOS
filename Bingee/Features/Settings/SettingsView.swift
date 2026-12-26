@@ -526,40 +526,38 @@ struct PrivacyAndCredentialsView: View {
     @Environment(\.locale) private var locale
 
     var body: some View {
-        Form {
-            Section("TMDB Credentials") {
-                CredentialEditor(repository: credentialRepository)
-            }
-            .listRowBackground(palette.navy ? palette.surface : nil)
+        CredentialEditor(repository: credentialRepository)
+            .scrollContentBackground(palette.navy ? .hidden : .automatic)
+            .background(palette.navy ? palette.canvas : Color.clear)
+            .navigationTitle(L10n.string("Privacy & Credentials", locale: locale))
+            .navigationBarTitleDisplayMode(.inline)
+    }
+}
 
-            Section("Local Storage & Privacy") {
-                privacyRow(
-                    title: "Offline-first local storage",
-                    detail: "The local database is excluded from device backups. Save a JSON v4 backup in Files before deleting the app or changing devices.",
-                    systemImage: "internaldrive"
-                )
-                privacyRow(
-                    title: "No accounts or tracking",
-                    detail: "bingee has no account system, proprietary cloud sync, analytics, or advertising SDKs.",
-                    systemImage: "hand.raised.shield"
-                )
-                privacyRow(
-                    title: "Keychain isolation",
-                    detail: "Your TMDB API Read Access Token is stored exclusively in the iOS Keychain on this device and is never included in portable backups.",
-                    systemImage: "key.fill"
-                )
-                privacyRow(
-                    title: "Network usage",
-                    detail: "Your collection works offline. Token validation, online search and metadata updates connect to TMDB.",
-                    systemImage: "network"
-                )
-            }
-            .listRowBackground(palette.navy ? palette.surface : nil)
+private struct LocalPrivacySection: View {
+    var body: some View {
+        Section("Local Storage & Privacy") {
+            privacyRow(
+                title: "Offline-first local storage",
+                detail: "The local database is excluded from device backups. Save a JSON v4 backup in Files before deleting the app or changing devices.",
+                systemImage: "internaldrive"
+            )
+            privacyRow(
+                title: "No accounts or tracking",
+                detail: "bingee has no account system, proprietary cloud sync, analytics, or advertising SDKs.",
+                systemImage: "hand.raised"
+            )
+            privacyRow(
+                title: "Keychain isolation",
+                detail: "Your TMDB API Read Access Token is stored exclusively in the iOS Keychain on this device and is never included in portable backups.",
+                systemImage: "key.fill"
+            )
+            privacyRow(
+                title: "Network usage",
+                detail: "Your collection works offline. Token validation, online search and metadata updates connect to TMDB.",
+                systemImage: "network"
+            )
         }
-        .scrollContentBackground(palette.navy ? .hidden : .automatic)
-        .background(palette.navy ? palette.canvas : Color.clear)
-        .navigationTitle(L10n.string("Privacy & Credentials", locale: locale))
-        .navigationBarTitleDisplayMode(.inline)
     }
 
     private func privacyRow(
@@ -710,7 +708,10 @@ struct AboutSettingsView: View {
 
 // MARK: - Shared TMDB Credential Editor (Reused by Onboarding & Privacy/Credentials)
 
+/// Onboarding embeds the editor in its own scroll view; Privacy & Credentials shows it as a native `Form`.
 struct CredentialEditor: View {
+    @Environment(\.palette) private var palette
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let repository: any CredentialRepository
     var completed: (() -> Void)?
     @State private var input = ""
@@ -719,6 +720,7 @@ struct CredentialEditor: View {
     @State private var error: LocalizedStringKey?
     @State private var confirming = false
     @State private var operation: Operation?
+    @State private var lastAction = Action.check
     @FocusState private var editing: Bool
     @AccessibilityFocusState private var announceError: Bool
 
@@ -728,72 +730,14 @@ struct CredentialEditor: View {
         let id = UUID()
     }
 
+    private static let tokenPage = URL(string: "https://www.themoviedb.org/settings/api")!
+
     var body: some View {
-        VStack(alignment: .leading, spacing: BingeeStyle.gap) {
-            if completed == nil || stored {
-                Label(stored ? L10n.settingsTMDBConfigured : L10n.settingsTMDBNotConfigured,
-                      systemImage: stored ? "lock.shield" : "wifi.slash")
-            }
-            Text("Use the API Read Access Token from your TMDB API settings. The legacy API key won’t work.")
-                .font(.subheadline).foregroundStyle(.primary)
-            Text("A token is optional. You can use your collection offline.")
-            Link("Get a TMDB token", destination: URL(string: "https://www.themoviedb.org/settings/api")!)
-            Text("TMDB API Read Access Token")
-                .font(.headline)
-                .accessibilityHidden(true)
-            SecureField("TMDB API Read Access Token", text: $input, prompt: Text(verbatim: ""))
-                .textInputAutocapitalization(.never).autocorrectionDisabled()
-                .textFieldStyle(.roundedBorder).privacySensitive()
-                .focused($editing).submitLabel(.done).onSubmit { editing = false }
-                .frame(minHeight: 44)
-                .accessibilityIdentifier("token.field")
-                .disabled(operation != nil)
-                .onChange(of: input) { if !input.isEmpty { error = nil; verified = false } }
-            if let error {
-                StatusMessage(error: error).accessibilityFocused($announceError)
-            }
-            if verified {
-                Label("Token verified", systemImage: "checkmark.shield")
-            }
-            if operation != nil {
-                ProgressView("Contacting Keychain or TMDB…")
-                Button("Cancel", role: .cancel) { operation = nil; readStatus() }
-                    .buttonStyle(.borderless)
-                    .frame(minHeight: 44)
+        Group {
+            if let completed {
+                onboardingEditor(completed)
             } else {
-                Button {
-                    begin(.save)
-                } label: {
-                    Text(stored ? LocalizedStringKey("Validate and replace") : "Validate and save")
-                        .fontWeight(.semibold)
-                        .frame(maxWidth: .infinity)
-                }
-                .bingeeProminentButtonStyle()
-                .tint(BingeeStyle.accent)
-                .foregroundStyle(BingeeStyle.accentForeground)
-                .controlSize(.large)
-                if stored {
-                    Button("Revalidate saved token") { begin(.check) }
-                        .buttonStyle(.borderless)
-                        .frame(minHeight: 44)
-                }
-            }
-            if let completed, operation == nil {
-                Button(action: completed) {
-                    Text(L10n.onboardingContinueOffline)
-                        .frame(maxWidth: .infinity)
-                }
-                .bingeeSecondaryButtonStyle()
-                .controlSize(.large)
-                .accessibilityIdentifier("onboarding.continue_offline")
-            }
-            if stored {
-                Button("Remove token", role: .destructive) { confirming = true }
-                    .buttonStyle(.borderless)
-                    .frame(minHeight: 44)
-                    .confirmationDialog("Remove the saved token?", isPresented: $confirming, titleVisibility: .visible) {
-                        Button("Remove token", role: .destructive) { begin(.remove) }
-                    } message: { Text("Your local collection and history will stay on this device.") }
+                settingsForm
             }
         }
         .onAppear { readStatus() }
@@ -823,6 +767,240 @@ struct CredentialEditor: View {
         }
     }
 
+    // MARK: Onboarding
+
+    private func onboardingEditor(_ completed: @escaping () -> Void) -> some View {
+        VStack(alignment: .leading, spacing: BingeeStyle.gap) {
+            onboardingTokenPanel
+            Spacer(minLength: 8)
+            if operation != nil {
+                ProgressView("Contacting Keychain or TMDB…")
+                Button("Cancel", role: .cancel, action: cancel)
+                    .buttonStyle(.borderless)
+                    .frame(minHeight: 44)
+            } else {
+                saveButton
+                    .tint(BingeeStyle.movieAccent)
+                    .foregroundStyle(Color.black)
+                Button(action: completed) {
+                    Text(L10n.onboardingContinueOffline)
+                        .frame(maxWidth: .infinity)
+                }
+                .bingeeSecondaryButtonStyle()
+                .controlSize(.large)
+                .accessibilityIdentifier("onboarding.continue_offline")
+                if stored {
+                    Group {
+                        Button("Revalidate saved token") { begin(.check) }
+                        removeButton
+                    }
+                    .buttonStyle(.borderless)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                }
+            }
+        }
+    }
+
+    private var onboardingTokenPanel: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ViewThatFits(in: .horizontal) {
+                HStack { connectionTitle; Spacer(); tokenLink }
+                VStack(alignment: .leading) { connectionTitle; tokenLink }
+            }
+            .padding(.horizontal, 16)
+            tokenField
+                .padding(.leading, 18)
+                .padding(.trailing, 10)
+                .frame(minHeight: 56)
+                .bingeeCardSurface(cornerRadius: 28)
+            Group {
+                if let error {
+                    StatusMessage(error: error)
+                        .font(.subheadline)
+                        .accessibilityFocused($announceError)
+                }
+                Text("Use the API Read Access Token from your TMDB API settings. The legacy API key won’t work.")
+                if stored {
+                    Label { Text(L10n.settingsTMDBConfigured) } icon: { statusIcon }
+                } else {
+                    Text("A token is optional. You can use your collection offline.")
+                }
+            }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 16)
+        }
+        .padding(.bottom, 8)
+        .frame(maxHeight: .infinity, alignment: .top)
+    }
+
+    private var connectionTitle: some View {
+        Text("TMDB Connection").font(.subheadline.weight(.semibold))
+            .foregroundStyle(.secondary).accessibilityAddTraits(.isHeader)
+    }
+
+    private var tokenLink: some View {
+        Link(destination: Self.tokenPage) {
+            HStack(spacing: 4) {
+                Text("Get a TMDB token").multilineTextAlignment(.leading)
+                Image(systemName: "arrow.up.right.square").accessibilityHidden(true)
+            }
+            .font(.subheadline)
+            .frame(minHeight: 44)
+        }
+    }
+
+    // MARK: Privacy & Credentials
+
+    private var settingsForm: some View {
+        Form {
+            Section("TMDB Credentials") {
+                statusRow
+                if let error, lastAction != .save { errorRow(error) }
+                if operation != nil, lastAction != .save {
+                    progressRow
+                } else if stored {
+                    Button { begin(.check) } label: {
+                        Label("Revalidate saved token", systemImage: "arrow.clockwise")
+                    }
+                    .disabled(operation != nil)
+                }
+            }
+            .listRowBackground(rowBackground)
+
+            Section {
+                tokenField
+                if let error, lastAction == .save { errorRow(error) }
+                if operation != nil, lastAction == .save { progressRow }
+                Link(destination: Self.tokenPage) {
+                    Label("Get a TMDB token", systemImage: "arrow.up.right.square")
+                }
+            } footer: {
+                Text("Use the API Read Access Token from your TMDB API settings. The legacy API key won’t work.")
+            }
+            .listRowBackground(rowBackground)
+
+            // A connected account only needs the prominent action once there is a token to replace it with.
+            if operation == nil, !stored || !input.isEmpty {
+                Section {
+                    saveButton
+                        .tint(BingeeStyle.accent)
+                        .foregroundStyle(BingeeStyle.accentForeground)
+                }
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+            }
+
+            if stored {
+                Section { removeButton.disabled(operation != nil) }
+                    .listRowBackground(rowBackground)
+            }
+
+            LocalPrivacySection()
+                .listRowBackground(rowBackground)
+        }
+    }
+
+    private var rowBackground: Color? { palette.navy ? palette.surface : nil }
+
+    private var statusRow: some View {
+        Label {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(stored ? L10n.settingsTMDBConfigured : L10n.settingsTMDBNotConfigured)
+                if verified {
+                    Text("Token verified").font(.footnote).foregroundStyle(.secondary)
+                } else if !stored {
+                    Text("A token is optional. You can use your collection offline.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+        } icon: {
+            statusIcon
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("token.status")
+    }
+
+    private var statusIcon: some View {
+        Image(systemName: stored ? "checkmark.shield.fill" : "wifi.slash")
+            .foregroundStyle(stored ? Color.green : Color.secondary)
+    }
+
+    private var progressRow: some View {
+        HStack(spacing: 12) {
+            ProgressView()
+            Text("Contacting Keychain or TMDB…")
+            Spacer(minLength: 8)
+            Button("Cancel", role: .cancel, action: cancel).buttonStyle(.borderless)
+        }
+    }
+
+    private func errorRow(_ error: LocalizedStringKey) -> some View {
+        StatusMessage(error: error).accessibilityFocused($announceError)
+    }
+
+    // MARK: Shared controls
+
+    private var tokenField: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "key.fill").foregroundStyle(.secondary).accessibilityHidden(true)
+                .frame(minWidth: 24)
+            SecureField("TMDB API Read Access Token", text: $input, prompt: Text("API Read Access Token"))
+                .textInputAutocapitalization(.never).autocorrectionDisabled()
+                .privacySensitive()
+                .focused($editing).submitLabel(.done).onSubmit { editing = false }
+                .frame(minHeight: 44)
+                .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
+                .accessibilityIdentifier("token.field")
+                .onChange(of: input) { if !input.isEmpty { error = nil; verified = false } }
+            if input.isEmpty {
+                if dynamicTypeSize.isAccessibilitySize {
+                    pasteButton.labelStyle(.iconOnly)
+                } else {
+                    pasteButton.labelStyle(.titleOnly)
+                }
+            } else {
+                Button("Clear", systemImage: "xmark.circle.fill") { input = ""; error = nil }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(.secondary)
+                    .secondaryActionTarget()
+                    .accessibilityIdentifier("token.clear")
+            }
+        }
+        .disabled(operation != nil)
+    }
+
+    /// The system paste control reads the clipboard without a permission alert.
+    private var pasteButton: some View {
+        PasteButton(payloadType: String.self) { input = $0.first ?? "" }
+            .buttonBorderShape(.capsule)
+    }
+
+    private var saveButton: some View {
+        Button {
+            begin(.save)
+        } label: {
+            Text(stored ? LocalizedStringKey("Validate and replace") : "Validate and save")
+                .fontWeight(.semibold)
+                .frame(maxWidth: .infinity)
+        }
+        .bingeeProminentButtonStyle()
+        .controlSize(.large)
+    }
+
+    private var removeButton: some View {
+        Button("Remove token", role: .destructive) { confirming = true }
+            .confirmationDialog("Remove the saved token?", isPresented: $confirming, titleVisibility: .visible) {
+                Button("Remove token", role: .destructive) { begin(.remove) }
+            } message: { Text("Your local collection and history will stay on this device.") }
+    }
+
+    private func cancel() {
+        operation = nil
+        readStatus()
+    }
+
     private func readStatus() {
         do { stored = try repository.readToken() != nil }
         catch { self.error = Self.message(error) }
@@ -832,6 +1010,7 @@ struct CredentialEditor: View {
         editing = false
         error = nil
         verified = false
+        lastAction = action
         operation = Operation(action: action)
     }
 

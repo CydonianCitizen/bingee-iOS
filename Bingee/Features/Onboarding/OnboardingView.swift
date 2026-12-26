@@ -7,31 +7,40 @@ struct OnboardingView: View {
     @State private var isShowingBackupRestore = false
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: BingeeStyle.gap) {
-                Image("BingeeLogo").renderingMode(.original).resizable().scaledToFit()
-                    .frame(height: 112)
-                    .accessibilityHidden(true)
-                Text(L10n.onboardingTitle).font(BingeeStyle.heading)
-                    .accessibilityAddTraits(.isHeader)
-                Text(L10n.onboardingSubtitle).multilineTextAlignment(.center)
-                CredentialEditor(repository: container.credentialRepository, completed: finish)
-                    .padding()
-                    .bingeeCardSurface(cornerRadius: 20)
-                Button {
-                    isShowingBackupRestore = true
-                } label: {
-                    Label("Restore from backup…", systemImage: "doc.badge.arrow.up")
-                        .frame(maxWidth: .infinity)
-                        .frame(minHeight: 44)
+        GeometryReader { viewport in
+            ScrollView {
+                VStack(spacing: 12) {
+                    VStack(spacing: 10) {
+                        Image("BingeeLogo").renderingMode(.original).resizable().scaledToFit()
+                            .frame(height: 80)
+                            .accessibilityHidden(true)
+                            .padding(.bottom, 6)
+                        Text(L10n.onboardingTitle)
+                            .font(.largeTitle.bold())
+                            .accessibilityAddTraits(.isHeader)
+                        Text(L10n.onboardingSubtitle)
+                            .foregroundStyle(.secondary)
+                    }
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 16)
+
+                    Spacer(minLength: 8)
+                    CredentialEditor(repository: container.credentialRepository, completed: finish)
+                    Button {
+                        isShowingBackupRestore = true
+                    } label: {
+                        Label("Restore from backup…", systemImage: "doc.badge.arrow.up")
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityIdentifier("onboarding.restore_backup")
                 }
-                .buttonStyle(.bordered)
-                .accessibilityIdentifier("onboarding.restore_backup")
+                .padding(20)
+                .frame(maxWidth: 480, minHeight: viewport.size.height)
+                .frame(maxWidth: .infinity)
             }
-            .padding(24).frame(maxWidth: 520)
-            .frame(maxWidth: .infinity)
+            .scrollDismissesKeyboard(.interactively)
         }
-        .scrollDismissesKeyboard(.interactively)
         .background(palette.canvas)
         .sheet(isPresented: $isShowingBackupRestore) {
             OnboardingBackupRestoreFlow(container: container, onFinish: finish) {

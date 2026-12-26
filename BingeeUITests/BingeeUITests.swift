@@ -492,6 +492,60 @@ final class BingeeUITests: XCTestCase {
     }
 
     @MainActor
+    func testTMDBCredentialSettingsValidateReplaceAndRemove() {
+        let app = launchCleanOfflineApp(skipOnboarding: true, m41SearchFixture: true)
+        openCredentialSettings(in: app)
+
+        let status = app.descendants(matching: .any).matching(identifier: "token.status").firstMatch
+        XCTAssertTrue(status.waitForExistence(timeout: 8))
+        XCTAssertTrue(status.label.contains("TMDB token configured"))
+        XCTAssertFalse(app.buttons["Validate and replace"].exists)
+        capture("Credentials-Connected", app)
+
+        app.buttons["Revalidate saved token"].tap()
+        wait(for: [expectation(for: NSPredicate(format: "label CONTAINS %@", "Token verified"), evaluatedWith: status)],
+             timeout: 10)
+
+        // A malformed replacement reports next to the field and keeps the saved token.
+        let field = app.secureTextFields["token.field"]
+        field.tap()
+        field.typeText("not-a-token")
+        capture("Credentials-Typing", app)
+        app.buttons["Validate and replace"].tap()
+        let formatError = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", "Check the token format")).firstMatch
+        XCTAssertTrue(formatError.waitForExistence(timeout: 8))
+        capture("Credentials-Error", app)
+        XCTAssertTrue(status.label.contains("TMDB token configured"))
+        app.buttons["token.clear"].tap()
+        XCTAssertTrue(app.buttons["Validate and replace"].waitForNonExistence(timeout: 5))
+        XCTAssertFalse(formatError.exists)
+
+        app.buttons["Remove token"].firstMatch.tap()
+        let confirm = app.sheets.buttons["Remove token"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        capture("Credentials-Remove", app)
+        confirm.tap()
+        wait(for: [expectation(for: NSPredicate(format: "label CONTAINS %@", "Offline mode"), evaluatedWith: status)],
+             timeout: 10)
+        XCTAssertTrue(app.buttons["Validate and save"].exists)
+        capture("Credentials-Offline", app)
+    }
+
+    @MainActor
+    private func openCredentialSettings(in app: XCUIApplication, tab: String = "Your bingee") {
+        let personal = tabButton(in: app, named: tab)
+        XCTAssertTrue(personal.waitForExistence(timeout: 15))
+        personal.tap()
+        let settings = app.buttons["your_bingee.settings_button"].firstMatch
+        XCTAssertTrue(settings.waitForExistence(timeout: 8))
+        settings.tap()
+        let row = app.buttons["settings.row.privacy_credentials"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 8))
+        row.tap()
+    }
+
+    @MainActor
     func testBasicNavigationAcrossTabsAndSettings() throws {
         let app = launchCleanOfflineApp(appearance: "dark")
 
