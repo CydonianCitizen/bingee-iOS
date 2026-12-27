@@ -285,7 +285,7 @@ struct BackupRestoreView: View {
                 Picker("Frequency", selection: Binding { frequency } set: { setAutomaticBackup($0) }) {
                     Text("Every day").tag(AutomaticBackupFrequency.daily)
                     Text("Every week").tag(AutomaticBackupFrequency.weekly)
-                    Text("Every month").tag(AutomaticBackupFrequency.monthly)
+                    Text("Every 30 days").tag(AutomaticBackupFrequency.monthly)
                 }
                 .accessibilityIdentifier("backup.automatic.frequency")
             }
@@ -755,8 +755,10 @@ struct BackupRestoreResultSheet: View {
                     .listRowBackground(palette.navy ? palette.surface : nil)
                 }
 
-                RestoredMetadataSection(coordinator: coordinator)
-                    .listRowBackground(palette.navy ? palette.surface : nil)
+                if summary.contents.hasRefreshableTitles {
+                    RestoredMetadataSection(coordinator: coordinator)
+                        .listRowBackground(palette.navy ? palette.surface : nil)
+                }
 
                 Section("Restored snapshot") {
                     LabeledContent("Source format", value: "v\(BackupPreviewPresenter.displayVersion)")
@@ -822,10 +824,16 @@ private struct RestoredMetadataSection: View {
                 }
                 .accessibilityIdentifier("backup.result.updating")
             } else if result?.outcome == .success {
-                Label("Titles updated.", systemImage: "checkmark.circle")
+                Label("Collection and favorites updated.", systemImage: "checkmark.circle")
                     .accessibilityIdentifier("backup.result.updated")
+            } else if result?.outcome == .empty {
+                Text("No titles in your collection or favorites to update.")
+                    .accessibilityIdentifier("backup.result.empty")
             } else {
-                if result != nil {
+                if result?.outcome == .skipped {
+                    Text("Update skipped. You can try again later.")
+                        .accessibilityIdentifier("backup.result.skipped")
+                } else if result != nil {
                     Text("Some titles could not be updated. Try again now or refresh Home later.")
                         .accessibilityIdentifier("backup.result.update_failed")
                 }
@@ -843,7 +851,7 @@ private struct RestoredMetadataSection: View {
         } header: {
             Text("Posters and episodes")
         } footer: {
-            Text("The backup contains your personal data, not posters or episode lists. Until you update from TMDB, finished series can appear under Watching. You can close this screen during the update.")
+            Text("TMDB updates posters and episodes for your collection and favorites. Until then, finished series may appear under Watching. You can close this screen during the update.")
         }
         .task {
             for await _ in coordinator.credentials.observeCredentialChanges() {

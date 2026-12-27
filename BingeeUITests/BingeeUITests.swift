@@ -1374,7 +1374,7 @@ final class BingeeUITests: XCTestCase {
         // Import Preview sheet
         let restoreButton = app.buttons[BingeeAccessibilityID.restoreButton].firstMatch
         XCTAssertTrue(app.navigationBars["Import preview"].waitForExistence(timeout: 8))
-        XCTAssertTrue(app.staticTexts["Version 4"].exists)
+        XCTAssertTrue(app.staticTexts["Version 1"].exists)
         capture("Backup-Preview-light", app)
 
         // Scroll to Restore button and trigger explicit destructive confirmation dialog
@@ -1421,12 +1421,48 @@ final class BingeeUITests: XCTestCase {
         let load = app.buttons["backup.uitest.load_file"].firstMatch
         XCTAssertTrue(load.waitForExistence(timeout: 10))
         load.tap()
-        XCTAssertTrue(app.staticTexts["Versione 4"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Versione 1"].waitForExistence(timeout: 15))
         app.descendants(matching: .any)["backup.preview.exported"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["2026-06-02T00:00:00Z"].waitForExistence(timeout: 5))
         capture("Preview-Italian", app)
         app.buttons["backup.preview.cancel"].firstMatch.tap()
         XCTAssertTrue(load.waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    private func restoreFromHome(_ app: XCUIApplication) {
+        let restore = app.buttons["home.restore"].firstMatch
+        XCTAssertTrue(restore.waitForExistence(timeout: 20))
+        restore.tap()
+        let load = app.buttons["backup.uitest.load_file"].firstMatch
+        XCTAssertTrue(load.waitForExistence(timeout: 10))
+        load.tap()
+        XCTAssertTrue(app.staticTexts["Version 1"].waitForExistence(timeout: 10))
+        let confirm = app.buttons[BingeeAccessibilityID.restoreButton].firstMatch
+        scrollUntilVisible(confirm, in: app, maxSwipes: 6)
+        confirm.tap()
+        app.buttons["backup.preview.confirm_replace"].firstMatch.tap()
+        let done = app.buttons["backup.result.done"].firstMatch
+        XCTAssertTrue(done.waitForExistence(timeout: 60))
+    }
+
+    @MainActor
+    func testListOnlyRestoreDoesNotOfferTMDB() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let json = #"""
+        {"formatId":"bingee-backup","schemaVersion":4,"exportedAt":"2026-03-01T00:00:00Z",
+         "movies":[{"tmdbId":1,"title":"Synthetic"}],"series":[],
+         "lists":[{"id":"00000000-0000-4000-8000-000000000001","name":"Synthetic","items":[{"type":"MOVIE","tmdbId":1}]}]}
+        """#
+        try Data(json.utf8).write(to: file)
+        let app = launchCleanOfflineApp(skipOnboarding: true, m34BackupFile: file.path)
+        restoreFromHome(app)
+        let lists = app.descendants(matching: .any)["backup.result.lists"].firstMatch
+        scrollUntilVisible(lists, in: app)
+        XCTAssertTrue(lists.exists)
+        XCTAssertFalse(app.descendants(matching: .any)["backup.result.connect"].firstMatch.exists)
+        XCTAssertFalse(app.buttons["backup.result.update"].firstMatch.exists)
     }
 
     @MainActor
@@ -1440,19 +1476,8 @@ final class BingeeUITests: XCTestCase {
         let output = folder.appendingPathComponent("output.json")
         try FileManager.default.copyItem(at: fixture, to: input)
         let app = launchCleanOfflineApp(skipOnboarding: true, m34BackupFile: input.path, m35ExportFile: output.path)
-        let restore = app.buttons["home.restore"].firstMatch
-        XCTAssertTrue(restore.waitForExistence(timeout: 20))
-        restore.tap()
-        let load = app.buttons["backup.uitest.load_file"].firstMatch
-        XCTAssertTrue(load.waitForExistence(timeout: 10))
-        load.tap()
-        XCTAssertTrue(app.staticTexts["Version 4"].waitForExistence(timeout: 10))
-        let confirm = app.buttons[BingeeAccessibilityID.restoreButton].firstMatch
-        scrollUntilVisible(confirm, in: app, maxSwipes: 6)
-        confirm.tap()
-        app.buttons["backup.preview.confirm_replace"].firstMatch.tap()
+        restoreFromHome(app)
         let done = app.buttons["backup.result.done"].firstMatch
-        XCTAssertTrue(done.waitForExistence(timeout: 60))
         // Without a token the result explains the missing posters and leads to the TMDB settings.
         XCTAssertTrue(app.descendants(matching: .any)["backup.result.connect"].firstMatch.waitForExistence(timeout: 5))
         capture("Restore-Result", app)

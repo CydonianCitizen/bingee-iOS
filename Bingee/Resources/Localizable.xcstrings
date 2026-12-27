@@ -11560,19 +11560,19 @@
         }
       }
     },
-    "Every month" : {
+    "Every 30 days" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Every month"
+            "value" : "Every 30 days"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ogni mese"
+            "value" : "Ogni 30 giorni"
           }
         }
       }
@@ -11679,19 +11679,53 @@
         }
       }
     },
-    "Titles updated." : {
+    "No titles in your collection or favorites to update." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Titles updated."
+            "value" : "No titles in your collection or favorites to update."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Titoli aggiornati."
+            "value" : "Nessun titolo da aggiornare nella raccolta o nei preferiti."
+          }
+        }
+      }
+    },
+    "Update skipped. You can try again later." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update skipped. You can try again later."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiornamento saltato. Puoi riprovare più tardi."
+          }
+        }
+      }
+    },
+    "Collection and favorites updated." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collection and favorites updated."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raccolta e preferiti aggiornati."
           }
         }
       }
@@ -11764,19 +11798,19 @@
         }
       }
     },
-    "The backup contains your personal data, not posters or episode lists. Until you update from TMDB, finished series can appear under Watching. You can close this screen during the update." : {
+    "TMDB updates posters and episodes for your collection and favorites. Until then, finished series may appear under Watching. You can close this screen during the update." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The backup contains your personal data, not posters or episode lists. Until you update from TMDB, finished series can appear under Watching. You can close this screen during the update."
+            "value" : "TMDB updates posters and episodes for your collection and favorites. Until then, finished series may appear under Watching. You can close this screen during the update."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il backup contiene i tuoi dati personali, non le locandine o gli elenchi degli episodi. Finché non aggiorni da TMDB, le serie finite possono comparire in “In visione”. Puoi chiudere questa schermata durante l’aggiornamento."
+            "value" : "TMDB aggiorna le locandine e gli episodi della raccolta e dei preferiti. Prima dell’aggiornamento, le serie finite potrebbero apparire tra quelle in visione. Puoi chiudere questa schermata durante l’aggiornamento."
           }
         }
       }

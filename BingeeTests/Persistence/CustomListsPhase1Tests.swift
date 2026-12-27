@@ -60,6 +60,50 @@ struct CustomListsPhase1Tests {
         #expect(try await db.read { try Int.fetchOne($0, sql: "SELECT count(*) FROM media") } == 0)
     }
 
+    @Test func appendAtLimitDoesNotRewritePositions() async throws {
+        let db = try AppDatabase.makeDatabase(inMemory: true)
+        defer { try? db.close() }
+        let store = PersonalTrackingStore(database: db)
+        let id = try await store.createList(name: #require(CustomListName("Synthetic")),
+                                            expecting: store.customLists().fence)
+        try await db.write { db in
+            try db.execute(sql: """
+                WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i<49999)
+                INSERT INTO media(id,kind,title) SELECT i,'MOVIE',X'41' FROM n;
+                INSERT INTO media_aliases(source,kind,external_id,media_id,is_alias)
+                    SELECT 'TMDB',kind,id,id,0 FROM media;
+                INSERT INTO custom_list_items SELECT ?,id,id-1 FROM media;
+                CREATE TRIGGER reject_reorder BEFORE UPDATE OF position ON custom_list_items
+                    BEGIN SELECT RAISE(ABORT,'Unexpected reorder'); END;
+                """, arguments: [id.rawValue])
+        }
+        let last = try metadata("50000")
+        try await store.addListItem(id, metadata: last, expecting: db.captureFence(checkRevision: true))
+        #expect(try await db.read {
+            try Int.fetchOne($0, sql: "SELECT position FROM custom_list_items WHERE media_id=50000")
+        } == 49_999)
+        let overflow = try metadata("50001")
+        await #expect(throws: CustomListError.limitExceeded) {
+            try await store.addListItem(id, metadata: overflow, expecting: db.captureFence(checkRevision: true))
+        }
+        #expect(try await db.read { try Int.fetchOne($0, sql: "SELECT count(*) FROM media") } == 50_000)
+    }
+
+    @Test func positionGapIsRejected() async throws {
+        let db = try AppDatabase.makeDatabase(inMemory: true)
+        defer { try? db.close() }
+        let store = PersonalTrackingStore(database: db)
+        let id = try await store.createList(name: #require(CustomListName("Synthetic")),
+                                            expecting: store.customLists().fence)
+        try await store.addListItem(id, metadata: metadata("42"), at: 0, expecting: store.customLists().fence)
+        await #expect(throws: PersistenceError.invalidRecord) {
+            try await db.write { db in
+                try db.execute(sql: "UPDATE custom_list_items SET position=1")
+                try PortableSchema.validateLists(db)
+            }
+        }
+    }
+
     @Test func precisionDoesNotInventOrEraseDays() async throws {
         let db = try AppDatabase.makeDatabase(inMemory: true)
         defer { try? db.close() }

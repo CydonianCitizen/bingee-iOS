@@ -10,7 +10,7 @@ Il file conserva raccolta, progressi ed episodi visti, valutazioni, preferiti, a
 
 ## Backup automatico
 
-È facoltativo e spento finché l’utente non lo attiva. Salva lo stesso file JSON v4 nella cartella Documenti dell’app, ogni giorno, settimana o mese, quando l’app torna in primo piano. Restano le ultime 5 copie, visibili in File e incluse nel backup del dispositivo. Le liste personali, anche vuote, vengono salvate. Solo un archivio senza titoli e senza liste salta la copia. La rotazione elimina esclusivamente le copie contrassegnate dall’app. Le copie precedenti prive del contrassegno restano disponibili per il recupero. Disattivare il backup interrompe anche la copia in preparazione.
+È facoltativo e spento finché l’utente non lo attiva. Salva lo stesso file JSON v4 nella cartella Documenti dell’app, ogni giorno, ogni settimana oppure ogni 30 giorni, quando l’app torna in primo piano. Restano le ultime 5 copie, visibili in File e incluse nel backup del dispositivo. Le liste personali, anche vuote, vengono salvate. Solo un archivio senza titoli e senza liste salta la copia. La rotazione elimina esclusivamente le copie contrassegnate dall’app. Le copie precedenti prive del contrassegno restano disponibili per il recupero. Disattivare il backup interrompe anche la copia in preparazione.
 
 ## Ripristino
 

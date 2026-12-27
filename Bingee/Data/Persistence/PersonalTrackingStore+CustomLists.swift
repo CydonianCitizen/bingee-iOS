@@ -183,16 +183,24 @@ extension PersonalTrackingStore {
     }
 
     private static func insertListItem(_ db: Database, id: CustomListID, media: MediaLocalID, at position: Int?) throws {
-        guard try listIDs(db).contains(id.rawValue) else { throw CustomListError.listNotFound }
-        var items = try listItemIDs(db, id)
-        let target = position ?? items.count
-        guard (0...items.count).contains(target) else { throw CustomListError.invalidPosition }
-        guard !items.contains(media.value) else { throw CustomListError.alreadyPresent }
-        guard items.count < 50_000 else { throw CustomListError.limitExceeded }
-        items.insert(media.value, at: target)
+        guard let row = try Row.fetchOne(db, sql: """
+            SELECT (SELECT count(*) FROM custom_list_items WHERE list_id=l.id) AS item_count,
+                   EXISTS(SELECT 1 FROM custom_list_items WHERE list_id=l.id AND media_id=?) AS present
+            FROM custom_lists l WHERE l.id=?
+            """, arguments: [media.value, id.rawValue]) else { throw CustomListError.listNotFound }
+        let count: Int = row["item_count"]
+        let target = position ?? count
+        guard (0...count).contains(target) else { throw CustomListError.invalidPosition }
+        guard !(row["present"] as Bool) else { throw CustomListError.alreadyPresent }
+        guard count < 50_000 else { throw CustomListError.limitExceeded }
         try db.execute(sql: "INSERT INTO custom_list_items VALUES (?, ?, ?)",
-                       arguments: [id.rawValue, media.value, items.count - 1])
-        try orderItems(db, id, items)
+                       arguments: [id.rawValue, media.value, count])
+        if target < count {
+            var items = try listItemIDs(db, id)
+            let added = items.removeLast()
+            items.insert(added, at: target)
+            try orderItems(db, id, items)
+        }
     }
 
     func removeListItem(_ id: CustomListID, media: MediaLocalID, expecting fence: WriteFence) async throws {

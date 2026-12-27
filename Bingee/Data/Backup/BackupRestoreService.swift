@@ -265,6 +265,8 @@ struct BackupContentsSummary: Equatable, Sendable {
     let completions: Int
     let abandoned: Int
 
+    var hasRefreshableTitles: Bool { library > 0 || favorites > 0 }
+
     static func fetch(_ db: Database) throws -> Self {
         guard let row = try Row.fetchOne(db, sql: """
             WITH facts AS (

@@ -38,6 +38,28 @@ struct BackupListsPhase2Tests {
         #expect(try await db.read { try Int.fetchOne($0, sql: "SELECT count(*) FROM media WHERE release_year IS NOT NULL AND release_day IS NULL") } == 2)
     }
 
+    @Test func restoredListAloneDoesNotOfferMetadataRefresh() async throws {
+        let f = try MetadataRefreshM43Tests.Fixture { _, _ in
+            Issue.record("Unexpected TMDB request")
+            return (500, "{}")
+        }
+        let restore = BackupRestoreService(database: f.store.database)
+        var document = BackupV4Document(exportedAt: HomeFixture.now, movies: [.init(tmdbId: 1, title: "Synthetic")],
+            series: [], lists: [.init(id: "00000000-0000-4000-8000-000000000001", name: "Synthetic",
+                                     items: [.init(kind: .movie, tmdbId: 1)])])
+        let plan = try await restore.prepareImport(data: BackupV4Encoder.encodeToData(document))
+        let outcome = try await restore.applyRestore(plan: plan, confirmation: .confirmReplaceAllPortableData(for: plan))
+        let summary = try #require(outcome.commitSummary)
+        #expect(!summary.contents.hasRefreshableTitles)
+        #expect(await f.refresh.refreshCalendar().outcome == .empty)
+        #expect(f.calls.withLock { $0.isEmpty })
+        document.movies[0].favorite = true
+        #expect(document.contentsSummary.hasRefreshableTitles)
+        document.movies[0].favorite = false
+        document.movies[0].addedAt = HomeFixture.now
+        #expect(document.contentsSummary.hasRefreshableTitles)
+    }
+
     @Test func arbitraryOrderAliasesAndUnknownFields() throws {
         var root = try #require(JSONSerialization.jsonObject(with: fixture("valid-lists-v4.json")) as? [String: Any])
         var lists = try #require(root["lists"] as? [[String: Any]])

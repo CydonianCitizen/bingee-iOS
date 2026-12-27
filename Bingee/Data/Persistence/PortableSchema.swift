@@ -43,14 +43,13 @@ enum PortableSchema {
                   let text = String(data: name, encoding: .utf8), CustomListName(text) != nil else {
                 throw PersistenceError.invalidRecord
             }
-            let positions = try Int.fetchAll(db, sql: """
-                SELECT position FROM custom_list_items WHERE list_id = ? ORDER BY position
-                """, arguments: [row["id"] as String])
-            total += positions.count
-            guard positions.count <= 50_000, total <= 100_000,
-                  positions.enumerated().allSatisfy({ $0.offset == $0.element }) else {
-                throw PersistenceError.invalidRecord
-            }
+            // Positions are unique per list, so the two endpoints and the count prove continuity.
+            guard let count = try Int.fetchOne(db, sql: """
+                SELECT count(*) FROM custom_list_items WHERE list_id = ?
+                HAVING count(*) = 0 OR (min(position) = 0 AND max(position) = count(*) - 1)
+                """, arguments: [row["id"] as String]) else { throw PersistenceError.invalidRecord }
+            total += count
+            guard count <= 50_000, total <= 100_000 else { throw PersistenceError.invalidRecord }
         }
         let distinct = try Int.fetchOne(db, sql: "SELECT count(DISTINCT media_id) FROM custom_list_items") ?? 0
         guard distinct <= 50_000 else { throw PersistenceError.invalidRecord }

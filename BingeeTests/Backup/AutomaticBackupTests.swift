@@ -73,6 +73,21 @@ struct AutomaticBackupTests {
         #expect(f.files.count == AutomaticBackup.keptCopies + 1)
     }
 
+    @Test func thirtyDayIntervalCrossesFebruary() async throws {
+        let f = try Fixture()
+        defer { try? FileManager.default.removeItem(at: f.directory) }
+        try await HomeFixture.seed(f.database)
+        f.now.withLock { $0 = PortableInstant(iso8601: "2026-02-01T12:00:00Z")! }
+        f.backup.frequency = .monthly
+        await f.backup.runIfDue()
+        f.advance(days: 29)
+        await f.backup.runIfDue()
+        #expect(f.files.count == 1)
+        f.advance(days: 1)
+        await f.backup.runIfDue()
+        #expect(f.files.count == 2 && f.backup.latest?.day.iso8601 == "2026-03-03")
+    }
+
     @Test func emptyCollectionNeverReplacesCopiesAndOffersRecovery() async throws {
         let f = try Fixture()
         defer { try? FileManager.default.removeItem(at: f.directory) }
