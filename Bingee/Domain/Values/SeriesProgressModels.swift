@@ -29,10 +29,13 @@ public enum SeasonCoverageStatus: Hashable, Sendable {
         self == .complete || self == .knownEmpty
     }
 
-    public init(declared: SeasonCoverage?, storedEpisodeCount: Int) {
+    /// Watched episodes the provider has withdrawn stay stored, so a watched surplus does not reduce coverage.
+    public init(declared: SeasonCoverage?, storedEpisodeCount: Int, watchedEpisodeCount: Int = 0) {
+        let surplus = max(0, storedEpisodeCount - Int(declared?.declaredEpisodeCount ?? 0))
+        let currentEpisodeCount = watchedEpisodeCount >= surplus ? storedEpisodeCount - surplus : storedEpisodeCount
         if let declared, declared.isKnownEmpty, storedEpisodeCount == 0 {
             self = .knownEmpty
-        } else if let declared, declared.hasCompleteCoverage(storedEpisodeCount: storedEpisodeCount) {
+        } else if let declared, declared.hasCompleteCoverage(storedEpisodeCount: currentEpisodeCount) {
             self = .complete
         } else {
             self = storedEpisodeCount == 0 ? .unknown : .partial
@@ -252,7 +255,8 @@ public enum SeriesProgressPolicy {
     ) -> SeasonProgressSummary {
         let coverageStatus = SeasonCoverageStatus(
             declared: declaredCoverage,
-            storedEpisodeCount: storedEpisodeCount
+            storedEpisodeCount: storedEpisodeCount,
+            watchedEpisodeCount: watchedEpisodeCount
         )
 
         return SeasonProgressSummary(

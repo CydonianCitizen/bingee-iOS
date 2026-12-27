@@ -599,8 +599,10 @@ struct PersonalTrackingM22Tests {
             #expect(try await store.clearSeriesCompletionDate(for: seriesRef) == SeriesCompletion(completedAt: tComplete, watchedDate: nil))
             #expect(try await db.coordinationState().revision == revAfterClear)
 
-            // 9. Explicit regular unmark reverses completion -> deletes series_completion!
+            // 9. Unmarking the post-completion episode preserves completion (D-07); unmarking an original one deletes it.
             #expect(try await store.markEpisodeUnwatched(reference: s2e1) == true)
+            #expect(try await store.seriesCompletion(for: seriesRef) == cleared)
+            #expect(try await store.markEpisodeUnwatched(reference: s1e1) == true)
             #expect(try await store.seriesCompletion(for: seriesRef) == nil)
 
             // 10. Abandoning a series outside the library fails with libraryMembershipRequired.
@@ -764,7 +766,8 @@ struct PersonalTrackingM22Tests {
         #expect(noRegularOut.trackingStatus == nil)
         #expect(noRegularOut.historicalCompletion == hist)
 
-        // 2. Stored > declared (e.g. declared=1, stored=2) -> partial coverage, NOT complete.
+        // 2. Stored > declared (e.g. declared=1, stored=3) with an unwatched surplus -> partial coverage, NOT complete.
+        // A watched surplus is an episode the provider withdrew, covered in MetadataRefreshM43Tests.
         let s1Num = try #require(SeasonNumber(1))
         let overStored = SeriesProgressPolicy.evaluateSeries(
             seasons: [
@@ -773,7 +776,8 @@ struct PersonalTrackingM22Tests {
                     declaredCoverage: SeasonCoverage(declaredEpisodeCount: 1),
                     episodes: [
                         EpisodeProgressInput(airDate: past, isWatched: true),
-                        EpisodeProgressInput(airDate: past, isWatched: true)
+                        EpisodeProgressInput(airDate: past, isWatched: false),
+                        EpisodeProgressInput(airDate: past, isWatched: false)
                     ]
                 )
             ],
@@ -1603,8 +1607,14 @@ struct PersonalTrackingM22Tests {
             }
             #expect(try await store.seriesCompletion(for: series) == historical)
 
-            // 7. Explicit user reversal (markEpisodeUnwatched) still clears series_completion per DOMAIN-PROGRESS-002.
+            // 7. Unmarking episodes watched after completion preserves it, one at a time or by season (D-07).
             #expect(try await store.markEpisodeUnwatched(reference: s2e2) == true)
+            #expect(try await store.seriesCompletion(for: series) == historical)
+            #expect(try await store.markSeasonUnwatched(reference: s2) == 1)
+            #expect(try await store.seriesCompletion(for: series) == historical)
+
+            // 8. Reversing an episode that was part of the completion still clears it per DOMAIN-PROGRESS-002.
+            #expect(try await store.markEpisodeUnwatched(reference: s1e1) == true)
             #expect(try await store.seriesCompletion(for: series) == nil)
         }
     }

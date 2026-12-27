@@ -37,8 +37,21 @@ actor MetadataRefreshCoordinator {
 
     var consumerCount: Int { flights.values.reduce(0) { $0 + $1.waiters.count } }
 
-    // Force bypasses the age check only. Identical fenced requests share one fetch and commit.
+    // Another commit, such as a sibling season or a watched mark, can overtake a response in flight.
+    // The stale response is never applied: Details fetches again under a new fence.
     func refresh(_ reference: MediaReference, season: SeasonNumber? = nil, force: Bool = false, calendar: CalendarRun? = nil) async throws {
+        for _ in 0..<(calendar == nil ? 3 : 0) {
+            do {
+                return try await refreshOnce(reference, season: season, force: force, calendar: nil)
+            } catch PersistenceError.staleRevision {
+                try Task.checkCancellation()
+            }
+        }
+        try await refreshOnce(reference, season: season, force: force, calendar: calendar)
+    }
+
+    // Force bypasses the age check only. Identical fenced requests share one fetch and commit.
+    private func refreshOnce(_ reference: MediaReference, season: SeasonNumber?, force: Bool, calendar: CalendarRun?) async throws {
         try Task.checkCancellation()
         let fence = try await store.database.captureFence(checkLanguage: true, checkRevision: true)
         guard let language = fence.language, let revision = fence.revision else { throw PersistenceError.invalidRecord }

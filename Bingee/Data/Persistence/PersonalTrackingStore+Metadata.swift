@@ -79,16 +79,18 @@ extension PersonalTrackingStore {
                 let id = try seasonTargets.match(
                     db, season: true, parent: parent.value,
                     identifier: key.reference.identifier, position: key.number.value)
+                let listed = try Set((season.episodes ?? []).map { try PortableStore.tmdbID($0.identity.reference.identifier) })
                 let children = try (season.episodes ?? []).map { child in
                     guard child.identity.season == key.reference else { throw PersistenceError.invalidRecord }
                     return try episodeTargets.match(
                         db, season: false, parent: id ?? -1 - Int64(index),
                         identifier: child.identity.reference.identifier,
-                        position: child.identity.number.value)
+                        position: child.identity.number.value, listed: listed)
                 }
-                return (id, children)
+                return (id, children, try id.map { try EpisodeLayout(db, season: $0, response: season, targets: children) })
             }
-            for (season, (id, children)) in zip(seasons, plan) {
+            for (season, (id, children, layout)) in zip(seasons, plan) {
+                if try layout?.apply(db) == true { changed = true }
                 let key = season.identity
                 var m = season.metadata
                 m.posterURL = try artwork(m.posterURL)
@@ -193,23 +195,88 @@ private struct Targets {
 
     mutating func match(
         _ db: Database, season: Bool, parent: Int64,
-        identifier: ExternalIdentifier, position: Int32
+        identifier: ExternalIdentifier, position: Int32, listed: Set<Int64> = []
     ) throws -> Int64? {
         let external = try PortableStore.tmdbID(identifier)
         guard references.insert(external).inserted, positions[parent, default: []].insert(position).inserted
         else { throw PersistenceError.invalidRecord }
         let table = season ? "seasons" : "episodes"
         let owner = season ? "media_id" : "season_id"
-        let matches = try Row.fetchAll(
+        var matches = try Row.fetchAll(
             db,
             sql: """
-                SELECT id, \(owner) AS owner FROM \(table)
+                SELECT id, \(owner) AS owner, external_id FROM \(table)
                 WHERE (source='TMDB' AND external_id=?) OR (\(owner)=? AND position=?)
                 """, arguments: [external, parent, position])
+        if !season {
+            // The provider ID wins. A position identifies an episode only when its row has no ID of its own
+            // in the response, so renumbered episodes keep their viewing.
+            let known = matches.filter { $0["external_id"] == external }
+            matches = known.isEmpty ? matches.filter { !listed.contains($0["external_id"]) } : known
+        }
         guard let row = matches.first else { return nil }
         let id: Int64 = row["id"]
         guard matches.count == 1, row["owner"] as Int64 == parent, rows.insert(id).inserted
         else { throw PersistenceError.invalidRecord }
         return id
+    }
+}
+
+/// Position changes that must precede the per-episode updates of one stored season.
+private struct EpisodeLayout {
+    // Withdrawn episodes the user watched stay, past any real episode number.
+    private static let withdrawnPosition: Int32 = 10_000
+    private var removed: [Int64] = []
+    private var relocated: [(id: Int64, position: Int32)] = []
+
+    init(_ db: Database, season: Int64, response: SeasonResponse, targets: [Int64?]) throws {
+        let episodes = response.episodes ?? []
+        guard !episodes.isEmpty else { return }
+        var destination: [Int64: Int32] = [:]
+        for (episode, target) in zip(episodes, targets) {
+            if let target { destination[target] = episode.identity.number.value }
+        }
+        let claimed = Set(episodes.map(\.identity.number.value))
+        // The season endpoint lists every episode and declares no count. A list shorter than
+        // its own declared count proves nothing about the missing ones.
+        let isComplete = response.declared.map { Int($0) == episodes.count } ?? true
+        let rows = try Row.fetchAll(db, sql: """
+            SELECT e.id, e.position, ev.episode_id IS NOT NULL AS watched
+            FROM episodes e LEFT JOIN episode_viewing ev ON ev.episode_id=e.id
+            WHERE e.season_id=? ORDER BY e.position
+            """, arguments: [season])
+        // Both provider and imported positions may use the entire positive Int32 range.
+        let occupied = claimed.union(rows.map { $0["position"] as Int32 })
+        var free = Int64(Self.withdrawnPosition)
+        func nextPosition() throws -> Int32 {
+            while let candidate = Int32(exactly: free) {
+                free += 1
+                if !occupied.contains(candidate) { return candidate }
+            }
+            throw PersistenceError.invalidRecord
+        }
+        for row in rows {
+            let id: Int64 = row["id"]
+            let position: Int32 = row["position"]
+            if let target = destination[id] {
+                if target != position { relocated.append((id, try nextPosition())) }
+            } else if isComplete, !(row["watched"] as Bool) {
+                removed.append(id)
+            } else if isComplete {
+                // Leaving it in place would let a future episode with this number inherit its viewing.
+                guard position < Self.withdrawnPosition else { continue }
+                relocated.append((id, try nextPosition()))
+            } else if claimed.contains(position) {
+                throw PersistenceError.invalidRecord
+            }
+        }
+    }
+
+    func apply(_ db: Database) throws -> Bool {
+        for id in removed { try db.execute(sql: "DELETE FROM episodes WHERE id=?", arguments: [id]) }
+        for (id, position) in relocated {
+            try db.execute(sql: "UPDATE episodes SET position=? WHERE id=?", arguments: [position, id])
+        }
+        return !(removed.isEmpty && relocated.isEmpty)
     }
 }

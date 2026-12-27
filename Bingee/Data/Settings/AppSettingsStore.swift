@@ -45,6 +45,7 @@ final class AppSettingsStore {
         static let localNotificationsEnabled = "bingee.notifications.local_enabled"
         static let navy = "bingee.appearance.navy"
         static let textSizePreference = "bingee.appearance.text_size"
+        static let automaticBackup = "bingee.backup.automatic"
     }
 
     private let defaults: UserDefaults
@@ -70,6 +71,11 @@ final class AppSettingsStore {
         }
     }
 
+    /// How often a JSON copy is saved in the app's folder. nil turns automatic backup off.
+    var automaticBackup: AutomaticBackupFrequency? {
+        didSet { defaults.set(automaticBackup?.rawValue, forKey: Keys.automaticBackup) }
+    }
+
     // Portable DARK uses the native palette unless this device opts into navy.
     var navy: Bool {
         didSet { defaults.set(navy, forKey: Keys.navy) }
@@ -78,6 +84,7 @@ final class AppSettingsStore {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         navy = defaults.bool(forKey: Keys.navy)
+        automaticBackup = defaults.string(forKey: Keys.automaticBackup).flatMap(AutomaticBackupFrequency.init)
         self.hasCompletedOnboarding = defaults.bool(forKey: Keys.hasCompletedOnboarding)
         self.localNotificationsEnabled = defaults.bool(forKey: Keys.localNotificationsEnabled)
         if let raw = defaults.string(forKey: Keys.textSizePreference),

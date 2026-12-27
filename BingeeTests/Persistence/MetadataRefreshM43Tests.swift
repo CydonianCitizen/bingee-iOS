@@ -163,7 +163,13 @@ struct MetadataRefreshM43Tests {
             try await f.store.reconcileMetadata(newer, seasons: [], expecting: fence)
         }
         gate.signal()
-        await #expect(throws: (any Error).self) { try await request.value }
+        if change == .personal || change == .superseded {
+            // The overtaken response is dropped and Details fetches again under a new fence.
+            try await request.value
+            #expect(f.calls.withLock { $0.count } == 3)
+        } else {
+            await #expect(throws: (any Error).self) { try await request.value }
+        }
         let current = try #require(try await f.store.mediaDetailsSnapshot(for: movie))
         #expect(current.metadata.title.string != "Delayed")
         if change == .personal { #expect(current.isFavorite) }
@@ -172,5 +178,130 @@ struct MetadataRefreshM43Tests {
             #expect(try await f.store.metadataStamp(for: movie, season: nil) == nil)
         }
         #expect(await f.refresh.consumerCount == 0)
+    }
+
+    private static func title(_ count: Int) -> String {
+        #"{"id":500,"name":"Coast","status":"Returning Series","first_air_date":"2025-01-01","seasons":[{"id":51,"season_number":1,"episode_count":\#(count)}]}"#
+    }
+
+    private static func season(_ episodes: [(id: Int, number: Int)]) -> String {
+        let rows = episodes.map { #"{"id":\#($0.id),"season_number":1,"episode_number":\#($0.number),"name":"E\#($0.id)","air_date":"2025-02-01"}"# }
+        return #"{"id":51,"season_number":1,"episodes":[\#(rows.joined(separator: ","))]}"#
+    }
+
+    private func episode(_ id: String) -> EpisodeReference {
+        EpisodeReference(identifier: ExternalIdentifier(provider: .tmdb, literal: id)!)
+    }
+
+    private func storedEpisodes(_ f: Fixture) async throws -> [String] {
+        try await f.store.database.read {
+            try Row.fetchAll($0, sql: "SELECT external_id, position FROM episodes ORDER BY position").map {
+                "\($0["external_id"] as Int64)@\($0["position"] as Int32)"
+            }
+        }
+    }
+
+    @Test func titleSeasonAndPersonalChangesDoNotCancelEachOther() async throws {
+        let f = try Fixture { path, _ in
+            Thread.sleep(forTimeInterval: 0.02)
+            return (200, path.hasSuffix("/season/1") ? Self.season([(511, 1), (512, 2)]) : Self.title(2))
+        }
+        try await f.refresh.refresh(series)
+        try await f.refresh.refresh(series, season: first)
+        for _ in 0..<10 {
+            async let title: Void = f.refresh.refresh(series, force: true)
+            async let season: Void = f.refresh.refresh(series, season: first, force: true)
+            _ = try await (title, season)
+        }
+        let before = f.calls.withLock { $0.count }
+        let refresh = Task { try await f.refresh.refresh(series, force: true) }
+        while f.calls.withLock({ $0.count }) == before { try await Task.sleep(for: .milliseconds(1)) }
+        _ = try await f.store.markEpisodeWatched(reference: episode("511"))
+        try await refresh.value
+        #expect(try await f.store.episodeViewing(for: episode("511")) != nil)
+    }
+
+    @Test func withdrawnAndRenumberedEpisodesKeepViewingAndCompletion() async throws {
+        // Two episodes swap while an unwatched one is withdrawn, a watched one is withdrawn, then its number is reused.
+        let lists: [[(id: Int, number: Int)]] = [
+            [(511, 1), (512, 2), (513, 3)], [(511, 2), (512, 1)], [(511, 1)], [(511, 1), (514, 2)]
+        ]
+        let f = try Fixture { path, n in
+            let list = lists[min(n, lists.count) - 1]
+            return (200, path.hasSuffix("/season/1") ? Self.season(list) : Self.title(list.count))
+        }
+        func reload() async throws {
+            try await f.refresh.refresh(series, force: true)
+            try await f.refresh.refresh(series, season: first, force: true)
+        }
+        try await reload()
+        _ = try await f.store.addToLibrary(reference: series)
+        _ = try await f.store.markEpisodeWatched(reference: episode("511"))
+        let kept = try await f.store.episodeViewing(for: episode("511"))
+
+        try await reload()
+        #expect(try await storedEpisodes(f) == ["512@1", "511@2"])
+        #expect(try await f.store.episodeViewing(for: episode("511")) == kept)
+        #expect(try await f.store.episodeViewing(for: episode("512")) == nil)
+        #expect(try await f.store.database.read { try Int.fetchOne($0, sql: "SELECT count(*) FROM release_events WHERE episode_id IS NOT NULL") } == 2)
+        _ = try await f.store.markEpisodeWatched(reference: episode("512"))
+
+        try await reload()
+        #expect(try await storedEpisodes(f) == ["511@1", "512@10000"])
+        #expect(try await f.store.episodeViewing(for: episode("512")) != nil)
+        #expect(try #require(try await f.store.seriesProgress(for: series)).evaluation.isDerivedComplete)
+        #expect(try await f.store.continueWatchingSnapshot().entries.isEmpty)
+
+        try await reload()
+        #expect(try await storedEpisodes(f) == ["511@1", "514@2", "512@10000"])
+        #expect(try await f.store.episodeViewing(for: episode("514")) == nil)
+        #expect(try await f.store.continueWatchingSnapshot().entries.first?.nextEpisode.reference == episode("514"))
+    }
+
+    @Test func calendarRefreshAfterRestoreRecoversFinishedSeries() async throws {
+        let f = try Fixture { path, _ in
+            (200, path.hasSuffix("/season/1") ? Self.season([(511, 1), (512, 2)]) : Self.title(2))
+        }
+        try await f.refresh.refresh(series)
+        try await f.refresh.refresh(series, season: first)
+        _ = try await f.store.addToLibrary(reference: series)
+        _ = try await f.store.markSeasonWatched(reference: SeasonReference(identifier: ExternalIdentifier(provider: .tmdb, literal: "51")!))
+        #expect(try await f.store.collectionsSnapshot().watched.count == 1)
+        let data = try await BackupExportService(database: f.store.database).testExport().data
+        let restore = BackupRestoreService(database: f.store.database)
+        let plan = try await restore.prepareImport(data: data)
+        _ = try await restore.applyRestore(plan: plan, confirmation: .confirmReplaceAllPortableData(for: plan))
+        #expect(try await f.store.collectionsSnapshot().watching.count == 1)
+        #expect(await f.refresh.refreshCalendar().outcome == .success)
+        let after = try await f.store.collectionsSnapshot()
+        #expect(after.watched.count == 1 && after.watching.isEmpty)
+    }
+
+    @Test(arguments: [false, true])
+    func restoredMaximumPositionAndLastLaterViewing(wholeSeason: Bool) async throws {
+        let f = try Fixture { path, _ in
+            (200, path.hasSuffix("/season/1") ? Self.season([(511, 1)]) : Self.title(1))
+        }
+        let json = #"""
+        {"formatId":"bingee-backup","schemaVersion":4,"exportedAt":"2026-03-01T00:00:00Z",
+         "movies":[],"series":[{"tmdbId":500,"title":"Synthetic","completedAt":"2025-03-01T00:00:00Z",
+         "watchedDate":"2025-02-28","watchedEpisodes":[{"tmdbId":511,"season":1,
+         "episode":2147483647,"watchedAt":"2026-02-01T12:00:00Z"}]}],"lists":[]}
+        """#
+        let restore = BackupRestoreService(database: f.store.database)
+        let plan = try await restore.prepareImport(data: Data(json.utf8))
+        _ = try await restore.applyRestore(plan: plan, confirmation: .confirmReplaceAllPortableData(for: plan))
+        let original = try #require(try await f.store.seriesCompletion(for: series))
+        #expect(original.watchedDate?.iso8601 == "2025-02-28")
+        try await f.refresh.refresh(series)
+        try await f.refresh.refresh(series, season: first)
+        #expect(try await storedEpisodes(f) == ["511@1"])
+        if wholeSeason {
+            let season = SeasonReference(identifier: ExternalIdentifier(provider: .tmdb, literal: "51")!)
+            #expect(try await f.store.markSeasonUnwatched(reference: season) == 1)
+        } else {
+            #expect(try await f.store.markEpisodeUnwatched(reference: episode("511")))
+        }
+        #expect(try await f.store.seriesCompletion(for: series) == original)
     }
 }

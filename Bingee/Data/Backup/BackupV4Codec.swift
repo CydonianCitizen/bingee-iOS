@@ -242,31 +242,6 @@ enum BackupV4DateCodec {
         return instant
     }
 
-    /// Formats `PortableInstant` canonically as `YYYY-MM-DDTHH:MM:SS[.f{3,6,9}]Z` (like `java.time.Instant.toString()`).
-    static func formatUTCInstant(_ instant: PortableInstant) -> String {
-        let daySeconds = floorDiv(instant.epochSeconds, 86_400)
-        var secOfDay = instant.epochSeconds - daySeconds * 86_400
-        let hour = secOfDay / 3_600
-        secOfDay %= 3_600
-        let minute = secOfDay / 60
-        let second = secOfDay % 60
-        let (y, m, d) = civilFromDays(daySeconds)
-
-        var out = String(format: "%04lld-%02lld-%02lldT%02lld:%02lld:%02lld", y, m, d, hour, minute, second)
-        let ns = instant.nanoseconds
-        if ns != 0 {
-            if ns % 1_000_000 == 0 {
-                out += String(format: ".%03d", ns / 1_000_000)
-            } else if ns % 1_000 == 0 {
-                out += String(format: ".%06d", ns / 1_000)
-            } else {
-                out += String(format: ".%09d", ns)
-            }
-        }
-        out.append("Z")
-        return out
-    }
-
     /// Strict ISO `YYYY-MM-DD` (years `0001..9999`), completely independent of device clock or timezone.
     static func parseCivilDate(_ raw: String) throws -> CivilDate {
         let bytes = Array(raw.utf8)
@@ -286,11 +261,6 @@ enum BackupV4DateCodec {
             throw BackupV4Error.invalidCivilDate(raw)
         }
         return date
-    }
-
-    static func formatCivilDate(_ date: CivilDate) -> String {
-        let (y, m, d) = civilFromDays(date.epochDay)
-        return String(format: "%04lld-%02lld-%02lld", y, m, d)
     }
 
     private static func parseFixedDigits(_ bytes: [UInt8], start: Int, count: Int, raw: String, isDate: Bool = false) throws -> Int {
@@ -326,26 +296,6 @@ enum BackupV4DateCodec {
         let doy = (153 * (month + (month > 2 ? -3 : 9)) + 2) / 5 + day - 1
         let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy
         return era * 146_097 + doe - 719_468
-    }
-
-    private static func civilFromDays(_ z: Int64) -> (Int64, Int64, Int64) {
-        let adj = z + 719_468
-        let era = (adj >= 0 ? adj : adj - 146_096) / 146_097
-        let doe = adj - era * 146_097
-        let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365
-        var y = yoe + era * 400
-        let doy = doe - (365 * yoe + yoe / 4 - yoe / 100)
-        let mp = (5 * doy + 2) / 153
-        let d = doy - (153 * mp + 2) / 5 + 1
-        let m = mp + (mp < 10 ? 3 : -9)
-        if m <= 2 { y += 1 }
-        return (y, m, d)
-    }
-
-    private static func floorDiv(_ a: Int64, _ b: Int64) -> Int64 {
-        let q = a / b
-        let r = a % b
-        return (r != 0 && (r < 0) != (b < 0)) ? q - 1 : q
     }
 }
 
@@ -601,14 +551,14 @@ final class BackupV4Writer {
         guard (-62_135_596_800...253_402_300_799).contains(value.epochSeconds) else {
             throw BackupV4OperationalError.invalidData("Timestamp outside years 0001–9999")
         }
-        return BackupV4DateCodec.formatUTCInstant(value)
+        return value.iso8601
     }
 
     private static func civilDate(_ value: CivilDate) throws -> String {
         guard (1...9999).contains(value.year) else {
             throw BackupV4OperationalError.invalidData("Viewing date outside years 0001–9999")
         }
-        return BackupV4DateCodec.formatCivilDate(value)
+        return value.iso8601
     }
 
 }

@@ -52,13 +52,14 @@ struct TasteSection: View {
 // Charts has no polygonal radar mark. Keep axes numbered and let the native legend wrap.
 private struct GenreRadar: View {
     let ranking: TasteRanking
+    @ScaledMetric(relativeTo: .callout) private var labelSize: CGFloat = 16
     var body: some View {
         let values = ranking.radar
         let axes = ranking.genres.prefix(values.count)
         VStack {
             Canvas { context, size in
                 let center = CGPoint(x: size.width / 2, y: size.height / 2)
-                let radius = min(center.x, center.y) - 16
+                let radius = max(0, min(center.x, center.y) - 2 * labelSize)
                 func point(_ i: Int, _ distance: Double) -> CGPoint {
                     let angle = Double(i) * 2 * .pi / Double(values.count)
                     return CGPoint(x: center.x + sin(angle) * distance, y: center.y - cos(angle) * distance)
@@ -77,12 +78,12 @@ private struct GenreRadar: View {
                     spoke.move(to: center)
                     spoke.addLine(to: point(i, radius))
                     context.stroke(spoke, with: .color(.secondary), lineWidth: 0.6)
-                    context.draw(Text(String(i + 1)).font(.system(size: 16, weight: .bold)),
-                                 at: point(i, radius + 12))
+                    context.draw(Text(String(i + 1)).font(.system(size: labelSize, weight: .bold)),
+                                 at: point(i, radius + labelSize))
                 }
                 context.stroke(polygon { values[$0] }, with: .color(BingeeStyle.accent), lineWidth: 3)
             }
-            .frame(height: 210)
+            .frame(height: 146 + 4 * labelSize)
             .accessibilityHidden(true)
             Text(verbatim: axes.enumerated().map { "\($0.offset + 1). \($0.element.name)" }.joined(separator: " · "))
                 .font(.caption)

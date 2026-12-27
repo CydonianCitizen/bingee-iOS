@@ -86,6 +86,9 @@ extension PersonalTrackingStore {
             guard let episode = try Self.resolveEpisodeRow(db, externalID: externalID) else {
                 return (false, false)
             }
+            let removesEvidence = try Self.viewingSupportsCompletion(
+                db, mediaID: episode.mediaID, episodes: "SELECT ?", argument: episode.id.value
+            )
             try db.execute(sql: "DELETE FROM episode_viewing WHERE episode_id = ?", arguments: [episode.id.value])
             let removed = db.changesCount > 0
             guard removed else {
@@ -99,7 +102,7 @@ extension PersonalTrackingStore {
                     mediaID: episode.mediaID,
                     now: sampledNow,
                     today: today,
-                    allowRemoval: true
+                    allowRemoval: removesEvidence
                 )
             }
             return (true, true)
@@ -192,6 +195,9 @@ extension PersonalTrackingStore {
             guard let season = try Self.resolveSeasonRow(db, externalID: externalID) else {
                 return (0, false)
             }
+            let removesEvidence = try Self.viewingSupportsCompletion(
+                db, mediaID: season.mediaID, episodes: "SELECT id FROM episodes WHERE season_id = ?", argument: season.id.value
+            )
             try db.execute(
                 sql: "DELETE FROM episode_viewing WHERE episode_id IN (SELECT id FROM episodes WHERE season_id = ?)",
                 arguments: [season.id.value]
@@ -208,7 +214,7 @@ extension PersonalTrackingStore {
                     mediaID: season.mediaID,
                     now: sampledNow,
                     today: today,
-                    allowRemoval: true
+                    allowRemoval: removesEvidence
                 )
             }
             return (removedCount, true)
@@ -903,8 +909,26 @@ extension PersonalTrackingStore {
         return inputs
     }
 
+    /// Whether any of the selected viewings already existed when the series was completed (D-07).
+    /// Removing only later viewings leaves the historical completion and its manual date untouched.
+    private static func viewingSupportsCompletion(
+        _ db: Database, mediaID: MediaLocalID, episodes: String, argument: Int64
+    ) throws -> Bool {
+        try Bool.fetchOne(
+            db,
+            sql: """
+                SELECT EXISTS(
+                    SELECT 1 FROM series_completion c JOIN episode_viewing ev
+                      ON (ev.watched_s, ev.watched_ns) <= (c.completed_s, c.completed_ns)
+                    WHERE c.media_id = ? AND ev.episode_id IN (\(episodes))
+                )
+                """,
+            arguments: [mediaID.value, argument]
+        ) == true
+    }
+
     /// Reconciles persisted `series_completion` inside an explicit regular-episode progress transaction (DOMAIN-PROGRESS-002).
-    /// Forward marks pass `allowRemoval: false` so pre-existing historical completion (and any manual date) is never erased.
+    /// Forward marks and unmarking of post-completion viewings pass `allowRemoval: false`, so pre-existing historical completion (and any manual date) is never erased.
     static func reconcileSeriesCompletion(
         _ db: Database,
         mediaID: MediaLocalID,
