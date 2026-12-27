@@ -15,7 +15,8 @@ Planned core scope:
 - **History** alternating horizontal timeline and **Statistics** (taste radar, genre ranking, monthly viewing and ratings histograms)
 - **Home Screen Widgets** (`systemSmall` and `systemMedium`) with Continue Watching, upcoming releases and links into Bingee Details
 - **Local Release Calendar** and optional approximate local notifications
-- **[JSON backup and restore](BACKUP_CONTRACT.md)** supports only Bingee v4. It includes your collection, viewing progress, ratings, favorites and ordered personal lists, including empty lists. Preferences and credentials stay on your device.
+- **My Lists** shows the seven most recently edited lists in **Your bingee**. Open a list and tap **Reorder** to drag titles into place. A list with one to three titles uses the first poster. From four titles onward, it shows the first four posters in a grid. Empty lists have a blank cover.
+- **[Bingee Backup v1](BACKUP_CONTRACT.md)** uses the existing JSON schema version 4. It includes your collection, viewing progress, ratings, favorites and ordered personal lists, including empty lists. Bingee rebuilds list covers from the titles after restore. Preferences and credentials stay on your device.
 - **English and Italian** localization
 
 Direct TV Time import is available on Android. To migrate to iOS, use an Android version that exports Bingee JSON v4 with personal lists. Check the preview before confirming. Restoring replaces the collection and all local lists. A file without lists clears existing lists.

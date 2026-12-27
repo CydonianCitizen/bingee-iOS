@@ -82,30 +82,41 @@ extension PersonalTrackingStore {
     }
 
     private func editLists<Value: Sendable>(
+        updating id: CustomListID? = nil,
         expecting fence: WriteFence,
         _ edit: @escaping @Sendable (Database) throws -> (Value, Bool)
     ) async throws -> Value {
         guard fence.revision != nil else { throw CustomListError.revisionRequired }
         return try await database.writeConditional(expecting: fence) { db in
             let result = try edit(db)
-            if result.1 { try PortableSchema.validateLists(db) }
+            if result.1 {
+                // writeConditional commits this revision atomically with the list change.
+                if let id {
+                    try db.execute(sql: """
+                        UPDATE custom_lists SET updated_revision =
+                            (SELECT revision + 1 FROM restore_state WHERE singleton = 1)
+                        WHERE id = ?
+                        """, arguments: [id.rawValue])
+                }
+                try PortableSchema.validateLists(db)
+            }
             return (result.0, result.1)
         }
     }
 
     func createList(name: CustomListName, expecting fence: WriteFence) async throws -> CustomListID {
         let id = CustomListID.generate()
-        return try await editLists(expecting: fence) { db in
+        return try await editLists(updating: id, expecting: fence) { db in
             let count = try Int.fetchOne(db, sql: "SELECT count(*) FROM custom_lists") ?? 0
             guard count < 1000 else { throw CustomListError.limitExceeded }
-            try db.execute(sql: "INSERT INTO custom_lists VALUES (?, ?, ?)",
+            try db.execute(sql: "INSERT INTO custom_lists (id, name, position) VALUES (?, ?, ?)",
                            arguments: [id.rawValue, name.text.utf8Bytes, count])
             return (id, true)
         }
     }
 
     func renameList(_ id: CustomListID, name: CustomListName, expecting fence: WriteFence) async throws {
-        try await editLists(expecting: fence) { db in
+        try await editLists(updating: id, expecting: fence) { db in
             let ids = try Self.listIDs(db)
             guard ids.contains(id.rawValue) else { throw CustomListError.listNotFound }
             try db.execute(sql: "UPDATE custom_lists SET name = ? WHERE id = ? AND name <> ?",
@@ -144,7 +155,7 @@ extension PersonalTrackingStore {
         expecting fence: WriteFence
     ) async throws {
         let sanitized = try Self.sanitizeLocalMetadata(metadata)
-        try await editLists(expecting: fence) { db in
+        try await editLists(updating: id, expecting: fence) { db in
             let matches = try sanitized.aliases.references.compactMap { try PortableStore.resolveMedia(db, reference: $0) }
             let media: MediaLocalID
             if let first = matches.first {
@@ -162,7 +173,7 @@ extension PersonalTrackingStore {
     func addListItem(
         _ id: CustomListID, reference: MediaReference, at position: Int? = nil, expecting fence: WriteFence
     ) async throws {
-        try await editLists(expecting: fence) { db in
+        try await editLists(updating: id, expecting: fence) { db in
             guard let media = try PortableStore.resolveMedia(db, reference: reference) else {
                 throw PersonalTrackingError.titleNotFound(reference)
             }
@@ -185,7 +196,7 @@ extension PersonalTrackingStore {
     }
 
     func removeListItem(_ id: CustomListID, media: MediaLocalID, expecting fence: WriteFence) async throws {
-        try await editLists(expecting: fence) { db in
+        try await editLists(updating: id, expecting: fence) { db in
             guard try Self.listIDs(db).contains(id.rawValue) else { throw CustomListError.listNotFound }
             var items = try Self.listItemIDs(db, id)
             guard let index = items.firstIndex(of: media.value) else { throw CustomListError.itemNotFound }
@@ -199,7 +210,7 @@ extension PersonalTrackingStore {
     }
 
     func moveListItem(_ id: CustomListID, media: MediaLocalID, to position: Int, expecting fence: WriteFence) async throws {
-        try await editLists(expecting: fence) { db in
+        try await editLists(updating: id, expecting: fence) { db in
             guard try Self.listIDs(db).contains(id.rawValue) else { throw CustomListError.listNotFound }
             var items = try Self.listItemIDs(db, id)
             guard let index = items.firstIndex(of: media.value) else { throw CustomListError.itemNotFound }

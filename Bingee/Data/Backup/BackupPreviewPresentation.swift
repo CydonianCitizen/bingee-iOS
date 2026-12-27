@@ -17,6 +17,9 @@ struct BackupPreviewPresentation: Equatable, Sendable {
 }
 
 enum BackupPreviewPresenter {
+    /// Product version shown in the app. The interoperable JSON still uses schemaVersion 4.
+    static let displayVersion = 1
+
     static func localExportTime(_ instant: PortableInstant, locale: Locale, timeZone: TimeZone) -> String {
         let date = Date(timeIntervalSince1970: TimeInterval(instant.epochSeconds))
         guard date >= Date.distantPast, date <= Date.distantFuture else { return instant.iso8601 }

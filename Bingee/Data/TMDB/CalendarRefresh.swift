@@ -115,7 +115,7 @@ extension PersonalTrackingStore {
             // Read after title reconciliation, including unmatched cached rows.
             let rows = try Row.fetchAll(db, sql: """
                 SELECT s.position,c.*, (coalesce(s.air_day>=?,0) OR EXISTS(
-                    SELECT 1 FROM episodes e WHERE e.season_id=s.id AND (e.air_day IS NULL OR e.air_day>=?)
+                    SELECT 1 FROM episodes e WHERE e.season_id=s.id AND e.is_withdrawn=0 AND (e.air_day IS NULL OR e.air_day>=?)
                 )) AS active FROM seasons s LEFT JOIN season_cache_state c ON c.season_id=s.id
                 WHERE s.media_id=? ORDER BY s.position
                 """, arguments: [today - 7, today, owner.value])

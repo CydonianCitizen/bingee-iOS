@@ -137,7 +137,7 @@ struct BackupV4Tests {
         let db = try AppDatabase.makeDatabase(inMemory: true)
         try await db.read { db in
             let migrations = try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations")
-            #expect(migrations == ["v1_baseline", "v2_custom_lists_release_precision"])
+            #expect(migrations == ["v1_baseline", "v2_custom_lists_release_precision", "v3_local_list_recency", "v4_local_episode_withdrawal"])
             #expect(try db.tableExists("media"))
             #expect(try db.tableExists("media_aliases"))
             #expect(try db.tableExists("media_details"))

@@ -10,6 +10,7 @@ struct BackupRestoreView: View {
     let exportService: BackupExportService
     let restoreService: BackupRestoreService
     let trackingStore: PersonalTrackingStore
+    let automaticBackup: AutomaticBackup
     enum PreviewPresentation {
         case local(onCommitted: (BackupRestoreCommitSummary, Bool) -> Void)
         case parent(onPrepared: (PreparedBackupImportPlan, PortablePreferences.Language) -> Void)
@@ -126,6 +127,9 @@ struct BackupRestoreView: View {
                 }
                 .listRowBackground(palette.navy ? palette.surface : nil)
             }
+
+            // Last, so progress and results stay next to the buttons that start them.
+            automaticSection
         }
         .scrollContentBackground(palette.navy ? .hidden : .automatic)
         .background(palette.navy ? palette.canvas : Color.clear)
@@ -260,9 +264,54 @@ struct BackupRestoreView: View {
         } header: {
             Text("Export backup")
         } footer: {
-            Text("JSON v4 includes your collection, viewing progress, ratings, favorites and personal lists, including empty lists. Preferences and credentials stay on this device.")
+            Text("Bingee Backup v1 includes your collection, viewing progress, ratings, favorites and personal lists, including empty lists. Preferences and credentials stay on this device.")
         }
         .listRowBackground(palette.navy ? palette.surface : nil)
+    }
+
+    // MARK: - Automatic Backup Section
+
+    private var automaticSection: some View {
+        Section {
+            Toggle("Automatic backup", isOn: Binding {
+                automaticBackup.frequency != nil
+            } set: {
+                setAutomaticBackup($0 ? .weekly : nil)
+            })
+            .tint(BingeeStyle.accent)
+            .accessibilityIdentifier("backup.automatic.toggle")
+
+            if let frequency = automaticBackup.frequency {
+                Picker("Frequency", selection: Binding { frequency } set: { setAutomaticBackup($0) }) {
+                    Text("Every day").tag(AutomaticBackupFrequency.daily)
+                    Text("Every week").tag(AutomaticBackupFrequency.weekly)
+                    Text("Every month").tag(AutomaticBackupFrequency.monthly)
+                }
+                .accessibilityIdentifier("backup.automatic.frequency")
+            }
+
+            if let latest = automaticBackup.latest {
+                LabeledContent("Latest copy") {
+                    Text(verbatim: HomeCivilDatePresentation.shortDateString(latest.day, sameYearAs: nil, locale: locale))
+                }
+                .accessibilityIdentifier("backup.automatic.latest")
+            }
+
+            if automaticBackup.failed {
+                Label("The automatic copy could not be saved. bingee will retry when you return to the app.",
+                      systemImage: "exclamationmark.triangle")
+            }
+        } header: {
+            Text("Automatic backup")
+        } footer: {
+            Text("bingee saves a copy when you open the app and the chosen time has passed. The latest 5 copies stay in the bingee folder in Files and are included in this device’s iCloud or computer backup. Deleting the app deletes them.")
+        }
+        .listRowBackground(palette.navy ? palette.surface : nil)
+    }
+
+    private func setAutomaticBackup(_ frequency: AutomaticBackupFrequency?) {
+        automaticBackup.frequency = frequency
+        Task { await automaticBackup.runIfDue() }
     }
 
     private var restoreSection: some View {
@@ -277,6 +326,17 @@ struct BackupRestoreView: View {
             }
             .disabled(isBusy)
             .accessibilityIdentifier("backup.import.select_file")
+
+            if let latest = automaticBackup.latest {
+                Button {
+                    startPrepareImport(from: latest.url, requireSecurityScope: false)
+                } label: {
+                    Label("Restore latest automatic copy", systemImage: "clock.arrow.circlepath")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .disabled(isBusy)
+                .accessibilityIdentifier("backup.import.automatic")
+            }
 
             #if DEBUG
             if let testFileURL = uiTestBackupFileURL {
@@ -294,7 +354,7 @@ struct BackupRestoreView: View {
         } header: {
             Text("Restore backup")
         } footer: {
-            Text("Only Bingee JSON v4 is supported. Review the backup before replacing your collection and personal lists. Preferences and credentials stay on this device.")
+            Text("Only Bingee Backup v1 files are supported. Review the backup before replacing your collection and personal lists. Preferences and credentials stay on this device.")
         }
         .listRowBackground(palette.navy ? palette.surface : nil)
     }
@@ -305,7 +365,7 @@ struct BackupRestoreView: View {
         cancelActiveTask()
         errorMessage = nil
         successMessage = nil
-        activeProgressLabel = "Preparing JSON v4 backup…"
+        activeProgressLabel = "Preparing Bingee Backup v1…"
 
         busyTask = Task {
             defer {
@@ -333,7 +393,7 @@ struct BackupRestoreView: View {
         cancelActiveTask()
         errorMessage = nil
         successMessage = nil
-        activeProgressLabel = "Preparing JSON v4 backup…"
+        activeProgressLabel = "Preparing Bingee Backup v1…"
 
         busyTask = Task {
             defer {
@@ -462,7 +522,7 @@ struct BackupRestorePreviewSheet: View {
         NavigationStack {
             Form {
                 Section("Backup summary") {
-                    Text("Version \(Int(plan.preview.sourceVersion))")
+                    Text("Version \(BackupPreviewPresenter.displayVersion)")
                     DisclosureGroup {
                         Text(verbatim: plan.preview.exportedAt.iso8601)
                             .textSelection(.enabled)
@@ -649,6 +709,7 @@ struct BackupRestoreResultSheet: View {
     @Environment(\.palette) private var palette
     let summary: BackupRestoreCommitSummary
     let notificationWarning: Bool
+    let coordinator: MetadataRefreshCoordinator
     let onDismiss: () -> Void
 
     var body: some View {
@@ -658,7 +719,8 @@ struct BackupRestoreResultSheet: View {
                 exportedAt: summary.exportedAt,
                 counts: summary.counts,
                 favoriteCount: summary.favoriteCount,
-                preferences: summary.preferences
+                preferences: summary.preferences,
+                incoming: summary.contents
             ),
             language: summary.preferences.language
         )
@@ -693,13 +755,20 @@ struct BackupRestoreResultSheet: View {
                     .listRowBackground(palette.navy ? palette.surface : nil)
                 }
 
+                RestoredMetadataSection(coordinator: coordinator)
+                    .listRowBackground(palette.navy ? palette.surface : nil)
+
                 Section("Restored snapshot") {
-                    LabeledContent("Source format", value: "v\(summary.sourceVersion)")
+                    LabeledContent("Source format", value: "v\(BackupPreviewPresenter.displayVersion)")
                     LabeledContent("Titles", value: presentation.titleCountText)
                     LabeledContent("Collection", value: presentation.libraryCountText)
                     LabeledContent("Favorites", value: presentation.favoriteCountText)
                     LabeledContent("Ratings", value: presentation.ratingCountText)
                     LabeledContent("Episodes watched", value: presentation.episodeProgressCountText)
+                    if let lists = presentation.incomingListTexts.first {
+                        LabeledContent("Personal lists", value: lists)
+                            .accessibilityIdentifier("backup.result.lists")
+                    }
                 }
                 .listRowBackground(palette.navy ? palette.surface : nil)
 
@@ -733,6 +802,63 @@ struct BackupRestoreResultSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+    }
+}
+
+/// JSON v4 carries personal data only, so posters and episode counts must come back from TMDB.
+/// Until then a finished series cannot be told from one still in progress.
+private struct RestoredMetadataSection: View {
+    let coordinator: MetadataRefreshCoordinator
+    @State private var hasToken = false
+    @State private var isUpdating = false
+    @State private var result: CalendarResult?
+
+    var body: some View {
+        Section {
+            if isUpdating {
+                HStack(spacing: 12) {
+                    ProgressView()
+                    Text("Updating from TMDB…")
+                }
+                .accessibilityIdentifier("backup.result.updating")
+            } else if result?.outcome == .success {
+                Label("Titles updated.", systemImage: "checkmark.circle")
+                    .accessibilityIdentifier("backup.result.updated")
+            } else {
+                if result != nil {
+                    Text("Some titles could not be updated. Try again now or refresh Home later.")
+                        .accessibilityIdentifier("backup.result.update_failed")
+                }
+                if hasToken {
+                    Button("Update from TMDB", action: update)
+                        .accessibilityIdentifier("backup.result.update")
+                }
+                if !hasToken || result?.needsCredentials == true {
+                    NavigationLink("Connect TMDB") {
+                        PrivacyAndCredentialsView(credentialRepository: coordinator.credentials)
+                    }
+                    .accessibilityIdentifier("backup.result.connect")
+                }
+            }
+        } header: {
+            Text("Posters and episodes")
+        } footer: {
+            Text("The backup contains your personal data, not posters or episode lists. Until you update from TMDB, finished series can appear under Watching. You can close this screen during the update.")
+        }
+        .task {
+            for await _ in coordinator.credentials.observeCredentialChanges() {
+                hasToken = coordinator.credentials.hasStoredToken()
+            }
+        }
+    }
+
+    // Unstructured on purpose: closing the sheet must not stop the update.
+    private func update() {
+        isUpdating = true
+        Task {
+            result = await coordinator.refreshCalendar()
+            isUpdating = false
+        }
     }
 }
 

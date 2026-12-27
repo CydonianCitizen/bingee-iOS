@@ -413,7 +413,7 @@ extension PersonalTrackingStore {
                    COALESCE(SUM(CASE WHEN ev.episode_id IS NOT NULL AND e.air_day IS NOT NULL AND e.air_day > ? THEN 1 ELSE 0 END), 0) AS watched_future_count
             FROM candidate_series cs
             CROSS JOIN seasons s ON s.media_id = cs.media_id
-            LEFT JOIN episodes e ON e.season_id = s.id
+            LEFT JOIN episodes e ON e.season_id = s.id AND e.is_withdrawn = 0
             LEFT JOIN episode_viewing ev ON ev.episode_id = e.id
             GROUP BY s.id
             ORDER BY s.media_id ASC, s.position ASC
@@ -451,7 +451,7 @@ extension PersonalTrackingStore {
             CROSS JOIN media m ON m.id = l.media_id
             LEFT JOIN abandoned_series ab ON ab.media_id = m.id
             CROSS JOIN seasons s ON s.media_id = m.id
-            LEFT JOIN episodes e ON e.season_id = s.id
+            LEFT JOIN episodes e ON e.season_id = s.id AND e.is_withdrawn = 0
             LEFT JOIN episode_viewing ev ON ev.episode_id = e.id
             WHERE m.kind = 'SERIES'
               AND ab.media_id IS NULL
@@ -477,7 +477,7 @@ extension PersonalTrackingStore {
                 CROSS JOIN media m ON m.id = l.media_id
                 LEFT JOIN abandoned_series ab ON ab.media_id = m.id
                 CROSS JOIN seasons s ON s.media_id = m.id
-                CROSS JOIN episodes e ON e.season_id = s.id
+                CROSS JOIN episodes e ON e.season_id = s.id AND e.is_withdrawn = 0
                 LEFT JOIN episode_viewing ev ON ev.episode_id = e.id
                 WHERE m.kind = 'SERIES'
                   AND ab.media_id IS NULL
@@ -510,7 +510,7 @@ extension PersonalTrackingStore {
                 CROSS JOIN media m ON m.id = l.media_id
                 LEFT JOIN abandoned_series ab ON ab.media_id = m.id
                 CROSS JOIN seasons s ON s.media_id = m.id
-                CROSS JOIN episodes e ON e.season_id = s.id
+                CROSS JOIN episodes e ON e.season_id = s.id AND e.is_withdrawn = 0
                 CROSS JOIN episode_viewing ev ON ev.episode_id = e.id
                 WHERE m.kind = 'SERIES'
                   AND ab.media_id IS NULL
@@ -891,7 +891,7 @@ extension PersonalTrackingStore {
                        ev.watched_s,
                        ev.watched_ns
                 FROM seasons s
-                LEFT JOIN episodes e ON e.season_id = s.id
+                LEFT JOIN episodes e ON e.season_id = s.id AND e.is_withdrawn = 0
                 LEFT JOIN episode_viewing ev ON ev.episode_id = e.id
                 WHERE s.media_id = ?
                 ORDER BY s.position ASC, e.position ASC

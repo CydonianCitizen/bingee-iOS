@@ -34,7 +34,7 @@ extension PersonalTrackingStore {
                 db,
                 sql: """
                     SELECT e.external_id FROM episodes e JOIN seasons s ON s.id=e.season_id
-                    WHERE s.media_id=? ORDER BY s.position,e.position
+                    WHERE s.media_id=? AND e.is_withdrawn=0 ORDER BY s.position,e.position
                     """, arguments: [id.value]
             ).compactMap {
                 try PortableStore.episode(db, reference: EpisodeReference(identifier: PortableStore.tmdbIdentifier($0)))
@@ -79,7 +79,9 @@ extension PersonalTrackingStore {
                 let id = try seasonTargets.match(
                     db, season: true, parent: parent.value,
                     identifier: key.reference.identifier, position: key.number.value)
-                let listed = try Set((season.episodes ?? []).map { try PortableStore.tmdbID($0.identity.reference.identifier) })
+                // A partial local patch can fill an existing position. Provider responses use the ID.
+                let partial = season.declared.map { Int($0) != season.episodes?.count } ?? false
+                let listed = try partial ? Set((season.episodes ?? []).map { try PortableStore.tmdbID($0.identity.reference.identifier) }) : nil
                 let children = try (season.episodes ?? []).map { child in
                     guard child.identity.season == key.reference else { throw PersistenceError.invalidRecord }
                     return try episodeTargets.match(
@@ -163,7 +165,7 @@ extension PersonalTrackingStore {
                         INSERT INTO release_events(media_id,season_id,episode_id,event_type,event_day)
                         SELECT media_id,id,NULL,'SEASON_PREMIERE',air_day FROM seasons WHERE media_id=? AND air_day IS NOT NULL
                         UNION ALL SELECT s.media_id,s.id,e.id,'EPISODE_AIRING',e.air_day FROM seasons s JOIN episodes e
-                          ON e.season_id=s.id WHERE s.media_id=? AND e.air_day IS NOT NULL
+                          ON e.season_id=s.id WHERE s.media_id=? AND e.is_withdrawn=0 AND e.air_day IS NOT NULL
                         """, arguments: [parent.value, parent.value])
             }
             if let cache {
@@ -195,24 +197,23 @@ private struct Targets {
 
     mutating func match(
         _ db: Database, season: Bool, parent: Int64,
-        identifier: ExternalIdentifier, position: Int32, listed: Set<Int64> = []
+        identifier: ExternalIdentifier, position: Int32, listed: Set<Int64>? = nil
     ) throws -> Int64? {
         let external = try PortableStore.tmdbID(identifier)
         guard references.insert(external).inserted, positions[parent, default: []].insert(position).inserted
         else { throw PersistenceError.invalidRecord }
         let table = season ? "seasons" : "episodes"
         let owner = season ? "media_id" : "season_id"
+        let eligible = season ? "" : " AND is_withdrawn=0"
         var matches = try Row.fetchAll(
             db,
             sql: """
                 SELECT id, \(owner) AS owner, external_id FROM \(table)
-                WHERE (source='TMDB' AND external_id=?) OR (\(owner)=? AND position=?)
+                WHERE (source='TMDB' AND external_id=?) OR (\(owner)=? AND position=?\(eligible))
                 """, arguments: [external, parent, position])
         if !season {
-            // The provider ID wins. A position identifies an episode only when its row has no ID of its own
-            // in the response, so renumbered episodes keep their viewing.
             let known = matches.filter { $0["external_id"] == external }
-            matches = known.isEmpty ? matches.filter { !listed.contains($0["external_id"]) } : known
+            matches = known.isEmpty ? matches.filter { listed?.contains($0["external_id"]) == false } : known
         }
         guard let row = matches.first else { return nil }
         let id: Int64 = row["id"]
@@ -224,24 +225,34 @@ private struct Targets {
 
 /// Position changes that must precede the per-episode updates of one stored season.
 private struct EpisodeLayout {
-    // Withdrawn episodes the user watched stay, past any real episode number.
     private static let withdrawnPosition: Int32 = 10_000
     private var removed: [Int64] = []
-    private var relocated: [(id: Int64, position: Int32)] = []
+    private var relocated: [(id: Int64, position: Int32, withdrawn: Bool)] = []
 
     init(_ db: Database, season: Int64, response: SeasonResponse, targets: [Int64?]) throws {
-        let episodes = response.episodes ?? []
-        guard !episodes.isEmpty else { return }
+        guard let episodes = response.episodes else { return }
+        let isComplete: Bool
+        if let declared = response.declared {
+            // Local partial patches update only the episodes they name.
+            guard !episodes.isEmpty else { return }
+            isComplete = Int(declared) == episodes.count
+        } else {
+            // A season fetch has no count of its own. Check the title in this same transaction.
+            let expected = try Int.fetchOne(db, sql: """
+                SELECT coalesce(declared_count,
+                    (SELECT count(*) FROM episodes WHERE season_id=seasons.id AND is_withdrawn=0))
+                FROM seasons WHERE id=?
+                """, arguments: [season])
+            guard episodes.count >= (expected ?? 0) else { throw BingeeError.invalidRemoteResponse }
+            isComplete = true
+        }
         var destination: [Int64: Int32] = [:]
         for (episode, target) in zip(episodes, targets) {
             if let target { destination[target] = episode.identity.number.value }
         }
         let claimed = Set(episodes.map(\.identity.number.value))
-        // The season endpoint lists every episode and declares no count. A list shorter than
-        // its own declared count proves nothing about the missing ones.
-        let isComplete = response.declared.map { Int($0) == episodes.count } ?? true
         let rows = try Row.fetchAll(db, sql: """
-            SELECT e.id, e.position, ev.episode_id IS NOT NULL AS watched
+            SELECT e.id, e.position, e.is_withdrawn, ev.episode_id IS NOT NULL AS watched
             FROM episodes e LEFT JOIN episode_viewing ev ON ev.episode_id=e.id
             WHERE e.season_id=? ORDER BY e.position
             """, arguments: [season])
@@ -258,14 +269,15 @@ private struct EpisodeLayout {
         for row in rows {
             let id: Int64 = row["id"]
             let position: Int32 = row["position"]
+            let withdrawn: Bool = row["is_withdrawn"]
             if let target = destination[id] {
-                if target != position { relocated.append((id, try nextPosition())) }
+                if target != position || withdrawn { relocated.append((id, try nextPosition(), false)) }
             } else if isComplete, !(row["watched"] as Bool) {
                 removed.append(id)
             } else if isComplete {
-                // Leaving it in place would let a future episode with this number inherit its viewing.
-                guard position < Self.withdrawnPosition else { continue }
-                relocated.append((id, try nextPosition()))
+                if !withdrawn || claimed.contains(position) {
+                    relocated.append((id, try nextPosition(), true))
+                }
             } else if claimed.contains(position) {
                 throw PersistenceError.invalidRecord
             }
@@ -274,8 +286,9 @@ private struct EpisodeLayout {
 
     func apply(_ db: Database) throws -> Bool {
         for id in removed { try db.execute(sql: "DELETE FROM episodes WHERE id=?", arguments: [id]) }
-        for (id, position) in relocated {
-            try db.execute(sql: "UPDATE episodes SET position=? WHERE id=?", arguments: [position, id])
+        for (id, position, withdrawn) in relocated {
+            try db.execute(sql: "UPDATE episodes SET position=?, is_withdrawn=? WHERE id=?",
+                           arguments: [position, withdrawn, id])
         }
         return !(removed.isEmpty && relocated.isEmpty)
     }

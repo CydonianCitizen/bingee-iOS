@@ -73,6 +73,8 @@ final class BackgroundRefreshLifecycle {
     private var scheduleAgain = false
     private var awaitingStartup = true
     private var waitingForContainer: [PendingLaunch] = []
+    /// A cold background launch may never connect a scene, so the launch itself opens the database.
+    var openContainer: (() -> Void)?
 
     init(coordinator: MetadataRefreshCoordinator?, scheduler: any CalendarBackgroundScheduler,
          notifications: ReleaseNotificationCoordinator? = nil) {
@@ -175,6 +177,7 @@ final class BackgroundRefreshLifecycle {
                 return
             }
             waitingForContainer.append(PendingLaunch(task: task, execution: execution))
+            openContainer?()
             return
         }
         run(task, execution: execution)

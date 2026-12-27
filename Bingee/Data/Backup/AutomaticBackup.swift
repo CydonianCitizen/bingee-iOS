@@ -56,17 +56,26 @@ final class AutomaticBackup {
         get { settings.automaticBackup }
         set {
             settings.automaticBackup = newValue
-            if newValue == nil { failed = false }
+            if newValue == nil {
+                running?.cancel()
+                failed = false
+            }
         }
     }
 
     /// Writes a copy when the chosen interval has passed. Simultaneous requests share one export.
     func runIfDue() async {
-        if let running { return await running.value }
-        let task = Task { await run() }
+        while let running {
+            await running.value
+            if !running.isCancelled { return }
+        }
+        guard frequency != nil else { return }
+        let task = Task {
+            defer { running = nil }
+            await run()
+        }
         running = task
         await task.value
-        running = nil
     }
 
     /// After moving to a new phone the database starts empty while the copies are already there.
@@ -86,8 +95,10 @@ final class AutomaticBackup {
         defer { try? files.removeItem(at: staging) }
         do {
             let summary = try await exportService.exportV4(to: staging)
+            try Task.checkCancellation()
+            guard settings.automaticBackup == frequency else { return }
             // An empty collection must never push out the copies it could be recovered from.
-            guard summary.movieCount + summary.seriesCount > 0 else { return }
+            guard summary.movieCount + summary.seriesCount + summary.listCount > 0 else { return }
             try files.createDirectory(at: directory, withIntermediateDirectories: true)
             let destination = directory.appendingPathComponent(Self.prefix + today.iso8601 + ".json")
             // Files is user-writable. Never replace an existing entry or recursively remove a directory.
@@ -101,7 +112,7 @@ final class AutomaticBackup {
             }
             failed = false
         } catch {
-            failed = !(error is CancellationError)
+            failed = !Task.isCancelled && !(error is CancellationError)
         }
         latest = copies().first
     }

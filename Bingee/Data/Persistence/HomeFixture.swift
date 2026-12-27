@@ -75,6 +75,21 @@ enum HomeFixture {
         }
     }
 
+    /// Synthetic lists on the seeded home catalog for the on-device poster and reorder tests.
+    static func seedLists(_ store: PersonalTrackingStore) async throws {
+        for (name, titles) in [("Cinema", [3]), ("Travel", []), ("Comedy", [5, 6, 7]), ("Classics", [1, 3, 2, 4])] {
+            guard let name = CustomListName(name) else { throw PersistenceError.invalidRecord }
+            let id = try await store.createList(name: name, expecting: store.customLists().fence)
+            for value in titles {
+                guard let tmdb = ExternalIdentifier(provider: .tmdb, literal: String(value)) else {
+                    throw PersistenceError.invalidRecord
+                }
+                let reference = MediaReference(kind: value <= 2 ? .tvSeries : .movie, identifier: tmdb)
+                try await store.addListItem(id, reference: reference, expecting: store.customLists().fence)
+            }
+        }
+    }
+
     /// Rich deterministic offline dataset for M3.3 UI tests and screenshots (isolated in-memory DB only).
     static func seedM33(_ database: AppDatabase, hideSpoilers: Bool = false) async throws {
         try await database.write { db in

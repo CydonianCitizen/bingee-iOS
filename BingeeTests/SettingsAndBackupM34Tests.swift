@@ -55,9 +55,15 @@ struct SettingsAndBackupM34Tests {
         })
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
+        let (settings, suite) = try makeIsolatedSettingsStore()
+        defer { UserDefaults.standard.removePersistentDomain(forName: suite) }
         window.rootViewController = UIHostingController(rootView: BackupRestoreView(
             exportService: service, restoreService: BackupRestoreService(database: db),
-            trackingStore: store, previewPresentation: .local(onCommitted: { _, _ in })))
+            trackingStore: store,
+            automaticBackup: AutomaticBackup(database: db, exportService: service, settings: settings,
+                                             directory: FileManager.default.temporaryDirectory.appendingPathComponent(suite),
+                                             clock: { HomeFixture.now }, timeZone: { HomeFixture.zone }),
+            previewPresentation: .local(onCommitted: { _, _ in })))
         window.isHidden = false
         defer { window.isHidden = true; window.rootViewController = nil }
         try await Task.sleep(for: .milliseconds(250))

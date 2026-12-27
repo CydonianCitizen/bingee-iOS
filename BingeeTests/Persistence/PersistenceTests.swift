@@ -8,7 +8,7 @@ struct PersistenceTests {
         try await withDatabaseLocation { url in
             let database = try AppDatabase.makeDatabase(at: url)
             defer { try? database.close() }
-            #expect(try await database.appliedMigrations() == [PortableSchema.migration, PortableSchema.listsMigration])
+            #expect(try await database.appliedMigrations() == PortableSchema.migrations)
             let prefs = try await database.read(PortableStore.preferences)
             #expect(prefs == PortablePreferences(
                 notificationLeadDays: .one,
@@ -18,7 +18,7 @@ struct PersistenceTests {
             ))
             let reopened = try AppDatabase.makeDatabase(at: url)
             defer { try? reopened.close() }
-            #expect(try await reopened.appliedMigrations() == [PortableSchema.migration, PortableSchema.listsMigration])
+            #expect(try await reopened.appliedMigrations() == PortableSchema.migrations)
         }
 
         try await withDatabaseLocation { url in
@@ -50,7 +50,7 @@ struct PersistenceTests {
             defer { try? database.close() }
             #expect(try await database.isForeignKeysEnabled())
             #expect(try await database.enforcesForeignKeyConstraints())
-            #expect(try await database.appliedMigrations() == [PortableSchema.migration, PortableSchema.listsMigration])
+            #expect(try await database.appliedMigrations() == PortableSchema.migrations)
             let version = try await database.sqliteVersion()
             #expect(!version.isEmpty)
 

@@ -88,6 +88,7 @@ private struct ListNameEditor: View {
     let store: PersonalTrackingStore
     @Environment(\.dismiss) private var dismiss
     @State private var name: String
+    @State private var conflict: FencedValue<CustomListName?>?
     @State private var pending: ListWrite?
     @FocusState private var focused: Bool
 
@@ -128,18 +129,72 @@ private struct ListNameEditor: View {
             .onAppear { focused = true }
         }
         .modifier(ListWriter(pending: $pending))
+        .alert("Rename list", isPresented: Binding(get: { conflict != nil }, set: { if !$0 { conflict = nil } }),
+               presenting: conflict) { current in
+            Button("Rename list") {
+                guard let list = request.list, let valid = CustomListName(name) else { return }
+                pending = ListWrite {
+                    try await store.renameList(list.id, name: valid, expecting: current.fence)
+                    dismiss()
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { current in
+            Text("The list is now called “\(current.value?.text.string ?? "")”. Replace this name?")
+        }
     }
 
     private func save() {
         guard pending == nil, let valid = CustomListName(name) else { return }
         pending = ListWrite {
+            let current = try await store.listNameForEdit(request.list?.id, generation: request.fence.generation)
             if let list = request.list {
-                try await store.renameList(list.id, name: valid, expecting: request.fence)
+                guard current.value == list.name else {
+                    conflict = current
+                    return
+                }
+                try await store.renameList(list.id, name: valid, expecting: current.fence)
             } else {
-                _ = try await store.createList(name: valid, expecting: request.fence)
+                _ = try await store.createList(name: valid, expecting: current.fence)
             }
             dismiss()
         }
+    }
+}
+
+/// Layout is derived from the current title order. No image is stored on the list.
+struct ListCover: View {
+    @Environment(\.palette) private var palette
+    let posters: [ListSummary.Poster]
+    let width: CGFloat
+
+    var body: some View {
+        Group {
+            if posters.count == 4 {
+                VStack(spacing: 0) {
+                    HStack(spacing: 0) {
+                        poster(posters[0], width: width / 2)
+                        poster(posters[1], width: width / 2)
+                    }
+                    HStack(spacing: 0) {
+                        poster(posters[2], width: width / 2)
+                        poster(posters[3], width: width / 2)
+                    }
+                }
+            } else if let first = posters.first {
+                poster(first, width: width)
+            } else {
+                palette.surfaceContainer
+            }
+        }
+        .frame(width: width, height: width * 1.5)
+        .clipShape(RoundedRectangle(cornerRadius: min(12, width / 8)))
+        .accessibilityHidden(true)
+    }
+
+    private func poster(_ item: ListSummary.Poster, width: CGFloat) -> some View {
+        MediaPosterView(kind: item.kind, title: item.title.string, posterURL: item.url,
+                        width: width, cornerRadius: 0)
     }
 }
 
@@ -286,9 +341,12 @@ struct CustomListsView: View {
     }
 
     private func summary(_ list: ListSummary) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(verbatim: list.name.text.string).font(.headline).foregroundStyle(.primary)
-            Text("\(list.count) titles").font(.subheadline).foregroundStyle(.secondary)
+        HStack(spacing: 12) {
+            ListCover(posters: list.cover, width: 44)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(verbatim: list.name.text.string).font(.headline).foregroundStyle(.primary)
+                Text("\(list.count) titles").font(.subheadline).foregroundStyle(.secondary)
+            }
         }
         .multilineTextAlignment(.leading)
         .accessibilityElement(children: .combine)
@@ -317,6 +375,7 @@ struct CustomListDetailView: View {
     @State private var pending: ListWrite?
     @State private var failed = false
     @State private var retry = 0
+    @State private var editMode: EditMode = .inactive
 
     var body: some View {
         Group {
@@ -334,6 +393,7 @@ struct CustomListDetailView: View {
                     }
                 } else {
                     rows(contents.items, fence: snapshot.fence)
+                        .environment(\.editMode, $editMode)
                 }
             } else {
                 ProgressView()
@@ -355,7 +415,8 @@ struct CustomListDetailView: View {
             do {
                 for try await next in store.observeList(id) {
                     guard !Task.isCancelled else { return }
-                    guard next.value != nil else { dismiss(); return }
+                    guard let contents = next.value else { dismiss(); return }
+                    if contents.items.count < 2 { editMode = .inactive }
                     snapshot = next
                 }
             } catch { if !Task.isCancelled { failed = true } }
@@ -402,7 +463,27 @@ struct CustomListDetailView: View {
                     }
                 }
             } header: {
-                if items.count > 1 { ListOrderHeader() }
+                if items.count > 1 {
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text("\(items.count) titles")
+                            Spacer()
+                            Button {
+                                withAnimation { editMode = editMode.isEditing ? .inactive : .active }
+                            } label: {
+                                if editMode.isEditing {
+                                    Text("Done")
+                                } else {
+                                    Label("Reorder", systemImage: "arrow.up.arrow.down")
+                                }
+                            }
+                            .font(.body)
+                            .accessibilityIdentifier("lists.reorder")
+                        }
+                        if editMode.isEditing { Text("Drag titles to reorder them.") }
+                    }
+                    .textCase(nil)
+                }
             }
         }
     }

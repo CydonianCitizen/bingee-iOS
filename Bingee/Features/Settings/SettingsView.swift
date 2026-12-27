@@ -47,7 +47,7 @@ struct SettingsView: View {
                 NavigationLink(value: ShellNavigation.Route.settingsBackupRestore) {
                     settingsRow(
                         title: "Backup & Restore",
-                        subtitle: "Export or restore JSON v4 only",
+                        subtitle: "Export or restore Bingee Backup v1 (JSON)",
                         systemImage: "arrow.triangle.2.circlepath.doc.on.clipboard"
                     )
                 }
@@ -539,7 +539,7 @@ private struct LocalPrivacySection: View {
         Section("Local Storage & Privacy") {
             privacyRow(
                 title: "Offline-first local storage",
-                detail: "The local database is excluded from device backups. Save a JSON v4 backup in Files before deleting the app or changing devices.",
+                detail: "The local database is excluded from device backups. Turn on automatic backup, or save a Bingee Backup v1 file in Files before deleting the app or changing devices.",
                 systemImage: "internaldrive"
             )
             privacyRow(

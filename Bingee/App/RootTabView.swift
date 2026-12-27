@@ -71,6 +71,7 @@ struct RootTabView: View {
     let container: AppContainer
     let notificationInbox: ReleaseNotificationInbox
     @State private var unavailableNotification = false
+    @State private var offersRecovery = false
     @Environment(\.scenePhase) private var scenePhase
     @State private var navigation = ShellNavigation()
     @State private var historyFilter = HistoryFilter.all
@@ -92,12 +93,14 @@ struct RootTabView: View {
     private struct RestoreFlowSheet: View {
         let preview: RestorePreview
         let restoreService: BackupRestoreService
+        let coordinator: MetadataRefreshCoordinator
         @Binding var result: RestoreResult?
         let onClose: () -> Void
 
         var body: some View {
             if let result {
-                BackupRestoreResultSheet(summary: result.summary, notificationWarning: result.notificationWarning) {
+                BackupRestoreResultSheet(summary: result.summary, notificationWarning: result.notificationWarning,
+                                         coordinator: coordinator) {
                     onClose()
                 }
             } else {
@@ -133,6 +136,7 @@ struct RootTabView: View {
                 RestoreFlowSheet(
                     preview: preview,
                     restoreService: container.backupRestoreService,
+                    coordinator: container.metadataRefresh,
                     result: $restoreResult,
                     onClose: { restorePreview = nil }
                 )
@@ -142,6 +146,16 @@ struct RootTabView: View {
             } message: {
                 Text("This release’s title is no longer available in your collection.")
             }
+            .alert("Automatic backup found", isPresented: $offersRecovery) {
+                Button("Open Backup & Restore") {
+                    navigation.personal = [.settings, .settingsBackupRestore]
+                    navigation.tab = .personal
+                }
+                Button("Not now", role: .cancel) {}
+            } message: {
+                Text("Your collection is empty, but this device has an automatic copy you can restore.")
+            }
+            .task { offersRecovery = await container.automaticBackup.canRecoverEmptyCollection() }
             .task(id: InboxKey(id: notificationInbox.next?.id, active: scenePhase == .active)) {
                 // Only the foreground scene claims a queued destination, so other scenes never navigate.
                 guard scenePhase == .active, let tap = notificationInbox.next else { return }
@@ -375,6 +389,7 @@ struct RootTabView: View {
                         exportService: container.backupExportService,
                         restoreService: container.backupRestoreService,
                         trackingStore: container.tracking,
+                        automaticBackup: container.automaticBackup,
                         previewPresentation: .parent(onPrepared: { plan, language in
                             restorePreview = RestorePreview(plan: plan, language: language)
                         })

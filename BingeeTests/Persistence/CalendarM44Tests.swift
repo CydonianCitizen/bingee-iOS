@@ -19,7 +19,7 @@ struct CalendarM44Tests {
             }
             let id = Int(path.split(separator: "/")[2])!
             if path.contains("season") {
-                return (200, #"{"id":\#(id),"season_number":1,"episodes":[]}"#)
+                return (200, MetadataRefreshM43Tests.homeSeason(id))
             }
             if path.contains("tv") {
                 return (200, #"{"id":\#(id),"name":"Sea","seasons":[]}"#)
@@ -85,6 +85,11 @@ struct CalendarM44Tests {
             }
             let number = Int(path.split(separator: "/").last!)!
             if number == 0 { return (503, "{}") }
+            if number == 1 { return (200, MetadataRefreshM43Tests.homeSeason(1)) }
+            if number >= 7 {
+                let key = 100 + number
+                return (200, #"{"id":\#(key),"season_number":\#(number),"episodes":[{"id":\#(key),"episode_number":1,"name":"Synthetic"}]}"#)
+            }
             return (200, #"{"id":\#(100+number),"season_number":\#(number),"episodes":[]}"#)
         }
         try await HomeFixture.seed(f.store.database)

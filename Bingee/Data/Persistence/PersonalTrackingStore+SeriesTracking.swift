@@ -133,7 +133,7 @@ extension PersonalTrackingStore {
                     SELECT e.id, e.external_id
                     FROM episodes e
                     LEFT JOIN episode_viewing ev ON ev.episode_id = e.id
-                    WHERE e.season_id = ?
+                    WHERE e.season_id = ? AND e.is_withdrawn = 0
                       AND ev.episode_id IS NULL
                       AND (e.air_day IS NULL OR e.air_day <= ?)
                     ORDER BY e.position ASC
@@ -861,7 +861,7 @@ extension PersonalTrackingStore {
                        e.air_day,
                        ev.episode_id IS NOT NULL AS is_watched
                 FROM seasons s
-                LEFT JOIN episodes e ON e.season_id = s.id
+                LEFT JOIN episodes e ON e.season_id = s.id AND e.is_withdrawn = 0
                 LEFT JOIN episode_viewing ev ON ev.episode_id = e.id
                 WHERE s.media_id = ?
                 ORDER BY s.position ASC, e.position ASC
@@ -1011,7 +1011,7 @@ extension PersonalTrackingStore {
                 SELECT e.id, e.external_id, e.position, e.title, e.air_day, ev.watched_s, ev.watched_ns
                 FROM episodes e
                 LEFT JOIN episode_viewing ev ON ev.episode_id = e.id
-                WHERE e.season_id = ?
+                WHERE e.season_id = ? AND e.is_withdrawn = 0
                 ORDER BY e.position ASC
                 """,
             arguments: [seasonID.value]

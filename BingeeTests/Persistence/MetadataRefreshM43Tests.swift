@@ -304,4 +304,67 @@ struct MetadataRefreshM43Tests {
         }
         #expect(try await f.store.seriesCompletion(for: series) == original)
     }
+
+    static func homeSeason(_ id: Int) -> String {
+        let rows = (0..<4).map { index in
+            #"{"id":\#(id * 10 + index),"episode_number":\#(index + 1),"name":"Synthetic","air_date":"2026-12-1\#(index + 1)"}"#
+        }
+        return #"{"id":\#(id),"season_number":1,"episodes":[\#(rows.joined(separator: ","))]}"#
+    }
+
+    @Test(arguments: [false, true])
+    func withdrawalSurvivesPositionReuseUntilUnmarked(wholeSeason: Bool) async throws {
+        let f = try Fixture { path, n in
+            let rows = n == 1 ? [(511, 1), (512, 2)] : [(511, 1), (513, 2), (514, 10_000)]
+            return (200, path.hasSuffix("/season/1") ? Self.season(rows) : Self.title(rows.count))
+        }
+        try await f.refresh.refresh(series)
+        try await f.refresh.refresh(series, season: first)
+        _ = try await f.store.addToLibrary(reference: series)
+        _ = try await f.store.markEpisodeWatched(reference: episode("511"))
+        _ = try await f.store.markEpisodeWatched(reference: episode("512"))
+        try await f.refresh.refresh(series, force: true)
+        try await f.refresh.refresh(series, season: first, force: true)
+        #expect(try await f.store.episodeViewing(for: episode("512")) != nil)
+        #expect(try await f.store.episodeViewing(for: episode("513")) == nil)
+        #expect(try await f.store.mediaDetailsSnapshot(for: series)?.seasons.first?.episodes.count == 3)
+        #expect(try await f.store.database.read {
+            try Int.fetchOne($0, sql: "SELECT count(*) FROM release_events WHERE episode_id IS NOT NULL")
+        } == 3)
+        if wholeSeason {
+            let ref = SeasonReference(identifier: ExternalIdentifier(provider: .tmdb, literal: "51")!)
+            #expect(try await f.store.markSeasonUnwatched(reference: ref) == 2)
+        } else {
+            #expect(try await f.store.markEpisodeUnwatched(reference: episode("512")))
+            _ = try await f.store.markEpisodeWatched(reference: episode("513"))
+            let next = try await f.store.continueWatchingSnapshot().entries.first?.nextEpisode
+            #expect(next?.reference == episode("514"))
+            _ = try await f.store.markEpisodeWatched(reference: episode("514"))
+            #expect(try await f.store.continueWatchingSnapshot().entries.isEmpty)
+        }
+        #expect(try await storedEpisodes(f) == ["511@1", "513@2", "514@10000"])
+    }
+
+    @Test func shortSeasonKeepsCachedEpisodesUntilTitleConfirmsWithdrawal() async throws {
+        let f = try Fixture { path, n in
+            let rows = n == 1 ? [(511, 1), (512, 2)] : [(511, 1)]
+            return (200, path.hasSuffix("/season/1") ? Self.season(rows) : Self.title(rows.count))
+        }
+        try await f.refresh.refresh(series)
+        try await f.refresh.refresh(series, season: first)
+        _ = try await f.store.addToLibrary(reference: series)
+        _ = try await f.store.markEpisodeWatched(reference: episode("511"))
+        let before = try await f.store.database.coordinationState()
+        await #expect(throws: BingeeError.invalidRemoteResponse) {
+            try await f.refresh.refresh(series, season: first, force: true)
+        }
+        #expect(try await f.store.database.coordinationState().revision == before.revision)
+        #expect(try await storedEpisodes(f) == ["511@1", "512@2"])
+        _ = try await f.store.markEpisodeWatched(reference: episode("512"))
+        try await f.refresh.refresh(series, force: true)
+        try await f.refresh.refresh(series, season: first, force: true)
+        _ = try await f.store.markEpisodeUnwatched(reference: episode("512"))
+        #expect(try await storedEpisodes(f) == ["511@1"])
+        #expect(try await f.store.continueWatchingSnapshot().entries.isEmpty)
+    }
 }

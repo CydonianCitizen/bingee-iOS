@@ -1,10 +1,16 @@
 # Contratto del backup Bingee per iOS
 
+Nell’interfaccia il backup si chiama **Bingee v1**. La versione visibile è indipendente dalla versione tecnica dello schema JSON. Le copertine delle liste sono ricavate dai titoli in ordine manuale e non vengono esportate. Per ordinare le anteprime, il dispositivo conserva localmente la revisione dell’ultima modifica di ciascuna lista. Dopo il ripristino le anteprime seguono l’ordine delle liste nel file finché non vengono modificate.
+
 Impostazioni e primo avvio accettano **solo JSON Bingee v4**. Il file è un documento UTF-8 con `formatId` uguale a `bingee-backup`, `schemaVersion` intero uguale a 4, `exportedAt` in UTC e gli array `movies` e `series`. Il lettore rifiuta versioni diverse da 4 prima della sostituzione. Il limite complessivo è 128 MiB inclusi.
 
 ## Dati trasferiti
 
 Il file conserva raccolta, progressi ed episodi visti, valutazioni, preferiti, abbandoni e liste personali. L’export scrive sempre `lists`. Le liste mantengono identità, nome e ordine, comprese le liste vuote. Ogni voce conserva la posizione e fa riferimento a un film o a una serie del file. Un titolo presente solo in una lista resta fuori dalla libreria finché manca `addedAt`.
+
+## Backup automatico
+
+È facoltativo e spento finché l’utente non lo attiva. Salva lo stesso file JSON v4 nella cartella Documenti dell’app, ogni giorno, settimana o mese, quando l’app torna in primo piano. Restano le ultime 5 copie, visibili in File e incluse nel backup del dispositivo. Le liste personali, anche vuote, vengono salvate. Solo un archivio senza titoli e senza liste salta la copia. La rotazione elimina esclusivamente le copie contrassegnate dall’app. Le copie precedenti prive del contrassegno restano disponibili per il recupero. Disattivare il backup interrompe anche la copia in preparazione.
 
 ## Ripristino
 

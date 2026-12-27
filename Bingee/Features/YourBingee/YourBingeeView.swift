@@ -36,13 +36,6 @@ struct YourBingeeView: View {
         .navigationTitle(L10n.yourBingeeTitle)
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                NavigationLink(value: ShellNavigation.Route.customLists) {
-                    Label("My Lists", systemImage: "list.bullet")
-                        .labelStyle(.titleAndIcon)
-                }
-                .accessibilityIdentifier("your_bingee.lists")
-            }
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink(value: ShellNavigation.Route.settings) {
                     Image(systemName: "gearshape")
@@ -67,7 +60,8 @@ struct YourBingeeView: View {
     }
 
     private func isLibraryCompletelyEmpty(_ preview: DashboardSnapshot) -> Bool {
-        preview.counts.watching == 0
+        preview.lists.isEmpty
+            && preview.counts.watching == 0
             && preview.counts.watchLater == 0
             && preview.counts.watched == 0
             && preview.counts.favorites == 0
@@ -97,6 +91,7 @@ struct YourBingeeView: View {
                 }
 
                 collectionShortcutsSection(preview)
+                listShelf(preview.lists)
 
                 if !preview.favorites.isEmpty {
                     posterShelfSection(
@@ -288,75 +283,115 @@ struct YourBingeeView: View {
         }
     }
 
-    @ViewBuilder
-    private func collectionShortcutTile(_ collection: CollectionKind, count: Int) -> some View {
-        if collection == .abandoned && !dynamicTypeSize.isAccessibilitySize {
-            NavigationLink(value: ShellNavigation.Route.collection(.abandoned)) {
-                HStack(spacing: 12) {
-                    Image(systemName: "pause.circle.fill")
-                        .font(.callout.weight(.semibold))
-                        .foregroundStyle(BingeeStyle.onSurfaceVariant)
-                        .frame(minWidth: 36, minHeight: 36)
-                        .background(palette.surfaceContainer, in: Circle())
-                        .accessibilityHidden(true)
-                    Text(collection.localizedTitle)
-                        .font(.body.weight(.semibold))
+    private func listShelf(_ lists: [ListSummary]) -> some View {
+        let width: CGFloat = horizontalSizeClass == .regular ? 152 : 116
+        let header = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+
+        return VStack(alignment: .leading, spacing: 12) {
+            NavigationLink(value: ShellNavigation.Route.customLists) {
+                header {
+                    Text("My Lists")
+                        .font(.title2.bold())
                         .foregroundStyle(BingeeStyle.onSurface)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(count, format: .number)
-                        .font(.title2.weight(.semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(BingeeStyle.onSurface)
-                    Image(systemName: "chevron.right")
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(BingeeStyle.onSurfaceVariant)
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
-                .frame(maxWidth: .infinity, minHeight: 60)
-                .background(palette.surfaceContainerLow, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("your_bingee.shortcut.\(collection.rawValue)")
-        } else {
-            NavigationLink(value: ShellNavigation.Route.collection(collection)) {
-                VStack(alignment: .leading, spacing: 16) {
-                    HStack {
-                        Image(systemName: collectionIcon(collection))
-                            .font(.callout.weight(.semibold))
-                            .foregroundStyle(collectionIconColor(collection))
-                            .frame(minWidth: 36, minHeight: 36)
-                            .background(collectionIconBackground(collection), in: Circle())
+                    if !dynamicTypeSize.isAccessibilitySize { Spacer() }
+                    HStack(spacing: 4) {
+                        if !lists.isEmpty { Text("See all") }
+                        Image(systemName: "chevron.forward").font(.caption.bold())
                             .accessibilityHidden(true)
-                        Spacer(minLength: 8)
-                        Text(count, format: .number)
-                            .font(.title2.weight(.semibold))
-                            .monospacedDigit()
-                            .foregroundStyle(BingeeStyle.onSurface)
                     }
-                    HStack(spacing: 6) {
-                        Text(collection.localizedTitle)
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(BingeeStyle.onSurface)
-                            .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Spacer(minLength: 4)
-                        Image(systemName: "chevron.right")
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(BingeeStyle.onSurfaceVariant)
-                    }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(BingeeStyle.primary)
                 }
-                .padding(16)
-                .frame(maxWidth: .infinity, minHeight: 124, alignment: .topLeading)
-                .background(palette.surfaceContainerLow, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("your_bingee.shortcut.\(collection.rawValue)")
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("your_bingee.lists")
+
+            if !lists.isEmpty {
+                ScrollView(.horizontal) {
+                    HStack(alignment: .top, spacing: 16) {
+                        ForEach(lists) { list in
+                            NavigationLink(value: ShellNavigation.Route.customList(list.id)) {
+                                VStack(alignment: .leading, spacing: 6) {
+                                    ListCover(posters: list.cover, width: width)
+                                    Text(verbatim: list.name.text.string)
+                                        .font(.headline)
+                                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    Text("\(list.count) titles")
+                                        .font(.subheadline).foregroundStyle(.secondary)
+                                }
+                                .multilineTextAlignment(.leading)
+                                .containerRelativeFrame(.horizontal, alignment: .leading) { length, _ in
+                                    dynamicTypeSize.isAccessibilitySize ? min(length, 480) : width
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityElement(children: .combine)
+                            .accessibilityIdentifier("your_bingee.list")
+                        }
+                    }
+                }
+                .accessibilityIdentifier("your_bingee.list_shelf")
+            }
         }
+    }
+
+    private func collectionShortcutTile(_ collection: CollectionKind, count: Int) -> some View {
+        NavigationLink(value: ShellNavigation.Route.collection(collection)) {
+            collectionCard(
+                title: Text(collection.localizedTitle),
+                count: count,
+                icon: collectionIcon(collection),
+                foreground: collectionIconColor(collection),
+                background: collectionIconBackground(collection)
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("your_bingee.shortcut.\(collection.rawValue)")
+    }
+
+    private func collectionCard(
+        title: Text, count: Int, icon: String, foreground: Color, background: Color
+    ) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: icon)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(foreground)
+                .frame(width: 30, height: 30)
+                .background(background, in: Circle())
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 6) {
+                title
+                    .font(.subheadline.weight(.semibold))
+                    .multilineTextAlignment(.leading)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(minHeight: 30)
+                HStack {
+                    Text(count, format: .number)
+                        .font(.title.bold())
+                        .monospacedDigit()
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.forward")
+                        .font(.caption.bold())
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .foregroundStyle(BingeeStyle.onSurface)
+        .padding(12)
+        .frame(maxWidth: .infinity, minHeight: 100, alignment: .topLeading)
+        .background(palette.surfaceContainerLow, in: RoundedRectangle(cornerRadius: 16))
+        .contentShape(Rectangle())
+        .accessibilityLabel(title)
+        .accessibilityValue(Text(count, format: .number))
     }
 
     private func collectionIcon(_ collection: CollectionKind) -> String {

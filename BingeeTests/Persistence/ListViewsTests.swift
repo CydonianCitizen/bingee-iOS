@@ -14,6 +14,120 @@ struct ListViewsTests {
         #expect(listDestination(from: [0, 1], to: 3, count: 3) == nil)
     }
 
+    @Test func editingUsesCurrentRevisionButDetectsRenamesDeletionAndRestore() async throws {
+        let db = try AppDatabase.makeDatabase(inMemory: true)
+        defer { try? db.close() }
+        let store = PersonalTrackingStore(database: db)
+        let name = try #require(CustomListName("Synthetic"))
+        let initial = try await store.customLists().fence
+        let id = try await store.createList(name: name, expecting: initial)
+        let draft = try await store.listNameForEdit(id, generation: initial.generation)
+        _ = try await store.createList(name: name, expecting: draft.fence)
+        let fresh = try await store.listNameForEdit(id, generation: initial.generation)
+        #expect(fresh.value == draft.value && fresh.revision != draft.revision)
+        let other = try #require(CustomListName("Changed"))
+        try await store.renameList(id, name: other, expecting: fresh.fence)
+        let conflict = try await store.listNameForEdit(id, generation: initial.generation)
+        #expect(conflict.value == other)
+        try await store.deleteList(id, expecting: conflict.fence)
+        await #expect(throws: CustomListError.listNotFound) {
+            _ = try await store.listNameForEdit(id, generation: initial.generation)
+        }
+        await #expect(throws: PersistenceError.staleGeneration) {
+            _ = try await store.listNameForEdit(nil, generation: initial.generation + 1)
+        }
+    }
+
+    @Test func recentListsAndCoversFollowEditsButStayOutOfBackups() async throws {
+        let db = try AppDatabase.makeDatabase(inMemory: true)
+        defer { try? db.close() }
+        let store = PersonalTrackingStore(database: db, clock: { HomeFixture.now }, timeZone: { HomeFixture.zone })
+        let name = try #require(CustomListName("Synthetic"))
+        let a = try await store.createList(name: name, expecting: store.customLists().fence)
+        let b = try await store.createList(name: name, expecting: store.customLists().fence)
+        var dashboard = store.observeDashboard().makeAsyncIterator()
+        let empty = try #require(await dashboard.next())
+        #expect(empty.lists.map(\.id) == [b, a])
+        #expect(empty.lists.allSatisfy { $0.cover.isEmpty })
+
+        for index in 1...5 {
+            let ref = try testMediaRef(index == 2 ? .tvSeries : .movie, Int64(index))
+            let aliases = try #require(MediaAliases([ref]))
+            let poster = index == 2 ? nil : ExactText("https://image.tmdb.org/t/p/w342/synthetic-\(index).jpg")
+            let item = try #require(MediaItem.PortableMetadata(
+                aliases: aliases, title: ExactText("Title \(index)"), posterURL: poster
+            ))
+            try await store.addListItem(a, metadata: item, expecting: store.customLists().fence)
+            let next = try #require(await dashboard.next())
+            #expect(next.lists.map(\.id) == [a, b])
+            let cover = next.lists[0].cover
+            #expect(cover.count == (index < 4 ? 1 : 4))
+            #expect(cover.first?.url?.string.hasSuffix("synthetic-1.jpg") == true)
+            if index >= 4 {
+                #expect(cover.map { $0.title.string } == ["Title 1", "Title 2", "Title 3", "Title 4"])
+                #expect(cover[1].kind == .tvSeries && cover[1].url == nil)
+            }
+        }
+
+        let renamed = try #require(CustomListName("Renamed"))
+        try await store.renameList(b, name: renamed, expecting: store.customLists().fence)
+        let changed = try #require(await dashboard.next())
+        #expect(changed.lists.map(\.id) == [b, a])
+        var detail = store.observeList(a).makeAsyncIterator()
+        let snapshot = try #require(await detail.next())
+        let last = try #require(snapshot.value?.items.last)
+        try await store.moveListItem(a, media: last.id, to: 0, expecting: snapshot.fence)
+        let reordered = try #require(await dashboard.next())
+        #expect(reordered.lists.map(\.id) == [a, b])
+        #expect(reordered.lists[0].cover.map { $0.title.string } == ["Title 5", "Title 1", "Title 2", "Title 3"])
+        let manual = try await db.read { try PersonalTrackingStore.listSummaries($0) }
+        #expect(manual == reordered.lists)
+
+        let data = try await BackupExportService(database: db, clock: { HomeFixture.now }).testExport().data
+        let json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(BackupPreviewPresenter.displayVersion == 1)
+        #expect(json["schemaVersion"] as? Int == 4)
+        let lists = try #require(json["lists"] as? [[String: Any]])
+        #expect(lists.allSatisfy { Set($0.keys) == ["id", "name", "items"] })
+        #expect(!String(decoding: data, as: UTF8.self).contains("synthetic-"))
+        let restore = BackupRestoreService(database: db)
+        let plan = try await restore.prepareImport(data: data)
+        _ = try await restore.applyRestore(plan: plan, confirmation: .confirmReplaceAllPortableData(for: plan))
+        let restored = try await db.read { try PersonalTrackingStore.listSummaries($0, recentLimit: 7) }
+        #expect(restored.map(\.id) == [a, b])
+        #expect(restored[0].cover.map(\.title) == manual[0].cover.map(\.title))
+        #expect(restored[0].cover.allSatisfy { $0.url == nil })
+    }
+
+    @Test func existingListsMigrateInManualOrderAndRecencySurvivesReopening() async throws {
+        try await withDatabaseLocation { url in
+            let queue = try DatabaseQueue(path: url.path)
+            try AppDatabase.migrator.migrate(queue, upTo: PortableSchema.listsMigration)
+            try await queue.write { db in
+                for index in 0..<9 {
+                    try db.execute(sql: "INSERT INTO custom_lists VALUES (?, ?, ?)",
+                                   arguments: [CustomListID.generate().rawValue, Data("List \(index)".utf8), index])
+                }
+            }
+            try queue.close()
+            let database = try AppDatabase.makeDatabase(at: url)
+            let store = PersonalTrackingStore(database: database)
+            let original = try await store.customLists()
+            #expect(original.lists.map { $0.name.text.string } == (0..<9).map { "List \($0)" })
+            let last = try #require(original.lists.last)
+            try await store.renameList(last.id, name: #require(CustomListName("New")), expecting: original.fence)
+            try database.close()
+            let reopened = try AppDatabase.makeDatabase(at: url)
+            defer { try? reopened.close() }
+            let recent = try await reopened.read { try PersonalTrackingStore.listSummaries($0, recentLimit: 7) }
+            #expect(recent.count == 7)
+            #expect(recent.first?.id == last.id)
+            #expect(recent.dropFirst().map(\.id) == original.lists.prefix(6).map(\.id))
+            let manual = try await reopened.read { try PersonalTrackingStore.listSummaries($0) }
+            #expect(manual.map(\.id) == original.lists.map(\.id))
+        }
+    }
+
     @Test func pickerAndDetailsStayInSyncWithoutFollowing() async throws {
         let db = try AppDatabase.makeDatabase(inMemory: true)
         defer { try? db.close() }

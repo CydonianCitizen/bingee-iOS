@@ -23,10 +23,12 @@ struct DatabaseUpgradeTests {
              "episodes", "episode_viewing", "release_events", "portable_preferences", "retained_media",
              "foundation_media_items", "media_requirements", "restore_state"].map { table in
             let rows = try Row.fetchAll(db, sql: "SELECT * FROM \(table) ORDER BY rowid")
-            let addedYear = try table == "media" && db.columns(in: table).contains { $0.name == "release_year" }
+            let addedColumn = ["media": "release_year", "episodes": "is_withdrawn"][table]
+            let columns = try db.columns(in: table)
+            let added = columns.contains { $0.name == addedColumn }
             return rows.map { row in
                 let values = Array(row.databaseValues)
-                return addedYear ? Array(values.dropLast()) : values
+                return added ? Array(values.dropLast()) : values
             }
         }
     }
@@ -61,7 +63,7 @@ struct DatabaseUpgradeTests {
             for _ in 0..<2 {
                 let database = try AppDatabase.makeDatabase(at: url)
                 defer { try? database.close() }
-                #expect(try await database.appliedMigrations() == ["v1_baseline", "v2_custom_lists_release_precision"])
+                #expect(try await database.appliedMigrations() == ["v1_baseline", "v2_custom_lists_release_precision", "v3_local_list_recency", "v4_local_episode_withdrawal"])
                 let after = try await database.read(Self.snapshot)
                 #expect(before == after)
                 let ids = try await database.read { db in

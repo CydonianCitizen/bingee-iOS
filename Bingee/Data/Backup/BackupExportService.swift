@@ -10,6 +10,7 @@ struct BackupV4ExportSummary: Equatable, Sendable {
     let exportedAt: PortableInstant
     let movieCount: Int
     let seriesCount: Int
+    let listCount: Int
     let aliasCount: Int
     let watchedEpisodeCount: Int
     let snapshotGeneration: Int64
@@ -80,7 +81,7 @@ struct BackupExportService: Sendable {
         }
 
         let maxBytes = self.maxBytes
-        let stats: (movieCount: Int, seriesCount: Int, aliasCount: Int, watchedEpisodeCount: Int, bytes: Int, gen: Int64, rev: Int64)
+        let stats: (movieCount: Int, seriesCount: Int, listCount: Int, aliasCount: Int, watchedEpisodeCount: Int, bytes: Int, gen: Int64, rev: Int64)
         do {
             stats = try await database.read { db in
                 let writer = BackupV4Writer(maxBytes: maxBytes) { try fileHandle.write(contentsOf: $0) }
@@ -229,7 +230,7 @@ struct BackupExportService: Sendable {
                     try writer.endList()
                 }
                 try writer.finish()
-                return (writer.movieCount, writer.seriesCount, writer.aliasCount, writer.episodeCount,
+                return (writer.movieCount, writer.seriesCount, listCount, writer.aliasCount, writer.episodeCount,
                         writer.totalBytesWritten, gen, rev)
             }
 
@@ -257,6 +258,7 @@ struct BackupExportService: Sendable {
             exportedAt: exportedAt,
             movieCount: stats.movieCount,
             seriesCount: stats.seriesCount,
+            listCount: stats.listCount,
             aliasCount: stats.aliasCount,
             watchedEpisodeCount: stats.watchedEpisodeCount,
             snapshotGeneration: stats.gen,

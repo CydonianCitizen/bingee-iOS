@@ -5,23 +5,9 @@ import SwiftUI
 
 @main
 struct BingeeApp: App {
-    private enum StartupState {
-        case starting
-        case ready(AppContainer)
-        #if DEBUG
-        case preparing(AppContainer)
-        #endif
-        case incompatible
-        case failed
-    }
-
     @UIApplicationDelegateAdaptor(ReleaseNotificationLifecycle.self) private var notificationLifecycle
     @State private var confirmingArchive = false
-    @State private var startupState: StartupState
-    @State private var didBeginInitialStartup: Bool
-    @State private var startupAttempt: Task<Void, Never>?
-    @State private var backgroundRefresh: BackgroundRefreshLifecycle?
-    private let containerFactory: AppContainerFactory
+    @State private var startup: AppStartup
     #if BINGEE_TEST_HOST
     private let isRunningUnitTests: Bool
     #endif
@@ -52,7 +38,7 @@ struct BingeeApp: App {
         self.isRunningUITests = isRunningUITests
         self.preferredColorScheme = isRunningUITests ? Self.parsePreferredColorScheme(from: arguments) : nil
         let failureInjection = StartupFailureInjection(arguments: arguments, isRunningUITests: isRunningUITests)
-        self.containerFactory = AppContainerFactory {
+        let factory = AppContainerFactory {
             try failureInjection.failIfRequested()
             return try await Self.makeLaunchContainer(
                 arguments: arguments,
@@ -60,7 +46,7 @@ struct BingeeApp: App {
             )
         }
         #else
-        self.containerFactory = AppContainerFactory {
+        let factory = AppContainerFactory {
             let database = try await AppDatabase.openForLaunch { try AppDatabase.makeDatabase(inMemory: false) }
             return try AppContainer(database: database)
         }
@@ -77,10 +63,20 @@ struct BingeeApp: App {
         )
         #endif
         lifecycle?.register()
-        _startupState = State(initialValue: .starting)
-        _didBeginInitialStartup = State(initialValue: false)
-        _startupAttempt = State(initialValue: nil)
-        _backgroundRefresh = State(initialValue: lifecycle)
+        #if DEBUG
+        let automaticRefresh = !isRunningUITests
+            || (arguments.contains("-bingee-home-fixture")
+                && arguments.contains("-bingee-m41-search-fixture")
+                && arguments.contains("-bingee-m62-background-fixture"))
+        let needsPreparation = isRunningUITests
+            && (arguments.contains("-bingee-home-fixture") || arguments.contains("-bingee-m33-fixture"))
+        _startup = State(initialValue: AppStartup(
+            factory: factory, backgroundRefresh: lifecycle,
+            automaticRefresh: automaticRefresh, needsPreparation: needsPreparation
+        ))
+        #else
+        _startup = State(initialValue: AppStartup(factory: factory, backgroundRefresh: lifecycle))
+        #endif
     }
 
     #if DEBUG
@@ -136,55 +132,6 @@ struct BingeeApp: App {
     }
     #endif
 
-    @MainActor
-    private func startStartupAttempt() {
-        guard startupAttempt == nil else { return }
-        let initial = !didBeginInitialStartup
-        didBeginInitialStartup = true
-        startupState = .starting
-        let task = Task { @MainActor in
-            defer { startupAttempt = nil }
-            if initial { await BackupTemporaryShareStore.sweepExpired() }
-            do {
-                let container = try await containerFactory.makeContainer()
-                #if DEBUG
-                if isRunningUITests && (launchArguments.contains("-bingee-home-fixture")
-                    || launchArguments.contains("-bingee-m33-fixture")) {
-                    startupState = .preparing(container)
-                    return
-                }
-                #endif
-                publish(container)
-            } catch PersistenceError.incompatibleDatabaseSchema {
-                backgroundRefresh?.startupFailed()
-                startupState = .incompatible
-            } catch {
-                backgroundRefresh?.startupFailed()
-                startupState = .failed
-            }
-        }
-        startupAttempt = task
-    }
-
-    @MainActor
-    private func publish(_ container: AppContainer) {
-        #if DEBUG
-        let automaticRefresh = !isRunningUITests
-            || (isRunningUITests
-                && launchArguments.contains("-bingee-home-fixture")
-                && launchArguments.contains("-bingee-m41-search-fixture")
-                && launchArguments.contains("-bingee-m62-background-fixture"))
-        let coordinator: MetadataRefreshCoordinator? = automaticRefresh ? container.metadataRefresh : nil
-        #else
-        let coordinator: MetadataRefreshCoordinator? = container.metadataRefresh
-        #endif
-        backgroundRefresh?.attach(
-            coordinator: coordinator,
-            notifications: container.releaseNotifications
-        )
-        startupState = .ready(container)
-    }
-
     #if DEBUG
     private static func parsePreferredColorScheme(from arguments: [String]) -> ColorScheme? {
         guard let index = arguments.firstIndex(of: "-bingee-appearance"),
@@ -210,7 +157,7 @@ struct BingeeApp: App {
     @State private var notificationObservation = ObservationRestart()
     @State private var widgetObservation = ObservationRestart()
     private var observationKey: Bool {
-        if case .ready = startupState { return true }
+        if case .ready = startup.state { return true }
         return false
     }
 
@@ -231,8 +178,7 @@ struct BingeeApp: App {
     private var appRootView: some View {
         contentView
                 .task {
-                    guard !didBeginInitialStartup else { return }
-                    startStartupAttempt()
+                    startup.beginIfNeeded()
                 }
                 .onOpenURL { notificationLifecycle.inbox.receive(widgetURL: $0) }
                 .environment(\.palette, BingeeStyle.Palette(navy: usesNavy))
@@ -241,9 +187,12 @@ struct BingeeApp: App {
                 .modifier(OptionalLocaleModifier(locale: localeOverride))
                 .modifier(OptionalDynamicTypeModifier(size: textSizeOverride))
                 .task(id: observationKey ? preferenceObservation.attempt : nil) {
-                    guard case .ready(let container) = startupState else { return }
+                    guard case .ready(let container) = startup.state else { return }
                     await preferenceObservation.run {
-                        if phase == .active { backgroundRefresh?.sceneActivated() }
+                        if phase == .active {
+                            startup.backgroundRefresh?.sceneActivated()
+                            Task { await container.automaticBackup.runIfDue() }
+                        }
                         do {
                             for try await prefs in container.tracking.observePortablePreferences() {
                                 guard !Task.isCancelled else { return }
@@ -257,7 +206,7 @@ struct BingeeApp: App {
                     }
                 }
                 .task(id: observationKey ? notificationObservation.attempt : nil) {
-                    guard case .ready(let container) = startupState else { return }
+                    guard case .ready(let container) = startup.state else { return }
                     await notificationObservation.run {
                         let changes = container.database.observeDistinct(ReleaseNotificationChange.fetch)
                         do {
@@ -273,39 +222,41 @@ struct BingeeApp: App {
                     }
                 }
                 .task(id: observationKey ? widgetObservation.attempt : nil) {
-                    guard case .ready(let container) = startupState else { return }
+                    guard case .ready(let container) = startup.state else { return }
                     await widgetObservation.run {
                         await container.widgetPublication?.observe(container.tracking)
                     }
                 }
                 .onReceive(ProjectionLifecycle.artworkChanges(in: .default)) { _ in
-                    if case .ready(let container) = startupState, let widgets = container.widgetPublication {
+                    if case .ready(let container) = startup.state, let widgets = container.widgetPublication {
                         widgets.refresh(store: container.tracking)
                     }
                 }
                 .onChange(of: localNotificationsEnabled) {
-                    if case .ready(let container) = startupState {
+                    if case .ready(let container) = startup.state {
                         _ = container.releaseNotifications.enqueue()
                     }
                 }
                 .onChange(of: phase, initial: true) {
-                    if case .ready(let container) = startupState {
+                    if phase == .active { startup.beginIfNeeded() }
+                    if case .ready(let container) = startup.state {
                         ProjectionLifecycle.phaseChanged(phase, store: container.tracking)
                         if phase == .active {
                             preferenceObservation.activate()
                             notificationObservation.activate()
                             widgetObservation.activate()
                             container.widgetPublication?.refresh(store: container.tracking)
-                            backgroundRefresh?.sceneActivated()
+                            startup.backgroundRefresh?.sceneActivated()
+                            Task { await container.automaticBackup.runIfDue() }
                             _ = container.releaseNotifications.enqueue()
                         }
                         if phase == .background {
-                            Task { await backgroundRefresh?.schedule() }
+                            Task { await startup.backgroundRefresh?.schedule() }
                         }
                     }
                 }
                 .onReceive(ProjectionLifecycle.changes(in: .default)) { _ in
-                    if case .ready(let container) = startupState {
+                    if case .ready(let container) = startup.state {
                         container.tracking.refreshProjections()
                         container.releaseNotifications.calendarChanged()
                         container.widgetPublication?.refresh(store: container.tracking)
@@ -314,7 +265,7 @@ struct BingeeApp: App {
     }
 
     private var localNotificationsEnabled: Bool {
-        guard case .ready(let container) = startupState else { return false }
+        guard case .ready(let container) = startup.state else { return false }
         return container.settingsStore.localNotificationsEnabled
     }
 
@@ -328,18 +279,18 @@ struct BingeeApp: App {
 
     private var usesNavy: Bool {
         guard theme == .dark, effectiveColorScheme != .light,
-              case .ready(let container) = startupState else { return false }
+              case .ready(let container) = startup.state else { return false }
         return container.settingsStore.navy
     }
 
     private var textSizeOverride: DynamicTypeSize? {
-        guard case .ready(let container) = startupState else { return nil }
+        guard case .ready(let container) = startup.state else { return nil }
         return container.settingsStore.textSizePreference.dynamicTypeSizeOverride
     }
 
     @ViewBuilder
     private var contentView: some View {
-        switch startupState {
+        switch startup.state {
         case .starting:
             ProgressView("Opening your collection…")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -365,6 +316,9 @@ struct BingeeApp: App {
                         }
                     } else {
                         try await HomeFixture.seed(container.database)
+                        if args.contains("-bingee-list-fixture") {
+                            try await HomeFixture.seedLists(container.tracking)
+                        }
                     }
                     if args.contains("-bingee-notification-cold-tap") {
                         notificationLifecycle.inbox.receive(
@@ -372,10 +326,9 @@ struct BingeeApp: App {
                             link: ReleaseNotificationLink(["v": "1", "source": "TMDB", "kind": "MOVIE", "id": "3"])
                         )
                     }
-                    publish(container)
+                    startup.publish(container)
                 } catch {
-                    backgroundRefresh?.startupFailed()
-                    startupState = .failed
+                    startup.fail()
                 }
             }
         #endif
@@ -385,18 +338,18 @@ struct BingeeApp: App {
             } description: {
                 Text("Your database is still on this device. You can retry with a compatible app version or archive this collection locally and restore a JSON backup.")
             } actions: {
-                Button("Retry", action: startStartupAttempt)
+                Button("Retry") { startup.begin() }
                 Button("Archive and start over…") { confirmingArchive = true }
             }
             .confirmationDialog("Archive this collection and start with an empty database?",
                                 isPresented: $confirmingArchive, titleVisibility: .visible) {
                 Button("Archive and start over", role: .destructive) {
-                    startupState = .starting
+                    startup.showOpening()
                     Task {
                         do {
                             _ = try await AppDatabase.archiveIncompatibleDatabase(at: AppDatabase.defaultDatabaseURL())
-                            startStartupAttempt()
-                        } catch { startupState = .failed }
+                            startup.begin()
+                        } catch { startup.fail() }
                     }
                 }
             } message: {
@@ -411,9 +364,9 @@ struct BingeeApp: App {
                     Text("If the problem continues, contact the bingee team before reinstalling the app.")
                 }
             } actions: {
-                Button("Retry", action: startStartupAttempt)
+                Button("Retry") { startup.begin() }
                     .buttonStyle(.borderedProminent)
-                    .disabled(startupAttempt != nil)
+                    .disabled(startup.isOpening)
                     .accessibilityIdentifier("startup.retry")
             }
         }

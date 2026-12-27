@@ -1315,13 +1315,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Some personal data cannot be represented in v4. No backup was saved."
+            "value" : "Some personal data cannot be represented in Bingee Backup v1. No backup was saved."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alcuni dati personali non sono rappresentabili in v4. Nessun backup salvato."
+            "value" : "Alcuni dati personali non sono rappresentabili nel backup Bingee v1. Nessun backup salvato."
           }
         }
       }
@@ -1332,30 +1332,30 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The backup exceeds the v4 size or record limit. No backup was saved."
+            "value" : "The backup exceeds the size or record limit for Bingee Backup v1. No backup was saved."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il backup supera i limiti v4 di dimensione o numero di elementi. Nessun backup salvato."
+            "value" : "Il backup supera i limiti di dimensione o numero di elementi del backup Bingee v1. Nessun backup salvato."
           }
         }
       }
     },
-    "Only Bingee JSON v4 is supported. Review the backup before replacing your collection and personal lists. Preferences and credentials stay on this device." : {
+    "Only Bingee Backup v1 files are supported. Review the backup before replacing your collection and personal lists. Preferences and credentials stay on this device." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Only Bingee JSON v4 is supported. Review the backup before replacing your collection and personal lists. Preferences and credentials stay on this device."
+            "value" : "Only Bingee Backup v1 files are supported. Review the backup before replacing your collection and personal lists. Preferences and credentials stay on this device."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "È supportato solo il formato JSON v4 di Bingee. Controlla il backup prima di sostituire la raccolta e le liste personali. Preferenze e credenziali restano sul dispositivo."
+            "value" : "Sono supportati solo i file di backup Bingee v1. Controlla il backup prima di sostituire la raccolta e le liste personali. Preferenze e credenziali restano sul dispositivo."
           }
         }
       }
@@ -1468,13 +1468,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The backup exceeds a v4 record, text or nesting limit."
+            "value" : "The backup exceeds a record, text or nesting limit for Bingee Backup v1."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il backup supera un limite v4 per numero di elementi, lunghezza del testo o profondità del JSON."
+            "value" : "Il backup supera un limite di Bingee v1 per numero di elementi, lunghezza del testo o profondità del JSON."
           }
         }
       }
@@ -1519,13 +1519,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Only Bingee v4 backups are supported."
+            "value" : "Only Bingee Backup v1 files are supported."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sono supportati solo i backup Bingee v4."
+            "value" : "Sono supportati solo i backup Bingee v1."
           }
         }
       }
@@ -3701,18 +3701,18 @@
         }
       }
     },
-    "Export or restore JSON v4 only" : {
+    "Export or restore Bingee Backup v1 (JSON)" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Export or restore JSON v4 only"
+            "value" : "Export or restore Bingee Backup v1 (JSON)"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esporta o ripristina solo JSON v4"
+            "value" : "Esporta o ripristina un backup Bingee v1 (JSON)"
           }
         }
       }
@@ -4307,18 +4307,18 @@
         }
       }
     },
-    "JSON v4 includes your collection, viewing progress, ratings, favorites and personal lists, including empty lists. Preferences and credentials stay on this device." : {
+    "Bingee Backup v1 includes your collection, viewing progress, ratings, favorites and personal lists, including empty lists. Preferences and credentials stay on this device." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "JSON v4 includes your collection, viewing progress, ratings, favorites and personal lists, including empty lists. Preferences and credentials stay on this device."
+            "value" : "Bingee Backup v1 includes your collection, viewing progress, ratings, favorites and personal lists, including empty lists. Preferences and credentials stay on this device."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il backup JSON v4 include raccolta, progressi di visione, valutazioni, preferiti e liste personali, anche vuote. Preferenze e credenziali restano sul dispositivo."
+            "value" : "Il backup Bingee v1 include raccolta, progressi di visione, valutazioni, preferiti e liste personali, anche vuote. Preferenze e credenziali restano sul dispositivo."
           }
         }
       }
@@ -6431,18 +6431,18 @@
         }
       }
     },
-    "Preparing JSON v4 backup…" : {
+    "Preparing Bingee Backup v1…" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Preparing JSON v4 backup…"
+            "value" : "Preparing Bingee Backup v1…"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Preparazione del backup JSON v4…"
+            "value" : "Preparazione del backup Bingee v1…"
           }
         }
       }
@@ -8893,22 +8893,6 @@
         }
       }
     },
-    "The local database is excluded from device backups. Save a JSON v4 backup in Files before deleting the app or changing devices." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The local database is excluded from device backups. Save a JSON v4 backup in Files before deleting the app or changing devices."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il database locale è escluso dai backup del dispositivo. Salva un backup JSON v4 in File prima di eliminare l’app o cambiare dispositivo."
-          }
-        }
-      }
-    },
     "The remote TMDB service returned an error. Your local collection remains available offline." : {
       "localizations" : {
         "en" : {
@@ -11204,6 +11188,23 @@
         }
       }
     },
+    "The list is now called “%@”. Replace this name?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The list is now called “%@”. Replace this name?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La lista ora si chiama “%@”. Vuoi sostituire questo nome?"
+          }
+        }
+      }
+    },
     "Rename list" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11442,6 +11443,38 @@
         }
       }
     },
+    "Reorder" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reorder"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riordina"
+          }
+        }
+      }
+    },
+    "Drag titles to reorder them." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag titles to reorder them."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trascina i titoli per riordinarli."
+          }
+        }
+      }
+    },
     "Manual order" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11455,6 +11488,380 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ordine manuale"
+          }
+        }
+      }
+    },
+    "Automatic backup" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic backup"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backup automatico"
+          }
+        }
+      }
+    },
+    "Frequency" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frequency"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frequenza"
+          }
+        }
+      }
+    },
+    "Every day" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every day"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni giorno"
+          }
+        }
+      }
+    },
+    "Every week" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every week"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni settimana"
+          }
+        }
+      }
+    },
+    "Every month" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every month"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni mese"
+          }
+        }
+      }
+    },
+    "Latest copy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Latest copy"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ultima copia"
+          }
+        }
+      }
+    },
+    "The automatic copy could not be saved. bingee will retry when you return to the app." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The automatic copy could not be saved. bingee will retry when you return to the app."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile salvare la copia automatica. bingee riproverà quando tornerai nell’app."
+          }
+        }
+      }
+    },
+    "bingee saves a copy when you open the app and the chosen time has passed. The latest 5 copies stay in the bingee folder in Files and are included in this device’s iCloud or computer backup. Deleting the app deletes them." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bingee saves a copy when you open the app and the chosen time has passed. The latest 5 copies stay in the bingee folder in Files and are included in this device’s iCloud or computer backup. Deleting the app deletes them."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bingee salva una copia quando apri l’app ed è passato il tempo scelto. Le ultime 5 copie restano nella cartella bingee in File e sono incluse nel backup di questo dispositivo su iCloud o computer. Eliminando l’app le perderai."
+          }
+        }
+      }
+    },
+    "Restore latest automatic copy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore latest automatic copy"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristina l’ultima copia automatica"
+          }
+        }
+      }
+    },
+    "Personal lists" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personal lists"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liste personali"
+          }
+        }
+      }
+    },
+    "Updating from TMDB…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updating from TMDB…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiornamento da TMDB…"
+          }
+        }
+      }
+    },
+    "Titles updated." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titles updated."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titoli aggiornati."
+          }
+        }
+      }
+    },
+    "Some titles could not be updated. Try again now or refresh Home later." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some titles could not be updated. Try again now or refresh Home later."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcuni titoli non sono stati aggiornati. Riprova ora o aggiorna la Home più tardi."
+          }
+        }
+      }
+    },
+    "Update from TMDB" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update from TMDB"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiorna da TMDB"
+          }
+        }
+      }
+    },
+    "Connect TMDB" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect TMDB"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collega TMDB"
+          }
+        }
+      }
+    },
+    "Posters and episodes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posters and episodes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Locandine ed episodi"
+          }
+        }
+      }
+    },
+    "The backup contains your personal data, not posters or episode lists. Until you update from TMDB, finished series can appear under Watching. You can close this screen during the update." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The backup contains your personal data, not posters or episode lists. Until you update from TMDB, finished series can appear under Watching. You can close this screen during the update."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il backup contiene i tuoi dati personali, non le locandine o gli elenchi degli episodi. Finché non aggiorni da TMDB, le serie finite possono comparire in “In visione”. Puoi chiudere questa schermata durante l’aggiornamento."
+          }
+        }
+      }
+    },
+    "Automatic backup found" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic backup found"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backup automatico trovato"
+          }
+        }
+      }
+    },
+    "Open Backup & Restore" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Backup & Restore"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Backup e ripristino"
+          }
+        }
+      }
+    },
+    "Not now" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not now"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non ora"
+          }
+        }
+      }
+    },
+    "Your collection is empty, but this device has an automatic copy you can restore." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your collection is empty, but this device has an automatic copy you can restore."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua collezione è vuota, ma su questo dispositivo c’è una copia automatica che puoi ripristinare."
+          }
+        }
+      }
+    },
+    "The local database is excluded from device backups. Turn on automatic backup, or save a Bingee Backup v1 file in Files before deleting the app or changing devices." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The local database is excluded from device backups. Turn on automatic backup, or save a Bingee Backup v1 file in Files before deleting the app or changing devices."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il database locale è escluso dai backup del dispositivo. Attiva il backup automatico, oppure salva un backup Bingee v1 in File prima di eliminare l’app o cambiare dispositivo."
           }
         }
       }

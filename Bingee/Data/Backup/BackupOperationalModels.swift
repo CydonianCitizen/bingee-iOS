@@ -106,6 +106,7 @@ struct BackupRestoreCommitSummary: Equatable, Sendable {
     let committedRevision: Int64
     let counts: PortableStore.PortableRecordCounts
     let favoriteCount: Int
+    let contents: BackupContentsSummary
     let retainedRowCount: Int
     let reconstructedReleaseEventCount: Int
     let preferences: PortablePreferences

@@ -69,6 +69,7 @@ private struct OnboardingBackupRestoreFlow: View {
                 exportService: container.backupExportService,
                 restoreService: container.backupRestoreService,
                 trackingStore: container.tracking,
+                automaticBackup: container.automaticBackup,
                 previewPresentation: .local(onCommitted: { summary, notificationWarning in
                     result = Result(summary: summary, notificationWarning: notificationWarning)
                 })
@@ -84,6 +85,7 @@ private struct OnboardingBackupRestoreFlow: View {
             BackupRestoreResultSheet(
                 summary: result.summary,
                 notificationWarning: result.notificationWarning,
+                coordinator: container.metadataRefresh,
                 onDismiss: { self.result = nil }
             )
         }

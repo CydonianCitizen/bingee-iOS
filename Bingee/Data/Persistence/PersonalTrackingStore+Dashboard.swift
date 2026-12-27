@@ -19,6 +19,7 @@ struct DashboardSnapshot: Equatable, Sendable {
     let counts: CollectionCounts
     let watching: [DashboardPoster]
     let favorites: [DashboardPoster]
+    let lists: [ListSummary]
 }
 
 extension PersonalTrackingStore {
@@ -95,7 +96,8 @@ extension PersonalTrackingStore {
             lifetime: lifetime, completedSeries: completed,
             counts: CollectionCounts(watching: watching, watchLater: members - watching - watched - abandoned,
                                      watched: watched, favorites: counts["favorites"], abandoned: abandoned),
-            watching: try current.posters(db), favorites: try saved.posters(db)
+            watching: try current.posters(db), favorites: try saved.posters(db),
+            lists: try listSummaries(db, recentLimit: CollectionsDashboardPreview.defaultLimit)
         )
     }
 

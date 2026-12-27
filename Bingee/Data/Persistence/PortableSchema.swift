@@ -5,6 +5,10 @@ enum PortableSchema {
     static let migration = "v1_baseline"
     static let listsMigration = "v2_custom_lists_release_precision"
 
+    static let listRecencyMigration = "v3_local_list_recency"
+    static let withdrawalMigration = "v4_local_episode_withdrawal"
+    static let migrations = [migration, listsMigration, listRecencyMigration, withdrawalMigration]
+
     static let listsSQL = """
         ALTER TABLE media ADD COLUMN release_year INTEGER
             CHECK (release_year IS NULL OR (release_day IS NULL AND release_year BETWEEN 1 AND 9999));

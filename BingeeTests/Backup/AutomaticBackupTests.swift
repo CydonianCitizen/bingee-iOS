@@ -90,6 +90,40 @@ struct AutomaticBackupTests {
         #expect(await !f.backup.canRecoverEmptyCollection())
     }
 
+    @Test func emptyNamedListIsBackedUp() async throws {
+        let f = try Fixture()
+        defer { try? FileManager.default.removeItem(at: f.directory) }
+        let store = PersonalTrackingStore(database: f.database, clock: { HomeFixture.now }, timeZone: { HomeFixture.zone })
+        _ = try await store.createList(name: CustomListName("Synthetic")!, expecting: store.customLists().fence)
+        f.backup.frequency = .daily
+        await f.backup.runIfDue()
+        let file = try #require(f.backup.latest?.url)
+        let doc = try BackupV4Decoder.decode(data: Data(contentsOf: file))
+        #expect(doc.lists.map(\.name) == ["Synthetic"])
+    }
+
+    @Test func disablingDuringExportPreventsPublication() async throws {
+        let f = try Fixture()
+        defer { try? FileManager.default.removeItem(at: f.directory) }
+        try await HomeFixture.seed(f.database)
+        let signal = AsyncStream<Void>.makeStream()
+        let gate = DispatchSemaphore(value: 0)
+        let hook = ExportFileFaultInjector { _, _ in
+            signal.continuation.yield()
+            _ = gate.wait(timeout: .now() + 10)
+        }
+        let backup = AutomaticBackup(database: f.database,
+            exportService: BackupExportService(database: f.database, fileFaultInjector: hook),
+            settings: f.settings, directory: f.directory, clock: { HomeFixture.now }, timeZone: { HomeFixture.zone })
+        backup.frequency = .daily
+        let run = Task { await backup.runIfDue() }
+        for await _ in signal.stream { break }
+        backup.frequency = nil
+        gate.signal()
+        await run.value
+        #expect(f.files.isEmpty && !backup.failed && backup.latest == nil)
+    }
+
     @Test func rotationLeavesUserEntriesAlone() async throws {
         let f = try Fixture()
         let files = FileManager.default

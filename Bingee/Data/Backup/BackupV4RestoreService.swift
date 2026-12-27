@@ -181,7 +181,7 @@ extension BackupV4Document {
             }
         }
 
-        let insertList = try db.makeStatement(sql: "INSERT INTO custom_lists VALUES (?, ?, ?)")
+        let insertList = try db.makeStatement(sql: "INSERT INTO custom_lists (id, name, position) VALUES (?, ?, ?)")
         let insertItem = try db.makeStatement(sql: "INSERT INTO custom_list_items VALUES (?, ?, ?)")
         for (position, list) in doc.lists.enumerated() {
             if isCancelled() { throw CancellationError() }

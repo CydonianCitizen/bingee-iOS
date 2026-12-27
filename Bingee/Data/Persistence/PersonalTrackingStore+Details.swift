@@ -327,7 +327,7 @@ extension PersonalTrackingStore {
                 FROM episodes e
                 JOIN seasons s ON s.id = e.season_id
                 LEFT JOIN episode_viewing ev ON ev.episode_id = e.id
-                WHERE s.media_id = ?
+                WHERE s.media_id = ? AND e.is_withdrawn = 0
                 ORDER BY s.position ASC, e.position ASC
                 """,
             arguments: [mediaID.value]
@@ -476,7 +476,7 @@ extension PersonalTrackingStore {
                     FROM episodes e
                     JOIN seasons s ON s.id = e.season_id
                     LEFT JOIN episode_viewing ev ON ev.episode_id = e.id
-                    WHERE s.media_id = ?
+                    WHERE s.media_id = ? AND e.is_withdrawn = 0
                       AND s.position > 0
                       AND (s.position < ? OR (s.position = ? AND e.position < ?))
                       AND ev.episode_id IS NULL

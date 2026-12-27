@@ -640,8 +640,7 @@ struct AppDatabase: Sendable {
         let applied = try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations ORDER BY identifier")
         let identifiers = Set(applied)
         if identifiers == PortableSchema.legacyMigrations
-            || identifiers == [PortableSchema.migration]
-            || identifiers == [PortableSchema.migration, PortableSchema.listsMigration] {
+            || (!applied.isEmpty && PortableSchema.migrations.starts(with: applied)) {
             return []
         }
         if identifiers.isEmpty {
@@ -672,6 +671,24 @@ struct AppDatabase: Sendable {
                   try String.fetchOne(db, sql: "PRAGMA integrity_check") == "ok" else {
                 throw PersistenceError.invalidRecord
             }
+        }
+        migrator.registerMigration(PortableSchema.listRecencyMigration) { db in
+            // Pre-existing and restored lists share rank zero, with manual position breaking ties.
+            try db.execute(sql: """
+                ALTER TABLE custom_lists ADD COLUMN updated_revision INTEGER NOT NULL DEFAULT 0
+                    CHECK (updated_revision >= 0)
+                """)
+        }
+        migrator.registerMigration(PortableSchema.withdrawalMigration) { db in
+            // A high episode number alone is never evidence of withdrawal.
+            try db.execute(sql: """
+                ALTER TABLE episodes ADD COLUMN is_withdrawn INTEGER NOT NULL DEFAULT 0
+                    CHECK (is_withdrawn IN (0, 1));
+                CREATE TRIGGER remove_withdrawn_episode AFTER DELETE ON episode_viewing BEGIN
+                    DELETE FROM episodes WHERE id=OLD.episode_id AND is_withdrawn=1;
+                END;
+                DELETE FROM season_cache_state;
+                """)
         }
         return migrator
     }

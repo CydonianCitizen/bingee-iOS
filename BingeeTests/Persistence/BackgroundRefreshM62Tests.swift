@@ -91,6 +91,7 @@ struct BackgroundRefreshM62Tests {
         let response: @Sendable (String, Int) throws -> (Int, String) = { path, _ in
             guard path.contains("/season/") else { return (200, Self.series) }
             let n = Int(path.split(separator: "/").last!)!
+            if n == 1 { return (200, MetadataRefreshM43Tests.homeSeason(1)) }
             return n == 4 ? (503, "{}") : (200, #"{"id":\#(100+n),"season_number":\#(n),"episodes":[]}"#)
         }
         do {
@@ -124,7 +125,7 @@ struct BackgroundRefreshM62Tests {
             if path == "/3/tv/1/season/4" {
                 return (200, #"{"id":104,"season_number":4,"episodes":[{"id":4001,"episode_number":1,"name":"Ice","air_date":"2026-12-16"}]}"#)
             }
-            if path == "/3/tv/1/season/1" { return (200, #"{"id":1,"season_number":1,"episodes":[]}"#) }
+            if path == "/3/tv/1/season/1" { return (200, MetadataRefreshM43Tests.homeSeason(1)) }
             return (200, Self.film(path))
         }
         try await HomeFixture.seed(f.store.database)
@@ -405,6 +406,50 @@ struct BackgroundRefreshM62Tests {
         let later = FakeTask()
         scheduler.launch?(later)
         #expect(later.completions == [false])
+    }
+
+    @MainActor
+    @Test func coldBackgroundLaunchOpensDatabaseWithoutAScene() async throws {
+        struct Locked: Error {}
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var attempts = 0
+        let factory = AppContainerFactory {
+            attempts += 1
+            if attempts == 1 { throw Locked() }
+            return try AppContainer(database: AppDatabase.makeDatabase(inMemory: true), inMemory: true, defaults: defaults,
+                                    credentialRepository: SearchM41Tests.InMemoryCredentialRepository(token: nil),
+                                    notificationCenter: ReleaseNotificationsM63Tests.FakeCenter())
+        }
+        func launch(_ lifecycle: BackgroundRefreshLifecycle, _ scheduler: FakeScheduler) async -> [Bool] {
+            lifecycle.register()
+            let task = FakeTask()
+            await withCheckedContinuation { done in
+                task.onComplete = { done.resume() }
+                scheduler.launch?(task)
+            }
+            return task.completions
+        }
+
+        // A failure nobody saw ends the system task and leaves the first scene its own attempt.
+        let scheduler = FakeScheduler()
+        let lifecycle = BackgroundRefreshLifecycle(coordinator: nil, scheduler: scheduler)
+        let startup = AppStartup(factory: factory, backgroundRefresh: lifecycle)
+        #expect(await launch(lifecycle, scheduler) == [false])
+        while startup.isOpening { await Task.yield() }
+        startup.beginIfNeeded()
+        while startup.isOpening { await Task.yield() }
+        guard case .ready = startup.state else { Issue.record("Expected a ready container"); return }
+        startup.beginIfNeeded()
+        #expect(attempts == 2)
+
+        let cold = FakeScheduler()
+        let coldLifecycle = BackgroundRefreshLifecycle(coordinator: nil, scheduler: cold)
+        let coldStartup = AppStartup(factory: factory, backgroundRefresh: coldLifecycle)
+        // An empty collection has nothing to refresh, which counts as a successful run.
+        #expect(await launch(coldLifecycle, cold) == [true])
+        guard case .ready = coldStartup.state else { Issue.record("Expected a ready container"); return }
     }
 
     @MainActor

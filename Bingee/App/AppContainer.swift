@@ -7,6 +7,7 @@ final class AppContainer {
     let tracking: PersonalTrackingStore
     let backupExportService: BackupExportService
     let backupRestoreService: BackupRestoreService
+    let automaticBackup: AutomaticBackup
     let tmdbClient: TMDBClient
     let credentialRepository: any CredentialRepository
     let searchService: any TMDBSearchProviding
@@ -53,6 +54,11 @@ final class AppContainer {
         )
         let settings = AppSettingsStore(defaults: defaults)
         self.settingsStore = settings
+        self.automaticBackup = AutomaticBackup(
+            database: database, exportService: backupExportService, settings: settings,
+            directory: inMemory ? FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString) : .documentsDirectory,
+            clock: clock, timeZone: timeZone
+        )
         let notifications = ReleaseNotificationCoordinator(
             database: database, settings: settings, center: notificationCenter ?? AppleReleaseNotificationCenter(),
             clock: clock, timeZone: timeZone

@@ -175,6 +175,7 @@ struct BackupRestoreService: Sendable {
                 committedRevision: committed.revision,
                 counts: snapshot.counts,
                 favoriteCount: snapshot.favoriteCount,
+                contents: plan.document.contentsSummary,
                 retainedRowCount: committed.value.retainedRowCount,
                 reconstructedReleaseEventCount: committed.value.releaseEventCount,
                 preferences: snapshot.preferences,
