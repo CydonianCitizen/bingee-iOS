@@ -140,23 +140,6 @@ public enum CivilDatePickerBridge {
         return min(fallbackLower, upper)...upper
     }
 
-    /// Formats a `CivilDate` without shifting by the device local timezone; falls back to ISO-8601 outside 1...9999.
-    public static func formattedDate(
-        _ civilDate: CivilDate,
-        style: Date.FormatStyle.DateStyle = .abbreviated,
-        locale: Locale
-    ) -> String {
-        guard let instant = date(from: civilDate) else { return civilDate.iso8601 }
-        let formatStyle = Date.FormatStyle(
-            date: style,
-            time: .omitted,
-            locale: locale,
-            calendar: utcCalendar,
-            timeZone: utcTimeZone
-        )
-        return instant.formatted(formatStyle)
-    }
-
     /// Formats a known positive runtime in minutes without fabricating absent runtimes.
     public static func formattedRuntime(_ runtime: RuntimeMinutes, locale: Locale) -> String {
         let total = Int(runtime.value)
@@ -265,5 +248,13 @@ public enum SeriesCompletionWording: Hashable, Sendable {
         default:
             self = .neutral
         }
+    }
+}
+
+extension AppDateFormat {
+    /// Falls back to ISO-8601 for years that do not fit in four digits.
+    func string(from date: CivilDate) -> String {
+        guard (1...9999).contains(date.year) else { return date.iso8601 }
+        return string(year: Int(date.year), month: Int(date.month), day: Int(date.day))
     }
 }

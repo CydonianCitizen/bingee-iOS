@@ -79,6 +79,8 @@ struct WidgetProjection: Codable, Equatable, Sendable {
         let hideSpoilers: Bool
         var watching: Watching?
         let releases: [Release]
+        // Absent from files published by earlier builds.
+        var dateFormat: AppDateFormat?
 
         var locale: Locale { Locale(identifier: language) }
     }
@@ -119,6 +121,30 @@ struct WidgetProjection: Codable, Equatable, Sendable {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = zone
         return calendar.dateInterval(of: .day, for: publishedAt)?.end
+    }
+
+    /// The next episode does not depend on the day, so it stays valid until the next publication.
+    /// Only releases already in the past on that day are left out.
+    func projected(at date: Date, zone: TimeZone) -> Self? {
+        guard date >= publishedAt else { return nil }
+        let today = Self.civilDay(at: date, zone: zone)
+        guard today.magnitude < 365_243_219_162 else { return nil }
+        var copy = self
+        copy.content = Content(civilDay: Int64(today), zoneID: zone.identifier, language: content.language,
+                               hideSpoilers: content.hideSpoilers, watching: content.watching,
+                               releases: content.releases.filter { Double($0.day) >= today },
+                               dateFormat: content.dateFormat)
+        return copy
+    }
+
+    /// The given instant followed by the next local midnights, ready before the device is locked.
+    static func timelineDates(from now: Date, zone: TimeZone, days: Int = 7) -> [Date] {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        let today = calendar.startOfDay(for: now)
+        return [now] + (1...days).compactMap {
+            calendar.date(byAdding: .day, value: $0, to: today).map(calendar.startOfDay)
+        }
     }
 
     func isCurrent(at date: Date, zone: TimeZone) -> Bool {

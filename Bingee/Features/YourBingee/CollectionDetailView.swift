@@ -69,7 +69,7 @@ struct CollectionDetailView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.locale) private var locale
+    @Environment(\.dateFormat) private var dateFormat
 
     @State private var snapshot: CollectionScreenSnapshot?
     @State private var failed = false
@@ -438,7 +438,7 @@ struct CollectionDetailView: View {
             }
         } else if let viewing = item.movieViewing {
             if let effectiveDay = viewing.watchedDate ?? viewing.watchedAt.civilDate(in: store.timeZone()) {
-                let formatted = CivilDatePickerBridge.formattedDate(effectiveDay, style: .abbreviated, locale: locale)
+                let formatted = dateFormat.string(from: effectiveDay)
                 Text("Watched \(formatted)")
                     .font(.caption)
                     .foregroundStyle(.secondary)

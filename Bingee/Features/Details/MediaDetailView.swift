@@ -16,6 +16,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
     @Environment(\.dynamicTypeSize) var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     @Environment(\.locale) var locale
+    @Environment(\.dateFormat) var dateFormat
     @Environment(\.colorScheme) var colorScheme
     @Environment(\.metadataRefresh) private var metadataRefresh
 

@@ -7,6 +7,8 @@ struct ContinueWatchingWidgetEntry: TimelineEntry {
     let projection: WidgetProjection?
     var locale: Locale? = nil
     var isPreview = false
+    /// Tells a list whose releases have all passed from one that was empty when published.
+    var hadReleases = false
 }
 
 struct ContinueWatchingProvider: TimelineProvider {
@@ -28,18 +30,18 @@ struct ContinueWatchingProvider: TimelineProvider {
     }
 
     static func timeline(at now: Date, zone: TimeZone, projection: WidgetProjection?) -> Timeline<ContinueWatchingWidgetEntry> {
-        guard let projection, projection.isCurrent(at: now, zone: zone), let expiration = projection.expiration else {
-            var calendar = Calendar(identifier: .gregorian)
-            calendar.timeZone = zone
-            let retry = calendar.dateInterval(of: .day, for: now)?.end
-            return Timeline(entries: [.init(date: now, projection: nil, locale: projection?.content.locale)],
-                            policy: retry.map { .after($0) } ?? .never)
+        let dates = WidgetProjection.timelineDates(from: now, zone: zone)
+        let entries = dates.map { date in
+            ContinueWatchingWidgetEntry(
+                date: date, projection: projection?.projected(at: date, zone: zone), locale: projection?.content.locale,
+                hadReleases: projection?.content.releases.isEmpty == false
+            )
         }
-        let entries = [
-            ContinueWatchingWidgetEntry(date: now, projection: projection),
-            ContinueWatchingWidgetEntry(date: expiration, projection: nil, locale: projection.content.locale)
-        ]
-        return Timeline(entries: entries, policy: .after(expiration))
+        // Without a projection only today matters: try again at the next midnight.
+        guard entries[0].projection != nil else {
+            return Timeline(entries: [entries[0]], policy: dates.count > 1 ? .after(dates[1]) : .never)
+        }
+        return Timeline(entries: entries, policy: .atEnd)
     }
 
     private static func gallerySample(at now: Date) -> WidgetProjection {
@@ -149,7 +151,7 @@ struct ContinueWatchingWidgetView: View {
                     }
                 }
             } else if projection != nil {
-                Text("No upcoming releases").font(.caption).foregroundStyle(.secondary)
+                Text(entry.hadReleases ? "Open bingee to refresh" : "No upcoming releases").font(.caption).foregroundStyle(.secondary)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -163,9 +165,11 @@ struct ContinueWatchingWidgetView: View {
     private func releaseDate(_ event: WidgetProjection.Release, projection: WidgetProjection) -> Text {
         if event.day == projection.content.civilDay { return Text("Today") }
         if event.day == projection.content.civilDay + 1 { return Text("Tomorrow") }
-        let format = Date.FormatStyle(date: .abbreviated, time: .omitted,
-                                      locale: projection.content.locale, timeZone: TimeZone(secondsFromGMT: 0)!)
-        return Text(event.civilDate, format: format)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let day = calendar.dateComponents([.year, .month, .day], from: event.civilDate)
+        let format = projection.content.dateFormat ?? .dayMonthYear
+        return Text(verbatim: format.string(year: day.year ?? 0, month: day.month ?? 0, day: day.day ?? 0))
     }
 
     @ViewBuilder

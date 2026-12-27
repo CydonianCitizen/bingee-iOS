@@ -140,9 +140,11 @@ struct LocalizationAndAccessibilityM35Tests {
 
     @Test func localizedDatesAndRuntimesPreserveExactPortableCivilDateAndInstantValues() throws {
         let civil = try #require(CivilDate(year: 2026, month: 5, day: 31))
-        let enDate = CivilDatePickerBridge.formattedDate(civil, style: .abbreviated, locale: Locale(identifier: "en_US"))
-        let itDate = CivilDatePickerBridge.formattedDate(civil, style: .abbreviated, locale: Locale(identifier: "it_IT"))
-        #expect(enDate != itDate)
+        #expect(AppDateFormat.allCases.map { $0.string(from: civil) } == ["31/05/2026", "05/31/2026", "2026/05/31"])
+        let early = try #require(CivilDate(year: 987, month: 1, day: 2))
+        #expect(AppDateFormat.yearMonthDay.string(from: early) == "0987/01/02")
+        let distant = try #require(CivilDate(year: 12_000, month: 1, day: 2))
+        #expect(AppDateFormat.dayMonthYear.string(from: distant) == distant.iso8601)
         #expect(civil.iso8601 == "2026-05-31")
 
         let pickerDate = try #require(CivilDatePickerBridge.date(from: civil))

@@ -48,6 +48,7 @@ enum BingeeStyle {
 
 extension EnvironmentValues {
     @Entry var palette = BingeeStyle.Palette(navy: false)
+    @Entry var dateFormat = AppDateFormat.dayMonthYear
 }
 
 private struct CardBackground: View {

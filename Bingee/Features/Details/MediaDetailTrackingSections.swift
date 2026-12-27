@@ -63,66 +63,16 @@ extension MediaDetailsView {
 
             Divider()
 
-            VStack(alignment: .leading, spacing: 8) {
-                if let effectiveDate {
-                    let formatted = CivilDatePickerBridge.formattedDate(effectiveDate, style: .abbreviated, locale: locale)
-                    HStack(spacing: 8) {
-                        Image(systemName: "calendar")
-                            .foregroundStyle(.secondary)
-                            .accessibilityHidden(true)
-                        if viewing?.watchedDate != nil {
-                            Text("Watched on \(formatted)")
-                                .font(.subheadline)
-                                .foregroundStyle(.primary)
-                        } else {
-                            Text("Recorded on \(formatted)")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                } else {
-                    Text("No viewing date recorded yet.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-
-                let dateActionLayout = dynamicTypeSize.isAccessibilitySize
-                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-                    : AnyLayout(HStackLayout(spacing: 10))
-                dateActionLayout {
-                    Button {
-                        activeDateSheet = .movieViewing
-                    } label: {
-                        Label(
-                            viewing?.watchedDate != nil ? "Edit viewing date" : "Set viewing date",
-                            systemImage: "calendar.badge.clock"
-                        )
-                        .font(.subheadline.weight(.medium))
-                    }
-                    .bingeeSecondaryButtonStyle()
-                    .tint(BingeeStyle.accent)
-                    .disabled(isMutating)
-                    .accessibilityIdentifier("details.movie.edit_date")
-
-                    if viewing?.watchedDate != nil {
-                        Button(role: .destructive) {
-                            performMutation {
-                                _ = try await store.clearMovieWatchedDate(
-                                    for: snapshot.primaryReference,
-                                    expecting: snapshot.writeFence
-                                )
-                                return "Viewing date cleared"
-                            }
-                        } label: {
-                            Text("Clear date")
-                                .font(.subheadline.weight(.medium))
-                        }
-                        .bingeeSecondaryButtonStyle()
-                        .disabled(isMutating)
-                        .accessibilityIdentifier("details.movie.clear_date")
-                    }
-                }
-            }
+            let isChosen = viewing?.watchedDate != nil
+            RecordedDateRow(
+                date: effectiveDate,
+                isChosen: isChosen,
+                editTitle: isChosen ? "Edit viewing date" : "Set viewing date",
+                spokenDate: { isChosen ? Text("Watched on \($0)") : Text("Recorded on \($0)") },
+                identifiers: (date: "details.movie.date", edit: "details.movie.edit_date"),
+                edit: { activeDateSheet = .movieViewing }
+            )
+            .disabled(isMutating)
         }
         .padding(16)
         .bingeeCardSurface(cornerRadius: 20)
@@ -263,7 +213,7 @@ extension MediaDetailsView {
                             }
                         }
                         if !hideSpoilers, let airDate = episode.airDate {
-                            Text(verbatim: CivilDatePickerBridge.formattedDate(airDate, style: .abbreviated, locale: locale))
+                            Text(verbatim: dateFormat.string(from: airDate))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -332,9 +282,7 @@ extension MediaDetailsView {
         case .ongoingCaughtUp: "Caught up on available episodes"
         }
         let effectiveDate = completion.watchedDate ?? completion.completedAt.civilDate(in: store.timeZone())
-        let dateString = effectiveDate.map {
-            CivilDatePickerBridge.formattedDate($0, style: .abbreviated, locale: locale)
-        }
+        let isChosen = completion.watchedDate != nil
 
         return VStack(alignment: .leading, spacing: 10) {
             Divider()
@@ -345,17 +293,6 @@ extension MediaDetailsView {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(headingKey)
                         .font(.subheadline.weight(.semibold))
-                    if let dateString {
-                        if completion.watchedDate != nil {
-                            Text("Completed on \(dateString)")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        } else {
-                            Text("Recorded on \(dateString)")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
                     if snapshot.seriesProgress?.isDerivedComplete == false {
                         Text("Historical completion record preserved.")
                             .font(.caption)
@@ -364,42 +301,15 @@ extension MediaDetailsView {
                 }
             }
 
-            let actionLayout = dynamicTypeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-                : AnyLayout(HStackLayout(spacing: 10))
-            actionLayout {
-                Button {
-                    activeDateSheet = .seriesCompletion
-                } label: {
-                    Label(
-                        completion.watchedDate != nil ? "Edit completion date" : "Set completion date",
-                        systemImage: "calendar"
-                    )
-                    .font(.subheadline.weight(.medium))
-                }
-                .bingeeSecondaryButtonStyle()
-                .tint(BingeeStyle.accent)
-                .disabled(isMutating)
-                .accessibilityIdentifier("details.series.edit_completion_date")
-
-                if completion.watchedDate != nil {
-                    Button(role: .destructive) {
-                        performMutation {
-                            _ = try await store.clearSeriesCompletionDate(
-                                for: snapshot.primaryReference,
-                                expecting: snapshot.writeFence
-                            )
-                            return "Completion date cleared"
-                        }
-                    } label: {
-                        Text("Clear date")
-                            .font(.subheadline.weight(.medium))
-                    }
-                    .bingeeSecondaryButtonStyle()
-                    .disabled(isMutating)
-                    .accessibilityIdentifier("details.series.clear_completion_date")
-                }
-            }
+            RecordedDateRow(
+                date: effectiveDate,
+                isChosen: isChosen,
+                editTitle: isChosen ? "Edit completion date" : "Set completion date",
+                spokenDate: { isChosen ? Text("Completed on \($0)") : Text("Recorded on \($0)") },
+                identifiers: (date: "details.series.completion_date", edit: "details.series.edit_completion_date"),
+                edit: { activeDateSheet = .seriesCompletion }
+            )
+            .disabled(isMutating)
         }
     }
 

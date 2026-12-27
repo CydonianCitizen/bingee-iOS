@@ -10,9 +10,7 @@ enum HomeRoute: Hashable {
 }
 
 enum HomeCivilDatePresentation {
-    private static let utc = TimeZone(secondsFromGMT: 0)!
-
-    static func text(for date: CivilDate, relativeTo today: CivilDate, locale: Locale) -> Text {
+    static func text(for date: CivilDate, relativeTo today: CivilDate, format: AppDateFormat) -> Text {
         if date == today {
             return Text("Today")
         }
@@ -22,30 +20,7 @@ enum HomeCivilDatePresentation {
         if date == today.adding(days: -1) {
             return Text("Yesterday")
         }
-        return Text(verbatim: shortDateString(date, sameYearAs: today, locale: locale))
-    }
-
-    static func shortDateString(_ date: CivilDate, sameYearAs reference: CivilDate?, locale: Locale) -> String {
-        guard (1...9999).contains(date.year) else { return date.iso8601 }
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = utc
-        var components = DateComponents()
-        components.calendar = calendar
-        components.timeZone = utc
-        components.year = Int(date.year)
-        components.month = Int(date.month)
-        components.day = Int(date.day)
-        components.hour = 12
-        guard let instant = calendar.date(from: components) else { return date.iso8601 }
-
-        let includeYear = reference.map { $0.year != date.year } ?? true
-        var style = Date.FormatStyle(date: .abbreviated, time: .omitted, locale: locale, calendar: calendar, timeZone: utc)
-        if !includeYear {
-            style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: utc)
-                .month(.abbreviated)
-                .day()
-        }
-        return instant.formatted(style)
+        return Text(verbatim: format.string(from: date))
     }
 }
 
@@ -71,6 +46,7 @@ struct HomeView: View {
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.locale) private var locale
+    @Environment(\.dateFormat) private var dateFormat
 
     @Environment(\.metadataRefresh) private var coordinator
     @State private var calendarTask: Task<Void, Never>?
@@ -252,8 +228,9 @@ struct HomeView: View {
             }
             if let instant = snapshot.lastCalendarSuccess {
                 let date = Date(timeIntervalSince1970: Double(instant.epochSeconds))
-                (Text("Calendar last updated") + Text(verbatim: " ") +
-                    Text(date, format: .dateTime.day().month().year().hour().minute()))
+                let day = instant.civilDate(in: store.timeZone()).map(dateFormat.string(from:)) ?? ""
+                (Text("Calendar last updated") + Text(verbatim: " \(day) ") +
+                    Text(date, format: .dateTime.hour().minute()))
                     .foregroundStyle(.primary)
                     .accessibilityIdentifier("calendar.timestamp")
             }
@@ -501,7 +478,7 @@ struct HomeView: View {
                                 .font(.caption)
                                 .foregroundStyle(.primary)
                         } else if let airDate = next.airDate {
-                            HomeCivilDatePresentation.text(for: airDate, relativeTo: today, locale: locale)
+                            HomeCivilDatePresentation.text(for: airDate, relativeTo: today, format: dateFormat)
                                 .font(.caption)
                                 .foregroundStyle(.primary)
                         }
@@ -764,7 +741,7 @@ struct HomeView: View {
                 }
 
                 HStack(spacing: 6) {
-                    HomeCivilDatePresentation.text(for: item.date, relativeTo: snapshot.evaluatedOn, locale: locale)
+                    HomeCivilDatePresentation.text(for: item.date, relativeTo: snapshot.evaluatedOn, format: dateFormat)
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(item.date == snapshot.evaluatedOn ? BingeeStyle.accent : .primary)
                         .padding(.horizontal, 8)

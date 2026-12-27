@@ -29,7 +29,7 @@ struct ReleaseCenterView: View {
     let store: PersonalTrackingStore
     let credentials: any CredentialRepository
     @Environment(\.metadataRefresh) private var coordinator
-    @Environment(\.locale) private var locale
+    @Environment(\.dateFormat) private var dateFormat
     @Environment(\.dynamicTypeSize) private var size
     @State private var snapshot: ReleaseCenterSnapshot?
     @State private var failed = false
@@ -132,7 +132,7 @@ struct ReleaseCenterView: View {
                 if let title = item.visibleSubject(hideSpoilers: snapshot.hideSpoilers) {
                     Text(verbatim: title).foregroundStyle(.secondary)
                 }
-                Text(verbatim: HomeCivilDatePresentation.shortDateString(item.date, sameYearAs: snapshot.today, locale: locale))
+                Text(verbatim: dateFormat.string(from: item.date))
                     .font(.subheadline).foregroundStyle(.secondary)
             }
         }

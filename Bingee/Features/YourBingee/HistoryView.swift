@@ -4,7 +4,7 @@ struct HistoryView: View {
     @Environment(\.palette) private var palette
     let store: PersonalTrackingStore
     @Binding var filter: HistoryFilter
-    @Environment(\.locale) private var locale
+    @Environment(\.dateFormat) private var dateFormat
     @State private var window: HistoryWindow?
     @State private var expanded: Set<HistoryKey> = []
     @State private var request = HistoryRequest()
@@ -97,7 +97,7 @@ struct HistoryView: View {
                             row(entry, page).id(entry.id)
                         }
                     } header: {
-                        Text(verbatim: CivilDatePickerBridge.formattedDate(day, style: .long, locale: locale))
+                        Text(verbatim: dateFormat.string(from: day))
                     }
                     .listRowBackground(palette.navy ? palette.surface : nil)
                 }

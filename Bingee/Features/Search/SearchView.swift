@@ -13,6 +13,7 @@ struct SearchView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.locale) private var locale
+    @Environment(\.dateFormat) private var dateFormat
 
     init(
         searchService: any TMDBSearchProviding,
@@ -308,7 +309,7 @@ struct SearchView: View {
                                 .background(palette.surfaceSecondary, in: Capsule())
 
                             if let releaseDate = item.releaseDate {
-                                Text(verbatim: CivilDatePickerBridge.formattedDate(releaseDate, style: .abbreviated, locale: locale))
+                                Text(verbatim: dateFormat.string(from: releaseDate))
                                     .font(.caption)
                                     .foregroundStyle(.primary)
                             }

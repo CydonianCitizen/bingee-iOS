@@ -268,7 +268,7 @@ extension MediaDetailsView {
     private func seasonHeaderAccessibilityLabel(_ season: MediaDetailsSeason, heading: String) -> String {
         var parts = [heading]
         if let date = season.airDate {
-            parts.append(CivilDatePickerBridge.formattedDate(date, style: .abbreviated, locale: locale))
+            parts.append(dateFormat.string(from: date))
         }
         if season.summary.trackableEpisodeCount > 0 {
             parts.append("\(season.summary.watchedTrackableEpisodeCount) of \(season.summary.trackableEpisodeCount) watched")
@@ -280,7 +280,7 @@ extension MediaDetailsView {
     private func seasonProgressSubtitle(_ season: MediaDetailsSeason) -> some View {
         let summary = season.summary
         let date = season.airDate.map {
-            CivilDatePickerBridge.formattedDate($0, style: .abbreviated, locale: locale)
+            dateFormat.string(from: $0)
         }
         WrappingChipLayout(horizontalSpacing: 6, verticalSpacing: 3) {
             if let date {
@@ -398,7 +398,7 @@ extension MediaDetailsView {
             isWatched: episode.isWatched
         )
         let airDateString = episode.airDate.map {
-            CivilDatePickerBridge.formattedDate($0, style: .abbreviated, locale: locale)
+            dateFormat.string(from: $0)
         }
         let previousCount = snapshot.markPreviousEligibleCount(before: episode)
         let route = makeEpisodeRoute(

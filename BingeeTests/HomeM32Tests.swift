@@ -345,10 +345,7 @@ struct HomeM32Tests {
 
         // Verify civil date formatting preserves exact Gregorian day independent of device local timezone.
         let date = try #require(CivilDate(year: 2026, month: 12, day: 16))
-        let formattedEN = HomeCivilDatePresentation.shortDateString(date, sameYearAs: HomeFixture.day, locale: Locale(identifier: "en_US"))
-        let formattedIT = HomeCivilDatePresentation.shortDateString(date, sameYearAs: HomeFixture.day, locale: Locale(identifier: "it_IT"))
-        #expect(formattedEN.contains("16"))
-        #expect(formattedIT.contains("16"))
+        #expect(AppDateFormat.allCases.map { $0.string(from: date) } == ["16/12/2026", "12/16/2026", "2026/12/16"])
 
         // Offline operation check: zero credentials in isolated Keychain repository.
         let isolatedService = "com.cydoniancitizen.bingee.test.home.\(UUID().uuidString)"

@@ -16,6 +16,7 @@ struct EpisodeDetailsView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.locale) private var locale
+    @Environment(\.dateFormat) private var dateFormat
 
     @State private var displayedFence: WriteFence?
     @State private var loadState: LoadState = .loading
@@ -187,7 +188,7 @@ struct EpisodeDetailsView: View {
         let episode = snapshot.episode
         let wide = horizontalSizeClass == .regular && !dynamicTypeSize.isAccessibilitySize
         let airDateText = episode.airDate.map {
-            CivilDatePickerBridge.formattedDate($0, style: .abbreviated, locale: locale)
+            dateFormat.string(from: $0)
         }
 
         return VStack(alignment: .leading, spacing: 14) {
@@ -345,26 +346,15 @@ struct EpisodeDetailsView: View {
 
             if let viewing = episode.viewing {
                 Divider()
-                VStack(alignment: .leading, spacing: 10) {
-                    if let watchedDay = viewing.watchedAt.civilDate(in: store.timeZone()) {
-                        let formatted = CivilDatePickerBridge.formattedDate(watchedDay, style: .abbreviated, locale: locale)
-                        Label("Watched on \(formatted)", systemImage: "calendar")
-                            .font(.subheadline)
-                            .foregroundStyle(.primary)
-                            .accessibilityIdentifier("episode_details.watched_date")
-                    }
-
-                    Button {
-                        isShowingDateEditor = true
-                    } label: {
-                        Label("Edit viewing date", systemImage: "calendar.badge.clock")
-                            .font(.subheadline.weight(.medium))
-                    }
-                    .bingeeSecondaryButtonStyle()
-                    .tint(BingeeStyle.accent)
-                    .disabled(isMutating)
-                    .accessibilityIdentifier("episode_details.edit_date")
-                }
+                RecordedDateRow(
+                    date: viewing.watchedAt.civilDate(in: store.timeZone()),
+                    isChosen: true,
+                    editTitle: "Edit viewing date",
+                    spokenDate: { Text("Watched on \($0)") },
+                    identifiers: (date: "episode_details.watched_date", edit: "episode_details.edit_date"),
+                    edit: { isShowingDateEditor = true }
+                )
+                .disabled(isMutating)
             }
 
             if snapshot.previousEligibleRegularCount > 0 {

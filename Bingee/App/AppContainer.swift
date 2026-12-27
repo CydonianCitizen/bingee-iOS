@@ -65,7 +65,7 @@ final class AppContainer {
         )
         self.releaseNotifications = notifications
         let projectionFile = inMemory ? nil : WidgetProjectionFile.shared()
-        let widgets = projectionFile.map { WidgetPublication(file: $0) }
+        let widgets = projectionFile.map { WidgetPublication(file: $0, dateFormat: { settings.dateFormat }) }
         self.widgetPublication = widgets
         self.backupRestoreService = BackupRestoreService(
             database: database, postCommitHandler: notifications,

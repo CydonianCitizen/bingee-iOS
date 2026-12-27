@@ -19,6 +19,7 @@ struct BackupRestoreView: View {
     let previewPresentation: PreviewPresentation
 
     @Environment(\.locale) private var locale
+    @Environment(\.dateFormat) private var dateFormat
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var currentLanguage: PortablePreferences.Language = .english
@@ -292,7 +293,7 @@ struct BackupRestoreView: View {
 
             if let latest = automaticBackup.latest {
                 LabeledContent("Latest copy") {
-                    Text(verbatim: HomeCivilDatePresentation.shortDateString(latest.day, sameYearAs: nil, locale: locale))
+                    Text(verbatim: dateFormat.string(from: latest.day))
                 }
                 .accessibilityIdentifier("backup.automatic.latest")
             }

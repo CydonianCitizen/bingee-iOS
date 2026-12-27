@@ -216,6 +216,13 @@ struct AppearanceSettingsView: View {
                     }
                     .accessibilityIdentifier("settings.appearance.language")
 
+                    Picker("Date format", selection: $settingsStore.dateFormat) {
+                        ForEach(AppDateFormat.allCases, id: \.self) { format in
+                            Text(verbatim: format.pattern).tag(format)
+                        }
+                    }
+                    .accessibilityIdentifier("settings.appearance.date_format")
+
                     Toggle("Hide episode spoilers", isOn: spoilerBinding(displayed))
                         .tint(BingeeStyle.accent)
                         .accessibilityIdentifier("settings.appearance.spoilers")

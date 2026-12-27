@@ -46,6 +46,7 @@ final class AppSettingsStore {
         static let navy = "bingee.appearance.navy"
         static let textSizePreference = "bingee.appearance.text_size"
         static let automaticBackup = "bingee.backup.automatic"
+        static let dateFormat = "bingee.appearance.date_format"
     }
 
     private let defaults: UserDefaults
@@ -71,6 +72,11 @@ final class AppSettingsStore {
         }
     }
 
+    /// Order of day, month and year in every date shown by the app.
+    var dateFormat: AppDateFormat {
+        didSet { defaults.set(dateFormat.rawValue, forKey: Keys.dateFormat) }
+    }
+
     /// How often a JSON copy is saved in the app's folder. nil turns automatic backup off.
     var automaticBackup: AutomaticBackupFrequency? {
         didSet { defaults.set(automaticBackup?.rawValue, forKey: Keys.automaticBackup) }
@@ -84,6 +90,7 @@ final class AppSettingsStore {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         navy = defaults.bool(forKey: Keys.navy)
+        dateFormat = defaults.string(forKey: Keys.dateFormat).flatMap(AppDateFormat.init) ?? .dayMonthYear
         automaticBackup = defaults.string(forKey: Keys.automaticBackup).flatMap(AutomaticBackupFrequency.init)
         self.hasCompletedOnboarding = defaults.bool(forKey: Keys.hasCompletedOnboarding)
         self.localNotificationsEnabled = defaults.bool(forKey: Keys.localNotificationsEnabled)

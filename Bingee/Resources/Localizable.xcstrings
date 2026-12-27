@@ -1,54 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Clear" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cancella"
-          }
-        }
-      }
-    },
-    "TMDB Connection" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "TMDB Connection"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connessione TMDB"
-          }
-        }
-      }
-    },
-    "API Read Access Token" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "API Read Access Token"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "API Read Access Token"
-          }
-        }
-      }
-    },
     " · Season %lld" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -111,6 +63,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "· Copertura parziale"
+          }
+        }
+      }
+    },
+    "“%@” will be deleted. Your collection and viewing history won’t change." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” will be deleted. Your collection and viewing history won’t change."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La lista “%@” verrà eliminata. La raccolta e la cronologia di visione resteranno invariate."
           }
         }
       }
@@ -336,6 +305,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld di %2$lld visti"
+          }
+        }
+      }
+    },
+    "%lld of 120" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld of 120"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld di 120"
           }
         }
       }
@@ -883,6 +869,23 @@
         }
       }
     },
+    "Add to this list" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to this list"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi a questa lista"
+          }
+        }
+      }
+    },
     "Add to Watch Later" : {
       "localizations" : {
         "en" : {
@@ -996,6 +999,39 @@
         }
       }
     },
+    "Already in this list" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already in this list"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Già in questa lista"
+          }
+        }
+      }
+    },
+    "API Read Access Token" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API Read Access Token"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API Read Access Token"
+          }
+        }
+      }
+    },
     "app.name" : {
       "localizations" : {
         "en" : {
@@ -1089,6 +1125,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Servono almeno tre generi per il grafico radar."
+          }
+        }
+      }
+    },
+    "Automatic backup" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic backup"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backup automatico"
+          }
+        }
+      }
+    },
+    "Automatic backup found" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic backup found"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backup automatico trovato"
           }
         }
       }
@@ -1241,142 +1311,6 @@
         }
       }
     },
-    "backup.error.duplicate_property" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The backup contains a repeated JSON key."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il backup contiene una chiave JSON ripetuta."
-          }
-        }
-      }
-    },
-    "backup.error.invalid_timestamp" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The backup contains an invalid UTC timestamp."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il backup contiene un istante UTC non valido."
-          }
-        }
-      }
-    },
-    "backup.error.invalid_date" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The backup contains an invalid calendar date."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il backup contiene una data di calendario non valida."
-          }
-        }
-      }
-    },
-    "backup.export.year" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cannot export a release year outside 1–9999. No backup was saved."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossibile esportare un anno di uscita fuori dall’intervallo 1–9999. Nessun backup salvato."
-          }
-        }
-      }
-    },
-    "backup.export.data" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Some personal data cannot be represented in Bingee Backup v1. No backup was saved."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alcuni dati personali non sono rappresentabili nel backup Bingee v1. Nessun backup salvato."
-          }
-        }
-      }
-    },
-    "backup.export.limit" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The backup exceeds the size or record limit for Bingee Backup v1. No backup was saved."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il backup supera i limiti di dimensione o numero di elementi del backup Bingee v1. Nessun backup salvato."
-          }
-        }
-      }
-    },
-    "Only Bingee Backup v1 files are supported. Review the backup before replacing your collection and personal lists. Preferences and credentials stay on this device." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Only Bingee Backup v1 files are supported. Review the backup before replacing your collection and personal lists. Preferences and credentials stay on this device."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sono supportati solo i file di backup Bingee v1. Controlla il backup prima di sostituire la raccolta e le liste personali. Preferenze e credenziali restano sul dispositivo."
-          }
-        }
-      }
-    },
-    "Your collection and personal lists are available offline. Your preferences and credentials were preserved." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your collection and personal lists are available offline. Your preferences and credentials were preserved."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La raccolta e le liste personali sono disponibili offline. Preferenze e credenziali sono rimaste invariate."
-          }
-        }
-      }
-    },
     "backup.error.conflicting_reference" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1411,6 +1345,40 @@
         }
       }
     },
+    "backup.error.duplicate_property" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The backup contains a repeated JSON key."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il backup contiene una chiave JSON ripetuta."
+          }
+        }
+      }
+    },
+    "backup.error.invalid_date" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The backup contains an invalid calendar date."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il backup contiene una data di calendario non valida."
+          }
+        }
+      }
+    },
     "backup.error.invalid_structure" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1424,6 +1392,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La struttura o i tipi di campo del backup non sono validi."
+          }
+        }
+      }
+    },
+    "backup.error.invalid_timestamp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The backup contains an invalid UTC timestamp."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il backup contiene un istante UTC non valido."
           }
         }
       }
@@ -1543,6 +1528,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il file non è un backup portabile di bingee."
+          }
+        }
+      }
+    },
+    "backup.export.data" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some personal data cannot be represented in Bingee Backup v1. No backup was saved."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcuni dati personali non sono rappresentabili nel backup Bingee v1. Nessun backup salvato."
+          }
+        }
+      }
+    },
+    "backup.export.limit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The backup exceeds the size or record limit for Bingee Backup v1. No backup was saved."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il backup supera i limiti di dimensione o numero di elementi del backup Bingee v1. Nessun backup salvato."
+          }
+        }
+      }
+    },
+    "backup.export.year" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cannot export a release year outside 1–9999. No backup was saved."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile esportare un anno di uscita fuori dall’intervallo 1–9999. Nessun backup salvato."
           }
         }
       }
@@ -1752,6 +1788,57 @@
         }
       }
     },
+    "backup.preview.count.list_items" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld list entries"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld voci nelle liste"
+          }
+        }
+      }
+    },
+    "backup.preview.count.list_only" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld titles only in lists"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld titoli solo in lista"
+          }
+        }
+      }
+    },
+    "backup.preview.count.lists" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld lists"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld liste"
+          }
+        }
+      }
+    },
     "backup.preview.count.movie_progress" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1957,57 +2044,6 @@
         }
       }
     },
-    "backup.preview.count.lists" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld lists"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld liste"
-          }
-        }
-      }
-    },
-    "backup.preview.count.list_items" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld list entries"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld voci nelle liste"
-          }
-        }
-      }
-    },
-    "backup.preview.count.list_only" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld titles only in lists"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld titoli solo in lista"
-          }
-        }
-      }
-    },
     "backup.preview.current" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2075,6 +2111,22 @@
         }
       }
     },
+    "Bingee Backup v1 includes your collection, viewing progress, ratings, favorites and personal lists, including empty lists. Preferences and credentials stay on this device." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bingee Backup v1 includes your collection, viewing progress, ratings, favorites and personal lists, including empty lists. Preferences and credentials stay on this device."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il backup Bingee v1 include raccolta, progressi di visione, valutazioni, preferiti e liste personali, anche vuote. Preferenze e credenziali restano sul dispositivo."
+          }
+        }
+      }
+    },
     "bingee does not collect analytics. Online catalog features send search terms and catalog identifiers to TMDB when configured." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2121,6 +2173,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "bingee su GitHub"
+          }
+        }
+      }
+    },
+    "bingee saves a copy when you open the app and the chosen time has passed. The latest 5 copies stay in the bingee folder in Files and are included in this device’s iCloud or computer backup. Deleting the app deletes them." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bingee saves a copy when you open the app and the chosen time has passed. The latest 5 copies stay in the bingee folder in Files and are included in this device’s iCloud or computer backup. Deleting the app deletes them."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bingee salva una copia quando apri l’app ed è passato il tempo scelto. Le ultime 5 copie restano nella cartella bingee in File e sono incluse nel backup di questo dispositivo su iCloud o computer. Eliminando l’app le perderai."
           }
         }
       }
@@ -2408,6 +2477,22 @@
         }
       }
     },
+    "Clear" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancella"
+          }
+        }
+      }
+    },
     "Clear completion date" : {
       "localizations" : {
         "en" : {
@@ -2420,22 +2505,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rimuovi data di completamento"
-          }
-        }
-      }
-    },
-    "Clear date" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear date"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rimuovi data"
           }
         }
       }
@@ -2485,6 +2554,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Raccolta"
+          }
+        }
+      }
+    },
+    "Collection and favorites updated." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collection and favorites updated."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raccolta e preferiti aggiornati."
           }
         }
       }
@@ -2764,6 +2850,23 @@
         }
       }
     },
+    "Connect TMDB" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect TMDB"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collega TMDB"
+          }
+        }
+      }
+    },
     "Connect TMDB to refresh your calendar." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2847,6 +2950,23 @@
         }
       }
     },
+    "Couldn’t load your lists" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t load your lists"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile caricare le liste"
+          }
+        }
+      }
+    },
     "Couldn’t refresh details" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2860,6 +2980,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossibile aggiornare i dettagli"
+          }
+        }
+      }
+    },
+    "Couldn’t save your changes. Try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t save your changes. Try again."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile salvare le modifiche. Riprova."
           }
         }
       }
@@ -2978,6 +3115,22 @@
         }
       }
     },
+    "Date format" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date format"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Formato data"
+          }
+        }
+      }
+    },
     "days" : {
       "localizations" : {
         "en" : {
@@ -3006,6 +3159,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Predefinito"
+          }
+        }
+      }
+    },
+    "Delete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina"
+          }
+        }
+      }
+    },
+    "Delete list" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete list"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina lista"
+          }
+        }
+      }
+    },
+    "Delete this list?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete this list?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminare la lista?"
           }
         }
       }
@@ -3174,6 +3378,22 @@
         }
       }
     },
+    "Drag titles to reorder them." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag titles to reorder them."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trascina i titoli per riordinarli."
+          }
+        }
+      }
+    },
     "Each of these six list/grid settings is stored independently and preserved across portable backup restore." : {
       "localizations" : {
         "en" : {
@@ -3235,7 +3455,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Modifica data di completamento"
+            "value" : "Modifica data di fine"
           }
         }
       }
@@ -3368,6 +3588,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inserisci il titolo di un film per cercarlo su TMDB."
+          }
+        }
+      }
+    },
+    "Enter a name with visible text and no control characters." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a name with visible text and no control characters."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserisci un nome con testo visibile e senza caratteri di controllo."
           }
         }
       }
@@ -3647,6 +3884,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dimensione stimata: %@"
+          }
+        }
+      }
+    },
+    "Every 30 days" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every 30 days"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni 30 giorni"
+          }
+        }
+      }
+    },
+    "Every day" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every day"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni giorno"
+          }
+        }
+      }
+    },
+    "Every week" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every week"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni settimana"
           }
         }
       }
@@ -3961,6 +4249,23 @@
         }
       }
     },
+    "Frequency" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frequency"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frequenza"
+          }
+        }
+      }
+    },
     "Genre radar" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4039,6 +4344,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Griglia"
+          }
+        }
+      }
+    },
+    "Group movies and TV series without adding them to your collection." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Group movies and TV series without adding them to your collection."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raggruppa film e serie TV senza aggiungerli alla tua raccolta."
           }
         }
       }
@@ -4307,22 +4629,6 @@
         }
       }
     },
-    "Bingee Backup v1 includes your collection, viewing progress, ratings, favorites and personal lists, including empty lists. Preferences and credentials stay on this device." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bingee Backup v1 includes your collection, viewing progress, ratings, favorites and personal lists, including empty lists. Preferences and credentials stay on this device."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il backup Bingee v1 include raccolta, progressi di visione, valutazioni, preferiti e liste personali, anche vuote. Preferenze e credenziali restano sul dispositivo."
-          }
-        }
-      }
-    },
     "Keychain isolation" : {
       "localizations" : {
         "en" : {
@@ -4434,6 +4740,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Attività successiva"
+          }
+        }
+      }
+    },
+    "Latest copy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Latest copy"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ultima copia"
           }
         }
       }
@@ -4551,6 +4874,23 @@
         }
       }
     },
+    "List name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "List name"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome della lista"
+          }
+        }
+      }
+    },
     "Load more results" : {
       "localizations" : {
         "en" : {
@@ -4617,6 +4957,22 @@
         }
       }
     },
+    "Local preferences" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local preferences"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preferenze locali"
+          }
+        }
+      }
+    },
     "Local schedule" : {
       "localizations" : {
         "en" : {
@@ -4678,6 +5034,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gestisci credenziali TMDB"
+          }
+        }
+      }
+    },
+    "Manual order" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manual order"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordine manuale"
           }
         }
       }
@@ -5315,6 +5688,40 @@
         }
       }
     },
+    "Move down" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move down"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sposta giù"
+          }
+        }
+      }
+    },
+    "Move up" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move up"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sposta su"
+          }
+        }
+      }
+    },
     "Movie" : {
       "localizations" : {
         "en" : {
@@ -5430,6 +5837,23 @@
         }
       }
     },
+    "My Lists" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My Lists"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le mie liste"
+          }
+        }
+      }
+    },
     "Network usage" : {
       "localizations" : {
         "en" : {
@@ -5442,6 +5866,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Uso della rete"
+          }
+        }
+      }
+    },
+    "New list" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New list"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuova lista"
           }
         }
       }
@@ -5578,6 +6019,23 @@
         }
       }
     },
+    "No lists yet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No lists yet"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna lista"
+          }
+        }
+      }
+    },
     "No network connection" : {
       "localizations" : {
         "en" : {
@@ -5676,6 +6134,40 @@
         }
       }
     },
+    "No titles in your collection or favorites to update." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No titles in your collection or favorites to update."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun titolo da aggiornare nella raccolta o nei preferiti."
+          }
+        }
+      }
+    },
+    "No titles yet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No titles yet"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun titolo"
+          }
+        }
+      }
+    },
     "No viewing activity" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5727,6 +6219,7 @@
       }
     },
     "Normalizations" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5770,6 +6263,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Non in raccolta"
+          }
+        }
+      }
+    },
+    "Not now" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not now"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non ora"
           }
         }
       }
@@ -5984,6 +6494,23 @@
         }
       }
     },
+    "Only Bingee Backup v1 files are supported. Review the backup before replacing your collection and personal lists. Preferences and credentials stay on this device." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only Bingee Backup v1 files are supported. Review the backup before replacing your collection and personal lists. Preferences and credentials stay on this device."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sono supportati solo i file di backup Bingee v1. Controlla il backup prima di sostituire la raccolta e le liste personali. Preferenze e credenziali restano sul dispositivo."
+          }
+        }
+      }
+    },
     "Only locally stored episodes are shown offline." : {
       "localizations" : {
         "en" : {
@@ -5996,6 +6523,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Offline vengono mostrati solo gli episodi salvati localmente."
+          }
+        }
+      }
+    },
+    "Open a movie or TV series and tap My Lists to add it here." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open a movie or TV series and tap My Lists to add it here."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri un film o una serie TV e tocca Le mie liste per aggiungerlo qui."
+          }
+        }
+      }
+    },
+    "Open Backup & Restore" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Backup & Restore"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Backup e ripristino"
           }
         }
       }
@@ -6233,6 +6794,23 @@
         }
       }
     },
+    "Personal lists" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personal lists"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liste personali"
+          }
+        }
+      }
+    },
     "Personal rating" : {
       "localizations" : {
         "en" : {
@@ -6349,22 +6927,6 @@
         }
       }
     },
-    "Local preferences" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Local preferences"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Preferenze locali"
-          }
-        }
-      }
-    },
     "Post Production" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6378,6 +6940,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "In post-produzione"
+          }
+        }
+      }
+    },
+    "Posters and episodes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posters and episodes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Locandine ed episodi"
           }
         }
       }
@@ -7173,6 +7752,23 @@
         }
       }
     },
+    "Remove from list" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove from list"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi dalla lista"
+          }
+        }
+      }
+    },
     "Remove from My Collection" : {
       "localizations" : {
         "en" : {
@@ -7201,6 +7797,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rimuovere dalla raccolta?"
+          }
+        }
+      }
+    },
+    "Remove from this list" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove from this list"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi da questa lista"
           }
         }
       }
@@ -7315,6 +7928,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rimuovendo il titolo dalla raccolta si cancella anche lo stato di abbandono. Valutazione, preferito e progressi di visione vengono conservati."
+          }
+        }
+      }
+    },
+    "Rename list" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rename list"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rinomina lista"
+          }
+        }
+      }
+    },
+    "Reorder" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reorder"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riordina"
           }
         }
       }
@@ -7460,6 +8106,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ripristina da backup…"
+          }
+        }
+      }
+    },
+    "Restore latest automatic copy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore latest automatic copy"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristina l’ultima copia automatica"
           }
         }
       }
@@ -8189,7 +8852,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Imposta data di completamento"
+            "value" : "Imposta data di fine"
           }
         }
       }
@@ -8270,6 +8933,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Condividi backup…"
+          }
+        }
+      }
+    },
+    "Shorten the name. Some symbols count twice." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shorten the name. Some symbols count twice."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accorcia il nome. Alcuni simboli contano doppio."
           }
         }
       }
@@ -8487,6 +9167,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mostra o nasconde gli episodi di questa stagione"
+          }
+        }
+      }
+    },
+    "Some titles could not be updated. Try again now or refresh Home later." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some titles could not be updated. Try again now or refresh Home later."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcuni titoli non sono stati aggiornati. Riprova ora o aggiorna la Home più tardi."
           }
         }
       }
@@ -8811,6 +9508,23 @@
         }
       }
     },
+    "Tap a list to add or remove this title. Changes are saved immediately." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap a list to add or remove this title. Changes are saved immediately."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocca una lista per aggiungere o rimuovere il titolo. Le modifiche vengono salvate subito."
+          }
+        }
+      }
+    },
     "Taste" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8889,6 +9603,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L’archivio resta nell’app ed è escluso dai backup del dispositivo. Eliminando l’app lo perderai."
+          }
+        }
+      }
+    },
+    "The automatic copy could not be saved. bingee will retry when you return to the app." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The automatic copy could not be saved. bingee will retry when you return to the app."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile salvare la copia automatica. bingee riproverà quando tornerai nell’app."
+          }
+        }
+      }
+    },
+    "The list changed. Check the latest order and try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The list changed. Check the latest order and try again."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La lista è cambiata. Controlla il nuovo ordine e riprova."
+          }
+        }
+      }
+    },
+    "The list is now called “%@”. Replace this name?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The list is now called “%@”. Replace this name?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La lista ora si chiama “%@”. Vuoi sostituire questo nome?"
+          }
+        }
+      }
+    },
+    "The local database is excluded from device backups. Turn on automatic backup, or save a Bingee Backup v1 file in Files before deleting the app or changing devices." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The local database is excluded from device backups. Turn on automatic backup, or save a Bingee Backup v1 file in Files before deleting the app or changing devices."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il database locale è escluso dai backup del dispositivo. Attiva il backup automatico, oppure salva un backup Bingee v1 in File prima di eliminare l’app o cambiare dispositivo."
           }
         }
       }
@@ -9349,6 +10131,22 @@
         }
       }
     },
+    "TMDB Connection" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TMDB Connection"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connessione TMDB"
+          }
+        }
+      }
+    },
     "TMDB could not find the requested resource. Try again later." : {
       "localizations" : {
         "en" : {
@@ -9542,6 +10340,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Token TMDB richiesto"
+          }
+        }
+      }
+    },
+    "TMDB updates posters and episodes for your collection and favorites. Until then, finished series may appear under Watching. You can close this screen during the update." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TMDB updates posters and episodes for your collection and favorites. Until then, finished series may appear under Watching. You can close this screen during the update."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TMDB aggiorna le locandine e gli episodi della raccolta e dei preferiti. Prima dell’aggiornamento, le serie finite potrebbero apparire tra quelle in visione. Puoi chiudere questa schermata durante l’aggiornamento."
           }
         }
       }
@@ -9844,6 +10659,7 @@
       }
     },
     "Unable to export backup." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -9959,6 +10775,7 @@
       }
     },
     "Unable to prepare backup for sharing." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -10184,6 +11001,23 @@
         }
       }
     },
+    "Update from TMDB" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update from TMDB"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiorna da TMDB"
+          }
+        }
+      }
+    },
     "Update or revalidate your TMDB API Read Access Token in Privacy & Credentials. Your local collection remains available offline." : {
       "localizations" : {
         "en" : {
@@ -10196,6 +11030,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aggiorna o riconvalida il tuo API Read Access Token di TMDB in Privacy e credenziali. La tua raccolta locale resta disponibile offline."
+          }
+        }
+      }
+    },
+    "Update skipped. You can try again later." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update skipped. You can try again later."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiornamento saltato. Puoi riprovare più tardi."
+          }
+        }
+      }
+    },
+    "Updating from TMDB…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updating from TMDB…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiornamento da TMDB…"
           }
         }
       }
@@ -10804,6 +11672,40 @@
         }
       }
     },
+    "You’ve reached the limit for lists or titles." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You’ve reached the limit for lists or titles."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai raggiunto il limite di liste o titoli."
+          }
+        }
+      }
+    },
+    "Your collection and personal lists are available offline. Your preferences and credentials were preserved." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your collection and personal lists are available offline. Your preferences and credentials were preserved."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La raccolta e le liste personali sono disponibili offline. Preferenze e credenziali sono rimaste invariate."
+          }
+        }
+      }
+    },
     "Your collection changed. Check the next episode." : {
       "localizations" : {
         "en" : {
@@ -10865,6 +11767,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La tua raccolta è vuota"
+          }
+        }
+      }
+    },
+    "Your collection is empty, but this device has an automatic copy you can restore." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your collection is empty, but this device has an automatic copy you can restore."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua collezione è vuota, ma su questo dispositivo c’è una copia automatica che puoi ripristinare."
           }
         }
       }
@@ -10980,922 +11899,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il tuo bingee"
-          }
-        }
-      }
-    },
-    "My Lists" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "My Lists"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le mie liste"
-          }
-        }
-      }
-    },
-    "You’ve reached the limit for lists or titles." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You’ve reached the limit for lists or titles."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hai raggiunto il limite di liste o titoli."
-          }
-        }
-      }
-    },
-    "Already in this list" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Already in this list"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Già in questa lista"
-          }
-        }
-      }
-    },
-    "The list changed. Check the latest order and try again." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The list changed. Check the latest order and try again."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La lista è cambiata. Controlla il nuovo ordine e riprova."
-          }
-        }
-      }
-    },
-    "Couldn’t save your changes. Try again." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn’t save your changes. Try again."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossibile salvare le modifiche. Riprova."
-          }
-        }
-      }
-    },
-    "Move up" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move up"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sposta su"
-          }
-        }
-      }
-    },
-    "Move down" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move down"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sposta giù"
-          }
-        }
-      }
-    },
-    "List name" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "List name"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nome della lista"
-          }
-        }
-      }
-    },
-    "Enter a name with visible text and no control characters." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enter a name with visible text and no control characters."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inserisci un nome con testo visibile e senza caratteri di controllo."
-          }
-        }
-      }
-    },
-    "Shorten the name. Some symbols count twice." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shorten the name. Some symbols count twice."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accorcia il nome. Alcuni simboli contano doppio."
-          }
-        }
-      }
-    },
-    "%lld of 120" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld of 120"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld di 120"
-          }
-        }
-      }
-    },
-    "New list" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New list"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nuova lista"
-          }
-        }
-      }
-    },
-    "The list is now called “%@”. Replace this name?" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The list is now called “%@”. Replace this name?"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La lista ora si chiama “%@”. Vuoi sostituire questo nome?"
-          }
-        }
-      }
-    },
-    "Rename list" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rename list"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rinomina lista"
-          }
-        }
-      }
-    },
-    "No lists yet" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No lists yet"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nessuna lista"
-          }
-        }
-      }
-    },
-    "Group movies and TV series without adding them to your collection." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Group movies and TV series without adding them to your collection."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Raggruppa film e serie TV senza aggiungerli alla tua raccolta."
-          }
-        }
-      }
-    },
-    "Delete this list?" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete this list?"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eliminare la lista?"
-          }
-        }
-      }
-    },
-    "Delete" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elimina"
-          }
-        }
-      }
-    },
-    "“%@” will be deleted. Your collection and viewing history won’t change." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%@” will be deleted. Your collection and viewing history won’t change."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La lista “%@” verrà eliminata. La raccolta e la cronologia di visione resteranno invariate."
-          }
-        }
-      }
-    },
-    "Add to this list" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add to this list"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aggiungi a questa lista"
-          }
-        }
-      }
-    },
-    "Remove from this list" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remove from this list"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rimuovi da questa lista"
-          }
-        }
-      }
-    },
-    "Tap a list to add or remove this title. Changes are saved immediately." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tap a list to add or remove this title. Changes are saved immediately."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tocca una lista per aggiungere o rimuovere il titolo. Le modifiche vengono salvate subito."
-          }
-        }
-      }
-    },
-    "Delete list" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete list"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elimina lista"
-          }
-        }
-      }
-    },
-    "Couldn’t load your lists" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn’t load your lists"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossibile caricare le liste"
-          }
-        }
-      }
-    },
-    "No titles yet" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No titles yet"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nessun titolo"
-          }
-        }
-      }
-    },
-    "Open a movie or TV series and tap My Lists to add it here." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open a movie or TV series and tap My Lists to add it here."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apri un film o una serie TV e tocca Le mie liste per aggiungerlo qui."
-          }
-        }
-      }
-    },
-    "Remove from list" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remove from list"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rimuovi dalla lista"
-          }
-        }
-      }
-    },
-    "Reorder" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reorder"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Riordina"
-          }
-        }
-      }
-    },
-    "Drag titles to reorder them." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Drag titles to reorder them."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trascina i titoli per riordinarli."
-          }
-        }
-      }
-    },
-    "Manual order" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Manual order"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ordine manuale"
-          }
-        }
-      }
-    },
-    "Automatic backup" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automatic backup"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Backup automatico"
-          }
-        }
-      }
-    },
-    "Frequency" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Frequency"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Frequenza"
-          }
-        }
-      }
-    },
-    "Every day" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Every day"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ogni giorno"
-          }
-        }
-      }
-    },
-    "Every week" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Every week"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ogni settimana"
-          }
-        }
-      }
-    },
-    "Every 30 days" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Every 30 days"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ogni 30 giorni"
-          }
-        }
-      }
-    },
-    "Latest copy" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Latest copy"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ultima copia"
-          }
-        }
-      }
-    },
-    "The automatic copy could not be saved. bingee will retry when you return to the app." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The automatic copy could not be saved. bingee will retry when you return to the app."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossibile salvare la copia automatica. bingee riproverà quando tornerai nell’app."
-          }
-        }
-      }
-    },
-    "bingee saves a copy when you open the app and the chosen time has passed. The latest 5 copies stay in the bingee folder in Files and are included in this device’s iCloud or computer backup. Deleting the app deletes them." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "bingee saves a copy when you open the app and the chosen time has passed. The latest 5 copies stay in the bingee folder in Files and are included in this device’s iCloud or computer backup. Deleting the app deletes them."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "bingee salva una copia quando apri l’app ed è passato il tempo scelto. Le ultime 5 copie restano nella cartella bingee in File e sono incluse nel backup di questo dispositivo su iCloud o computer. Eliminando l’app le perderai."
-          }
-        }
-      }
-    },
-    "Restore latest automatic copy" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restore latest automatic copy"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ripristina l’ultima copia automatica"
-          }
-        }
-      }
-    },
-    "Personal lists" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Personal lists"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Liste personali"
-          }
-        }
-      }
-    },
-    "Updating from TMDB…" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Updating from TMDB…"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aggiornamento da TMDB…"
-          }
-        }
-      }
-    },
-    "No titles in your collection or favorites to update." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No titles in your collection or favorites to update."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nessun titolo da aggiornare nella raccolta o nei preferiti."
-          }
-        }
-      }
-    },
-    "Update skipped. You can try again later." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Update skipped. You can try again later."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aggiornamento saltato. Puoi riprovare più tardi."
-          }
-        }
-      }
-    },
-    "Collection and favorites updated." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Collection and favorites updated."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Raccolta e preferiti aggiornati."
-          }
-        }
-      }
-    },
-    "Some titles could not be updated. Try again now or refresh Home later." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Some titles could not be updated. Try again now or refresh Home later."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alcuni titoli non sono stati aggiornati. Riprova ora o aggiorna la Home più tardi."
-          }
-        }
-      }
-    },
-    "Update from TMDB" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Update from TMDB"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aggiorna da TMDB"
-          }
-        }
-      }
-    },
-    "Connect TMDB" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connect TMDB"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Collega TMDB"
-          }
-        }
-      }
-    },
-    "Posters and episodes" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Posters and episodes"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Locandine ed episodi"
-          }
-        }
-      }
-    },
-    "TMDB updates posters and episodes for your collection and favorites. Until then, finished series may appear under Watching. You can close this screen during the update." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "TMDB updates posters and episodes for your collection and favorites. Until then, finished series may appear under Watching. You can close this screen during the update."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "TMDB aggiorna le locandine e gli episodi della raccolta e dei preferiti. Prima dell’aggiornamento, le serie finite potrebbero apparire tra quelle in visione. Puoi chiudere questa schermata durante l’aggiornamento."
-          }
-        }
-      }
-    },
-    "Automatic backup found" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automatic backup found"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Backup automatico trovato"
-          }
-        }
-      }
-    },
-    "Open Backup & Restore" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open Backup & Restore"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apri Backup e ripristino"
-          }
-        }
-      }
-    },
-    "Not now" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not now"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Non ora"
-          }
-        }
-      }
-    },
-    "Your collection is empty, but this device has an automatic copy you can restore." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your collection is empty, but this device has an automatic copy you can restore."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La tua collezione è vuota, ma su questo dispositivo c’è una copia automatica che puoi ripristinare."
-          }
-        }
-      }
-    },
-    "The local database is excluded from device backups. Turn on automatic backup, or save a Bingee Backup v1 file in Files before deleting the app or changing devices." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The local database is excluded from device backups. Turn on automatic backup, or save a Bingee Backup v1 file in Files before deleting the app or changing devices."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il database locale è escluso dai backup del dispositivo. Attiva il backup automatico, oppure salva un backup Bingee v1 in File prima di eliminare l’app o cambiare dispositivo."
           }
         }
       }

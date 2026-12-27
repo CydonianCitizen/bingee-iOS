@@ -290,6 +290,62 @@ struct RatingPickerSheet: View {
     }
 }
 
+// MARK: - Recorded Date Row (Movies, Series Completion, Episodes)
+
+/// The recorded date followed by the button that changes it.
+/// Stays on one row when it fits; larger text and longer translations fall back to stacked rows.
+struct RecordedDateRow: View {
+    let date: CivilDate?
+    /// False when the date only comes from the moment the title was marked.
+    let isChosen: Bool
+    let editTitle: LocalizedStringKey
+    let spokenDate: (String) -> Text
+    let identifiers: (date: String, edit: String)
+    let edit: () -> Void
+
+    @Environment(\.dateFormat) private var dateFormat
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                dateText
+                editButton
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                dateText
+                editButton
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var dateText: some View {
+        if let date {
+            let formatted = dateFormat.string(from: date)
+            Text(verbatim: formatted)
+                .font(.subheadline)
+                .monospacedDigit()
+                .foregroundStyle(isChosen ? .primary : .secondary)
+                .accessibilityLabel(spokenDate(formatted))
+                .accessibilityIdentifier(identifiers.date)
+        } else {
+            Text("No viewing date recorded yet.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var editButton: some View {
+        Button(action: edit) {
+            Label(editTitle, systemImage: "calendar.badge.clock")
+                .font(.subheadline.weight(.medium))
+        }
+        .bingeeSecondaryButtonStyle()
+        .tint(BingeeStyle.accent)
+        .accessibilityIdentifier(identifiers.edit)
+    }
+}
+
 // MARK: - Civil Date Editor Sheet (Movies, Series Completion, Episodes)
 
 struct CivilDateEditorSheet: View {
@@ -351,6 +407,7 @@ struct CivilDateEditorSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
+    @Environment(\.dateFormat) private var dateFormat
 
     @State private var selectedDate: Date
     @State private var isSubmitting = false
@@ -402,7 +459,7 @@ struct CivilDateEditorSheet: View {
                         HStack {
                             Text("Today")
                             Spacer()
-                            Text(verbatim: CivilDatePickerBridge.formattedDate(today, locale: locale))
+                            Text(verbatim: dateFormat.string(from: today))
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -419,7 +476,7 @@ struct CivilDateEditorSheet: View {
                             HStack {
                                 Text(mode.lowerBoundButtonTitle)
                                 Spacer()
-                                Text(verbatim: CivilDatePickerBridge.formattedDate(lowerBound, locale: locale))
+                                Text(verbatim: dateFormat.string(from: lowerBound))
                                     .foregroundStyle(.secondary)
                             }
                         }

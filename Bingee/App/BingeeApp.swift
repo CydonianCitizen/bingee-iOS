@@ -182,6 +182,7 @@ struct BingeeApp: App {
                 }
                 .onOpenURL { notificationLifecycle.inbox.receive(widgetURL: $0) }
                 .environment(\.palette, BingeeStyle.Palette(navy: usesNavy))
+                .environment(\.dateFormat, dateFormat)
                 .tint(BingeeStyle.accent)
                 .preferredColorScheme(effectiveColorScheme)
                 .modifier(OptionalLocaleModifier(locale: localeOverride))
@@ -232,6 +233,11 @@ struct BingeeApp: App {
                         widgets.refresh(store: container.tracking)
                     }
                 }
+                .onChange(of: dateFormat) {
+                    if case .ready(let container) = startup.state {
+                        container.widgetPublication?.refresh(store: container.tracking)
+                    }
+                }
                 .onChange(of: localNotificationsEnabled) {
                     if case .ready(let container) = startup.state {
                         _ = container.releaseNotifications.enqueue()
@@ -262,6 +268,11 @@ struct BingeeApp: App {
                         container.widgetPublication?.refresh(store: container.tracking)
                     }
                 }
+    }
+
+    private var dateFormat: AppDateFormat {
+        guard case .ready(let container) = startup.state else { return .dayMonthYear }
+        return container.settingsStore.dateFormat
     }
 
     private var localNotificationsEnabled: Bool {

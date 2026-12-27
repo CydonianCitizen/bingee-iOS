@@ -95,6 +95,23 @@ struct SettingsAndBackupM34Tests {
     }
 
     @MainActor
+    @Test func dateFormatSurvivesReopeningAndNeverChangesTheBackup() async throws {
+        let (settings, suite) = try makeIsolatedSettingsStore()
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let database = try AppDatabase.makeDatabase(inMemory: true)
+        try await HomeFixture.seedM33(database)
+        let service = BackupExportService(database: database, clock: { HomeFixture.now })
+        let original = try await service.testExport().data
+        #expect(settings.dateFormat == .dayMonthYear)
+        for format in AppDateFormat.allCases {
+            settings.dateFormat = format
+            #expect(AppSettingsStore(defaults: defaults).dateFormat == format)
+            #expect(try await service.testExport().data == original)
+        }
+    }
+
+    @MainActor
     @Test func rapidPreferenceEditsAdvanceOnlyOwnCommits() async throws {
         let database = try AppDatabase.makeDatabase(inMemory: true)
         let store = PersonalTrackingStore(database: database)

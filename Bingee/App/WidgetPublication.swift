@@ -23,7 +23,7 @@ extension WidgetTarget {
 }
 
 extension WidgetProjection {
-    init(home: HomeSnapshot, publishedAt: Date, poster: Data? = nil) {
+    init(home: HomeSnapshot, publishedAt: Date, poster: Data? = nil, dateFormat: AppDateFormat = .dayMonthYear) {
         func bounded(_ value: String) -> String { String(value.unicodeScalars.prefix(512)) }
 
         let watching = home.watching.entries.first.flatMap { entry -> Watching? in
@@ -59,7 +59,8 @@ extension WidgetProjection {
                   publishedAt: publishedAt,
                   content: Content(civilDay: home.evaluatedOn.epochDay, zoneID: home.zoneID,
                                    language: home.language == .italian ? "it" : "en",
-                                   hideSpoilers: home.hideEpisodeSpoilers, watching: watching, releases: releases))
+                                   hideSpoilers: home.hideEpisodeSpoilers, watching: watching, releases: releases,
+                                   dateFormat: dateFormat))
     }
 }
 
@@ -68,15 +69,18 @@ final class WidgetPublication {
     let file: WidgetProjectionFile
     private var reloadTask: Task<Void, Never>?
     private var refreshTask: Task<Void, Never>?
+    private let dateFormat: @MainActor () -> AppDateFormat
     private let reload: @MainActor () -> Void
     private let pause: @Sendable () async throws -> Void
 
     init(file: WidgetProjectionFile,
+         dateFormat: @escaping @MainActor () -> AppDateFormat = { .dayMonthYear },
          reload: @escaping @MainActor () -> Void = {
              WidgetCenter.shared.reloadTimelines(ofKind: WidgetProjection.kind)
          },
          pause: @escaping @Sendable () async throws -> Void = { try await Task.sleep(for: .milliseconds(750)) }) {
         self.file = file
+        self.dateFormat = dateFormat
         self.reload = reload
         self.pause = pause
     }
@@ -97,7 +101,7 @@ final class WidgetPublication {
         let timestamp = store.clock()
         let date = Date(timeIntervalSince1970: Double(timestamp.epochSeconds) + Double(timestamp.nanoseconds) / 1e9)
         let poster = await ArtworkService.shared.cachedWidgetPoster(home.watching.entries.first?.posterURL)
-        let projection = WidgetProjection(home: home, publishedAt: date, poster: poster)
+        let projection = WidgetProjection(home: home, publishedAt: date, poster: poster, dateFormat: dateFormat())
         let file = file
         let zone = store.timeZone
         let clock = store.clock

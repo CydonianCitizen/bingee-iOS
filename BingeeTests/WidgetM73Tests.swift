@@ -68,6 +68,44 @@ struct WidgetM73Tests {
         #expect(!projection.isCurrent(at: Self.date, zone: TimeZone(identifier: "Europe/Rome")!))
     }
 
+    @Test func nextEpisodeSurvivesMidnightAndPastReleasesDisappear() async throws {
+        let database = try AppDatabase.makeDatabase(inMemory: true)
+        try await HomeFixture.seed(database)
+        let base = WidgetProjection(home: try await store(database).homeSnapshot(), publishedAt: Self.date)
+        let watching = try #require(base.content.watching)
+        let today = base.content.civilDay
+        let target = WidgetTarget(kind: .movie, mediaID: 3)
+        let projection = WidgetProjection(
+            generation: base.generation, revision: base.revision, publishedAt: Self.date,
+            content: .init(civilDay: today, zoneID: base.content.zoneID, language: "en", hideSpoilers: false, watching: watching,
+                           releases: [today, today + 2].map { .init(target: target, title: "Film", day: $0, season: nil, episode: nil) })
+        )
+        let dates = WidgetProjection.timelineDates(from: Self.date, zone: HomeFixture.zone)
+        #expect(dates.count == 8 && dates[1] == projection.expiration)
+        let days = dates.map { projection.projected(at: $0, zone: HomeFixture.zone) }
+        #expect(days.allSatisfy { $0?.content.watching == watching })
+        #expect(days.map { $0?.content.releases.count } == [2, 1, 1, 0, 0, 0, 0, 0])
+        #expect(days[1]?.content.civilDay == today + 1)
+
+        // Travelling keeps the content. A clock set before publication does not.
+        let rome = try #require(TimeZone(identifier: "Europe/Rome"))
+        #expect(projection.projected(at: Self.date, zone: rome)?.content.watching == watching)
+        #expect(projection.projected(at: Self.date.addingTimeInterval(-1), zone: HomeFixture.zone) == nil)
+    }
+
+    @Test func dateFormatReachesTheWidgetAndOlderFilesStillOpen() async throws {
+        let home = try await store(try AppDatabase.makeDatabase(inMemory: true)).homeSnapshot()
+        let projection = WidgetProjection(home: home, publishedAt: Self.date, dateFormat: .yearMonthDay)
+        #expect(projection.projected(at: Self.date, zone: HomeFixture.zone)?.content.dateFormat == .yearMonthDay)
+        #expect(projection.content != WidgetProjection(home: home, publishedAt: Self.date).content)
+
+        var older = projection
+        older.content.dateFormat = nil
+        let data = try JSONEncoder().encode(older)
+        #expect(!String(decoding: data, as: UTF8.self).contains("dateFormat"))
+        #expect(try JSONDecoder().decode(WidgetProjection.self, from: data) == older)
+    }
+
     @Test func atomicFileRejectsInvalidAndIgnoresInterruptedStaging() async throws {
         try await withDatabaseLocation { dbURL in
             let store = store(try AppDatabase.makeDatabase(inMemory: true))
