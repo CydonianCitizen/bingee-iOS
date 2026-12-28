@@ -13,6 +13,8 @@ struct BackupExportDocument: Transferable {
     let url: URL
     static var transferRepresentation: some TransferRepresentation {
         FileRepresentation(exportedContentType: .json) { SentTransferredFile($0.url) }
+            // `fileExporter` builds a file wrapper from this name and ends the app when it is missing.
+            .suggestedFileName { $0.url.lastPathComponent }
     }
 }
 

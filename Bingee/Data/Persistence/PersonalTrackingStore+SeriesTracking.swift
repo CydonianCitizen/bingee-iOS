@@ -223,6 +223,7 @@ extension PersonalTrackingStore {
 
     /// Marks all eligible (`airDate == nil || airDate <= today`), currently unwatched stored regular episodes
     /// in strictly earlier `(seasonNumber, episodeNumber)` positions before `target` using one sampled timestamp (DOMAIN-PROGRESS-001).
+    /// A withdrawn `target` has no previous episodes: its stored number no longer belongs to the season's numbering.
     /// Excludes `target`, excludes specials (`seasonNumber == 0`), preserves existing `watchedAt`, and never invents missing episodes.
     func markPreviousEpisodesWatched(
         before target: EpisodeReference,
@@ -238,7 +239,7 @@ extension PersonalTrackingStore {
             let sampledNow = now()
             let today = try Self.resolveToday(sampledNow, timeZone: zone())
 
-            guard episode.seasonPosition.value > 0 else {
+            guard episode.seasonPosition.value > 0, !episode.isWithdrawn else {
                 let completion = try Self.fetchSeriesCompletion(db, mediaID: episode.mediaID)
                 return (
                     BulkEpisodeMarkResult(
@@ -258,7 +259,7 @@ extension PersonalTrackingStore {
                     FROM episodes e
                     JOIN seasons s ON s.id = e.season_id
                     LEFT JOIN episode_viewing ev ON ev.episode_id = e.id
-                    WHERE s.media_id = ?
+                    WHERE s.media_id = ? AND e.is_withdrawn = 0
                       AND s.position > 0
                       AND (s.position < ? OR (s.position = ? AND e.position < ?))
                       AND ev.episode_id IS NULL
@@ -677,6 +678,7 @@ extension PersonalTrackingStore {
         let seasonPosition: SeasonNumber
         let episodePosition: EpisodeNumber
         let airDate: CivilDate?
+        let isWithdrawn: Bool
     }
 
     static func tmdbSeriesExternalID(_ reference: MediaReference) throws -> Int64 {
@@ -728,7 +730,7 @@ extension PersonalTrackingStore {
             db,
             sql: """
                 SELECT e.id, e.season_id, s.media_id, s.position AS season_position,
-                       e.position AS episode_position, e.air_day
+                       e.position AS episode_position, e.air_day, e.is_withdrawn
                 FROM episodes e
                 JOIN seasons s ON s.id = e.season_id
                 WHERE e.source = 'TMDB' AND e.external_id = ?
@@ -748,7 +750,8 @@ extension PersonalTrackingStore {
             mediaID: MediaLocalID(row["media_id"]),
             seasonPosition: seasonPosition,
             episodePosition: episodePosition,
-            airDate: row.civilDate("air_day")
+            airDate: row.civilDate("air_day"),
+            isWithdrawn: row["is_withdrawn"]
         )
     }
 

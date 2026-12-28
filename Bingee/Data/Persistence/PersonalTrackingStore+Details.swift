@@ -428,7 +428,7 @@ extension PersonalTrackingStore {
             db,
             sql: """
                 SELECT e.id, e.external_id, e.position, e.title, e.overview, e.air_day, e.runtime_minutes, e.still_url,
-                       s.external_id AS season_ext, s.position AS season_position, s.name AS season_name,
+                       e.is_withdrawn, s.external_id AS season_ext, s.position AS season_position, s.name AS season_name,
                        ev.watched_s, ev.watched_ns
                 FROM episodes e
                 JOIN seasons s ON s.id = e.season_id
@@ -468,7 +468,8 @@ extension PersonalTrackingStore {
         )
 
         let previousEligibleCount: Int
-        if seasonNumber.value > 0 {
+        let isWithdrawn: Bool = row["is_withdrawn"]
+        if seasonNumber.value > 0, !isWithdrawn {
             previousEligibleCount = try Int.fetchOne(
                 db,
                 sql: """

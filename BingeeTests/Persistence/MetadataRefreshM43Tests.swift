@@ -345,6 +345,39 @@ struct MetadataRefreshM43Tests {
         #expect(try await storedEpisodes(f) == ["511@1", "513@2", "514@10000"])
     }
 
+    @Test func withdrawnEpisodeHasNoPreviousEpisodesUntilListedAgain() async throws {
+        // 512 is watched, withdrawn, then listed again. 514 really is number 10000.
+        let all = [(511, 1), (512, 2), (513, 3), (514, 10_000)]
+        let f = try Fixture { path, n in
+            let rows = n == 2 ? all.filter { $0.0 != 512 } : all
+            return (200, path.hasSuffix("/season/1") ? Self.season(rows) : Self.title(rows.count))
+        }
+        func reload() async throws {
+            try await f.refresh.refresh(series, force: true)
+            try await f.refresh.refresh(series, season: first, force: true)
+        }
+        func previousCount(_ id: String) async throws -> Int {
+            try #require(try await f.store.episodeDetailsSnapshot(series: series, episode: episode(id))).previousEligibleRegularCount
+        }
+        try await reload()
+        _ = try await f.store.markEpisodeWatched(reference: episode("512"))
+
+        try await reload()
+        #expect(try await previousCount("512") == 0)
+        let before = try await f.store.database.coordinationState()
+        #expect(try await f.store.markPreviousEpisodesWatched(before: episode("512")).markedEpisodes.isEmpty)
+        #expect(try await f.store.database.coordinationState().revision == before.revision)
+        #expect(try await f.store.episodeViewing(for: episode("511")) == nil)
+        #expect(try await f.store.episodeViewing(for: episode("513")) == nil)
+        #expect(try await previousCount("514") == 2)
+
+        try await reload()
+        #expect(try await previousCount("512") == 1)
+        #expect(try await f.store.markPreviousEpisodesWatched(before: episode("512")).markedEpisodes == [episode("511")])
+        #expect(try await previousCount("514") == 1)
+        #expect(try await f.store.markPreviousEpisodesWatched(before: episode("514")).markedEpisodes == [episode("513")])
+    }
+
     @Test func shortSeasonKeepsCachedEpisodesUntilTitleConfirmsWithdrawal() async throws {
         let f = try Fixture { path, n in
             let rows = n == 1 ? [(511, 1), (512, 2)] : [(511, 1)]

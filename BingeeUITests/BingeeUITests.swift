@@ -1447,6 +1447,39 @@ final class BingeeUITests: XCTestCase {
     }
 
     @MainActor
+    func testSaveBackupToFiles() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let json = #"""
+        {"formatId":"bingee-backup","schemaVersion":4,"exportedAt":"2026-03-01T00:00:00Z",
+         "movies":[{"tmdbId":1,"title":"Synthetic","addedAt":"2026-02-01T00:00:00Z"}],"series":[],"lists":[]}
+        """#
+        try Data(json.utf8).write(to: file)
+        let app = launchCleanOfflineApp(skipOnboarding: true, m34BackupFile: file.path)
+        restoreFromHome(app)
+        app.buttons["backup.result.done"].firstMatch.tap()
+        tabButton(in: app, named: "Your bingee").tap()
+        app.buttons["your_bingee.settings_button"].firstMatch.tap()
+        app.buttons["settings.row.backup"].firstMatch.tap()
+        let export = app.buttons["backup.export.files"].firstMatch
+        XCTAssertTrue(export.waitForExistence(timeout: 10))
+        export.tap()
+        // Without a suggested file name, SwiftUI ended the app here instead of opening the picker.
+        let save = app.buttons["Save"].firstMatch
+        XCTAssertTrue(save.waitForExistence(timeout: 30))
+        save.tap()
+        let replace = app.buttons["Replace"].firstMatch
+        if replace.waitForExistence(timeout: 3) { replace.tap() }
+        XCTAssertTrue(app.descendants(matching: .any)["backup.success_banner"].firstMatch.waitForExistence(timeout: 20))
+
+        export.tap()
+        XCTAssertTrue(save.waitForExistence(timeout: 30))
+        let saved = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'bingee-backup-'")).firstMatch
+        XCTAssertTrue(saved.waitForExistence(timeout: 10))
+        capture("Backup-Files-Picker", app)
+    }
+
+    @MainActor
     func testListOnlyRestoreDoesNotOfferTMDB() throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).json")
         defer { try? FileManager.default.removeItem(at: file) }
