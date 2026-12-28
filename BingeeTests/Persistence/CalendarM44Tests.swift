@@ -57,10 +57,12 @@ struct CalendarM44Tests {
         let task = Task { await f.refresh.refreshCalendar() }
         defer { gate.signal() }
         for _ in 0..<500 {
-            if await f.refresh.consumerCount == 5 { break }
+            if await f.refresh.consumerCount == 3 { break }
             try await Task.sleep(for: .milliseconds(5))
         }
-        #expect(await f.refresh.consumerCount == 5)
+        // Requests start one at a time, so give a fourth title the chance to appear.
+        try await Task.sleep(for: MetadataRefreshCoordinator.calendarRequestInterval * 6)
+        #expect(await f.refresh.consumerCount == 3)
         #expect(await f.refresh.refreshCalendar().outcome == .skipped)
         gate.signal()
         let result = await task.value
@@ -231,6 +233,91 @@ struct CalendarM44Tests {
         let result = await f.refresh.refreshCalendar(importing: true)
         #expect(result.outcome == .partial && result.titles == 2 && result.failures == 1)
         #expect(try await !hasImportMarker(f))
+    }
+
+    @Test func totalFailureOnResumeKeepsTheLastSuccess() async throws {
+        let now = OSAllocatedUnfairLock(initialState: HomeFixture.now)
+        let f = try Fixture(clock: { now.withLock { $0 } }) { path, _ in
+            path == "/3/movie/2" ? (503, "{}") : (200, Self.film(at: path))
+        }
+        try await seedMovies(f, 1...2)
+        #expect(await f.refresh.refreshCalendar(importing: true).outcome == .partial)
+        #expect(try await f.store.homeSnapshot().lastCalendarSuccess == HomeFixture.now)
+
+        // The first title is already here, so everything this run requested failed.
+        now.withLock { $0 = $0.adding(seconds: 172_800)! }
+        let resumed = await f.refresh.refreshCalendar(importing: true)
+        #expect(resumed.outcome == .failure && resumed.failures == 1 && !resumed.committed)
+        #expect(try await f.store.homeSnapshot().lastCalendarSuccess == HomeFixture.now)
+        #expect(try await hasImportMarker(f))
+    }
+
+    @Test func resumeWithNothingMissingEndsTheImportWithoutANewDate() async throws {
+        let now = OSAllocatedUnfairLock(initialState: HomeFixture.now)
+        let f = try Fixture(clock: { now.withLock { $0 } }) { path, _ in (200, Self.film(at: path)) }
+        try await seedMovies(f, 1...3)
+        #expect(await f.refresh.refreshCalendar(importing: true).outcome == .success)
+        // The last title was saved, but the app ended before the import could close.
+        try await f.store.database.write { try $0.execute(sql: "UPDATE calendar_refresh SET job='import:synthetic'") }
+        now.withLock { $0 = $0.adding(seconds: 60)! }
+        let resumed = await f.refresh.refreshCalendar(importing: true)
+        #expect(resumed.outcome == .success && resumed.titles == 3 && !resumed.committed)
+        #expect(f.calls.withLock { $0.count } == 3)
+        #expect(try await f.store.homeSnapshot().lastCalendarSuccess == HomeFixture.now)
+        #expect(try await !hasImportMarker(f))
+    }
+
+    @Test func resumeLoadsMissingSeasonsOfADownloadedSeries() async throws {
+        let f = try Fixture(clock: { HomeFixture.now }) { path, n in
+            guard path.contains("season") else {
+                return (200, #"{"id":99,"name":"Sea","seasons":[{"id":9001,"season_number":1}]}"#)
+            }
+            return n == 1 ? (503, "{}") : (200, #"{"id":9001,"season_number":1,"episodes":[]}"#)
+        }
+        try await f.store.database.write { db in
+            try db.execute(sql: """
+                INSERT INTO media(id,kind,title) VALUES(99,'SERIES',X'41');
+                INSERT INTO media_aliases (source, kind, external_id, media_id, is_alias) VALUES('TMDB','SERIES',99,99,0);
+                INSERT INTO library_membership VALUES(99,0,0)
+                """)
+        }
+        #expect(await f.refresh.refreshCalendar(importing: true).outcome == .partial)
+        #expect(try await hasImportMarker(f))
+        let resumed = await f.refresh.refreshCalendar(importing: true)
+        #expect(resumed.outcome == .success && resumed.seasons == 1 && resumed.committed)
+        #expect(f.calls.withLock { $0 } == ["/3/tv/99", "/3/tv/99/season/1", "/3/tv/99/season/1"])
+        #expect(try await !hasImportMarker(f))
+    }
+
+    @Test func importOfAnEmptyCollectionEndsImmediately() async throws {
+        let f = try Fixture(clock: { HomeFixture.now }) { path, _ in (200, Self.film(at: path)) }
+        #expect(await f.refresh.refreshCalendar(importing: true).outcome == .empty)
+        #expect(try await !hasImportMarker(f))
+        #expect(try await f.store.homeSnapshot().lastCalendarSuccess == nil)
+        // A title added later must not start an import nobody asked for.
+        try await seedMovies(f, 1...1)
+        #expect(try await !hasImportMarker(f))
+        #expect(f.calls.withLock { $0.isEmpty })
+    }
+
+    @Test func syntheticProviderConfirmsTheSeededSeasons() async throws {
+        let f = try Fixture(clock: { HomeFixture.now }) { path, _ in
+            let id = Int(path.split(separator: "/")[2])!
+            return (200, path.contains("season") ? HomeFixture.seasonJSON(id) : #"{"id":\#(id),"name":"Sea","seasons":[]}"#)
+        }
+        try await HomeFixture.seed(f.store.database)
+        func episodes() async throws -> [String] {
+            try await f.store.database.read {
+                try Row.fetchAll($0, sql: "SELECT id,external_id,position,title,air_day,still_url,is_withdrawn FROM episodes ORDER BY id")
+                    .map(\.description)
+            }
+        }
+        let before = try await episodes()
+        for id in ["1", "2"] {
+            let series = MediaReference(kind: .tvSeries, identifier: ExternalIdentifier(provider: .tmdb, literal: id)!)
+            try await f.refresh.refresh(series, season: SeasonNumber(1)!, force: true)
+        }
+        #expect(try await episodes() == before)
     }
 
     @Test func selectionsAndPartialSeries() async throws {

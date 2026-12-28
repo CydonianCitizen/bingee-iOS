@@ -92,7 +92,6 @@ struct TMDBMovieDetails: Equatable, Sendable {
     let productionStatus: ProductionStatus
     let backdropURL: ExactText?
     let originalLanguage: String?
-    var clearReleaseDate = false
 }
 
 /// Domain-level season summary mapped from `GET /3/tv/{series_id}`.

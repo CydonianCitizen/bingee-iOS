@@ -46,7 +46,7 @@ extension PersonalTrackingStore {
     @discardableResult
     func reconcileMetadata(
         _ media: MediaItem.PortableMetadata, seasons: [SeasonResponse],
-        expecting fence: WriteFence, clearReleaseDate: Bool = false, cache: MetadataCacheUpdate? = nil
+        expecting fence: WriteFence, cache: MetadataCacheUpdate? = nil
     ) async throws -> Bool {
         guard fence.language != nil, fence.revision != nil else { throw PersistenceError.invalidRecord }
         let base = try Self.sanitizeLocalMetadata(media)
@@ -66,7 +66,7 @@ extension PersonalTrackingStore {
                     try PortableStore.resolveMedia(db, reference: $0) != nil
                 }) else { throw PersistenceError.missingParent }
             }
-            let (parent, updated) = try Self.ensureMedia(db, metadata: base, clearReleaseDate: clearReleaseDate)
+            let (parent, updated) = try Self.ensureMedia(db, metadata: base)
             var changed = updated
             var seasonTargets = Targets()
             var episodeTargets = Targets()

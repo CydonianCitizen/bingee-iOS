@@ -60,7 +60,7 @@ final class SearchUITestURLProtocol: URLProtocol, @unchecked Sendable {
                           "A Quiet Orbit", "Winter Letters", "Blue Hour"]
             if parts.count == 5 {
                 respond(url: url, statusCode: attempt == 2 && id == 1 ? 503 : 200,
-                        json: #"{"id":\#(id),"season_number":1,"air_date":"2026-12-11","episodes":[]}"#)
+                        json: HomeFixture.seasonJSON(id))
             } else if id <= 2 {
                 respond(url: url, statusCode: 200, json: #"{"id":\#(id),"name":"\#(titles[id-1])","seasons":[]}"#)
             } else {

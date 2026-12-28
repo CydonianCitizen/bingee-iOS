@@ -85,7 +85,6 @@ private enum ProviderDate: Decodable {
         return nil
     }
     var omitted: Bool { if case .omitted = self { return true }; return false }
-    var clears: Bool { if case .clear = self { return true }; return false }
 }
 
 private extension KeyedDecodingContainer {
@@ -482,8 +481,7 @@ private enum TMDBMapper {
             metadata: metadata,
             productionStatus: ProductionStatus(tmdbStatus: dto.status),
             backdropURL: TMDBArtworkURLBuilder.build(path: dto.backdropPath, size: .w780),
-            originalLanguage: normalizeLanguageCode(dto.originalLanguage),
-            clearReleaseDate: dto.releaseDate.clears
+            originalLanguage: normalizeLanguageCode(dto.originalLanguage)
         )
     }
 

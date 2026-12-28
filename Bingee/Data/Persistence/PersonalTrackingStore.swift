@@ -634,7 +634,7 @@ struct PersonalTrackingStore: Sendable {
 
     static func ensureMedia(
         _ db: Database,
-        metadata: MediaItem.PortableMetadata, clearReleaseDate: Bool = false
+        metadata: MediaItem.PortableMetadata
     ) throws -> (id: MediaLocalID, didMutate: Bool) {
         let kind = metadata.aliases.primary.kind
         let externalIDs = try metadata.aliases.references.map { try tmdbExternalID($0.identifier) }

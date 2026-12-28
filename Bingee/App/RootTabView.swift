@@ -146,14 +146,19 @@ struct RootTabView: View {
             } message: {
                 Text("This release’s title is no longer available in your collection.")
             }
-            .alert("Automatic backup found", isPresented: $offersRecovery) {
+            .alert(container.automaticBackup.foundFile == nil ? "Automatic backup found" : "Backup file found",
+                   isPresented: $offersRecovery) {
                 Button("Open Backup & Restore") {
                     navigation.personal = [.settings, .settingsBackupRestore]
                     navigation.tab = .personal
                 }
                 Button("Not now", role: .cancel) {}
             } message: {
-                Text("Your collection is empty, but this device has an automatic copy you can restore.")
+                if container.automaticBackup.foundFile == nil {
+                    Text("Your collection is empty, but this device has an automatic copy you can restore.")
+                } else {
+                    Text("Your collection is empty, but this device has a file that may be a backup. bingee checks it before restoring anything.")
+                }
             }
             .task { offersRecovery = await container.automaticBackup.canRecoverEmptyCollection() }
             .task(id: InboxKey(id: notificationInbox.next?.id, active: scenePhase == .active)) {

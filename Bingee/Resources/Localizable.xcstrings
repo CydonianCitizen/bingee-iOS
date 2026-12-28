@@ -1247,6 +1247,23 @@
         }
       }
     },
+    "Backup file found" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backup file found"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File di backup trovato"
+          }
+        }
+      }
+    },
     "Backup restored" : {
       "localizations" : {
         "en" : {
@@ -2357,6 +2374,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "In pari con gli episodi disponibili"
+          }
+        }
+      }
+    },
+    "Check file found on this device…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check file found on this device…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlla il file trovato su questo dispositivo…"
           }
         }
       }
@@ -11668,6 +11702,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Puoi già aggiungere la serie, salvarla tra i preferiti o valutarla. Aggiorna i dati con una connessione a TMDB per caricare le stagioni e gli episodi disponibili."
+          }
+        }
+      }
+    },
+    "Your collection is empty, but this device has a file that may be a backup. bingee checks it before restoring anything." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your collection is empty, but this device has a file that may be a backup. bingee checks it before restoring anything."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua collezione è vuota, ma su questo dispositivo c’è un file che potrebbe essere un backup. bingee lo controlla prima di ripristinare qualsiasi dato."
           }
         }
       }

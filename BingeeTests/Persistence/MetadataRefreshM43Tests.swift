@@ -345,6 +345,33 @@ struct MetadataRefreshM43Tests {
         #expect(try await storedEpisodes(f) == ["511@1", "513@2", "514@10000"])
     }
 
+    @Test func dashboardIgnoresASeriesStartedOnlyWithAWithdrawnEpisode() async throws {
+        let f = try Fixture { path, n in
+            let rows = n == 1 ? [(511, 1), (512, 2)] : [(511, 1)]
+            return (200, path.hasSuffix("/season/1") ? Self.season(rows) : Self.title(rows.count))
+        }
+        func reload() async throws {
+            try await f.refresh.refresh(series, force: true)
+            try await f.refresh.refresh(series, season: first, force: true)
+        }
+        func watching() async throws -> [Int64] {
+            var iterator = f.store.observeDashboard().makeAsyncIterator()
+            let dashboard = try #require(try await iterator.next())
+            let collection = try await f.store.collectionsSnapshot()
+            return [Int64(dashboard.counts.watching), Int64(dashboard.watching.count),
+                    Int64(collection.watching.count), dashboard.lifetime.episodes.count]
+        }
+        try await reload()
+        _ = try await f.store.addToLibrary(reference: series)
+        _ = try await f.store.markEpisodeWatched(reference: episode("512"))
+        #expect(try await watching() == [1, 1, 1, 1])
+
+        try await reload()
+        #expect(try await watching() == [0, 0, 0, 1])
+        _ = try await f.store.markEpisodeWatched(reference: episode("511"))
+        #expect(try await watching() == [0, 0, 0, 2])
+    }
+
     @Test func withdrawnEpisodeHasNoPreviousEpisodesUntilListedAgain() async throws {
         // 512 is watched, withdrawn, then listed again. 514 really is number 10000.
         let all = [(511, 1), (512, 2), (513, 3), (514, 10_000)]

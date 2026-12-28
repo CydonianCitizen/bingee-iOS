@@ -8,6 +8,18 @@ enum HomeFixture {
     static let now = PortableInstant(epochSeconds: day.epochDay * 86400 + 43200, nanoseconds: 0)!
     static let zone = TimeZone(secondsFromGMT: 0)!
 
+    static let episodeNames = [1: ["Departure","Signal Fires","The Crossing","First Snow"],
+                               2: ["Low Water","The Beacon","Driftwood","Shoreline"]]
+
+    /// The provider's answer for a seeded season, so that a refresh confirms the stored rows.
+    static func seasonJSON(_ id: Int) -> String {
+        let rows = (episodeNames[id] ?? []).enumerated().map { offset, name in
+            let air = CivilDate(epochDay: day.epochDay - 3 + Int64(offset))!.iso8601
+            return #"{"id":\#(id * 10 + offset),"season_number":1,"episode_number":\#(offset + 1),"name":"\#(name)","air_date":"\#(air)","still_path":"/still\#(id * 10 + offset).png"}"#
+        }
+        return #"{"id":\#(id),"season_number":1,"air_date":"2026-12-11","poster_path":"/season\#(id).png","episodes":[\#(rows.joined(separator: ","))]}"#
+    }
+
     // Additional synthetic viewing dates for the native Statistics screen.
     static func seedViewing(_ database: AppDatabase) async throws {
         try await database.write { db in
@@ -44,8 +56,7 @@ enum HomeFixture {
                     INSERT INTO seasons(id,media_id,external_id,position,declared_count,air_day)
                     VALUES(?,?,?,1,4,?)
                     """, arguments: [id,id,id,day.epochDay - 3])
-                let names = id == 1 ? ["Departure","Signal Fires","The Crossing","First Snow"]
-                                    : ["Low Water","The Beacon","Driftwood","Shoreline"]
+                let names = episodeNames[id]!
                 for (offset, name) in names.enumerated() {
                     let key = id * 10 + offset
                     let air = day.epochDay - 3 + Int64(offset)

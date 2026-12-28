@@ -31,7 +31,11 @@ final class AutomaticBackup {
         }
     }
 
+    /// The newest copy written by the app. A file the user placed in the folder never stands in for it.
     private(set) var latest: Copy?
+    /// Moving to a new phone may lose the marker. A file with the expected name is then offered as a found
+    /// file, only while the collection is empty and no marked copy exists.
+    private(set) var foundFile: Copy?
     private(set) var failed = false
     @ObservationIgnored private var running: Task<Void, Never>?
     private let database: AppDatabase
@@ -49,7 +53,7 @@ final class AutomaticBackup {
         self.directory = directory
         self.clock = clock
         self.timeZone = timeZone
-        latest = copies().first
+        latest = managedCopies().first
     }
 
     var frequency: AutomaticBackupFrequency? {
@@ -80,14 +84,18 @@ final class AutomaticBackup {
 
     /// After moving to a new phone the database starts empty while the copies are already there.
     func canRecoverEmptyCollection() async -> Bool {
-        latest = copies().first
-        guard latest != nil else { return false }
-        guard let contents = try? await database.read(BackupContentsSummary.fetch) else { return false }
-        return contents.titles + contents.lists == 0
+        let newest = copies().first
+        var isEmpty = false
+        if newest != nil, let contents = try? await database.read(BackupContentsSummary.fetch) {
+            isEmpty = contents.titles + contents.lists == 0
+        }
+        latest = managedCopies().first
+        foundFile = isEmpty && latest == nil ? newest : nil
+        return isEmpty
     }
 
     private func run() async {
-        latest = copies().first
+        latest = managedCopies().first
         guard let frequency = settings.automaticBackup, let today = clock().civilDate(in: timeZone()) else { return }
         if let day = latest?.day, (0..<frequency.days).contains(today.epochDay - day.epochDay) { return }
         let files = FileManager.default
@@ -106,7 +114,7 @@ final class AutomaticBackup {
                 throw CocoaError(.fileWriteUnknown)
             }
             try files.moveItem(at: staging, to: destination)
-            let previous = copies().filter { $0.day != today && $0.isManaged }
+            let previous = managedCopies().filter { $0.day != today }
             for old in previous.dropFirst(Self.keptCopies - 1) {
                 guard unlink(old.url.path) == 0 else { throw CocoaError(.fileWriteUnknown) }
             }
@@ -114,8 +122,11 @@ final class AutomaticBackup {
         } catch {
             failed = !Task.isCancelled && !(error is CancellationError)
         }
-        latest = copies().first
+        latest = managedCopies().first
+        if latest != nil { foundFile = nil }
     }
+
+    private func managedCopies() -> [Copy] { copies().filter(\.isManaged) }
 
     /// Newest first. Any other file the user keeps in the folder is ignored.
     private func copies() -> [Copy] {

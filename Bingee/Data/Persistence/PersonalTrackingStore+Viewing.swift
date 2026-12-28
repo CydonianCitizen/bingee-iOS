@@ -117,7 +117,7 @@ extension PersonalTrackingStore {
               SELECT DISTINCT s.media_id FROM episode_viewing v
               JOIN episodes e ON e.id=v.episode_id JOIN seasons s ON s.id=e.season_id
               LEFT JOIN abandoned_series a ON a.media_id=s.media_id
-              WHERE s.position>0 AND a.media_id IS NULL
+              WHERE s.position>0 AND e.is_withdrawn=0 AND a.media_id IS NULL
             )
             \(ProjectionSQL.seasonSummaryRows)
             """

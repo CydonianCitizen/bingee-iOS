@@ -164,7 +164,6 @@ actor MetadataRefreshCoordinator {
             else { throw CancellationError() }
         }
         try validate()
-        var clearReleaseDate = false
         let media: MediaItem.PortableMetadata
         let seasons: [SeasonResponse]
         let payload: MetadataCacheUpdate.Payload
@@ -185,7 +184,6 @@ actor MetadataRefreshCoordinator {
         } else if reference.kind == .movie {
             let movie = try await client.fetchMovieDetails(reference: reference, language: key.language, token: token)
             media = movie.metadata
-            clearReleaseDate = movie.clearReleaseDate
             seasons = []
             payload = .title(movie.productionStatus, movie.backdropURL, nil, nil)
         } else {
@@ -199,7 +197,7 @@ actor MetadataRefreshCoordinator {
         let stamp = MetadataStamp(fetched: store.clock(), language: key.language)
         if let background, background.withLock({ $0 }) {
             do {
-                try await store.reconcileMetadata(media, seasons: seasons, expecting: fence, clearReleaseDate: clearReleaseDate,
+                try await store.reconcileMetadata(media, seasons: seasons, expecting: fence,
                     cache: MetadataCacheUpdate(payload: payload, stamp: stamp, calendarJob: calendar?.id,
                                                backgroundOwner: owner) {
                         try validate()
@@ -210,7 +208,7 @@ actor MetadataRefreshCoordinator {
                 // A Details consumer still owns this response. Its original strict fence applies.
             }
         }
-        try await store.reconcileMetadata(media, seasons: seasons, expecting: fence, clearReleaseDate: clearReleaseDate,
+        try await store.reconcileMetadata(media, seasons: seasons, expecting: fence,
             cache: MetadataCacheUpdate(payload: payload, stamp: stamp,
                                        calendarJob: background == nil ? calendar?.id : nil, validate: validate))
     }

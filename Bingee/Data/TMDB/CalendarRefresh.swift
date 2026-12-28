@@ -9,6 +9,8 @@ struct CalendarResult: Sendable {
     var outcome: Outcome
     var titles = 0
     var seasons = 0
+    /// Responses written by this run. A title that an earlier run already downloaded is not one of them.
+    var saved = 0
     var skipped = 0
     var failures = 0
     var stale = 0
@@ -18,7 +20,7 @@ struct CalendarResult: Sendable {
     var retryAfter: Date?
     var rejectedCredentials = false
     var rateLimited = false
-    var committed: Bool { titles + seasons > 0 }
+    var committed: Bool { saved > 0 }
     /// Nothing is left that a later attempt could still download.
     var isConclusive: Bool {
         [.success, .partial, .failure].contains(outcome)
@@ -28,6 +30,7 @@ struct CalendarResult: Sendable {
     mutating func merge(_ other: Self) {
         titles += other.titles
         seasons += other.seasons
+        saved += other.saved
         skipped += other.skipped
         failures += other.failures
         stale += other.stale
@@ -141,6 +144,10 @@ extension PersonalTrackingStore {
                 JOIN media_aliases a ON a.media_id=m.id AND a.is_alias=0
                 ORDER BY m.id
                 """)
+            // Nothing is left to download, so an unfinished import ends here.
+            if rows.isEmpty {
+                try db.execute(sql: "UPDATE calendar_refresh SET job=? WHERE job=?", arguments: [UUID().uuidString, run.id])
+            }
             return (try rows.map(CalendarRun.reference), false)
         }
     }
@@ -317,7 +324,7 @@ extension MetadataRefreshCoordinator {
                 var pending = cohort.makeIterator()
                 var completed = 0
                 await progress?(0, cohort.count)
-                for _ in 0..<(credentialError == nil ? min(background ? 3 : 5, cohort.count) : 0) {
+                for _ in 0..<(credentialError == nil ? min(3, cohort.count) : 0) {
                     if let title = pending.next() {
                         _ = group.addTaskUnlessCancelled { await self.calendarTitle(title, run: run) }
                     }
@@ -354,8 +361,11 @@ extension MetadataRefreshCoordinator {
                     result.outcome = result.failures + result.stale + (background ? result.skipped : 0) > 0 ? .partial : .success
                 } else if result.failures > 0 {
                     result.outcome = .failure
+                } else if result.stale > 0 {
+                    result.outcome = .obsolete
                 } else {
-                    result.outcome = result.stale > 0 ? .obsolete : .skipped
+                    // Everything was already here: the import is complete even though nothing new arrived.
+                    result.outcome = result.titles == cohort.count && result.skipped == 0 ? .success : .skipped
                 }
             }
             let finished = result
@@ -426,15 +436,19 @@ extension MetadataRefreshCoordinator {
             let stamp = run.skipsDownloaded ? try await store.metadataStamp(for: title, season: nil) : nil
             if stamp.map({ run.isDownloaded($0, at: store.clock()) }) != true {
                 try await calendarFetch(title, run: run)
+                result.saved += 1
             }
             result.titles = 1
         } catch { record(error) }
 
         // Automatic refresh can still use cached summaries after a failed title request.
         guard title.kind == .tvSeries, result.outcome == .success, result.stale == 0,
-              result.committed || (run.background && result.failures > 0) else { return result }
+              result.titles > 0 || (run.background && result.failures > 0) else { return result }
         do {
-            if run.deferred.withLock({ $0 }) { return result }
+            if run.deferred.withLock({ $0 }) {
+                result.skipped += 1
+                return result
+            }
             let seasons = try await store.calendarSeasons(title, run: run) { [credentials] in
                 guard credentials.credentialRevision == run.credentials else { throw PersistenceError.staleGeneration }
             }
@@ -446,6 +460,7 @@ extension MetadataRefreshCoordinator {
                 do {
                     try await calendarFetch(title, season: number, run: run)
                     result.seasons += 1
+                    result.saved += 1
                 } catch {
                     record(error)
                     if result.outcome != .success || result.stale > 0 { break }

@@ -216,9 +216,12 @@ struct BackupRestoreView: View {
             )
         }
         .task {
+            _ = await automaticBackup.canRecoverEmptyCollection()
             do {
                 for try await input in trackingStore.observePreferenceEdits() {
                     currentLanguage = input.value.language
+                    // The collection may no longer be empty, for example after a restore.
+                    if automaticBackup.foundFile != nil { _ = await automaticBackup.canRecoverEmptyCollection() }
                 }
             } catch { return }
         }
@@ -337,6 +340,15 @@ struct BackupRestoreView: View {
                 }
                 .disabled(isBusy)
                 .accessibilityIdentifier("backup.import.automatic")
+            } else if let found = automaticBackup.foundFile {
+                Button {
+                    startPrepareImport(from: found.url, requireSecurityScope: false)
+                } label: {
+                    Label("Check file found on this device…", systemImage: "doc.text.magnifyingglass")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .disabled(isBusy)
+                .accessibilityIdentifier("backup.import.found_file")
             }
 
             #if DEBUG

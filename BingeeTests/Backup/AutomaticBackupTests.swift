@@ -105,6 +105,50 @@ struct AutomaticBackupTests {
         #expect(await !f.backup.canRecoverEmptyCollection())
     }
 
+    @Test func userFileNeitherDelaysNorHidesAManagedCopy() async throws {
+        let f = try Fixture()
+        defer { try? FileManager.default.removeItem(at: f.directory) }
+        try await HomeFixture.seed(f.database)
+        try FileManager.default.createDirectory(at: f.directory, withIntermediateDirectories: true)
+        func name(_ day: Int64) -> String { "bingee-auto-backup-\(HomeFixture.day.adding(days: day)!.iso8601).json" }
+        let mine = Data("mine".utf8)
+        try mine.write(to: f.directory.appendingPathComponent(name(-1)))
+        try mine.write(to: f.directory.appendingPathComponent(name(1)))
+
+        f.backup.frequency = .weekly
+        await f.backup.runIfDue()
+        #expect(f.files == [name(-1), name(0), name(1)] && !f.backup.failed)
+        #expect(f.backup.latest?.url.lastPathComponent == name(0))
+
+        // An occupied name is reported and never overwritten. The next day is free again.
+        f.backup.frequency = .daily
+        f.advance(days: 1)
+        await f.backup.runIfDue()
+        #expect(f.backup.failed && f.backup.latest?.url.lastPathComponent == name(0))
+        #expect(try Data(contentsOf: f.directory.appendingPathComponent(name(1))) == mine)
+        f.advance(days: 1)
+        await f.backup.runIfDue()
+        #expect(!f.backup.failed && f.backup.latest?.url.lastPathComponent == name(2))
+    }
+
+    @Test func unmarkedCopyIsOfferedOnlyToAnEmptyCollection() async throws {
+        // Moving to a new phone may keep the files and lose the marker, while the database starts empty.
+        let f = try Fixture()
+        defer { try? FileManager.default.removeItem(at: f.directory) }
+        try FileManager.default.createDirectory(at: f.directory, withIntermediateDirectories: true)
+        let file = f.directory.appendingPathComponent("bingee-auto-backup-2020-01-01.json")
+        try Data("{}".utf8).write(to: file)
+        #expect(await f.backup.canRecoverEmptyCollection())
+        #expect(f.backup.latest == nil && f.backup.foundFile?.url.lastPathComponent == file.lastPathComponent)
+
+        try await HomeFixture.seed(f.database)
+        #expect(await !f.backup.canRecoverEmptyCollection())
+        #expect(f.backup.foundFile == nil)
+        f.backup.frequency = .daily
+        await f.backup.runIfDue()
+        #expect(f.backup.latest?.day == HomeFixture.day && f.backup.foundFile == nil)
+    }
+
     @Test func emptyNamedListIsBackedUp() async throws {
         let f = try Fixture()
         defer { try? FileManager.default.removeItem(at: f.directory) }
