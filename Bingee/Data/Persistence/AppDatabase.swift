@@ -199,6 +199,7 @@ struct AppDatabase: Sendable {
 
     /// Observes a coherent database snapshot and deterministically re-evaluates on `refreshHub.notify()`
     /// (for example on local civil-day rollover or timezone changes with zero DB mutations).
+    /// A metadata import commits once per response, so its commits are followed at a bounded rate.
     func observeRefreshable<Value: Equatable & Sendable>(
         refreshHub: ProjectionRefreshHub,
         shouldEmit: @escaping @Sendable (_ candidate: Value, _ previous: Value?) -> Bool = { $0 != $1 },
@@ -220,19 +221,14 @@ struct AppDatabase: Sendable {
                 }
             }
 
-            let dbCancellable = ValueObservation.tracking(fetch).start(
-                in: writer,
-                scheduling: .async(onQueue: deliveryQueue),
-                onError: onError,
-                onChange: deliver
-            )
-
-            let refreshToken = refreshHub.register {
+            let pacing = ImportPacing()
+            let reevaluate: @Sendable () -> Void = {
                 writer.asyncRead { dbResult in
                     let fetched: Result<Value, any Error>
                     switch dbResult {
                     case .success(let db):
                         do {
+                            _ = try pacing.admits(db, always: true)
                             fetched = .success(try fetch(db))
                         } catch {
                             fetched = .failure(error)
@@ -251,10 +247,28 @@ struct AppDatabase: Sendable {
                 }
             }
 
+            // The region must be explicit: a deferred evaluation reads too little to record it.
+            let dbCancellable = ValueObservation.tracking(region: ImportPacing.region) { db -> Value? in
+                guard try pacing.admits(db) else { return nil }
+                return try fetch(db)
+            }.start(
+                in: writer,
+                scheduling: .async(onQueue: deliveryQueue),
+                onError: onError,
+                onChange: { value in
+                    if let value {
+                        deliver(value)
+                    } else {
+                        pacing.schedule(on: deliveryQueue, reevaluate)
+                    }
+                }
+            )
+
             return RefreshableObservationCancelHandle(
                 dbCancellable: dbCancellable,
                 refreshHub: refreshHub,
-                refreshToken: refreshToken
+                refreshToken: refreshHub.register(reevaluate),
+                pacing: pacing
             )
         }
     }
@@ -778,6 +792,66 @@ final class ProjectionRefreshHub: Sendable {
     }
 }
 
+/// Decides when a projection follows a commit. Only consecutive commits of a calendar job are spaced out:
+/// any other write leaves `last_revision` behind `revision` and is evaluated at once.
+private final class ImportPacing: Sendable {
+    static let interval: Duration = .seconds(1)
+
+    /// Every table except the notification ledger, which no projection reads and which changes after each commit.
+    static let region = AnyDatabaseRegionConvertible { db in
+        try String.fetchAll(db, sql: """
+            SELECT name FROM sqlite_master
+            WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'release_notification_%'
+            """).reduce(into: DatabaseRegion()) { try $0.formUnion(Table($1).databaseRegion(db)) }
+    }
+
+    private struct State {
+        var evaluated: ContinuousClock.Instant?
+        var generation: Int64?
+        var isScheduled = false
+        var isCancelled = false
+    }
+
+    private let state = OSAllocatedUnfairLock(initialState: State())
+
+    func admits(_ db: Database, always: Bool = false) throws -> Bool {
+        let row = try Row.fetchOne(db, sql: """
+            SELECT r.generation, c.last_revision IS r.revision AS imported
+            FROM restore_state r LEFT JOIN calendar_refresh c ON 1
+            """)
+        let generation: Int64? = row?["generation"]
+        let imported: Bool = row?["imported"] ?? false
+        return state.withLock { state in
+            let now = ContinuousClock.now
+            if !always, imported, generation == state.generation,
+               let evaluated = state.evaluated, now - evaluated < Self.interval { return false }
+            state.evaluated = now
+            state.generation = generation
+            return true
+        }
+    }
+
+    /// One trailing evaluation covers every commit deferred before it runs.
+    func schedule(on queue: DispatchQueue, _ evaluate: @escaping @Sendable () -> Void) {
+        let isFirst = state.withLock { state in
+            defer { state.isScheduled = true }
+            return !state.isScheduled && !state.isCancelled
+        }
+        guard isFirst else { return }
+        queue.asyncAfter(deadline: .now() + .seconds(Int(Self.interval.components.seconds))) { [self] in
+            let isActive = state.withLock { state in
+                state.isScheduled = false
+                return !state.isCancelled
+            }
+            if isActive { evaluate() }
+        }
+    }
+
+    func cancel() {
+        state.withLock { $0.isCancelled = true }
+    }
+}
+
 private final class RefreshableObservationCancelHandle: Sendable {
     private struct State {
         var dbCancellable: AnyDatabaseCancellable?
@@ -785,14 +859,17 @@ private final class RefreshableObservationCancelHandle: Sendable {
     }
 
     private let refreshHub: ProjectionRefreshHub
+    private let pacing: ImportPacing
     private let state: OSAllocatedUnfairLock<State>
 
     init(
         dbCancellable: AnyDatabaseCancellable,
         refreshHub: ProjectionRefreshHub,
-        refreshToken: UUID
+        refreshToken: UUID,
+        pacing: ImportPacing
     ) {
         self.refreshHub = refreshHub
+        self.pacing = pacing
         self.state = OSAllocatedUnfairLock(initialState: State(
             dbCancellable: dbCancellable,
             refreshToken: refreshToken
@@ -810,6 +887,7 @@ private final class RefreshableObservationCancelHandle: Sendable {
             s.refreshToken = nil
             return pair
         }
+        pacing.cancel()
         if let token = extracted.1 {
             refreshHub.unregister(token)
         }

@@ -1,6 +1,21 @@
 import BackgroundTasks
 import Foundation
 import os
+import UIKit
+
+/// Lets work started on screen continue for the short time the system grants after leaving the app.
+@MainActor
+func withBackgroundTime<Value: Sendable>(_ operation: () async -> Value) async -> Value {
+    var identifier = UIBackgroundTaskIdentifier.invalid
+    func end() {
+        guard identifier != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(identifier)
+        identifier = .invalid
+    }
+    identifier = UIApplication.shared.beginBackgroundTask(withName: "TMDB import") { end() }
+    defer { end() }
+    return await operation()
+}
 
 @MainActor
 protocol CalendarBackgroundScheduler {
@@ -117,6 +132,9 @@ final class BackgroundRefreshLifecycle {
         guard foreground == nil, let coordinator else { return }
         foreground = Task {
             defer { foreground = nil }
+            if (try? await coordinator.hasInterruptedImport()) == true {
+                _ = await withBackgroundTime { await coordinator.refreshCalendar(importing: true) }
+            }
             let now = coordinator.store.clock().epochSeconds
             if let due = try? await nextDue(), due <= now {
                 _ = await coordinator.refreshCalendar(background: true)

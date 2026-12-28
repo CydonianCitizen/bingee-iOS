@@ -116,7 +116,8 @@ struct TMDBClient: Sendable, CustomStringConvertible, CustomDebugStringConvertib
             let (bytes, headers) = try await session.bytes(for: request, delegate: BlockRedirects())
             defer { bytes.task.cancel() }
             response = headers
-            var body = Data()
+            // Appending single bytes to Data costs several times more than to an array.
+            var body: [UInt8] = []
             if let http = headers as? HTTPURLResponse, (200..<300).contains(http.statusCode) {
                 guard headers.expectedContentLength <= maxResponseBytes else { throw BingeeError.invalidRemoteResponse }
                 for try await byte in bytes {
@@ -125,7 +126,7 @@ struct TMDBClient: Sendable, CustomStringConvertible, CustomDebugStringConvertib
                     body.append(byte)
                 }
             }
-            data = body
+            data = Data(body)
             try Task.checkCancellation()
         } catch let error as BingeeError {
             throw error

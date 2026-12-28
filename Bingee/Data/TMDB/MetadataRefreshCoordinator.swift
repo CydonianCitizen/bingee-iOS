@@ -19,12 +19,16 @@ actor MetadataRefreshCoordinator {
         let task: Task<Void, Never>
         let consumers: Consumers
         let backgroundWaiter: UUID?
+        let calendarWaiter: UUID?
         var waiters: [UUID: Waiter]
         var draining: Waiter?
     }
 
     private var flights: [Key: Flight] = [:]
     var calendarBusy = false
+    /// Shared turn-taking for calendar requests. See `calendarTurn()`.
+    var nextCalendarRequest = ContinuousClock.now
+    var calendarPausedUntil = ContinuousClock.now
     let store: PersonalTrackingStore
     private let client: TMDBClient
     nonisolated let credentials: any CredentialRepository
@@ -99,7 +103,7 @@ actor MetadataRefreshCoordinator {
                     let id = UUID()
                     let consumers = Consumers(initialState: [waiter: active])
                     let background = isBackground ? active : nil
-                    let adviceClock: (@Sendable () -> Date)? = if isBackground {
+                    let adviceClock: (@Sendable () -> Date)? = if calendar != nil {
                         { [store] in
                             let now = store.clock()
                             return Date(timeIntervalSince1970: Double(now.epochSeconds) + Double(now.nanoseconds) / 1e9)
@@ -119,7 +123,7 @@ actor MetadataRefreshCoordinator {
                         guard flights[key]?.id == id, let flight = flights.removeValue(forKey: key) else { return }
                         flight.draining?.resume(with: outcome)
                         for (id, pending) in flight.waiters {
-                            if id != flight.backgroundWaiter, case .failure(let error) = outcome, let advice = error as? TMDBRetryAdvice {
+                            if id != flight.calendarWaiter, case .failure(let error) = outcome, let advice = error as? TMDBRetryAdvice {
                                 pending.resume(throwing: advice.cause)
                             } else {
                                 pending.resume(with: outcome)
@@ -127,7 +131,8 @@ actor MetadataRefreshCoordinator {
                         }
                     }
                     flights[key] = Flight(id: id, task: task, consumers: consumers,
-                                          backgroundWaiter: isBackground ? waiter : nil, waiters: [waiter: continuation])
+                                          backgroundWaiter: isBackground ? waiter : nil,
+                                          calendarWaiter: calendar == nil ? nil : waiter, waiters: [waiter: continuation])
                 }
             }
         } onCancel: {

@@ -814,14 +814,17 @@ private struct RestoredMetadataSection: View {
     let coordinator: MetadataRefreshCoordinator
     @State private var hasToken = false
     @State private var isUpdating = false
+    @State private var completed = 0
+    @State private var total = 0
     @State private var result: CalendarResult?
 
     var body: some View {
         Section {
             if isUpdating {
-                HStack(spacing: 12) {
-                    ProgressView()
+                ProgressView(value: Double(completed), total: Double(max(total, 1))) {
                     Text("Updating from TMDB…")
+                } currentValueLabel: {
+                    if total > 0 { Text("\(completed) of \(total) titles").monospacedDigit() }
                 }
                 .accessibilityIdentifier("backup.result.updating")
             } else if result?.outcome == .success {
@@ -865,7 +868,9 @@ private struct RestoredMetadataSection: View {
     private func update() {
         isUpdating = true
         Task {
-            result = await coordinator.refreshCalendar()
+            result = await withBackgroundTime {
+                await coordinator.refreshCalendar(importing: true) { completed = $0; total = $1 }
+            }
             isUpdating = false
         }
     }

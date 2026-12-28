@@ -19,6 +19,11 @@ struct CalendarResult: Sendable {
     var rejectedCredentials = false
     var rateLimited = false
     var committed: Bool { titles + seasons > 0 }
+    /// Nothing is left that a later attempt could still download.
+    var isConclusive: Bool {
+        [.success, .partial, .failure].contains(outcome)
+            && !temporary && !needsCredentials && !rateLimited && stale == 0 && skipped == 0
+    }
 
     mutating func merge(_ other: Self) {
         titles += other.titles
@@ -36,11 +41,48 @@ struct CalendarResult: Sendable {
 }
 
 struct CalendarRun: Sendable {
-    let id = UUID().uuidString
+    /// Marks the stored job until every title of a restored backup has been downloaded.
+    static let importPrefix = "import:"
+
+    let id: String
     let scope: WriteFence
     let credentials: UInt64
-    var background = false
+    let background: Bool
+    let isImport: Bool
+    /// The import itself is being continued, rather than a Home refresh that finds it unfinished.
+    let continuesImport: Bool
     let deferred = OSAllocatedUnfairLock(initialState: false)
+    private let networkFailures = OSAllocatedUnfairLock(initialState: 0)
+
+    init(scope: WriteFence, credentials: UInt64, background: Bool = false,
+         isImport: Bool = false, continuesImport: Bool = false) {
+        self.scope = scope
+        self.credentials = credentials
+        self.background = background
+        self.isImport = isImport
+        self.continuesImport = continuesImport
+        id = (isImport ? Self.importPrefix : "") + UUID().uuidString
+    }
+
+    /// A requested refresh reloads every title. An import only downloads what is still missing.
+    var skipsDownloaded: Bool { isImport && !background }
+
+    /// A restore clears every stamp, so while its import is unfinished any stamp belongs to it.
+    /// A Home refresh still replaces the old ones, in case a title keeps the import unfinished for days.
+    func isDownloaded(_ stamp: MetadataStamp, at now: PortableInstant) -> Bool {
+        guard skipsDownloaded, let language = scope.language, stamp.language == language else { return false }
+        return continuesImport || stamp.isFresh(at: now, language: language)
+    }
+
+    /// An import resumes on its own, so without a connection it must not try every remaining title.
+    func recordNetwork(failed: Bool) {
+        guard skipsDownloaded else { return }
+        let count = networkFailures.withLock { count in
+            count = failed ? count + 1 : 0
+            return count
+        }
+        if count >= 10 { deferred.withLock { $0 = true } }
+    }
 
     static func reference(_ row: Row) throws -> MediaReference {
         guard let kind = MediaKind(portableName: row["kind"]),
@@ -122,10 +164,11 @@ extension PersonalTrackingStore {
             return (owner, rows.compactMap { row in
                 let active: Bool = row["active"]
                 let seconds: Int64? = row["fetched_s"]
-                if !active, let seconds, let raw: String = row["language"],
+                if !active || run.skipsDownloaded, let seconds, let raw: String = row["language"],
                    let cached = PortablePreferences.Language(rawValue: raw),
                    let fetched = PortableInstant(epochSeconds: seconds, nanoseconds: row["fetched_ns"]),
-                   MetadataStamp(fetched: fetched, language: cached).isFresh(at: now, language: language) {
+                   case let stamp = MetadataStamp(fetched: fetched, language: cached),
+                   run.isDownloaded(stamp, at: now) || (!active && stamp.isFresh(at: now, language: language)) {
                     return nil
                 }
                 return SeasonNumber(row["position"]).map {
@@ -161,7 +204,68 @@ struct CalendarSeason: Sendable {
 enum CalendarSkip: Error { case ineligible, sharedWork }
 
 extension MetadataRefreshCoordinator {
-    func refreshCalendar(background: Bool = false) async -> CalendarResult {
+    /// TMDB documents a ceiling near 40 requests per second, shared by every device behind one IP address.
+    static let calendarRequestInterval: Duration = .milliseconds(34)
+    private static let longestRateLimitWait: Duration = .seconds(30)
+
+    private func calendarTurn() async throws {
+        while true {
+            try Task.checkCancellation()
+            if calendarPausedUntil > .now {
+                try await Task.sleep(until: calendarPausedUntil, clock: .continuous)
+                continue
+            }
+            let turn = max(.now, nextCalendarRequest)
+            nextCalendarRequest = turn + Self.calendarRequestInterval
+            try await Task.sleep(until: turn, clock: .continuous)
+            if calendarPausedUntil <= .now { return }
+        }
+    }
+
+    // A requested refresh waits out a rate limit. A background run stops and records the cooldown instead.
+    private func calendarFetch(_ title: MediaReference, season: SeasonNumber? = nil, run: CalendarRun) async throws {
+        var attempt = 1
+        while true {
+            try await calendarTurn()
+            do {
+                try await refresh(title, season: season, force: true, calendar: run)
+                run.recordNetwork(failed: false)
+                return
+            } catch {
+                if error as? BingeeError == .networkUnavailable { run.recordNetwork(failed: true) }
+                guard !run.background, attempt < 3, let wait = rateLimitWait(error, attempt: attempt) else { throw error }
+                calendarPausedUntil = max(calendarPausedUntil, .now + wait)
+                attempt += 1
+            }
+        }
+    }
+
+    private func rateLimitWait(_ error: Error, attempt: Int) -> Duration? {
+        let advice = error as? TMDBRetryAdvice
+        guard (advice?.cause ?? error as? BingeeError) == .rateLimited else { return nil }
+        guard let earliest = advice?.earliest else { return .seconds(attempt * 2) }
+        let now = store.clock()
+        let seconds = earliest.timeIntervalSince1970 - Double(now.epochSeconds) - Double(now.nanoseconds) / 1e9
+        let wait = Duration.seconds(max(1, seconds))
+        return wait <= Self.longestRateLimitWait ? wait : nil
+    }
+
+    /// True after a restored backup's download stopped early, including when the app was closed.
+    func hasInterruptedImport() async throws -> Bool {
+        guard !calendarBusy else { return false }
+        return try await storedImport()
+    }
+
+    private func storedImport() async throws -> Bool {
+        try await store.database.read { db in
+            try String.fetchOne(db, sql: "SELECT job FROM calendar_refresh")?.hasPrefix(CalendarRun.importPrefix) == true
+        }
+    }
+
+    func refreshCalendar(
+        background: Bool = false, importing: Bool = false,
+        progress: (@MainActor @Sendable (_ completed: Int, _ total: Int) -> Void)? = nil
+    ) async -> CalendarResult {
         guard !calendarBusy else { return CalendarResult(outcome: .skipped, skipped: 1) }
         calendarBusy = true
         defer { calendarBusy = false }
@@ -170,7 +274,9 @@ extension MetadataRefreshCoordinator {
         do {
             try Task.checkCancellation()
             let scope = try await store.database.captureFence(checkLanguage: true)
-            let run = CalendarRun(scope: scope, credentials: revision, background: background)
+            let interrupted = try await storedImport()
+            let run = CalendarRun(scope: scope, credentials: revision, background: background,
+                                  isImport: importing || interrupted, continuesImport: importing)
             let plan: BackgroundRefreshPlan?
             let cohort: [MediaReference]
             var credentialError: (any Error)?
@@ -209,20 +315,24 @@ extension MetadataRefreshCoordinator {
             }
             await withTaskGroup(of: CalendarResult.self) { group in
                 var pending = cohort.makeIterator()
-                for _ in 0..<(credentialError == nil ? min(3, cohort.count) : 0) {
+                var completed = 0
+                await progress?(0, cohort.count)
+                for _ in 0..<(credentialError == nil ? min(background ? 3 : 5, cohort.count) : 0) {
                     if let title = pending.next() {
                         _ = group.addTaskUnlessCancelled { await self.calendarTitle(title, run: run) }
                     }
                 }
                 while let item = await group.next() {
                     result.merge(item)
+                    completed += 1
+                    await progress?(completed, cohort.count)
                     guard result.outcome == .empty else { continue }
                     if item.outcome == .obsolete || item.outcome == .cancelled {
                         result.outcome = item.outcome
                         group.cancelAll()
                         continue
                     }
-                    if !(background && run.deferred.withLock({ $0 })),
+                    if !run.deferred.withLock({ $0 }),
                        let title = pending.next(), !Task.isCancelled {
                         _ = group.addTaskUnlessCancelled { await self.calendarTitle(title, run: run) }
                     }
@@ -257,6 +367,9 @@ extension MetadataRefreshCoordinator {
                 } else if finished.committed {
                     try db.execute(sql: "UPDATE calendar_refresh SET succeeded=? WHERE job=?", arguments: [end.iso8601, run.id])
                     guard db.changesCount == 1 else { throw PersistenceError.staleGeneration }
+                }
+                if run.skipsDownloaded, finished.isConclusive {
+                    try db.execute(sql: "UPDATE calendar_refresh SET job=? WHERE job=?", arguments: [UUID().uuidString, run.id])
                 }
                 return ((), false)
             }
@@ -297,7 +410,7 @@ extension MetadataRefreshCoordinator {
                     result.retryAfter = [result.retryAfter, advice.earliest].compactMap { $0 }.max()
                 }
                 result.rateLimited = result.rateLimited || cause == .rateLimited
-                if run.background && (result.rateLimited || result.needsCredentials || result.retryAfter != nil) {
+                if result.rateLimited || (run.background && (result.needsCredentials || result.retryAfter != nil)) {
                     run.deferred.withLock { $0 = true }
                 }
                 let transient = advice != nil || cause == .rateLimited || cause == .networkUnavailable
@@ -306,11 +419,14 @@ extension MetadataRefreshCoordinator {
                 result.permanentFailure = result.permanentFailure || !transient
             }
         }
-        if run.background && run.deferred.withLock({ $0 }) {
+        if run.deferred.withLock({ $0 }) {
             return CalendarResult(outcome: .skipped, skipped: 1)
         }
         do {
-            try await refresh(title, force: true, calendar: run)
+            let stamp = run.skipsDownloaded ? try await store.metadataStamp(for: title, season: nil) : nil
+            if stamp.map({ run.isDownloaded($0, at: store.clock()) }) != true {
+                try await calendarFetch(title, run: run)
+            }
             result.titles = 1
         } catch { record(error) }
 
@@ -318,17 +434,17 @@ extension MetadataRefreshCoordinator {
         guard title.kind == .tvSeries, result.outcome == .success, result.stale == 0,
               result.committed || (run.background && result.failures > 0) else { return result }
         do {
-            if run.background && run.deferred.withLock({ $0 }) { return result }
+            if run.deferred.withLock({ $0 }) { return result }
             let seasons = try await store.calendarSeasons(title, run: run) { [credentials] in
                 guard credentials.credentialRevision == run.credentials else { throw PersistenceError.staleGeneration }
             }
             for number in seasons {
-                if run.background && run.deferred.withLock({ $0 }) {
+                if run.deferred.withLock({ $0 }) {
                     result.skipped += 1
                     break
                 }
                 do {
-                    try await refresh(title, season: number, force: true, calendar: run)
+                    try await calendarFetch(title, season: number, run: run)
                     result.seasons += 1
                 } catch {
                     record(error)
