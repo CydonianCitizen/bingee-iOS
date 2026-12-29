@@ -160,6 +160,9 @@ struct ListViewsTests {
         let contents = try #require(await detail.next()?.value)
         #expect(contents.percent == 18)
         #expect(contents.items.map { $0.progress?.watched } == [2, 0, 1, 0])
+        #expect(contents.items.map { $0.posterURL?.string } == [1, 3, 2, 4].map {
+            "https://image.tmdb.org/t/p/w342/print\($0).png"
+        })
 
         _ = try await store.markMovieWatched(reference: testMediaRef(.movie, 3))
         let watched = try #require(await lists.next())

@@ -51,6 +51,8 @@ final class BingeeUITests: XCTestCase {
         capture("Lists-All-Covers", app)
         lists.element(boundBy: 3).tap()
         XCTAssertEqual(app.staticTexts["lists.progress"].firstMatch.label, "18% completed")
+        XCTAssertGreaterThan(app.buttons["lists.title"].firstMatch.frame.height, 75)
+        capture("List-Titles", app)
         let reorder = app.buttons["lists.reorder"].firstMatch
         XCTAssertTrue(reorder.waitForExistence(timeout: 6))
         reorder.tap()
@@ -61,7 +63,7 @@ final class BingeeUITests: XCTestCase {
         XCTAssertEqual(rows.count, 4)
         let source = rows.element(boundBy: 0).coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5))
         let destination = rows.element(boundBy: 1).coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.8))
-        source.press(forDuration: 0.5, thenDragTo: destination, withVelocity: .slow, thenHoldForDuration: 0.3)
+        source.press(forDuration: 0.5, thenDragTo: destination, withVelocity: .slow, thenHoldForDuration: 1)
         reorder.tap()
         XCTAssertTrue(app.buttons["lists.search"].firstMatch.waitForExistence(timeout: 5))
         let moved = expectation(for: NSPredicate(format: "label CONTAINS 'Paper Satellites'"),

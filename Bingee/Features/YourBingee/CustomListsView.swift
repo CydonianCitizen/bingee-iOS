@@ -450,14 +450,10 @@ struct CustomListDetailView: View {
                 ForEach(items) { item in
                     HStack {
                         NavigationLink(value: ShellNavigation.Route.title(item.reference, item.title.string)) {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(verbatim: item.title.string).font(.headline)
-                                HStack {
-                                    Text(item.reference.kind == .movie ? "Movie" : "TV Series")
-                                    if let year = item.year { Text(verbatim: String(year)) }
-                                }
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                            HStack(spacing: 12) {
+                                MediaPosterView(kind: item.reference.kind, title: item.title.string,
+                                                posterURL: item.posterURL, width: 52, cornerRadius: 8)
+                                titleText(item)
                             }
                             .accessibilityElement(children: .combine)
                         }
@@ -486,6 +482,18 @@ struct CustomListDetailView: View {
             } header: {
                 header(items.count, percent: percent)
             }
+        }
+    }
+
+    private func titleText(_ item: ListContents.Item) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: item.title.string).font(.headline)
+            HStack {
+                Text(item.reference.kind == .movie ? "Movie" : "TV Series")
+                if let year = item.year { Text(verbatim: String(year)) }
+            }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
         }
     }
 

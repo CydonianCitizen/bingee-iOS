@@ -24,6 +24,7 @@ struct ListContents: Equatable, Sendable {
         let id: MediaLocalID
         let reference: MediaReference
         let title: ExactText
+        let posterURL: ExactText?
         let year: Int32?
         /// nil when the episodes of a series aren't known well enough.
         let progress: ProgressFraction?
@@ -166,7 +167,7 @@ extension PersonalTrackingStore {
             }
             let progress = try Self.listProgress(db, lists: [id], today: today)[id] ?? [:]
             let items = try Row.fetchAll(db, sql: """
-                SELECT i.position, m.id, m.kind, m.title, m.release_day, m.release_year, a.external_id
+                SELECT i.position, m.id, m.kind, m.title, m.poster_url, m.release_day, m.release_year, a.external_id
                 FROM custom_list_items i JOIN media m ON m.id = i.media_id
                 JOIN media_aliases a ON a.media_id = m.id AND a.is_alias = 0
                 WHERE i.list_id = ? ORDER BY i.position
@@ -176,6 +177,7 @@ extension PersonalTrackingStore {
                     let media = MediaLocalID(row["id"])
                     return ListContents.Item(position: row["position"], id: media, reference: ref,
                                              title: try row.requiredText("title"),
+                                             posterURL: try row.exactText("poster_url"),
                                              year: row.civilDate("release_day")?.year ?? row["release_year"],
                                              progress: progress[media] ?? nil)
                 }
