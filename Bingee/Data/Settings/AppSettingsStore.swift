@@ -47,6 +47,7 @@ final class AppSettingsStore {
         static let textSizePreference = "bingee.appearance.text_size"
         static let automaticBackup = "bingee.backup.automatic"
         static let dateFormat = "bingee.appearance.date_format"
+        static let listDisplayMode = "bingee.lists.display_mode"
     }
 
     private let defaults: UserDefaults
@@ -77,6 +78,11 @@ final class AppSettingsStore {
         didSet { defaults.set(dateFormat.rawValue, forKey: Keys.dateFormat) }
     }
 
+    /// Shared by all personal lists. Backup v4 has no field for it, so it stays on this device.
+    var listDisplayMode: PortablePreferences.DisplayMode {
+        didSet { defaults.set(listDisplayMode.rawValue, forKey: Keys.listDisplayMode) }
+    }
+
     /// How often a JSON copy is saved in the app's folder. nil turns automatic backup off.
     var automaticBackup: AutomaticBackupFrequency? {
         didSet { defaults.set(automaticBackup?.rawValue, forKey: Keys.automaticBackup) }
@@ -91,6 +97,8 @@ final class AppSettingsStore {
         self.defaults = defaults
         navy = defaults.bool(forKey: Keys.navy)
         dateFormat = defaults.string(forKey: Keys.dateFormat).flatMap(AppDateFormat.init) ?? .dayMonthYear
+        listDisplayMode = defaults.string(forKey: Keys.listDisplayMode)
+            .flatMap(PortablePreferences.DisplayMode.init) ?? .list
         automaticBackup = defaults.string(forKey: Keys.automaticBackup).flatMap(AutomaticBackupFrequency.init)
         self.hasCompletedOnboarding = defaults.bool(forKey: Keys.hasCompletedOnboarding)
         self.localNotificationsEnabled = defaults.bool(forKey: Keys.localNotificationsEnabled)

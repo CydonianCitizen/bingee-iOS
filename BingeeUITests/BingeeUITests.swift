@@ -71,7 +71,27 @@ final class BingeeUITests: XCTestCase {
         wait(for: [moved], timeout: 6)
         goBack(in: app)
         lists.element(boundBy: 3).tap()
-        XCTAssertTrue(app.buttons.matching(identifier: "lists.title").firstMatch.label.contains("Paper Satellites"))
+        let titles = app.buttons.matching(identifier: "lists.title")
+        XCTAssertTrue(titles.firstMatch.label.contains("Paper Satellites"))
+
+        // The grid keeps the order and the actions, and stays selected for other lists.
+        let displayMode = app.buttons["lists.display_mode"].firstMatch
+        displayMode.tap()
+        XCTAssertTrue(app.scrollViews["lists.grid"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["lists.reorder"].exists)
+        XCTAssertTrue(titles.element(boundBy: 0).label.contains("Paper Satellites"))
+        XCTAssertEqual(titles.element(boundBy: 0).frame.minY, titles.element(boundBy: 1).frame.minY, accuracy: 2)
+        capture("List-Grid", app)
+        app.buttons.matching(identifier: "lists.title_actions").firstMatch.tap()
+        app.buttons["lists.move_down"].firstMatch.tap()
+        let gridMoved = expectation(for: NSPredicate(format: "label CONTAINS 'Northbound'"),
+                                    evaluatedWith: titles.firstMatch)
+        wait(for: [gridMoved], timeout: 6)
+        goBack(in: app)
+        lists.element(boundBy: 2).tap()
+        XCTAssertTrue(app.scrollViews["lists.grid"].firstMatch.waitForExistence(timeout: 5))
+        displayMode.tap()
+        XCTAssertTrue(app.buttons["lists.reorder"].firstMatch.waitForExistence(timeout: 5))
     }
 
     @MainActor

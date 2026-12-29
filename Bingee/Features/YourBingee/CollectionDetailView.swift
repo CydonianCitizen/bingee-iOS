@@ -115,6 +115,10 @@ struct CollectionDetailView: View {
     }
 
     private var gridColumns: [GridItem] {
+        Self.gridColumns(horizontalSizeClass: horizontalSizeClass, dynamicTypeSize: dynamicTypeSize)
+    }
+
+    static func gridColumns(horizontalSizeClass: UserInterfaceSizeClass?, dynamicTypeSize: DynamicTypeSize) -> [GridItem] {
         if dynamicTypeSize.isAccessibilitySize {
             return [GridItem(.flexible(), spacing: 14)]
         }

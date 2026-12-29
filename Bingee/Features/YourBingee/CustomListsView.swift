@@ -389,6 +389,7 @@ private struct ListLoadFailure: View {
 
 struct CustomListDetailView: View {
     let store: PersonalTrackingStore
+    let settingsStore: AppSettingsStore
     let id: CustomListID
     let search: () -> Void
     @Environment(\.dismiss) private var dismiss
@@ -397,6 +398,11 @@ struct CustomListDetailView: View {
     @State private var failed = false
     @State private var retry = 0
     @State private var editMode: EditMode = .inactive
+    @Environment(\.palette) private var palette
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var isGrid: Bool { settingsStore.listDisplayMode == .grid }
 
     var body: some View {
         Group {
@@ -412,6 +418,8 @@ struct CustomListDetailView: View {
                         Button("Go to Search", action: search)
                             .accessibilityIdentifier("lists.search")
                     }
+                } else if isGrid {
+                    grid(contents.items, percent: contents.percent, fence: snapshot.fence)
                 } else {
                     rows(contents.items, percent: contents.percent, fence: snapshot.fence)
                         .environment(\.editMode, $editMode)
@@ -424,6 +432,16 @@ struct CustomListDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if let contents = snapshot?.value, !contents.items.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        editMode = .inactive
+                        settingsStore.listDisplayMode = isGrid ? .list : .grid
+                    } label: {
+                        Label(isGrid ? "Switch to list view" : "Switch to grid view",
+                              systemImage: isGrid ? "list.bullet" : "square.grid.2x2")
+                    }
+                    .accessibilityIdentifier("lists.display_mode")
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(action: search) { Label("Go to Search", systemImage: "magnifyingglass") }
                         .accessibilityIdentifier("lists.search")
@@ -458,20 +476,7 @@ struct CustomListDetailView: View {
                             .accessibilityElement(children: .combine)
                         }
                         .accessibilityIdentifier("lists.title")
-                        Menu {
-                            MoveCommands(index: item.position, count: items.count) { to in
-                                move(item.id, to: to, fence: fence)
-                            }
-                            Button(role: .destructive) {
-                                pending = ListWrite { try await store.removeListItem(id, media: item.id, expecting: fence) }
-                            } label: { Label("Remove from list", systemImage: "minus.circle") }
-                            .accessibilityIdentifier("lists.remove")
-                        } label: {
-                            Image(systemName: "ellipsis.circle").frame(minWidth: 44, minHeight: 44)
-                        }
-                        .buttonStyle(.borderless)
-                        .accessibilityLabel("Actions for \(item.title.string)")
-                        .accessibilityIdentifier("lists.title_actions")
+                        titleActions(item, count: items.count, fence: fence)
                     }
                 }
                 .onMove { offsets, gap in
@@ -483,6 +488,72 @@ struct CustomListDetailView: View {
                 header(items.count, percent: percent)
             }
         }
+    }
+
+    private func grid(_ items: [ListContents.Item], percent: Int?, fence: WriteFence) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                header(items.count, percent: percent)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                LazyVGrid(columns: CollectionDetailView.gridColumns(horizontalSizeClass: horizontalSizeClass,
+                                                                    dynamicTypeSize: dynamicTypeSize), spacing: 14) {
+                    ForEach(items) { item in
+                        gridCard(item, count: items.count, fence: fence)
+                    }
+                }
+            }
+            .padding(BingeeStyle.gap)
+            .frame(maxWidth: 1120)
+            .frame(maxWidth: .infinity)
+        }
+        .background(palette.canvas)
+        .accessibilityIdentifier("lists.grid")
+    }
+
+    private func gridCard(_ item: ListContents.Item, count: Int, fence: WriteFence) -> some View {
+        // The menu sits beside the title: over a poster its symbol can be unreadable.
+        ZStack(alignment: .bottomTrailing) {
+            NavigationLink(value: ShellNavigation.Route.title(item.reference, item.title.string)) {
+                VStack(alignment: .leading, spacing: 8) {
+                    MediaPosterView(kind: item.reference.kind, title: item.title.string, posterURL: item.posterURL,
+                                    width: dynamicTypeSize.isAccessibilitySize ? 110 : 128)
+                        .frame(maxWidth: .infinity)
+                    titleText(item)
+                        .multilineTextAlignment(.leading)
+                        .padding(.trailing, 36)
+                        .frame(minHeight: 44)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("lists.title")
+
+            titleActions(item, count: count, fence: fence)
+                .padding(.trailing, -10)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .bingeeCardSurface(cornerRadius: 18)
+    }
+
+    private func titleActions(_ item: ListContents.Item, count: Int, fence: WriteFence) -> some View {
+        Menu {
+            MoveCommands(index: item.position, count: count) { to in
+                move(item.id, to: to, fence: fence)
+            }
+            Button(role: .destructive) {
+                pending = ListWrite { try await store.removeListItem(id, media: item.id, expecting: fence) }
+            } label: { Label("Remove from list", systemImage: "minus.circle") }
+            .accessibilityIdentifier("lists.remove")
+        } label: {
+            Image(systemName: "ellipsis.circle").frame(minWidth: 44, minHeight: 44)
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel("Actions for \(item.title.string)")
+        .accessibilityIdentifier("lists.title_actions")
     }
 
     private func titleText(_ item: ListContents.Item) -> some View {
@@ -502,7 +573,7 @@ struct CustomListDetailView: View {
             HStack {
                 Text("\(count) titles")
                 Spacer()
-                if count > 1 {
+                if count > 1, !isGrid {
                     Button {
                         withAnimation { editMode = editMode.isEditing ? .inactive : .active }
                     } label: {

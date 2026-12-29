@@ -402,7 +402,7 @@ struct RootTabView: View {
                 case .customLists:
                     CustomListsView(store: container.tracking)
                 case .customList(let id):
-                    CustomListDetailView(store: container.tracking, id: id) {
+                    CustomListDetailView(store: container.tracking, settingsStore: container.settingsStore, id: id) {
                         navigation.search = []
                         navigation.tab = .search
                     }
