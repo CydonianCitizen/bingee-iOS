@@ -534,13 +534,14 @@ extension PersonalTrackingStore {
         return (row["generation"], row["revision"])
     }
 
-    private static func fetchSeasonSummariesByMedia(
+    static func fetchSeasonSummariesByMedia(
         _ db: Database,
         sql: String,
+        candidates: StatementArguments = [],
         today: CivilDate
     ) throws -> [Int64: [SeasonProgressSummary]] {
         let day = today.epochDay
-        let rows = try Row.fetchAll(db, sql: sql, arguments: [day, day, day, day])
+        let rows = try Row.fetchAll(db, sql: sql, arguments: candidates + [day, day, day, day])
         var result: [Int64: [SeasonProgressSummary]] = [:]
         for row in rows {
             let mediaID: Int64 = row["media_id"]

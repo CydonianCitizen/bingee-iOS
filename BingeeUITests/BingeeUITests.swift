@@ -46,8 +46,11 @@ final class BingeeUITests: XCTestCase {
         XCTAssertTrue(lists.firstMatch.waitForExistence(timeout: 6))
         XCTAssertTrue(lists.firstMatch.label.contains("Cinema"))
         XCTAssertEqual(lists.count, 4)
+        XCTAssertTrue(lists.element(boundBy: 3).label.contains("18% completed"))
+        XCTAssertFalse(lists.element(boundBy: 1).label.contains("%"))
         capture("Lists-All-Covers", app)
         lists.element(boundBy: 3).tap()
+        XCTAssertEqual(app.staticTexts["lists.progress"].firstMatch.label, "18% completed")
         let reorder = app.buttons["lists.reorder"].firstMatch
         XCTAssertTrue(reorder.waitForExistence(timeout: 6))
         reorder.tap()

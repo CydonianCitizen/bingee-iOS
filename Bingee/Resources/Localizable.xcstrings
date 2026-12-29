@@ -172,6 +172,23 @@
         }
       }
     },
+    "%lld%% completed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%% completed"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%% completato"
+          }
+        }
+      }
+    },
     "%lld episodes" : {
       "extractionState" : "manual",
       "localizations" : {

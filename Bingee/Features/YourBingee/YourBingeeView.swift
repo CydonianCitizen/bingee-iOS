@@ -323,6 +323,7 @@ struct YourBingeeView: View {
                                         .fixedSize(horizontal: false, vertical: true)
                                     Text("\(list.count) titles")
                                         .font(.subheadline).foregroundStyle(.secondary)
+                                    if let percent = list.percent { ListProgressLine(percent: percent) }
                                 }
                                 .multilineTextAlignment(.leading)
                                 .containerRelativeFrame(.horizontal, alignment: .leading) { length, _ in

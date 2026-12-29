@@ -80,7 +80,7 @@ struct ListViewsTests {
         let reordered = try #require(await dashboard.next())
         #expect(reordered.lists.map(\.id) == [a, b])
         #expect(reordered.lists[0].cover.map { $0.title.string } == ["Title 5", "Title 1", "Title 2", "Title 3"])
-        let manual = try await db.read { try PersonalTrackingStore.listSummaries($0) }
+        let manual = try await db.read { try PersonalTrackingStore.listSummaries($0, today: HomeFixture.day) }
         #expect(manual == reordered.lists)
 
         let data = try await BackupExportService(database: db, clock: { HomeFixture.now }).testExport().data
@@ -93,7 +93,7 @@ struct ListViewsTests {
         let restore = BackupRestoreService(database: db)
         let plan = try await restore.prepareImport(data: data)
         _ = try await restore.applyRestore(plan: plan, confirmation: .confirmReplaceAllPortableData(for: plan))
-        let restored = try await db.read { try PersonalTrackingStore.listSummaries($0, recentLimit: 7) }
+        let restored = try await db.read { try PersonalTrackingStore.listSummaries($0, recentLimit: 7, today: HomeFixture.day) }
         #expect(restored.map(\.id) == [a, b])
         #expect(restored[0].cover.map(\.title) == manual[0].cover.map(\.title))
         #expect(restored[0].cover.allSatisfy { $0.url == nil })
@@ -119,13 +119,57 @@ struct ListViewsTests {
             try database.close()
             let reopened = try AppDatabase.makeDatabase(at: url)
             defer { try? reopened.close() }
-            let recent = try await reopened.read { try PersonalTrackingStore.listSummaries($0, recentLimit: 7) }
+            let recent = try await reopened.read { try PersonalTrackingStore.listSummaries($0, recentLimit: 7, today: HomeFixture.day) }
             #expect(recent.count == 7)
             #expect(recent.first?.id == last.id)
             #expect(recent.dropFirst().map(\.id) == original.lists.prefix(6).map(\.id))
-            let manual = try await reopened.read { try PersonalTrackingStore.listSummaries($0) }
+            let manual = try await reopened.read { try PersonalTrackingStore.listSummaries($0, today: HomeFixture.day) }
             #expect(manual.map(\.id) == original.lists.map(\.id))
         }
+    }
+
+    @Test func completionPercentGivesEveryTitleTheSameWeight() {
+        func percent(_ titles: (Int, Int)?...) -> Int? {
+            CollectionProjectionPolicy.completionPercent(of: titles.map { title in
+                title.flatMap { ProgressFraction(watched: $0.0, total: $0.1) }
+            })
+        }
+        #expect(CollectionProjectionPolicy.completionPercent(of: []) == nil)
+        #expect(percent((0, 1), nil) == 0)
+        #expect(percent((1, 1), nil) == 50)
+        #expect(percent((1, 1), (3, 3)) == 100)
+        #expect(percent((1, 1), (999, 1000)) == 99)
+        #expect(percent((1, 1), (0, 1), (0, 1)) == 33)
+        #expect(percent((29, 100)) == 29)
+    }
+
+    @Test func listPercentFollowsMoviesEpisodesAndTheCurrentDay() async throws {
+        let db = try AppDatabase.makeDatabase(inMemory: true)
+        defer { try? db.close() }
+        try await HomeFixture.seed(db)
+        let store = PersonalTrackingStore(database: db, clock: { HomeFixture.now }, timeZone: { HomeFixture.zone })
+        try await HomeFixture.seedLists(store)
+        var lists = store.observeLists().makeAsyncIterator()
+        let initial = try #require(await lists.next())
+        // Classics: two series at 2/4 and 1/4, two movies not watched.
+        #expect(initial.value.map { $0.name.text.string } == ["Cinema", "Travel", "Comedy", "Classics"])
+        #expect(initial.value.map(\.percent) == [0, nil, 0, 18])
+
+        let classics = try #require(initial.value.last)
+        var detail = store.observeList(classics.id).makeAsyncIterator()
+        let contents = try #require(await detail.next()?.value)
+        #expect(contents.percent == 18)
+        #expect(contents.items.map { $0.progress?.watched } == [2, 0, 1, 0])
+
+        _ = try await store.markMovieWatched(reference: testMediaRef(.movie, 3))
+        let watched = try #require(await lists.next())
+        #expect(watched.value.map(\.percent) == [100, nil, 0, 43])
+        #expect(try #require(await detail.next()?.value).percent == 43)
+
+        // The day before, the last episode of each series wasn't out yet.
+        let yesterday = try #require(CivilDate(epochDay: HomeFixture.day.epochDay - 1))
+        let earlier = try await db.read { try PersonalTrackingStore.listSummaries($0, recentLimit: 1, today: yesterday) }
+        #expect(earlier.map(\.percent) == [50])
     }
 
     @Test func pickerAndDetailsStayInSyncWithoutFollowing() async throws {

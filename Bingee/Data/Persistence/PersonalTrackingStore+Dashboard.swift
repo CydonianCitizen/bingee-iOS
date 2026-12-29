@@ -97,7 +97,7 @@ extension PersonalTrackingStore {
             counts: CollectionCounts(watching: watching, watchLater: members - watching - watched - abandoned,
                                      watched: watched, favorites: counts["favorites"], abandoned: abandoned),
             watching: try current.posters(db), favorites: try saved.posters(db),
-            lists: try listSummaries(db, recentLimit: CollectionsDashboardPreview.defaultLimit)
+            lists: try listSummaries(db, recentLimit: CollectionsDashboardPreview.defaultLimit, today: today)
         )
     }
 

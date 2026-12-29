@@ -198,6 +198,26 @@ struct ListCover: View {
     }
 }
 
+/// The watched share of a list. The bar repeats the number, so only the text is spoken.
+struct ListProgressLine: View {
+    let percent: Int
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ProgressView(value: Double(percent), total: 100)
+                .tint(BingeeStyle.accent)
+                .accessibilityHidden(true)
+            Text(Double(percent) / 100, format: .percent.precision(.fractionLength(0)))
+                .font(.caption.weight(.semibold))
+                .monospacedDigit()
+                // List headers already dim the hierarchical styles.
+                .foregroundStyle(Color.secondary)
+                .fixedSize()
+                .accessibilityLabel(Text("\(percent)% completed"))
+        }
+    }
+}
+
 struct CustomListsView: View {
     let store: PersonalTrackingStore
     var title: MediaItem.PortableMetadata?
@@ -346,6 +366,7 @@ struct CustomListsView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: list.name.text.string).font(.headline).foregroundStyle(.primary)
                 Text("\(list.count) titles").font(.subheadline).foregroundStyle(.secondary)
+                if let percent = list.percent { ListProgressLine(percent: percent) }
             }
         }
         .multilineTextAlignment(.leading)
@@ -392,7 +413,7 @@ struct CustomListDetailView: View {
                             .accessibilityIdentifier("lists.search")
                     }
                 } else {
-                    rows(contents.items, fence: snapshot.fence)
+                    rows(contents.items, percent: contents.percent, fence: snapshot.fence)
                         .environment(\.editMode, $editMode)
                 }
             } else {
@@ -423,7 +444,7 @@ struct CustomListDetailView: View {
         }
     }
 
-    private func rows(_ items: [ListContents.Item], fence: WriteFence) -> some View {
+    private func rows(_ items: [ListContents.Item], percent: Int?, fence: WriteFence) -> some View {
         List {
             Section {
                 ForEach(items) { item in
@@ -463,29 +484,36 @@ struct CustomListDetailView: View {
                     }
                 }
             } header: {
-                if items.count > 1 {
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            Text("\(items.count) titles")
-                            Spacer()
-                            Button {
-                                withAnimation { editMode = editMode.isEditing ? .inactive : .active }
-                            } label: {
-                                if editMode.isEditing {
-                                    Text("Done")
-                                } else {
-                                    Label("Reorder", systemImage: "arrow.up.arrow.down")
-                                }
-                            }
-                            .font(.body)
-                            .accessibilityIdentifier("lists.reorder")
-                        }
-                        if editMode.isEditing { Text("Drag titles to reorder them.") }
-                    }
-                    .textCase(nil)
-                }
+                header(items.count, percent: percent)
             }
         }
+    }
+
+    private func header(_ count: Int, percent: Int?) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text("\(count) titles")
+                Spacer()
+                if count > 1 {
+                    Button {
+                        withAnimation { editMode = editMode.isEditing ? .inactive : .active }
+                    } label: {
+                        if editMode.isEditing {
+                            Text("Done")
+                        } else {
+                            Label("Reorder", systemImage: "arrow.up.arrow.down")
+                        }
+                    }
+                    .font(.body)
+                    .accessibilityIdentifier("lists.reorder")
+                }
+            }
+            if let percent {
+                ListProgressLine(percent: percent).accessibilityIdentifier("lists.progress")
+            }
+            if editMode.isEditing { Text("Drag titles to reorder them.") }
+        }
+        .textCase(nil)
     }
 
     private func move(_ media: MediaLocalID, to: Int, fence: WriteFence) {

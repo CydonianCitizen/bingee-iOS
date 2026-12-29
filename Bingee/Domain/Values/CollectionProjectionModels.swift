@@ -340,6 +340,16 @@ public enum CollectionProjectionPolicy {
         }
     }
 
+    /// Whole completion percentage of a group in which every title has the same weight.
+    /// Unknown series progress counts as not watched. Rounds down, so 100 means everything is watched.
+    public static func completionPercent(of titles: [ProgressFraction?]) -> Int? {
+        guard !titles.isEmpty else { return nil }
+        if titles.allSatisfy({ $0?.watched == $0?.total && $0 != nil }) { return 100 }
+        let watched = titles.reduce(0) { $0 + ($1?.ratio ?? 0) }
+        // The tolerance only absorbs binary rounding, such as 0.29 * 100 = 28.999…
+        return min(99, Int(watched / Double(titles.count) * 100 + 1e-9))
+    }
+
     /// Derives tracking shelf status for a movie or series reusing `SeriesProgressPolicy` (DOMAIN-LIB-003).
     public static func trackingStatus(
         kind: MediaKind,
