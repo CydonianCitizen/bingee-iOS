@@ -3068,38 +3068,6 @@
         }
       }
     },
-    "Dark · English" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dark · English"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scuro · English"
-          }
-        }
-      }
-    },
-    "Dark · Italiano" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dark · Italiano"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scuro · Italiano"
-          }
-        }
-      }
-    },
     "Data & Portability" : {
       "localizations" : {
         "en" : {
@@ -3277,23 +3245,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dettagli in arrivo"
-          }
-        }
-      }
-    },
-    "Disabled in bingee" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Disabled in bingee"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Disattivate in bingee"
           }
         }
       }
@@ -3538,23 +3489,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abilita notifiche uscite su questo dispositivo"
-          }
-        }
-      }
-    },
-    "Enabled in bingee" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enabled in bingee"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attive in bingee"
           }
         }
       }
@@ -4019,22 +3953,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L'esportazione è attualmente bloccata. Controlla i dettagli sopra."
-          }
-        }
-      }
-    },
-    "Export or restore Bingee Backup v1 (JSON)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Export or restore Bingee Backup v1 (JSON)"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esporta o ripristina un backup Bingee v1 (JSON)"
           }
         }
       }
@@ -4843,38 +4761,6 @@
         }
       }
     },
-    "Light · English" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Light · English"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chiaro · English"
-          }
-        }
-      }
-    },
-    "Light · Italiano" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Light · Italiano"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chiaro · Italiano"
-          }
-        }
-      }
-    },
     "Links" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5570,38 +5456,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mezzanotte"
-          }
-        }
-      }
-    },
-    "Midnight · English" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Midnight · English"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mezzanotte · English"
-          }
-        }
-      }
-    },
-    "Midnight · Italiano" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Midnight · Italiano"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mezzanotte · Italiano"
           }
         }
       }
@@ -9446,38 +9300,6 @@
         }
       }
     },
-    "System · English" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "System · English"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sistema · English"
-          }
-        }
-      }
-    },
-    "System · Italiano" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "System · Italiano"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sistema · Italiano"
-          }
-        }
-      }
-    },
     "System Dynamic Type" : {
       "localizations" : {
         "en" : {
@@ -9753,22 +9575,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tema, lingua, protezione dagli spoiler e layout delle raccolte restano su questo dispositivo dopo il ripristino."
-          }
-        }
-      }
-    },
-    "Theme, language, spoilers and layouts" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Theme, language, spoilers and layouts"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tema, lingua, spoiler e layout"
           }
         }
       }

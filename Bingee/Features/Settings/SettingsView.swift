@@ -4,13 +4,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(\.palette) private var palette
-    let store: PersonalTrackingStore
-    let settingsStore: AppSettingsStore
-    let credentialRepository: any CredentialRepository
-
     @Environment(\.locale) private var locale
-    @State private var preferences: PortablePreferences?
-    @State private var isTokenConfigured = false
 
     private var appVersionLabel: String {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"
@@ -22,22 +16,12 @@ struct SettingsView: View {
         Form {
             Section("Preferences") {
                 NavigationLink(value: ShellNavigation.Route.settingsAppearance) {
-                    settingsRow(
-                        title: "Appearance & Language",
-                        subtitle: appearanceSubtitle,
-                        systemImage: "paintbrush"
-                    )
+                    settingsRow("Appearance & Language", systemImage: "paintbrush")
                 }
                 .accessibilityIdentifier("settings.row.appearance")
 
                 NavigationLink(value: ShellNavigation.Route.settingsNotifications) {
-                    settingsRow(
-                        title: "Notifications",
-                        subtitle: settingsStore.localNotificationsEnabled
-                            ? "Enabled in bingee"
-                            : "Disabled in bingee",
-                        systemImage: "bell"
-                    )
+                    settingsRow("Notifications", systemImage: "bell")
                 }
                 .accessibilityIdentifier("settings.row.notifications")
             }
@@ -45,11 +29,7 @@ struct SettingsView: View {
 
             Section("Data & Portability") {
                 NavigationLink(value: ShellNavigation.Route.settingsBackupRestore) {
-                    settingsRow(
-                        title: "Backup & Restore",
-                        subtitle: "Export or restore Bingee Backup v1 (JSON)",
-                        systemImage: "arrow.triangle.2.circlepath.doc.on.clipboard"
-                    )
+                    settingsRow("Backup & Restore", systemImage: "arrow.triangle.2.circlepath.doc.on.clipboard")
                 }
                 .accessibilityIdentifier("settings.row.backup")
             }
@@ -57,15 +37,7 @@ struct SettingsView: View {
 
             Section("Privacy & TMDB") {
                 NavigationLink(value: ShellNavigation.Route.settingsPrivacyCredentials) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Label("Privacy & Credentials", systemImage: "lock.shield")
-                            .font(.body)
-                            .foregroundStyle(.primary)
-                        Text(isTokenConfigured ? L10n.settingsTMDBConfigured : L10n.settingsTMDBNotConfigured)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.vertical, 2)
+                    settingsRow("Privacy & Credentials", systemImage: "lock.shield")
                 }
                 .accessibilityIdentifier("settings.row.privacy_credentials")
             }
@@ -74,8 +46,7 @@ struct SettingsView: View {
             Section("About") {
                 NavigationLink(value: ShellNavigation.Route.settingsAbout) {
                     HStack {
-                        Label("About bingee", systemImage: "info.circle")
-                            .foregroundStyle(.primary)
+                        settingsRow("About bingee", systemImage: "info.circle")
                         Spacer()
                         Text(verbatim: appVersionLabel)
                             .font(.footnote)
@@ -90,52 +61,11 @@ struct SettingsView: View {
         .background(palette.navy ? palette.canvas : Color.clear)
         .navigationTitle(L10n.string("settings.title", locale: locale))
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear {
-            refreshTokenStatus()
-        }
-        .task {
-            do {
-                for try await value in store.observePortablePreferences() {
-                    guard !Task.isCancelled else { return }
-                    preferences = value
-                }
-            } catch {
-                // Keep UI responsive with defaults if observation fails.
-            }
-        }
     }
 
-    private var appearanceSubtitle: LocalizedStringKey {
-        guard let preferences else { return "Theme, language, spoilers and layouts" }
-        switch (preferences.theme, preferences.language) {
-        case (.systemDefault, .english): return "System · English"
-        case (.systemDefault, .italian): return "System · Italiano"
-        case (.light, .english): return "Light · English"
-        case (.light, .italian): return "Light · Italiano"
-        case (.dark, .english): return settingsStore.navy ? "Dark · English" : "Midnight · English"
-        case (.dark, .italian): return settingsStore.navy ? "Dark · Italiano" : "Midnight · Italiano"
-        }
-    }
-
-    private func settingsRow(
-        title: LocalizedStringKey,
-        subtitle: LocalizedStringKey,
-        systemImage: String
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Label(title, systemImage: systemImage)
-                .font(.body)
-                .foregroundStyle(.primary)
-            Text(subtitle)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(.vertical, 2)
-    }
-
-    private func refreshTokenStatus() {
-        isTokenConfigured = (try? credentialRepository.readToken()) != nil
+    private func settingsRow(_ title: LocalizedStringKey, systemImage: String) -> some View {
+        Label(title, systemImage: systemImage)
+            .foregroundStyle(.primary)
     }
 }
 

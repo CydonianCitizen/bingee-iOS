@@ -98,7 +98,12 @@ final class BingeeUITests: XCTestCase {
         app.buttons["your_bingee.settings_button"].firstMatch.tap()
         let backup = app.buttons["settings.row.backup"].firstMatch
         XCTAssertTrue(backup.waitForExistence(timeout: 6))
-        XCTAssertTrue(backup.label.contains("v1"))
+        let titles = ["appearance": "Appearance & Language", "notifications": "Notifications",
+                      "backup": "Backup & Restore", "privacy_credentials": "Privacy & Credentials"]
+        for (row, title) in titles {
+            XCTAssertEqual(app.buttons["settings.row." + row].firstMatch.label, title)
+        }
+        capture("Settings-Rows", app)
         backup.tap()
         let version = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Bingee Backup v1'"))
         XCTAssertTrue(version.firstMatch.waitForExistence(timeout: 6))
