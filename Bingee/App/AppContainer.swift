@@ -14,6 +14,7 @@ final class AppContainer {
     let releaseNotifications: ReleaseNotificationCoordinator
     let settingsStore: AppSettingsStore
     let widgetPublication: WidgetPublication?
+    let updates: AppUpdateChecker
 
     init(
         database: AppDatabase,
@@ -22,9 +23,11 @@ final class AppContainer {
         tmdbClient: TMDBClient = TMDBClient(),
         credentialRepository: (any CredentialRepository)? = nil,
         searchService: (any TMDBSearchProviding)? = nil,
-        notificationCenter: (any ReleaseNotificationCenter)? = nil
+        notificationCenter: (any ReleaseNotificationCenter)? = nil,
+        updates: AppUpdateChecker = AppUpdateChecker()
     ) throws {
         self.database = database
+        self.updates = updates
 
         let clock: @Sendable () -> PortableInstant
         let timeZone: @Sendable () -> TimeZone

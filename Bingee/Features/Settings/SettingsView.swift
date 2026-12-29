@@ -3,6 +3,7 @@ import SwiftUI
 // MARK: - M3.09 Native Settings Index
 
 struct SettingsView: View {
+    let updates: AppUpdateChecker
     @Environment(\.palette) private var palette
     @Environment(\.locale) private var locale
 
@@ -54,6 +55,8 @@ struct SettingsView: View {
                     }
                 }
                 .accessibilityIdentifier("settings.row.about")
+
+                AppUpdateRows(updates: updates)
             }
             .listRowBackground(palette.navy ? palette.surface : nil)
         }
@@ -66,6 +69,76 @@ struct SettingsView: View {
     private func settingsRow(_ title: LocalizedStringKey, systemImage: String) -> some View {
         Label(title, systemImage: systemImage)
             .foregroundStyle(.primary)
+    }
+}
+
+/// Contacts GitHub only when tapped. iOS cannot install the new version from here, so its release page opens instead.
+private struct AppUpdateRows: View {
+    let updates: AppUpdateChecker
+    @State private var request: UUID?
+    @State private var result: Result<AppUpdateChecker.Outcome, BingeeError>?
+    @AccessibilityFocusState private var announceResult: Bool
+
+    var body: some View {
+        Button { request = UUID() } label: {
+            HStack {
+                Label("Check for updates", systemImage: "arrow.down.circle")
+                    .foregroundStyle(.primary)
+                Spacer()
+                if request != nil { ProgressView() }
+            }
+        }
+        .disabled(request != nil)
+        .accessibilityIdentifier("settings.row.updates")
+        .task(id: request) {
+            guard request != nil else { return }
+            do {
+                result = .success(try await updates.check())
+            } catch let error as BingeeError {
+                result = .failure(error)
+            } catch {
+                // Cancelled because the row left the screen: the check starts again when it returns.
+                return
+            }
+            request = nil
+            announceResult = true
+        }
+
+        if let result {
+            let message = message(for: result)
+            Label(message.text, systemImage: message.symbol)
+                .foregroundStyle(.primary)
+                // One element with the message only, without the name of the symbol.
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(message.text)
+                .accessibilityFocused($announceResult)
+                .accessibilityIdentifier("settings.updates.result")
+            if case .success(.available) = result {
+                Link(destination: AppUpdateChecker.releasePage) {
+                    Label("View on GitHub", systemImage: "arrow.up.right.square")
+                }
+                .accessibilityIdentifier("settings.updates.open")
+            }
+        }
+    }
+
+    private func message(
+        for result: Result<AppUpdateChecker.Outcome, BingeeError>
+    ) -> (text: LocalizedStringKey, symbol: String) {
+        switch result {
+        case .success(.current):
+            ("bingee is up to date.", "checkmark.circle")
+        case .success(.available(let version)):
+            ("Version \(version.description) is available.", "sparkles")
+        case .success(.nothingPublished):
+            ("No version has been published on GitHub yet.", "info.circle")
+        case .failure(.networkUnavailable):
+            ("Couldn’t reach GitHub. Check your connection and try again.", "exclamationmark.triangle")
+        case .failure(.rateLimited):
+            ("GitHub is limiting requests. Try again later.", "exclamationmark.triangle")
+        case .failure:
+            ("GitHub sent an answer that bingee can’t read. Try again later.", "exclamationmark.triangle")
+        }
     }
 }
 
@@ -491,7 +564,7 @@ private struct LocalPrivacySection: View {
             )
             privacyRow(
                 title: "Network usage",
-                detail: "Your collection works offline. Token validation, online search and metadata updates connect to TMDB.",
+                detail: "Your collection works offline. Token validation, online search and metadata updates connect to TMDB. Checking for app updates connects to GitHub, only when you ask.",
                 systemImage: "network"
             )
         }
@@ -524,8 +597,8 @@ private struct LocalPrivacySection: View {
 
 /// Facts shown by About. Version and build come from the bundle only; links are the approved set.
 enum AboutInfo {
-    /// Approved official links. There is no approved privacy URL, website, App Store listing or
-    /// update channel (D-05 pending), so none is listed.
+    /// Approved official links. There is no approved privacy URL, website or App Store listing (D-05 pending),
+    /// so none is listed. The update check has its own fixed page in `AppUpdateChecker` (D-12).
     static let officialLinks: [(title: String, url: URL)] = [
         ("TMDB website", URL(string: "https://www.themoviedb.org")!),
         ("TMDB API terms of use", URL(string: "https://www.themoviedb.org/documentation/api/terms-of-use")!),

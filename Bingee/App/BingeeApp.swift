@@ -118,7 +118,8 @@ struct BingeeApp: App {
                 defaults: defaults,
                 tmdbClient: tmdbClient,
                 credentialRepository: isolatedCredentials,
-                notificationCenter: notificationCenter
+                notificationCenter: notificationCenter,
+                updates: .fixture(arguments: arguments)
             )
             if arguments.contains("-bingee-italian-preference") {
                 _ = try await container.tracking.setLanguage(.italian)

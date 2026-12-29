@@ -137,6 +137,32 @@ final class BingeeUITests: XCTestCase {
     }
 
     @MainActor
+    func testSettingsCheckForUpdates() {
+        for (language, locale, tab, tag, expected) in [
+            ("en", "en_US", "Your bingee", "v9.0.0", "Version 9.0.0 is available."),
+            ("it", "it_IT", "Il tuo bingee", nil, "Non c’è ancora nessuna versione pubblicata su GitHub.")
+        ] as [(String, String, String, String?, String)] {
+            let app = launchCleanOfflineApp(language: language, locale: locale, skipOnboarding: true, updateTag: tag)
+            let yourBingee = tabButton(in: app, named: tab)
+            XCTAssertTrue(yourBingee.waitForExistence(timeout: 20))
+            yourBingee.tap()
+            app.buttons["your_bingee.settings_button"].firstMatch.tap()
+            let check = app.buttons["settings.row.updates"].firstMatch
+            XCTAssertTrue(check.waitForExistence(timeout: 8))
+            scrollUntilVisible(check, in: app)
+            let result = app.descendants(matching: .any)["settings.updates.result"].firstMatch
+            XCTAssertFalse(result.exists)
+            check.tap()
+            XCTAssertTrue(result.waitForExistence(timeout: 8))
+            XCTAssertEqual(result.label, expected)
+            XCTAssertEqual(app.descendants(matching: .any)["settings.updates.open"].firstMatch.exists, tag != nil)
+            XCTAssertTrue(check.isEnabled)
+            capture("Settings-Updates-" + language, app)
+            app.terminate()
+        }
+    }
+
+    @MainActor
     func testCustomListsItalianLargeText() throws {
         let app = launchCleanOfflineApp(language: "it", locale: "it_IT", skipOnboarding: true,
                                        contentSizeCategory: "UICTContentSizeCategoryAccessibilityXL")
@@ -2352,6 +2378,7 @@ final class BingeeUITests: XCTestCase {
         viewingFixture: Bool = false,
         hideSpoilers: Bool = false,
         contentSizeCategory: String? = nil,
+        updateTag: String? = nil,
         m34BackupFile: String? = nil,
         m35ExportFile: String? = nil,
         m41SearchFixture: Bool = false,
@@ -2382,6 +2409,7 @@ final class BingeeUITests: XCTestCase {
         if let contentSizeCategory {
             args.append(contentsOf: ["-UIPreferredContentSizeCategoryName", contentSizeCategory])
         }
+        if let updateTag { args.append(contentsOf: ["-bingee-update-fixture", updateTag]) }
         if let m34BackupFile {
             args.append(contentsOf: ["-bingee-m34-backup-file", m34BackupFile])
         }

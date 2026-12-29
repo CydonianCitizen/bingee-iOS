@@ -2235,6 +2235,23 @@
         }
       }
     },
+    "bingee is up to date." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bingee is up to date."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bingee è aggiornato."
+          }
+        }
+      }
+    },
     "bingee on GitHub" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2449,6 +2466,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Controlla il file trovato su questo dispositivo…"
+          }
+        }
+      }
+    },
+    "Check for updates" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check for updates"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerca aggiornamenti"
           }
         }
       }
@@ -3055,6 +3089,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossibile caricare le liste"
+          }
+        }
+      }
+    },
+    "Couldn’t reach GitHub. Check your connection and try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t reach GitHub. Check your connection and try again."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile raggiungere GitHub. Controlla la connessione e riprova."
           }
         }
       }
@@ -4322,6 +4373,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ottieni un token TMDB"
+          }
+        }
+      }
+    },
+    "GitHub is limiting requests. Try again later." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub is limiting requests. Try again later."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub sta limitando le richieste. Riprova più tardi."
+          }
+        }
+      }
+    },
+    "GitHub sent an answer that bingee can’t read. Try again later." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub sent an answer that bingee can’t read. Try again later."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub ha inviato una risposta che bingee non riesce a leggere. Riprova più tardi."
           }
         }
       }
@@ -6126,6 +6211,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nessun titolo"
+          }
+        }
+      }
+    },
+    "No version has been published on GitHub yet." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No version has been published on GitHub yet."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non c’è ancora nessuna versione pubblicata su GitHub."
           }
         }
       }
@@ -11065,6 +11167,23 @@
         }
       }
     },
+    "Version %@ is available." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %@ is available."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "È disponibile la versione %@."
+          }
+        }
+      }
+    },
     "Version %lld" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11078,6 +11197,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Versione %lld"
+          }
+        }
+      }
+    },
+    "View on GitHub" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View on GitHub"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vedi su GitHub"
           }
         }
       }
@@ -11703,18 +11839,18 @@
         }
       }
     },
-    "Your collection works offline. Token validation, online search and metadata updates connect to TMDB." : {
+    "Your collection works offline. Token validation, online search and metadata updates connect to TMDB. Checking for app updates connects to GitHub, only when you ask." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your collection works offline. Token validation, online search and metadata updates connect to TMDB."
+            "value" : "Your collection works offline. Token validation, online search and metadata updates connect to TMDB. Checking for app updates connects to GitHub, only when you ask."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La raccolta funziona offline. La verifica del token, la ricerca online e gli aggiornamenti dei metadati richiedono una connessione a TMDB."
+            "value" : "La raccolta funziona offline. La verifica del token, la ricerca online e gli aggiornamenti dei metadati richiedono una connessione a TMDB. La ricerca di aggiornamenti dell’app si collega a GitHub, solo quando la chiedi tu."
           }
         }
       }

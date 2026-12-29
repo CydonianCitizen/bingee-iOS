@@ -195,19 +195,22 @@ struct SystemDestinationsM74Tests {
     }
 
     #if targetEnvironment(simulator)
-    @Test func noUnapprovedUpdateNetworkingExistsInApplicationSources() throws {
+    /// D-12 approves one update check, in one file. Nothing may download or install a build.
+    @Test func updateNetworkingStaysInItsApprovedFile() throws {
         let sources = Self.repoRoot.appending(path: "Bingee")
         let enumerator = try #require(FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil))
         let files = enumerator.compactMap { $0 as? URL }
             .filter { $0.pathExtension == "swift" }
         #expect(files.count > 50)
-        let forbidden = ["api.github.com", "/releases/latest", "checkForUpdates", "Check for Updates", "UpdateChecker", ".apk", "itunes.apple.com/lookup"]
+        let forbidden = [".apk", ".ipa", "itms-services", "itunes.apple.com/lookup"]
         for file in files {
             let text = try String(contentsOf: file, encoding: .utf8)
             for token in forbidden { #expect(!text.contains(token), "\(file.lastPathComponent): \(token)") }
+            for token in ["api.github.com", "/releases/latest"] {
+                #expect(text.contains(token) == (file.lastPathComponent == "AppUpdateChecker.swift"),
+                        "\(file.lastPathComponent): \(token)")
+            }
         }
-        let catalog = try String(contentsOf: sources.appending(path: "Resources/Localizable.xcstrings"), encoding: .utf8)
-        #expect(!catalog.contains("Check for Updates"))
     }
     #endif
 

@@ -23,7 +23,7 @@ Direct TV Time import is available on Android. To migrate to iOS, use an Android
 
 Remote metadata uses a user-supplied TMDB API Read Access Token. It is optional for opening the local shell. Preview/debug fixtures are architectural test doubles and are not wired into production navigation.
 
-Published releases will be listed in [GitHub releases](https://github.com/CydonianCitizen/bingee-ios/releases).
+Published releases will be listed in [GitHub releases](https://github.com/CydonianCitizen/bingee-ios/releases). **Settings → Check for updates** compares the installed version with the latest one, only when you ask. Release tags must be plain versions such as `v0.9.0`.
 
 ## Planned stack
 

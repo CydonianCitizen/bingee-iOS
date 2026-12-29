@@ -373,7 +373,7 @@ struct RootTabView: View {
             .navigationDestination(for: ShellNavigation.Route.self) { route in
                 switch route {
                 case .settings:
-                    SettingsView()
+                    SettingsView(updates: container.updates)
                 case .settingsAppearance:
                     AppearanceSettingsView(
                         store: container.tracking,
