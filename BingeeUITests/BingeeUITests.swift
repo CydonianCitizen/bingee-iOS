@@ -1972,6 +1972,27 @@ final class BingeeUITests: XCTestCase {
     }
 
     @MainActor
+    func testMissingViewingDateStaysBesideItsButton() {
+        for (language, locale, text) in [("en", "en_US", "No date"), ("it", "it_IT", "Senza data")] {
+            let app = launchCleanOfflineApp(language: language, locale: locale, skipOnboarding: true,
+                                            fixture: true, m41SearchFixture: true)
+            let movie = app.buttons["discover.movie.1399"].firstMatch
+            XCTAssertTrue(movie.waitForExistence(timeout: 45))
+            scrollUntilVisible(movie, in: app)
+            movie.tap()
+            let setDate = app.buttons["details.movie.edit_date"].firstMatch
+            XCTAssertTrue(setDate.waitForExistence(timeout: 15))
+            scrollUntilVisible(setDate, in: app)
+            let missing = app.staticTexts[text].firstMatch
+            XCTAssertTrue(missing.exists)
+            XCTAssertEqual(missing.frame.midY, setDate.frame.midY, accuracy: 2)
+            XCTAssertLessThan(missing.frame.maxX, setDate.frame.minX)
+            capture("MissingDate-" + language, app)
+            app.terminate()
+        }
+    }
+
+    @MainActor
     func testM42Discover() {
         let app = launchCleanOfflineApp(skipOnboarding: true, fixture: true, m41SearchFixture: true)
         let movie = app.buttons["discover.movie.1399"].firstMatch

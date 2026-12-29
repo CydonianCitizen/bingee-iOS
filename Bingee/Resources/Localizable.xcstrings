@@ -5899,6 +5899,22 @@
         }
       }
     },
+    "No date" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No date"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senza data"
+          }
+        }
+      }
+    },
     "No earlier eligible episodes" : {
       "localizations" : {
         "en" : {
@@ -6127,22 +6143,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nessuna visione"
-          }
-        }
-      }
-    },
-    "No viewing date recorded yet." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No viewing date recorded yet."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nessuna data di visione registrata."
           }
         }
       }

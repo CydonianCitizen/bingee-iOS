@@ -330,7 +330,7 @@ struct RecordedDateRow: View {
                 .accessibilityLabel(spokenDate(formatted))
                 .accessibilityIdentifier(identifiers.date)
         } else {
-            Text("No viewing date recorded yet.")
+            Text("No date")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }
