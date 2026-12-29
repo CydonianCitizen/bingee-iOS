@@ -70,6 +70,26 @@ final class BingeeUITests: XCTestCase {
     }
 
     @MainActor
+    func testLongEpisodeTitleStaysBesideItsImage() {
+        let app = launchCleanOfflineApp(appearance: "dark", skipOnboarding: true, m33Fixture: true)
+        let tab = tabButton(in: app, named: "Your bingee")
+        XCTAssertTrue(tab.waitForExistence(timeout: 12))
+        tab.tap()
+        let series = app.buttons["your_bingee.preview.tvSeries.1"].firstMatch
+        XCTAssertTrue(series.waitForExistence(timeout: 8))
+        series.tap()
+        let specials = app.buttons["details.season.header.0"].firstMatch
+        scrollUntilVisible(specials, in: app)
+        let row = app.buttons["details.episode.row.0.1"].firstMatch
+        if !row.exists { specials.tap() }
+        scrollUntilVisible(row, in: app)
+        XCTAssertTrue(row.label.contains("Behind the Compass"))
+        // Image (63) plus text below it would exceed 150 points.
+        XCTAssertLessThan(row.frame.height, 130)
+        capture("Episode-Long-Title", app)
+    }
+
+    @MainActor
     func testBackupDisplayName() {
         let app = launchCleanOfflineApp(skipOnboarding: true)
         let tab = tabButton(in: app, named: "Your bingee")

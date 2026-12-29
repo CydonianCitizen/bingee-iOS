@@ -478,16 +478,18 @@ extension MediaDetailsView {
 
         return rowLayout {
             NavigationLink(value: route) {
-                ViewThatFits(in: .horizontal) {
-                    if !dynamicTypeSize.isAccessibilitySize {
+                // Long titles wrap beside the still. Only accessibility text sizes stack below it.
+                Group {
+                    if dynamicTypeSize.isAccessibilitySize {
+                        VStack(alignment: .leading, spacing: 8) {
+                            still.frame(maxWidth: 224)
+                            metadata
+                        }
+                    } else {
                         HStack(spacing: 10) {
                             still.frame(width: 112, height: 63)
                             metadata
                         }
-                    }
-                    VStack(alignment: .leading, spacing: 8) {
-                        still.frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? 224 : 112)
-                        metadata
                     }
                 }
                 .frame(minWidth: 44, maxWidth: .infinity, minHeight: 44, alignment: .leading)
