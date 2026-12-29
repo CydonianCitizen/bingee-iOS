@@ -1009,6 +1009,8 @@ final class BingeeUITests: XCTestCase {
                 let editDateButton = app.buttons["episode_details.edit_date"].firstMatch
                 scrollUntilVisible(editDateButton, in: app)
                 XCTAssertTrue(editDateButton.waitForExistence(timeout: 6))
+                XCTAssertEqual(editDateButton.frame.maxX, toggleWatched.frame.maxX, accuracy: 2)
+                capture("EpisodeDetails-Date", app)
                 let undoBtn = app.buttons["episode_details.undo"].firstMatch
                 if undoBtn.waitForExistence(timeout: 5) {
                     undoBtn.tap()

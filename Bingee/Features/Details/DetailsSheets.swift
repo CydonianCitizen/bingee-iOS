@@ -292,7 +292,7 @@ struct RatingPickerSheet: View {
 
 // MARK: - Recorded Date Row (Movies, Series Completion, Episodes)
 
-/// The recorded date followed by the button that changes it.
+/// The recorded date on the leading edge and the button that changes it on the trailing one.
 /// Stays on one row when it fits; larger text and longer translations fall back to stacked rows.
 struct RecordedDateRow: View {
     let date: CivilDate?
@@ -307,13 +307,14 @@ struct RecordedDateRow: View {
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 10) {
+            HStack(spacing: 0) {
                 dateText
+                Spacer(minLength: 10)
                 editButton
             }
             VStack(alignment: .leading, spacing: 8) {
                 dateText
-                editButton
+                editButton.frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
     }
