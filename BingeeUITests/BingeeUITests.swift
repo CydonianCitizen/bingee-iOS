@@ -1920,6 +1920,8 @@ final class BingeeUITests: XCTestCase {
         scrollUntilVisible(series, in: app)
         series.tap()
         XCTAssertTrue(status.waitForExistence(timeout: 15))
+        XCTAssertEqual(app.staticTexts["metadata.seasons"].firstMatch.label, "1 season")
+        XCTAssertEqual(app.staticTexts["metadata.episodes"].firstMatch.label, "2 episodes")
         capture("M43-Series", app)
         XCTAssertFalse(app.buttons["details.more_menu"].exists)
         XCTAssertTrue(app.buttons["details.rating"].firstMatch.exists)

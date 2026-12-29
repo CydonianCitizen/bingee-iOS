@@ -376,20 +376,77 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                     if let originalTitle {
                         Text(verbatim: originalTitle).font(.subheadline).foregroundStyle(.secondary)
                     }
-                    if let status = snapshot?.productionStatus {
-                        Text(LocalizedStringKey(status)).accessibilityIdentifier("metadata.status")
-                    }
-                    if let count = snapshot?.seasonCount {
-                        LabeledContent("Seasons", value: String(count))
-                    }
-                    if let count = snapshot?.episodeCount {
-                        LabeledContent("Episodes", value: String(count))
+                    if snapshot?.seasonCount != nil || snapshot?.episodeCount != nil {
+                        seriesFacts(status: snapshot?.productionStatus, seasons: snapshot?.seasonCount.map(Int.init),
+                                    episodes: snapshot?.episodeCount.map(Int.init))
+                            // Same edges as the cards below, wider than the text above.
+                            .padding(.horizontal, BingeeStyle.gap - 24)
+                    } else if let status = snapshot?.productionStatus {
+                        metadataPill(text: LocalizedStringKey(status), systemImage: productionSymbol(status))
+                            .accessibilityElement(children: .combine)
+                            .accessibilityIdentifier("metadata.status")
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 24)
                 .padding(.top, 16)
             }
+        }
+    }
+
+    /// Production status, seasons and episodes side by side, or stacked at accessibility text sizes.
+    private func seriesFacts(status: String?, seasons: Int?, episodes: Int?) -> some View {
+        let stacked = dynamicTypeSize.isAccessibilitySize
+        let layout = stacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
+
+        func fact(_ text: LocalizedStringKey, systemImage: String) -> some View {
+            let tile = stacked
+                ? AnyLayout(HStackLayout(spacing: 12))
+                : AnyLayout(VStackLayout(spacing: 6))
+            return tile {
+                Image(systemName: systemImage)
+                    .font(.title3)
+                    .foregroundStyle(BingeeStyle.accent)
+                    .frame(minHeight: 26)
+                    .accessibilityHidden(true)
+                Text(text)
+                    .font(.subheadline.weight(.semibold))
+                    .monospacedDigit()
+                    .multilineTextAlignment(stacked ? .leading : .center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: stacked ? .leading : .center)
+            .accessibilityElement(children: .combine)
+        }
+
+        return layout {
+            if let status {
+                fact(LocalizedStringKey(status), systemImage: productionSymbol(status))
+                    .accessibilityIdentifier("metadata.status")
+            }
+            if let seasons {
+                fact("\(seasons) seasons", systemImage: "rectangle.stack")
+                    .accessibilityIdentifier("metadata.seasons")
+            }
+            if let episodes {
+                fact("\(episodes) episodes", systemImage: "play.rectangle")
+                    .accessibilityIdentifier("metadata.episodes")
+            }
+        }
+        .padding(16)
+        .bingeeCardSurface(cornerRadius: 20)
+    }
+
+    private func productionSymbol(_ status: String) -> String {
+        switch ProductionStatus(tmdbStatus: status) {
+        case .ended, .released: "checkmark.circle"
+        case .returningSeries: "arrow.triangle.2.circlepath"
+        case .canceled: "xmark.circle"
+        case .inProduction, .postProduction, .pilot: "video"
+        case .planned, .rumored: "calendar"
+        case .unknown: "info.circle"
         }
     }
 
