@@ -299,18 +299,23 @@ final class BingeeUITests: XCTestCase {
     // The audits stay apart from the list commands: a slow audit must not hide a functional step.
     @MainActor
     func testCustomListTitlesAccessibility() throws {
-        let app = launchCleanOfflineApp(skipOnboarding: true, listFixture: true)
-        openFixtureLists(in: app, tab: "Your bingee").element(boundBy: 3).tap()
-        XCTAssertTrue(app.buttons["lists.title"].firstMatch.waitForExistence(timeout: 6))
-        try auditText(in: app)
+        for singleList in [false, true] {
+            let app = launchCleanOfflineApp(skipOnboarding: true, listFixture: true, singleList: singleList)
+            openFixtureLists(in: app, tab: "Your bingee").element(boundBy: singleList ? 0 : 3).tap()
+            XCTAssertTrue(app.buttons["lists.title"].firstMatch.waitForExistence(timeout: 6))
+            try audit(app, singleList: singleList)
+        }
     }
 
     @MainActor
     func testCustomListsItalianLargeTextAccessibility() throws {
-        let app = launchCleanOfflineApp(language: "it", locale: "it_IT", skipOnboarding: true, listFixture: true,
-                                       contentSizeCategory: "UICTContentSizeCategoryAccessibilityXL")
-        _ = openFixtureLists(in: app, tab: "Il tuo bingee")
-        try auditText(in: app)
+        for singleList in [false, true] {
+            let app = launchCleanOfflineApp(language: "it", locale: "it_IT", skipOnboarding: true, listFixture: true,
+                                           singleList: singleList,
+                                           contentSizeCategory: "UICTContentSizeCategoryAccessibilityXL")
+            _ = openFixtureLists(in: app, tab: "Il tuo bingee")
+            try audit(app, singleList: singleList)
+        }
     }
 
     @MainActor
@@ -326,33 +331,32 @@ final class BingeeUITests: XCTestCase {
         return lists
     }
 
+    /// With several rows the system checks text wrongly, even in a plain SwiftUI list: iOS 18 reports text that grows,
+    /// iOS 26 misses fixed text. One row is checked correctly on both.
     @MainActor
-    private func auditText(in app: XCUIApplication) throws {
-        for check in [.sufficientElementDescription, .dynamicType, .textClipped] as [XCUIAccessibilityAuditType] {
-            try app.performAccessibilityAudit(for: check) { issue in
-                if #available(iOS 26, *) { return false }
-                // iOS 18 also reports the text inside a combined row, without naming it and although it grows.
-                // `testListTitlesGrowWithoutBrokenWords` measures that text instead.
-                return check != .sufficientElementDescription && issue.element == nil
-            }
-        }
+    private func audit(_ app: XCUIApplication, singleList: Bool) throws {
+        try app.performAccessibilityAudit(for: singleList ? [.dynamicType, .textClipped] : .sufficientElementDescription)
     }
 
     @MainActor
-    func testListTitlesGrowWithoutBrokenWords() {
-        let texts = ["Movie", "TV Series", "2026"]
+    func testListTextGrowsWithoutBrokenWords() {
+        // The audit covers one row and misses a fixed percentage.
+        let listTexts = ["Cinema", "1 title"]
+        let titleTexts = ["Northbound", "Movie", "TV Series", "2026", "18% completed"]
         var heights: [[CGFloat]] = []
         for size in ["UICTContentSizeCategoryL", "UICTContentSizeCategoryAccessibilityXL"] {
             let app = launchCleanOfflineApp(skipOnboarding: true, listFixture: true, contentSizeCategory: size)
-            openFixtureLists(in: app, tab: "Your bingee").element(boundBy: 3).tap()
+            let lists = openFixtureLists(in: app, tab: "Your bingee")
+            let listHeights = listTexts.map { app.staticTexts[$0].firstMatch.frame.height }
+            lists.element(boundBy: 3).tap()
             XCTAssertTrue(app.buttons["lists.title"].firstMatch.waitForExistence(timeout: 6))
-            heights.append(texts.map { app.staticTexts[$0].firstMatch.frame.height })
+            heights.append(listHeights + titleTexts.map { app.staticTexts[$0].firstMatch.frame.height })
             capture("List-\(size)", app)
         }
-        for (text, (regular, large)) in zip(texts, zip(heights[0], heights[1])) {
-            // One line grows about 2.4 times; a word broken over two lines would double that.
+        for (text, (regular, large)) in zip(listTexts + titleTexts, zip(heights[0], heights[1])) {
             XCTAssertGreaterThan(large, regular * 1.5, text)
-            XCTAssertLessThan(large, regular * 3.5, text)
+            // One line grows about 2.4 times; a word broken over two lines would double that. Titles may wrap.
+            if text != "Northbound" { XCTAssertLessThan(large, regular * 3.5, text) }
         }
     }
 
@@ -2513,6 +2517,7 @@ final class BingeeUITests: XCTestCase {
         skipOnboarding: Bool = false,
         fixture: Bool = false,
         listFixture: Bool = false,
+        singleList: Bool = false,
         m33Fixture: Bool = false,
         viewingFixture: Bool = false,
         hideSpoilers: Bool = false,
@@ -2542,6 +2547,7 @@ final class BingeeUITests: XCTestCase {
         }
         if fixture || listFixture { args.append("-bingee-home-fixture") }
         if listFixture { args.append("-bingee-list-fixture") }
+        if singleList { args.append("-bingee-single-list") }
         if let notificationArgument { args.append(notificationArgument) }
         if viewingFixture { args.append("-bingee-m52-fixture") }
         if m33Fixture { args.append("-bingee-m33-fixture") }

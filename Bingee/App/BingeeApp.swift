@@ -329,7 +329,7 @@ struct BingeeApp: App {
                     } else {
                         try await HomeFixture.seed(container.database)
                         if args.contains("-bingee-list-fixture") {
-                            try await HomeFixture.seedLists(container.tracking)
+                            try await HomeFixture.seedLists(container.tracking, singleList: args.contains("-bingee-single-list"))
                         }
                     }
                     if args.contains("-bingee-notification-cold-tap") {

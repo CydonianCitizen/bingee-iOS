@@ -87,8 +87,9 @@ enum HomeFixture {
     }
 
     /// Synthetic lists on the seeded home catalog for the on-device poster and reorder tests.
-    static func seedLists(_ store: PersonalTrackingStore) async throws {
-        for (name, titles) in [("Cinema", [3]), ("Travel", []), ("Comedy", [5, 6, 7]), ("Classics", [1, 3, 2, 4])] {
+    static func seedLists(_ store: PersonalTrackingStore, singleList: Bool = false) async throws {
+        let lists = [("Cinema", [3]), ("Travel", []), ("Comedy", [5, 6, 7]), ("Classics", [1, 3, 2, 4])]
+        for (name, titles) in lists.prefix(singleList ? 1 : lists.count) {
             guard let name = CustomListName(name) else { throw PersistenceError.invalidRecord }
             let id = try await store.createList(name: name, expecting: store.customLists().fence)
             for value in titles {
