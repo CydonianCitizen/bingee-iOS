@@ -849,12 +849,15 @@ private struct RestoredMetadataSection: View {
                 if result?.outcome == .skipped {
                     Text("Update skipped. You can try again later.")
                         .accessibilityIdentifier("backup.result.skipped")
+                } else if let wait = result?.wait {
+                    ProviderWaitNotice(wait: wait) { update(confirming: wait) }
+                        .buttonStyle(.borderless)
                 } else if result != nil {
                     Text("Some titles could not be updated. Try again now or refresh Home later.")
                         .accessibilityIdentifier("backup.result.update_failed")
                 }
-                if hasToken {
-                    Button("Update from TMDB", action: update)
+                if hasToken, result?.wait?.allowsAttempt != true {
+                    Button("Update from TMDB") { update() }
                         .accessibilityIdentifier("backup.result.update")
                 }
                 if !hasToken || result?.needsCredentials == true {
@@ -877,11 +880,11 @@ private struct RestoredMetadataSection: View {
     }
 
     // Unstructured on purpose: closing the sheet must not stop the update.
-    private func update() {
+    private func update(confirming wait: ProviderWait? = nil) {
         isUpdating = true
         Task {
             result = await withBackgroundTime {
-                await coordinator.refreshCalendar(importing: true) { completed = $0; total = $1 }
+                await coordinator.refreshCalendar(importing: true, confirming: wait) { completed = $0; total = $1 }
             }
             isUpdating = false
         }

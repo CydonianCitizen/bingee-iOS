@@ -386,7 +386,9 @@ enum PortableStore {
         try db.execute(sql: """
             DELETE FROM release_events;
             DELETE FROM calendar_refresh;
-            DELETE FROM background_refresh_schedule;
+            -- A wait asked by TMDB concerns the provider, not the replaced collection.
+            DELETE FROM background_refresh_schedule WHERE not_before IS NULL;
+            UPDATE background_refresh_schedule SET regular_due=0,retry_due=NULL,attempts=1;
             DELETE FROM custom_lists;
             DELETE FROM media_details;
             DELETE FROM season_cache_state;

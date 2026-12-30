@@ -89,6 +89,101 @@ struct CustomListsPhase1Tests {
         #expect(try await db.read { try Int.fetchOne($0, sql: "SELECT count(*) FROM media") } == 50_000)
     }
 
+    @Test func everyMoveInsertionAndRemovalKeepsTheOrder() async throws {
+        let db = try AppDatabase.makeDatabase(inMemory: true)
+        defer { try? db.close() }
+        let store = PersonalTrackingStore(database: db)
+        let id = try await store.createList(name: #require(CustomListName("Synthetic")),
+                                            expecting: store.customLists().fence)
+        let count = 5
+        for index in 0..<count {
+            _ = try await store.addFavorite(metadata: metadata(String(index + 1)))
+            try await store.addListItem(id, reference: metadata(String(index + 1)).aliases.primary,
+                                        expecting: store.customLists().fence)
+        }
+        var expected = try await store.customLists().lists[0].items
+        func local(_ item: MediaReference) async throws -> MediaLocalID {
+            try #require(try await db.read { try PortableStore.resolveMedia($0, reference: item) })
+        }
+        for source in 0..<count {
+            for target in 0..<count {
+                let item = expected.remove(at: source)
+                expected.insert(item, at: target)
+                try await store.moveListItem(id, media: local(item), to: target, expecting: store.customLists().fence)
+                #expect(try await store.customLists().lists[0].items == expected, "\(source) to \(target)")
+            }
+            let item = expected.remove(at: source)
+            try await store.removeListItem(id, media: local(item), expecting: store.customLists().fence)
+            #expect(try await store.customLists().lists[0].items == expected, "removed at \(source)")
+            let target = count - 1 - source
+            expected.insert(item, at: target)
+            try await store.addListItem(id, reference: item, at: target, expecting: store.customLists().fence)
+            #expect(try await store.customLists().lists[0].items == expected, "inserted at \(target)")
+        }
+        let last = try await local(expected[0])
+        await #expect(throws: CustomListError.invalidPosition) {
+            try await store.moveListItem(id, media: last, to: count, expecting: store.customLists().fence)
+        }
+        await #expect(throws: CustomListError.itemNotFound) {
+            try await store.moveListItem(id, media: MediaLocalID(999), to: 0, expecting: store.customLists().fence)
+        }
+        await #expect(throws: CustomListError.listNotFound) {
+            try await store.moveListItem(.generate(), media: last, to: 0, expecting: store.customLists().fence)
+        }
+    }
+
+    @Test func aMoveWritesOnlyTheRowsInBetween() async throws {
+        let db = try AppDatabase.makeDatabase(inMemory: true)
+        defer { try? db.close() }
+        let store = PersonalTrackingStore(database: db)
+        let id = try await store.createList(name: #require(CustomListName("Synthetic")),
+                                            expecting: store.customLists().fence)
+        try await db.write { db in
+            try db.execute(sql: """
+                WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i<50000)
+                INSERT INTO media(id,kind,title) SELECT i,'MOVIE',X'41' FROM n;
+                INSERT INTO media_aliases SELECT 'TMDB',kind,id,id,0 FROM media;
+                INSERT INTO custom_list_items SELECT ?,id,id-1 FROM media;
+                """, arguments: [id.rawValue])
+        }
+        var expected = Array(1...Int64(50_000))
+        // Neighbours, end to start, start to end.
+        for (source, target) in [(1, 0), (49_999, 0), (0, 49_999)] {
+            let item = expected.remove(at: source)
+            expected.insert(item, at: target)
+            let fence = try await db.captureFence(checkRevision: true)
+            let before = try #require(try await db.read { try Int.fetchOne($0, sql: "SELECT total_changes()") })
+            try await store.moveListItem(id, media: MediaLocalID(item), to: target, expecting: fence)
+            let after = try #require(try await db.read { try Int.fetchOne($0, sql: "SELECT total_changes()") })
+            // Each row in between leaves its position and takes the new one. The list and the database add one revision each.
+            #expect(after - before == 2 * (abs(source - target) + 1) + 2)
+            #expect(try await db.read {
+                try Int64.fetchAll($0, sql: "SELECT media_id FROM custom_list_items ORDER BY position")
+            } == expected)
+        }
+    }
+
+    @Test(arguments: [false, true])
+    func listedMovieReachesTheCalendarOnceFollowed(withMetadata: Bool) async throws {
+        let day = HomeFixture.day
+        let f = try MetadataRefreshM43Tests.Fixture(clock: { HomeFixture.now }) { _, _ in
+            (200, #"{"id":500,"title":"Synthetic","status":"Released","release_date":"\#(day.iso8601)"}"#)
+        }
+        let movie = try metadata("500", day: day)
+        let list = try await f.store.createList(name: #require(CustomListName("Synthetic")),
+                                                expecting: f.store.customLists().fence)
+        try await f.store.addListItem(list, metadata: movie, expecting: f.store.customLists().fence)
+        #expect(try await f.store.homeSnapshot().events.isEmpty)
+        if withMetadata {
+            _ = try await f.store.addToLibrary(metadata: movie)
+        } else {
+            _ = try await f.store.addToLibrary(reference: movie.aliases.primary)
+        }
+        #expect(try await f.store.homeSnapshot().events.map(\.media) == [movie.aliases.primary])
+        try await f.refresh.refresh(movie.aliases.primary, force: true)
+        #expect(try await f.store.homeSnapshot().events.map(\.media) == [movie.aliases.primary])
+    }
+
     @Test func positionGapIsRejected() async throws {
         let db = try AppDatabase.makeDatabase(inMemory: true)
         defer { try? db.close() }
@@ -154,6 +249,7 @@ struct CustomListsPhase1Tests {
                     #expect(try Int.fetchOne(db, sql: "SELECT count(*) FROM custom_lists") == 0)
                     #expect(try Int.fetchOne(db, sql: "SELECT count(*) FROM library_membership WHERE media_id=10") == 1)
                     #expect(try Int.fetchOne(db, sql: "SELECT release_year FROM media WHERE id=10") == nil)
+                    #expect(try Int.fetchAll(db, sql: "SELECT event_day FROM release_events WHERE media_id=10") == [19782])
                     return try Int64.fetchOne(db, sql: "SELECT release_day FROM media WHERE id=10")
                 }
                 #expect(values == 19782)

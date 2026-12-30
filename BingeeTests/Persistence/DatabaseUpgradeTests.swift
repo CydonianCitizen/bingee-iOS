@@ -46,6 +46,7 @@ struct DatabaseUpgradeTests {
                 INSERT INTO media_aliases VALUES ('TMDB','MOVIE',99,55);
                 INSERT INTO retained_media VALUES (55,3,'METADATA_ONLY');
                 INSERT INTO foundation_media_items VALUES ('a','movie','A',2001,'watched',7,11,123);
+                INSERT INTO release_events(media_id,event_type,event_day) VALUES (11,'MOVIE_RELEASE',18000);
                 """)
             if fail {
                 try db.execute(sql: """
@@ -63,7 +64,8 @@ struct DatabaseUpgradeTests {
             for _ in 0..<2 {
                 let database = try AppDatabase.makeDatabase(at: url)
                 defer { try? database.close() }
-                #expect(try await database.appliedMigrations() == ["v1_baseline", "v2_custom_lists_release_precision", "v3_local_list_recency", "v4_local_episode_withdrawal"])
+                #expect(try await database.appliedMigrations() == ["v1_baseline", "v2_custom_lists_release_precision", "v3_local_list_recency", "v4_local_episode_withdrawal",
+                                                                    "v5_series_completion_origin", "v6_movie_release_events"])
                 let after = try await database.read(Self.snapshot)
                 #expect(before == after)
                 let ids = try await database.read { db in
@@ -88,6 +90,43 @@ struct DatabaseUpgradeTests {
                 return try Self.snapshot(db)
             }
             #expect(before == after)
+        }
+    }
+
+    /// The completion and the viewing share the same instant, which is no evidence of its origin (D-10).
+    @Test func localMigrationsKeepCompletionsAndRebuildMovieReleases() async throws {
+        try await withDatabaseLocation { url in
+            let queue = try DatabaseQueue(path: url.path)
+            try AppDatabase.migrator.migrate(queue, upTo: PortableSchema.withdrawalMigration)
+            try await queue.write { db in
+                try db.execute(sql: Self.facts)
+                try db.execute(sql: """
+                    INSERT INTO media(id,kind,title,release_day) VALUES (12,'MOVIE',X'44',18001),(13,'MOVIE',X'45',NULL);
+                    INSERT INTO media_aliases VALUES ('TMDB','MOVIE',1,11,0),('TMDB','MOVIE',2,12,0),
+                        ('TMDB','MOVIE',3,13,0),('TMDB','SERIES',4,22,0);
+                    INSERT INTO release_events(media_id,event_type,event_day) VALUES (12,'MOVIE_RELEASE',18001);
+                    INSERT INTO series_completion VALUES (22,1641772800,987654321,19005);
+                    """)
+            }
+            try queue.close()
+            let series = try testMediaRef(.tvSeries, 4)
+            let episode = EpisodeReference(identifier: try PortableStore.tmdbIdentifier(102))
+            for pass in 0..<2 {
+                let database = try AppDatabase.makeDatabase(at: url)
+                defer { try? database.close() }
+                let releases = try await database.read { db in
+                    try String.fetchAll(db, sql: """
+                        SELECT media_id||'/'||event_day FROM release_events
+                        WHERE event_type='MOVIE_RELEASE' ORDER BY media_id
+                        """)
+                }
+                #expect(releases == ["11/18000", "12/18001"])
+                let store = PersonalTrackingStore(database: database, clock: { HomeFixture.now }, timeZone: { .gmt })
+                #expect(try await store.markEpisodeUnwatched(reference: episode) == (pass == 0))
+                let completion = try #require(try await store.seriesCompletion(for: series))
+                #expect(completion.completedAt == PortableInstant(epochSeconds: 1_641_772_800, nanoseconds: 987_654_321))
+                #expect(completion.watchedDate == CivilDate(epochDay: 19005))
+            }
         }
     }
 

@@ -7,7 +7,10 @@ enum PortableSchema {
 
     static let listRecencyMigration = "v3_local_list_recency"
     static let withdrawalMigration = "v4_local_episode_withdrawal"
-    static let migrations = [migration, listsMigration, listRecencyMigration, withdrawalMigration]
+    static let completionOriginMigration = "v5_series_completion_origin"
+    static let movieReleaseMigration = "v6_movie_release_events"
+    static let migrations = [migration, listsMigration, listRecencyMigration, withdrawalMigration,
+                             completionOriginMigration, movieReleaseMigration]
 
     static let listsSQL = """
         ALTER TABLE media ADD COLUMN release_year INTEGER
@@ -30,6 +33,24 @@ enum PortableSchema {
             UNIQUE (list_id, position)
         ) STRICT;
         CREATE INDEX custom_list_items_media ON custom_list_items(media_id, list_id);
+        """
+
+    /// The viewings that completed a series, recorded when the app completes it (D-10).
+    /// A migrated or restored completion has no rows here: its origin is unknown.
+    static let completionOriginSQL = """
+        CREATE TABLE series_completion_viewings (
+            episode_id INT NOT NULL PRIMARY KEY REFERENCES episode_viewing ON DELETE CASCADE,
+            media_id INTEGER NOT NULL REFERENCES series_completion ON DELETE CASCADE
+        ) STRICT;
+        CREATE INDEX series_completion_viewings_media ON series_completion_viewings (media_id);
+        """
+
+    /// Movies first saved from a list had no release event. Existing events stay as they are.
+    static let movieReleaseSQL = """
+        INSERT INTO release_events (media_id, event_type, event_day)
+        SELECT id, 'MOVIE_RELEASE', release_day FROM media
+        WHERE kind = 'MOVIE' AND release_day IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM release_events r WHERE r.media_id = media.id)
         """
 
     /// Checks invariants that SQLite cannot express with row-local constraints.

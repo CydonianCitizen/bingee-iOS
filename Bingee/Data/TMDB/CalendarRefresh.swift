@@ -20,6 +20,8 @@ struct CalendarResult: Sendable {
     var retryAfter: Date?
     var rejectedCredentials = false
     var rateLimited = false
+    /// Still running when the refresh ended, so nothing else can be requested before it does.
+    var wait: ProviderWait?
     var committed: Bool { saved > 0 }
     /// Nothing is left that a later attempt could still download.
     var isConclusive: Bool {
@@ -54,16 +56,20 @@ struct CalendarRun: Sendable {
     let isImport: Bool
     /// The import itself is being continued, rather than a Home refresh that finds it unfinished.
     let continuesImport: Bool
+    /// A wait longer than a day, during which the user confirmed a single request.
+    let confirmed: ProviderWait?
+    let attempted = OSAllocatedUnfairLock(initialState: false)
     let deferred = OSAllocatedUnfairLock(initialState: false)
     private let networkFailures = OSAllocatedUnfairLock(initialState: 0)
 
     init(scope: WriteFence, credentials: UInt64, background: Bool = false,
-         isImport: Bool = false, continuesImport: Bool = false) {
+         isImport: Bool = false, continuesImport: Bool = false, confirmed: ProviderWait? = nil) {
         self.scope = scope
         self.credentials = credentials
         self.background = background
         self.isImport = isImport
         self.continuesImport = continuesImport
+        self.confirmed = confirmed
         id = (isImport ? Self.importPrefix : "") + UUID().uuidString
     }
 
@@ -215,9 +221,23 @@ extension MetadataRefreshCoordinator {
     static let calendarRequestInterval: Duration = .milliseconds(34)
     private static let longestRateLimitWait: Duration = .seconds(30)
 
-    private func calendarTurn() async throws {
+    /// Returns the deadline when the turn is the confirmed attempt.
+    private func calendarTurn(_ run: CalendarRun) async throws -> Int64? {
         while true {
             try Task.checkCancellation()
+            // The queue may stop while this title is waiting for its turn.
+            if run.deferred.withLock({ $0 }) { throw CalendarSkip.sharedWork }
+            if let wait = try await activeWait() {
+                if !run.attempted.withLock({ $0 }), takeAttempt(run.confirmed, during: wait) {
+                    run.attempted.withLock { $0 = true }
+                    return wait.deadline
+                }
+                guard !run.background, wait.remaining <= Self.longestRateLimitWait else {
+                    throw TMDBRetryAdvice(cause: wait.cause ?? .rateLimited, earliest: wait.date)
+                }
+                try await Task.sleep(for: wait.remaining, clock: .continuous)
+                continue
+            }
             if calendarPausedUntil > .now {
                 try await Task.sleep(until: calendarPausedUntil, clock: .continuous)
                 continue
@@ -225,7 +245,7 @@ extension MetadataRefreshCoordinator {
             let turn = max(.now, nextCalendarRequest)
             nextCalendarRequest = turn + Self.calendarRequestInterval
             try await Task.sleep(until: turn, clock: .continuous)
-            if calendarPausedUntil <= .now { return }
+            if calendarPausedUntil <= .now, wait == nil, !run.deferred.withLock({ $0 }) { return nil }
         }
     }
 
@@ -233,9 +253,10 @@ extension MetadataRefreshCoordinator {
     private func calendarFetch(_ title: MediaReference, season: SeasonNumber? = nil, run: CalendarRun) async throws {
         var attempt = 1
         while true {
-            try await calendarTurn()
+            let turn = try await calendarTurn(run)
+            defer { if turn != nil { attemptRunning = false } }
             do {
-                try await refresh(title, season: season, force: true, calendar: run)
+                try await refresh(title, season: season, calendar: run, attempt: turn)
                 run.recordNetwork(failed: false)
                 return
             } catch {
@@ -249,7 +270,7 @@ extension MetadataRefreshCoordinator {
 
     private func rateLimitWait(_ error: Error, attempt: Int) -> Duration? {
         let advice = error as? TMDBRetryAdvice
-        guard (advice?.cause ?? error as? BingeeError) == .rateLimited else { return nil }
+        guard advice?.earliest != nil || (advice?.cause ?? error as? BingeeError) == .rateLimited else { return nil }
         guard let earliest = advice?.earliest else { return .seconds(attempt * 2) }
         let now = store.clock()
         let seconds = earliest.timeIntervalSince1970 - Double(now.epochSeconds) - Double(now.nanoseconds) / 1e9
@@ -257,9 +278,11 @@ extension MetadataRefreshCoordinator {
         return wait <= Self.longestRateLimitWait ? wait : nil
     }
 
-    /// True after a restored backup's download stopped early, including when the app was closed.
+    /// True after a restored backup's download stopped early, including when the app was closed,
+    /// unless TMDB refused the credentials or asked to wait.
     func hasInterruptedImport() async throws -> Bool {
-        guard !calendarBusy else { return false }
+        guard !calendarBusy, rejectedCredentials != credentials.credentialRevision,
+              try await activeWait() == nil else { return false }
         return try await storedImport()
     }
 
@@ -269,9 +292,19 @@ extension MetadataRefreshCoordinator {
         }
     }
 
+    /// `confirming` is the wait during which the user accepted to send a single request.
     func refreshCalendar(
-        background: Bool = false, importing: Bool = false,
+        background: Bool = false, importing: Bool = false, confirming wait: ProviderWait? = nil,
         progress: (@MainActor @Sendable (_ completed: Int, _ total: Int) -> Void)? = nil
+    ) async -> CalendarResult {
+        var result = await runCalendar(background: background, importing: importing, confirming: wait, progress: progress)
+        if [.failure, .partial].contains(result.outcome) { result.wait = try? await activeWait() }
+        return result
+    }
+
+    private func runCalendar(
+        background: Bool, importing: Bool, confirming confirmed: ProviderWait?,
+        progress: (@MainActor @Sendable (_ completed: Int, _ total: Int) -> Void)?
     ) async -> CalendarResult {
         guard !calendarBusy else { return CalendarResult(outcome: .skipped, skipped: 1) }
         calendarBusy = true
@@ -281,9 +314,17 @@ extension MetadataRefreshCoordinator {
         do {
             try Task.checkCancellation()
             let scope = try await store.database.captureFence(checkLanguage: true)
+            if background {
+                // Checked before claiming, so the next allowed run finds the same work.
+                if rejectedCredentials == revision {
+                    return CalendarResult(outcome: .missingCredentials, needsCredentials: true)
+                }
+                if try await activeWait() != nil { return CalendarResult(outcome: .skipped, skipped: 1) }
+            }
             let interrupted = try await storedImport()
             let run = CalendarRun(scope: scope, credentials: revision, background: background,
-                                  isImport: importing || interrupted, continuesImport: importing)
+                                  isImport: importing || interrupted, continuesImport: importing,
+                                  confirmed: confirmed)
             let plan: BackgroundRefreshPlan?
             let cohort: [MediaReference]
             var credentialError: (any Error)?
@@ -309,6 +350,10 @@ extension MetadataRefreshCoordinator {
                 guard try credentials.readCredentialSnapshot().token != nil else {
                     return CalendarResult(outcome: .missingCredentials, needsCredentials: true)
                 }
+                // An import is already marked, so it resumes on its own after the wait.
+                if let wait = try await activeWait(), !wait.isConfirmed(by: confirmed) {
+                    return CalendarResult(outcome: .failure, failures: 1, temporary: true, retryAfter: wait.date)
+                }
             }
             if !cohort.isEmpty, let credentialError {
                 result.outcome = .missingCredentials
@@ -324,7 +369,24 @@ extension MetadataRefreshCoordinator {
                 var pending = cohort.makeIterator()
                 var completed = 0
                 await progress?(0, cohort.count)
-                for _ in 0..<(credentialError == nil ? min(3, cohort.count) : 0) {
+                // The confirmed attempt is one request. The other titles wait for TMDB's answer.
+                while confirmed != nil, !run.attempted.withLock({ $0 }), !run.deferred.withLock({ $0 }),
+                      result.outcome == .empty, !Task.isCancelled,
+                      (try? await activeWait()) != nil, let title = pending.next() {
+                    let item = await calendarTitle(title, run: run)
+                    result.merge(item)
+                    completed += 1
+                    await progress?(completed, cohort.count)
+                    if item.outcome == .obsolete || item.outcome == .cancelled { result.outcome = item.outcome }
+                    if run.attempted.withLock({ $0 }), (try? await activeWait()) != nil {
+                        // The titles left out must keep an import open.
+                        run.deferred.withLock { $0 = true }
+                        result.skipped += 1
+                        result.temporary = true
+                    }
+                }
+                let isOpen = credentialError == nil && result.outcome == .empty && !run.deferred.withLock { $0 }
+                for _ in 0..<(isOpen ? min(3, cohort.count) : 0) {
                     if let title = pending.next() {
                         _ = group.addTaskUnlessCancelled { await self.calendarTitle(title, run: run) }
                     }
@@ -347,18 +409,12 @@ extension MetadataRefreshCoordinator {
             }
             if Task.isCancelled { result.outcome = .cancelled }
             if result.outcome == .obsolete || result.outcome == .cancelled {
-                if background, let retryAfter = result.retryAfter {
-                    try await store.database.writeConditional(expecting: scope) { [credentials] db in
-                        guard credentials.credentialRevision == revision else { throw PersistenceError.staleGeneration }
-                        try BackgroundRefreshPlan.recordCooldown(db, until: retryAfter)
-                        return ((), false)
-                    }
-                }
                 return result
             }
             if result.outcome == .empty, !cohort.isEmpty {
                 if result.committed {
-                    result.outcome = result.failures + result.stale + (background ? result.skipped : 0) > 0 ? .partial : .success
+                    let isIncomplete = result.failures + result.stale + (background ? result.skipped : 0) > 0
+                    result.outcome = isIncomplete || run.deferred.withLock { $0 } ? .partial : .success
                 } else if result.failures > 0 {
                     result.outcome = .failure
                 } else if result.stale > 0 {
@@ -420,7 +476,7 @@ extension MetadataRefreshCoordinator {
                     result.retryAfter = [result.retryAfter, advice.earliest].compactMap { $0 }.max()
                 }
                 result.rateLimited = result.rateLimited || cause == .rateLimited
-                if result.rateLimited || (run.background && (result.needsCredentials || result.retryAfter != nil)) {
+                if result.rateLimited || result.needsCredentials || result.retryAfter != nil {
                     run.deferred.withLock { $0 = true }
                 }
                 let transient = advice != nil || cause == .rateLimited || cause == .networkUnavailable

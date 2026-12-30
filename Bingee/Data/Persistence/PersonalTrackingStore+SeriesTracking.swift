@@ -87,7 +87,7 @@ extension PersonalTrackingStore {
                 return (false, false)
             }
             let removesEvidence = try Self.viewingSupportsCompletion(
-                db, mediaID: episode.mediaID, episodes: "SELECT ?", argument: episode.id.value
+                db, episodes: "SELECT ?", argument: episode.id.value
             )
             try db.execute(sql: "DELETE FROM episode_viewing WHERE episode_id = ?", arguments: [episode.id.value])
             let removed = db.changesCount > 0
@@ -196,7 +196,7 @@ extension PersonalTrackingStore {
                 return (0, false)
             }
             let removesEvidence = try Self.viewingSupportsCompletion(
-                db, mediaID: season.mediaID, episodes: "SELECT id FROM episodes WHERE season_id = ?", argument: season.id.value
+                db, episodes: "SELECT id FROM episodes WHERE season_id = ?", argument: season.id.value
             )
             try db.execute(
                 sql: "DELETE FROM episode_viewing WHERE episode_id IN (SELECT id FROM episodes WHERE season_id = ?)",
@@ -446,6 +446,24 @@ extension PersonalTrackingStore {
                 arguments: [mediaID.value]
             )
             return (SeriesCompletion(completedAt: existing.completedAt, watchedDate: nil), true)
+        }
+    }
+
+    /// Removes the whole completion record, manual date included, on an explicit user command (D-10).
+    /// Watched episodes stay. Returns `false` without mutating when no `series_completion` record exists.
+    @discardableResult
+    func removeSeriesCompletion(
+        for reference: MediaReference,
+        expecting fence: WriteFence? = nil
+    ) async throws -> Bool {
+        let externalID = try Self.tmdbSeriesExternalID(reference)
+        return try await database.writeConditional(expecting: fence) { db in
+            guard let mediaID = try Self.resolveMediaID(db, kind: .tvSeries, externalID: externalID) else {
+                return (false, false)
+            }
+            try db.execute(sql: "DELETE FROM series_completion WHERE media_id = ?", arguments: [mediaID.value])
+            let removed = db.changesCount > 0
+            return (removed, removed)
         }
     }
 
@@ -912,25 +930,19 @@ extension PersonalTrackingStore {
         return inputs
     }
 
-    /// Whether any of the selected viewings already existed when the series was completed (D-07).
-    /// Removing only later viewings leaves the historical completion and its manual date untouched.
-    private static func viewingSupportsCompletion(
-        _ db: Database, mediaID: MediaLocalID, episodes: String, argument: Int64
-    ) throws -> Bool {
+    /// Whether any of the selected viewings is one of those that completed the series (D-07, D-10).
+    /// Viewing dates are editable, so they never decide it: later viewings and completions of
+    /// unknown origin leave the historical completion and its manual date untouched.
+    private static func viewingSupportsCompletion(_ db: Database, episodes: String, argument: Int64) throws -> Bool {
         try Bool.fetchOne(
             db,
-            sql: """
-                SELECT EXISTS(
-                    SELECT 1 FROM series_completion c JOIN episode_viewing ev
-                      ON (ev.watched_s, ev.watched_ns) <= (c.completed_s, c.completed_ns)
-                    WHERE c.media_id = ? AND ev.episode_id IN (\(episodes))
-                )
-                """,
-            arguments: [mediaID.value, argument]
+            sql: "SELECT EXISTS(SELECT 1 FROM series_completion_viewings WHERE episode_id IN (\(episodes)))",
+            arguments: [argument]
         ) == true
     }
 
     /// Reconciles persisted `series_completion` inside an explicit regular-episode progress transaction (DOMAIN-PROGRESS-002).
+    /// A new completion records the viewings that produced it; an existing one never gains any.
     /// Forward marks and unmarking of post-completion viewings pass `allowRemoval: false`, so pre-existing historical completion (and any manual date) is never erased.
     static func reconcileSeriesCompletion(
         _ db: Database,
@@ -959,6 +971,17 @@ extension PersonalTrackingStore {
                     VALUES (?, ?, ?, NULL)
                     """,
                 arguments: [mediaID.value, now.epochSeconds, now.nanoseconds]
+            )
+            // Exactly the viewings the evaluation counted: trackable regular episodes.
+            try db.execute(
+                sql: """
+                    INSERT INTO series_completion_viewings (episode_id, media_id)
+                    SELECT e.id, s.media_id FROM seasons s
+                    JOIN episodes e ON e.season_id = s.id AND e.is_withdrawn = 0
+                    JOIN episode_viewing ev ON ev.episode_id = e.id
+                    WHERE s.media_id = ? AND s.position > 0 AND (e.air_day IS NULL OR e.air_day <= ?)
+                    """,
+                arguments: [mediaID.value, today.epochDay]
             )
             return (SeriesCompletion(completedAt: now, watchedDate: nil), true)
         } else if allowRemoval, existing != nil {

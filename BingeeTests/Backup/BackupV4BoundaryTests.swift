@@ -18,6 +18,33 @@ struct BackupV4BoundaryTests {
         #expect(try await db.coordinationState().revision == 0)
     }
 
+    /// The skipped values hold the same keys, quotes and brackets, which never count as root properties.
+    @Test func formatAndVersionPrecedeTitlesInAnyOrder() throws {
+        func decode(_ properties: [String]) throws -> BackupV4Document {
+            try BackupV4Decoder.decode(data: Data("{\(properties.joined(separator: ","))}".utf8))
+        }
+        let format = #""formatId":"bingee-backup""#, other = #""formatId":"other""#
+        let version = #""schemaVersion":4"#, future = #""schemaVersion" : 5 "#
+        let invalid = #""movies":[{"schemaVersion":4,"title":"\"]}, \\"}],"series" : [{"formatId":"other","a":[[{}],-1.5e3]}],"extra":null"#
+        for properties in [[format, future, invalid], [format, invalid, future], [future, invalid, format], [invalid, future, format]] {
+            #expect(throws: BackupV4Error.unsupportedVersion(5)) { try decode(properties) }
+        }
+        for properties in [[other, future, invalid], [future, invalid, other], [invalid, other]] {
+            #expect(throws: BackupV4Error.invalidFormatID("other")) { try decode(properties) }
+        }
+        #expect(throws: BackupV4Error.invalidStructure("missing schemaVersion")) { try decode([invalid, format]) }
+        #expect(throws: BackupV4Error.invalidStructure("missing formatId")) { try decode([version, invalid]) }
+        #expect(throws: BackupV4Error.duplicateProperty("schemaVersion")) { try decode([format, version, future]) }
+        #expect(throws: BackupV4Error.malformedJSON("expected ',' or '}' in root object")) {
+            try BackupV4Decoder.decode(data: Data(#"{"movies":[{"title":"A"},"schemaVersion":5}"#.utf8))
+        }
+
+        let titles = [#""exportedAt":"2026-01-01T00:00:00Z""#, #""movies":[{"tmdbId":1,"title":"\"]}, \\","favorite":true}]"#, #""series":[]"#]
+        let document = try decode([format, version] + titles)
+        #expect(document.movies.map(\.title) == [#""]}, \"#])
+        #expect(try decode(titles + [version, format]) == document)
+    }
+
     @Test func duplicateKeysAndUnknownSubtrees() throws {
         func parse(_ value: String) throws {
             let input = Self.empty.dropLast() + #","extra":"# + value + "}"

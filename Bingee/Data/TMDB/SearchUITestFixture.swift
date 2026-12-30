@@ -10,11 +10,14 @@ final class SearchUITestURLProtocol: URLProtocol, @unchecked Sendable {
 
     private static let attempts = OSAllocatedUnfairLock(initialState: [String: Int]())
 
+    private static let waitStart = OSAllocatedUnfairLock<ContinuousClock.Instant?>(initialState: nil)
+
     static let syntheticToken = "synthetic.m41uitest.token"
 
     static func makeSession() -> URLSession {
         page2Attempts.withLock { $0 = 0 }
         attempts.withLock { $0.removeAll() }
+        waitStart.withLock { $0 = nil }
         let config = URLSessionConfiguration.ephemeral
         config.urlCache = nil
         config.urlCredentialStorage = nil
@@ -46,6 +49,19 @@ final class SearchUITestURLProtocol: URLProtocol, @unchecked Sendable {
         if components.path == "/3/authentication" {
             respond(url: url, statusCode: 200, json: #"{"success":true}"#)
             return
+        }
+
+        if ProcessInfo.processInfo.arguments.contains("-bingee-provider-wait-fixture"),
+           components.path.hasPrefix("/3/movie/") || components.path.hasPrefix("/3/tv/") {
+            // The first title requests ask for a two-day wait. Later ones, sent on confirmation, succeed.
+            let start = Self.waitStart.withLock { start in
+                start = start ?? .now
+                return start!
+            }
+            if ContinuousClock.now - start < .seconds(2) {
+                respond(url: url, statusCode: 429, json: "{}", headers: ["Retry-After": "172800"])
+                return
+            }
         }
 
         let attempt = Self.attempts.withLock { counts in
@@ -245,12 +261,12 @@ final class SearchUITestURLProtocol: URLProtocol, @unchecked Sendable {
 
     override func stopLoading() {}
 
-    private func respond(url: URL, statusCode: Int, json: String) {
+    private func respond(url: URL, statusCode: Int, json: String, headers: [String: String] = [:]) {
         let response = HTTPURLResponse(
             url: url,
             statusCode: statusCode,
             httpVersion: "HTTP/1.1",
-            headerFields: ["Content-Type": "application/json"]
+            headerFields: headers.merging(["Content-Type": "application/json"]) { $1 }
         )!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: Data(json.utf8))

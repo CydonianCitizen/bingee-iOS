@@ -33,6 +33,15 @@ struct PackagingM8Tests {
         #expect((widgetManifest["NSPrivacyAccessedAPITypes"] as? [[String: Any]])?.isEmpty == true)
     }
 
+    @Test func appAndWidgetShareOneVersion() throws {
+        let widgetURL = try #require(Bundle.main.builtInPlugInsURL).appendingPathComponent("BingeeWidgets.appex")
+        let widget = try #require(Bundle(url: widgetURL))
+        for key in ["CFBundleShortVersionString", "CFBundleVersion"] {
+            let version = try #require(Bundle.main.object(forInfoDictionaryKey: key) as? String)
+            #expect(widget.object(forInfoDictionaryKey: key) as? String == version)
+        }
+    }
+
     @MainActor
     @Test func appDeclaresExemptEncryptionAndPermittedRefreshIdentifier() throws {
         #expect(Bundle.main.object(forInfoDictionaryKey: "ITSAppUsesNonExemptEncryption") as? Bool == false)

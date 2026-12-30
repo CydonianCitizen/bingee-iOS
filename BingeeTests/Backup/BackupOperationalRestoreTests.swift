@@ -186,8 +186,8 @@ struct BackupOperationalRestoreTests {
             let clearedTables = [
                 "media", "media_aliases", "media_genres", "library_membership", "abandoned_series",
                 "favorites", "ratings", "movie_viewing", "series_completion", "seasons", "episodes",
-                "episode_viewing", "retained_media", "release_events", "season_cache_state",
-                "foundation_media_items"
+                "episode_viewing", "series_completion_viewings", "retained_media", "release_events",
+                "season_cache_state", "foundation_media_items"
             ]
             try await database.read { db in
                 for table in clearedTables {
@@ -251,6 +251,7 @@ struct BackupOperationalRestoreTests {
             INSERT INTO episodes (id, season_id, source, external_id, position, title, air_day, runtime_minutes)
             VALUES (40, 30, 'TMDB', 9040, 1, X'457031', 105, 50);
             INSERT INTO episode_viewing VALUES (40, 3000, 123);
+            INSERT INTO series_completion_viewings VALUES (40, 20);
             INSERT INTO release_events (media_id, season_id, episode_id, event_type, event_day)
             VALUES
                 (10, NULL, NULL, 'MOVIE_RELEASE', 100),

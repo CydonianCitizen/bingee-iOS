@@ -162,7 +162,7 @@ extension PersonalTrackingStore {
                 guard matches.allSatisfy({ $0 == first }) else { throw PersistenceError.invalidRecord }
                 media = first
             } else {
-                media = try PortableStore.insertMedia(db, metadata: sanitized)
+                media = try Self.ensureMedia(db, metadata: sanitized).id
             }
             try Self.insertListItem(db, id: id, media: media, at: position)
             return ((), true)
@@ -193,25 +193,17 @@ extension PersonalTrackingStore {
         guard (0...count).contains(target) else { throw CustomListError.invalidPosition }
         guard !(row["present"] as Bool) else { throw CustomListError.alreadyPresent }
         guard count < 50_000 else { throw CustomListError.limitExceeded }
+        try movePosition(db, id, from: count, to: target, count: count + 1)
         try db.execute(sql: "INSERT INTO custom_list_items VALUES (?, ?, ?)",
-                       arguments: [id.rawValue, media.value, count])
-        if target < count {
-            var items = try listItemIDs(db, id)
-            let added = items.removeLast()
-            items.insert(added, at: target)
-            try orderItems(db, id, items)
-        }
+                       arguments: [id.rawValue, media.value, target])
     }
 
     func removeListItem(_ id: CustomListID, media: MediaLocalID, expecting fence: WriteFence) async throws {
         try await editLists(updating: id, expecting: fence) { db in
-            guard try Self.listIDs(db).contains(id.rawValue) else { throw CustomListError.listNotFound }
-            var items = try Self.listItemIDs(db, id)
-            guard let index = items.firstIndex(of: media.value) else { throw CustomListError.itemNotFound }
-            items.remove(at: index)
+            let item = try Self.itemPosition(db, id, media)
             try db.execute(sql: "DELETE FROM custom_list_items WHERE list_id = ? AND media_id = ?",
                            arguments: [id.rawValue, media.value])
-            try Self.orderItems(db, id, items)
+            try Self.movePosition(db, id, from: item.position, to: item.count - 1, count: item.count)
             _ = try PortableStore.pruneDisposableCacheMedia(db)
             return ((), true)
         }
@@ -219,14 +211,10 @@ extension PersonalTrackingStore {
 
     func moveListItem(_ id: CustomListID, media: MediaLocalID, to position: Int, expecting fence: WriteFence) async throws {
         try await editLists(updating: id, expecting: fence) { db in
-            guard try Self.listIDs(db).contains(id.rawValue) else { throw CustomListError.listNotFound }
-            var items = try Self.listItemIDs(db, id)
-            guard let index = items.firstIndex(of: media.value) else { throw CustomListError.itemNotFound }
-            guard items.indices.contains(position) else { throw CustomListError.invalidPosition }
-            guard index != position else { return ((), false) }
-            items.remove(at: index)
-            items.insert(media.value, at: position)
-            try Self.orderItems(db, id, items)
+            let item = try Self.itemPosition(db, id, media)
+            guard (0..<item.count).contains(position) else { throw CustomListError.invalidPosition }
+            guard item.position != position else { return ((), false) }
+            try Self.movePosition(db, id, from: item.position, to: position, count: item.count)
             return ((), true)
         }
     }
@@ -235,9 +223,16 @@ extension PersonalTrackingStore {
         try String.fetchAll(db, sql: "SELECT id FROM custom_lists ORDER BY position")
     }
 
-    private static func listItemIDs(_ db: Database, _ id: CustomListID) throws -> [Int64] {
-        try Int64.fetchAll(db, sql: "SELECT media_id FROM custom_list_items WHERE list_id = ? ORDER BY position",
-                           arguments: [id.rawValue])
+    private static func itemPosition(
+        _ db: Database, _ id: CustomListID, _ media: MediaLocalID
+    ) throws -> (position: Int, count: Int) {
+        guard let row = try Row.fetchOne(db, sql: """
+            SELECT (SELECT count(*) FROM custom_list_items WHERE list_id=l.id) AS item_count,
+                   (SELECT position FROM custom_list_items WHERE list_id=l.id AND media_id=?) AS position
+            FROM custom_lists l WHERE l.id=?
+            """, arguments: [media.value, id.rawValue]) else { throw CustomListError.listNotFound }
+        guard let position: Int = row["position"] else { throw CustomListError.itemNotFound }
+        return (position, row["item_count"])
     }
 
     private static func orderLists(_ db: Database, _ ids: [String]) throws {
@@ -248,14 +243,18 @@ extension PersonalTrackingStore {
         }
     }
 
-    private static func orderItems(_ db: Database, _ id: CustomListID, _ items: [Int64]) throws {
-        let offset = (try Int.fetchOne(db, sql: "SELECT max(position) FROM custom_list_items WHERE list_id = ?",
-                                       arguments: [id.rawValue]) ?? 0) + 1
-        try db.execute(sql: "UPDATE custom_list_items SET position = position + ? WHERE list_id = ?",
-                       arguments: [offset, id.rawValue])
-        for (position, media) in items.enumerated() {
-            try db.execute(sql: "UPDATE custom_list_items SET position = ? WHERE list_id = ? AND media_id = ?",
-                           arguments: [position, id.rawValue, media])
-        }
+    /// Moves the item at `source`, or the gap of a removed or new one, to `target` in a list of `count` places.
+    /// Only the rows between the two change. They first go past the end, so no two ever share a position.
+    private static func movePosition(
+        _ db: Database, _ id: CustomListID, from source: Int, to target: Int, count: Int
+    ) throws {
+        guard source != target else { return }
+        try db.execute(sql: """
+            UPDATE custom_list_items SET position = position + ? WHERE list_id = ? AND position BETWEEN ? AND ?
+            """, arguments: [count, id.rawValue, min(source, target), max(source, target)])
+        try db.execute(sql: """
+            UPDATE custom_list_items SET position = CASE position WHEN ? THEN ? ELSE position - ? END
+            WHERE list_id = ? AND position >= ?
+            """, arguments: [source + count, target, source < target ? count + 1 : count - 1, id.rawValue, count])
     }
 }

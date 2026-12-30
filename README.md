@@ -23,7 +23,7 @@ Direct TV Time import is available on Android. To migrate to iOS, use an Android
 
 Remote metadata uses a user-supplied TMDB API Read Access Token. It is optional for opening the local shell. Preview/debug fixtures are architectural test doubles and are not wired into production navigation.
 
-Published releases will be listed in [GitHub releases](https://github.com/CydonianCitizen/bingee-ios/releases). **Settings → Check for updates** compares the installed version with the latest one, only when you ask. Release tags must be plain versions such as `v0.9.0`.
+Published releases will be listed in [GitHub releases](https://github.com/CydonianCitizen/bingee-ios/releases). **Settings → Check for updates** compares the installed version with the latest one, only when you ask. Release tags must be plain versions such as `v1.0.0`.
 
 ## Planned stack
 
@@ -39,7 +39,7 @@ Published releases will be listed in [GitHub releases](https://github.com/Cydoni
 
 ## Prerequisites
 
-- macOS with **Xcode 16+**
+- macOS with **Xcode 26** or later, last verified with Xcode 26.5. The app adopts iOS 26 APIs where available, so older SDKs cannot build it
 - **iOS 17.0+** deployment target (simulator or physical device)
 - **Git**
 
@@ -50,7 +50,7 @@ Local signing overrides and machine-specific `.xcconfig` files are ignored by Gi
 Clone the repository and open the Xcode project (or workspace):
 
 ```bash
-git clone [https://github.com/CydonianCitizen/bingee-ios.git](https://github.com/CydonianCitizen/bingee-ios.git)
+git clone https://github.com/CydonianCitizen/bingee-ios.git
 cd bingee-ios
 open Bingee.xcodeproj
 ```
@@ -61,13 +61,13 @@ From the command line, build and run unit tests against an iOS Simulator:
 xcodebuild \
   -project Bingee.xcodeproj \
   -scheme Bingee \
-  -destination 'platform=iOS Simulator,name=iPhone 16' \
+  -destination 'platform=iOS Simulator,name=iPhone 17' \
   build
 
 xcodebuild \
   -project Bingee.xcodeproj \
   -scheme Bingee \
-  -destination 'platform=iOS Simulator,name=iPhone 16' \
+  -destination 'platform=iOS Simulator,name=iPhone 17' \
   test
 ```
 
@@ -125,9 +125,9 @@ The project follows Semantic Versioning. The [backup schema version](BACKUP_CONT
 
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing the project. Keep pull requests small, scoped, tested, and free of credentials, signing artifacts, or machine-local files.
+Keep pull requests small, scoped, tested, and free of credentials, signing artifacts, or machine-local files. [DECISIONS.md](DECISIONS.md) explains the product decisions that comments cite by number.
 
-Security reports follow [SECURITY.md](SECURITY.md).
+Never post tokens, backups, or the details of a security problem in a public issue.
 
 ## License
 

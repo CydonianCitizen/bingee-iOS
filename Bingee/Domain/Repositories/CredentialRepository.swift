@@ -29,10 +29,14 @@ public protocol CredentialRepository: Sendable {
     func saveValidatedToken(_ rawToken: String) async throws
     func revalidate() async throws
     func clearToken() throws
+    /// TMDB refused or accepted these credentials. A successful check after a refusal counts as a change.
+    func recordRejection(_ rejected: Bool, revision: UInt64)
 }
 
 public extension CredentialRepository {
     var credentialRevision: UInt64 { 0 }
+
+    func recordRejection(_ rejected: Bool, revision: UInt64) {}
 
     func readCredentialSnapshot() throws -> CredentialSnapshot {
         CredentialSnapshot(token: try readToken(), revision: credentialRevision)

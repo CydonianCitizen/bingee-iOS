@@ -2286,6 +2286,23 @@
         }
       }
     },
+    "bingee sends a single request. If TMDB doesn’t accept it, the wait continues." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bingee sends a single request. If TMDB doesn’t accept it, the wait continues."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bingee invia una sola richiesta. Se TMDB non la accetta, l’attesa continua."
+          }
+        }
+      }
+    },
     "Build" : {
       "localizations" : {
         "en" : {
@@ -2874,6 +2891,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Data di completamento salvata"
+          }
+        }
+      }
+    },
+    "Completion removed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completion removed"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completamento rimosso"
           }
         }
       }
@@ -7784,6 +7817,38 @@
         }
       }
     },
+    "Remove completion" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove completion"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi completamento"
+          }
+        }
+      }
+    },
+    "Remove completion?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove completion?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovere il completamento?"
+          }
+        }
+      }
+    },
     "Remove from Favorites" : {
       "localizations" : {
         "en" : {
@@ -7944,6 +8009,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rimosso dalla raccolta"
+          }
+        }
+      }
+    },
+    "Removes the completion of this series and its date. Your watched episodes are kept." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removes the completion of this series and its date. Your watched episodes are kept."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuove il completamento di questa serie e la sua data. Gli episodi visti restano."
           }
         }
       }
@@ -10115,6 +10196,23 @@
         }
       }
     },
+    "TMDB asked bingee to wait. Next possible attempt: %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TMDB asked bingee to wait. Next possible attempt: %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TMDB ha chiesto a bingee di attendere. Prossimo tentativo possibile: %@."
+          }
+        }
+      }
+    },
     "TMDB Attribution" : {
       "localizations" : {
         "en" : {
@@ -10213,6 +10311,23 @@
         }
       }
     },
+    "TMDB is limiting requests. Next possible attempt: %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TMDB is limiting requests. Next possible attempt: %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TMDB sta limitando le richieste. Prossimo tentativo possibile: %@."
+          }
+        }
+      }
+    },
     "TMDB is temporarily rate-limiting requests. Wait a moment and try again." : {
       "localizations" : {
         "en" : {
@@ -10258,6 +10373,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "TMDB è temporaneamente non disponibile."
+          }
+        }
+      }
+    },
+    "TMDB is temporarily unavailable. Next possible attempt: %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TMDB is temporarily unavailable. Next possible attempt: %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TMDB non è disponibile al momento. Prossimo tentativo possibile: %@."
           }
         }
       }
@@ -10522,6 +10654,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tracciamento"
+          }
+        }
+      }
+    },
+    "Try before the wait ends?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try before the wait ends?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Provare prima della fine dell’attesa?"
+          }
+        }
+      }
+    },
+    "Try once" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try once"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prova una volta"
+          }
+        }
+      }
+    },
+    "Try once now…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try once now…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prova una volta adesso…"
           }
         }
       }

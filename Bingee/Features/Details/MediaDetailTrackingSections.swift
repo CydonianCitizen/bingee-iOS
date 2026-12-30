@@ -283,6 +283,7 @@ extension MediaDetailsView {
         }
         let effectiveDate = completion.watchedDate ?? completion.completedAt.civilDate(in: store.timeZone())
         let isChosen = completion.watchedDate != nil
+        let isHistorical = snapshot.seriesProgress?.isDerivedComplete == false
 
         return VStack(alignment: .leading, spacing: 10) {
             Divider()
@@ -293,7 +294,7 @@ extension MediaDetailsView {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(headingKey)
                         .font(.subheadline.weight(.semibold))
-                    if snapshot.seriesProgress?.isDerivedComplete == false {
+                    if isHistorical {
                         Text("Historical completion record preserved.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -310,6 +311,20 @@ extension MediaDetailsView {
                 edit: { activeDateSheet = .seriesCompletion }
             )
             .disabled(isMutating)
+
+            // Unmarking episodes keeps a completion of unknown origin: only this command removes it (D-10).
+            if isHistorical {
+                Button(role: .destructive) {
+                    pendingDialog = .removeSeriesCompletion
+                } label: {
+                    Label("Remove completion", systemImage: "trash")
+                        .font(.subheadline.weight(.medium))
+                }
+                .bingeeSecondaryButtonStyle()
+                .disabled(isMutating)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .accessibilityIdentifier("details.series.remove_completion")
+            }
         }
     }
 

@@ -69,6 +69,7 @@ final class WidgetPublication {
     let file: WidgetProjectionFile
     private var reloadTask: Task<Void, Never>?
     private var refreshTask: Task<Void, Never>?
+    private var hasRequestedReload = false
     private let dateFormat: @MainActor () -> AppDateFormat
     private let reload: @MainActor () -> Void
     private let pause: @Sendable () async throws -> Void
@@ -121,7 +122,8 @@ final class WidgetPublication {
                 try file.publish(projection)
                 return true
             }
-            if changed { requestReload() }
+            // The delayed reload is lost if the app closes first, so each launch asks once even for unchanged content.
+            if changed || !hasRequestedReload { requestReload() }
         } catch {
             if !Task.isCancelled { refresh(store: store) }
         }
@@ -146,6 +148,7 @@ final class WidgetPublication {
     }
 
     func requestReload() {
+        hasRequestedReload = true
         guard reloadTask == nil else { return }
         reloadTask = Task { [weak self, pause] in
             do { try await pause() }

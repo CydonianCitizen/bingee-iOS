@@ -72,15 +72,22 @@ struct BackgroundRefreshPlan: Sendable {
     static func finish(_ db: Database, result: CalendarResult, attempt: Int, now: PortableInstant) throws {
         let retry = result.outcome == .failure && result.temporary && !result.permanentFailure && !result.needsCredentials
             ? recoveryDate(after: now.epochSeconds, attempt: attempt) : nil
-        let notBefore = result.retryAfter.map { Int64(ceil($0.timeIntervalSince1970)) }
-        try db.execute(sql: "UPDATE background_refresh_schedule SET retry_due=?,not_before=?",
-                       arguments: [retry, notBefore])
+        // The coordinator stores a wait when it arrives. See `MetadataRefreshCoordinator.recordWait(_:)`.
+        try db.execute(sql: "UPDATE background_refresh_schedule SET retry_due=?", arguments: [retry])
     }
 
-    static func recordCooldown(_ db: Database, until date: Date) throws {
-        let seconds = Int64(ceil(date.timeIntervalSince1970))
-        try db.execute(sql: "UPDATE background_refresh_schedule SET not_before=max(coalesce(not_before,?),?)",
-                       arguments: [seconds, seconds])
+    static func storedWait(_ db: Database) throws -> Int64? {
+        try Int64.fetchOne(db, sql: "SELECT not_before FROM background_refresh_schedule WHERE not_before IS NOT NULL")
+    }
+
+    static func storeWait(_ db: Database, until deadline: Int64?, now: Int64) throws {
+        guard let deadline else {
+            return try db.execute(sql: "UPDATE background_refresh_schedule SET not_before=NULL")
+        }
+        try db.execute(sql: """
+            INSERT INTO background_refresh_schedule VALUES(1,?,NULL,1,?)
+            ON CONFLICT(singleton) DO UPDATE SET not_before=excluded.not_before
+            """, arguments: [now, deadline])
     }
 
     private static func recoveryDate(after seconds: Int64, attempt: Int) -> Int64? {

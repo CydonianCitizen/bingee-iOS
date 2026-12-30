@@ -557,9 +557,12 @@ struct CustomListDetailView: View {
     }
 
     private func titleText(_ item: ListContents.Item) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        // Side by side, large text leaves too little width and breaks the words.
+        let facts = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout())
+        return VStack(alignment: .leading, spacing: 4) {
             Text(verbatim: item.title.string).font(.headline)
-            HStack {
+            facts {
                 Text(item.reference.kind == .movie ? "Movie" : "TV Series")
                 if let year = item.year { Text(verbatim: String(year)) }
             }

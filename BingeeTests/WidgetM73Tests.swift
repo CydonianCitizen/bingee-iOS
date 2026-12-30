@@ -286,6 +286,35 @@ struct WidgetM73Tests {
         }
     }
 
+    @Test(.timeLimit(.minutes(1)))
+    func relaunchRepeatsTheReloadLostWhenTheAppClosed() async throws {
+        try await withDatabaseLocation { url in
+            let database = try AppDatabase.makeDatabase(at: url)
+            defer { try? database.close() }
+            try await HomeFixture.seed(database)
+            let store = store(database)
+            let file = WidgetProjectionFile(url: url.appendingPathExtension("widget"))
+            let home = try await store.homeSnapshot(request: .widget)
+
+            let closed = WidgetPublication(file: file, reload: { Issue.record("The app closed before the reload") },
+                                           pause: { throw CancellationError() })
+            await closed.publish(home, store: store)
+            let written = try #require(file.read())
+
+            let reloads = AsyncStream<Void>.makeStream()
+            var count = 0
+            let relaunched = WidgetPublication(file: file, reload: {
+                count += 1
+                reloads.continuation.yield()
+            }, pause: {})
+            for _ in 0..<3 { await relaunched.publish(home, store: store) }
+            var iterator = reloads.stream.makeAsyncIterator()
+            _ = await iterator.next()
+            #expect(count == 1)
+            #expect(file.read()?.publishedAt == written.publishedAt)
+        }
+    }
+
     @Test func reloadRequestsCoalesce() async {
         let file = WidgetProjectionFile(url: URL.temporaryDirectory.appendingPathComponent("unused-widget-fixture"))
         let events = AsyncStream<Void>.makeStream()

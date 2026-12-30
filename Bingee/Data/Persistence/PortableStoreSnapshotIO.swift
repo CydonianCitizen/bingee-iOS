@@ -26,7 +26,8 @@ extension PortableStore {
         let detailCount = try Int.fetchOne(db, sql: "SELECT count(*) FROM media_details") ?? -1
         let refreshCount = try Int.fetchOne(db, sql: """
             SELECT (SELECT count(*) FROM background_refresh_titles)
-                 + (SELECT count(*) FROM background_refresh_schedule)
+                 + (SELECT count(*) FROM background_refresh_schedule
+                    WHERE regular_due<>0 OR retry_due IS NOT NULL OR attempts<>1 OR not_before IS NULL)
                  + (SELECT count(*) FROM calendar_refresh)
             """)
         guard cacheCount == 0 && shellCount == 0 && detailCount == 0 && refreshCount == 0 else {

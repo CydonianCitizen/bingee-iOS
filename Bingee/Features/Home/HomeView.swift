@@ -177,23 +177,23 @@ struct HomeView: View {
     // A Home projection update can cancel SwiftUI’s pull task. Keep one operation
     // alive until completion or disappearance and let each pull await it.
     @discardableResult
-    private func requestCalendarRefresh() -> Task<Void, Never> {
+    private func requestCalendarRefresh(confirming wait: ProviderWait? = nil) -> Task<Void, Never> {
         if let calendarTask { return calendarTask }
         let task = Task {
             defer { calendarTask = nil }
-            await refreshCalendar()
+            await refreshCalendar(confirming: wait)
         }
         calendarTask = task
         return task
     }
 
-    private func refreshCalendar() async {
+    private func refreshCalendar(confirming wait: ProviderWait?) async {
         guard !Task.isCancelled, let coordinator, let original = snapshot else { return }
         let revision = credentialRepository.credentialRevision
         calendarResult = nil
         updateOfflineStatus()
         store.refreshProjections()
-        let result = await coordinator.refreshCalendar()
+        let result = await coordinator.refreshCalendar(confirming: wait)
         guard !Task.isCancelled, original.restoreGeneration == snapshot?.restoreGeneration,
               original.language == snapshot?.language, revision == credentialRepository.credentialRevision,
               result.outcome != .cancelled, result.outcome != .obsolete else { return }
@@ -216,7 +216,10 @@ struct HomeView: View {
                             .secondaryActionTarget()
                     }
                 }
-                if result.outcome == .failure || result.outcome == .partial {
+                if let wait = result.wait {
+                    ProviderWaitNotice(wait: wait) { requestCalendarRefresh(confirming: wait) }
+                }
+                if result.wait?.allowsAttempt != true, result.outcome == .failure || result.outcome == .partial {
                     Button {
                         requestCalendarRefresh()
                     } label: {

@@ -81,7 +81,16 @@ struct ContinueWatchingWidgetView: View {
         .environment(\.locale, projection?.content.locale ?? entry.locale ?? locale)
     }
 
+    /// Large text gives up the extras before it cuts the next episode.
     private var watching: some View {
+        ViewThatFits(in: .vertical) {
+            watching(showsEpisodeTitle: true, showsAction: true)
+            watching(showsEpisodeTitle: true, showsAction: false)
+            watching(showsEpisodeTitle: false, showsAction: false)
+        }
+    }
+
+    private func watching(showsEpisodeTitle: Bool, showsAction: Bool) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             Label("Continue Watching", systemImage: "play.tv")
                 .font(.caption.bold())
@@ -100,15 +109,17 @@ struct ContinueWatchingWidgetView: View {
                         Text("S\(item.season) E\(item.episode)")
                             .font(.caption)
                             .accessibilityLabel(Text("Season \(item.season), episode \(item.episode)"))
-                        if family == .systemMedium, let title = item.episodeTitle, !title.isEmpty {
+                        if family == .systemMedium, showsEpisodeTitle, let title = item.episodeTitle, !title.isEmpty {
                             Text(verbatim: title).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                         }
                     }
                 }
                 Spacer(minLength: 0)
-                Label("Open Details", systemImage: "arrow.up.right")
-                    .font(.caption.weight(.medium))
-                    .accessibilityHint("Mark watched in bingee.")
+                if showsAction {
+                    Label("Open Details", systemImage: "arrow.up.right")
+                        .font(.caption.weight(.medium))
+                        .accessibilityHint("Mark watched in bingee.")
+                }
             } else {
                 Text(projection == nil ? "Open bingee to refresh" : "No episodes to continue")
                     .font(.caption)
@@ -120,6 +131,13 @@ struct ContinueWatchingWidgetView: View {
     }
 
     private var releases: some View {
+        ViewThatFits(in: .vertical) {
+            releases(limit: 2)
+            releases(limit: 1)
+        }
+    }
+
+    private func releases(limit: Int) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             Label("Upcoming Releases", systemImage: "calendar")
                 .font(.caption.bold())
@@ -128,7 +146,7 @@ struct ContinueWatchingWidgetView: View {
                 .widgetAccentable()
                 .accessibilityAddTraits(.isHeader)
             if let projection, !projection.content.releases.isEmpty {
-                ForEach(Array(projection.content.releases.enumerated()), id: \.offset) { _, event in
+                ForEach(Array(projection.content.releases.prefix(limit).enumerated()), id: \.offset) { _, event in
                     Link(destination: url(for: event.target)) {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(verbatim: event.title).font(.caption.weight(.semibold)).lineLimit(1)

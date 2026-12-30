@@ -63,4 +63,12 @@ struct AppUpdateCheckerTests {
         #expect(AppUpdateChecker.releasePage.absoluteString == "https://github.com/CydonianCitizen/bingee-iOS/releases/latest")
         #expect(AppVersion(AppUpdateChecker().installed) != nil)
     }
+
+    @Test func theReleaseOfThisBuildIsNotOffered() async throws {
+        let installed = AppUpdateChecker().installed
+        let version = try #require(AppVersion(installed))
+        #expect(try await checker(release("v\(installed)"), installed: installed).check() == .current)
+        let next = try #require(AppVersion("\(version.major).\(version.minor).\(version.patch + 1)"))
+        #expect(try await checker(release("v\(next)"), installed: installed).check() == .available(next))
+    }
 }

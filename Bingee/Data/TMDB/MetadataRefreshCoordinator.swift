@@ -19,7 +19,6 @@ actor MetadataRefreshCoordinator {
         let task: Task<Void, Never>
         let consumers: Consumers
         let backgroundWaiter: UUID?
-        let calendarWaiter: UUID?
         var waiters: [UUID: Waiter]
         var draining: Waiter?
     }
@@ -29,6 +28,13 @@ actor MetadataRefreshCoordinator {
     /// Shared turn-taking for calendar requests. See `calendarTurn()`.
     var nextCalendarRequest = ContinuousClock.now
     var calendarPausedUntil = ContinuousClock.now
+    /// The credentials TMDB refused. Automatic refreshes stop until they change or a request succeeds.
+    var rejectedCredentials: UInt64?
+    // The wait asked by TMDB. See `activeWait()`.
+    var wait: ProviderWait.State?
+    var waitLoaded = false
+    var waitSave: Task<Void, Never>?
+    var attemptRunning = false
     let store: PersonalTrackingStore
     private let client: TMDBClient
     nonisolated let credentials: any CredentialRepository
@@ -43,19 +49,30 @@ actor MetadataRefreshCoordinator {
 
     // Another commit, such as a sibling season or a watched mark, can overtake a response in flight.
     // The stale response is never applied: Details fetches again under a new fence.
-    func refresh(_ reference: MediaReference, season: SeasonNumber? = nil, force: Bool = false, calendar: CalendarRun? = nil) async throws {
-        for _ in 0..<(calendar == nil ? 3 : 0) {
-            do {
-                return try await refreshOnce(reference, season: season, force: force, calendar: nil)
-            } catch PersistenceError.staleRevision {
-                try Task.checkCancellation()
+    func refresh(_ reference: MediaReference, season: SeasonNumber? = nil, force: Bool = false,
+                 confirming wait: ProviderWait? = nil) async throws {
+        do {
+            for _ in 0..<3 {
+                do {
+                    return try await refreshOnce(reference, season: season, force: force, confirming: wait)
+                } catch PersistenceError.staleRevision {
+                    try Task.checkCancellation()
+                }
             }
+            try await refreshOnce(reference, season: season, force: force, confirming: wait)
+        } catch let advice as TMDBRetryAdvice {
+            throw advice.cause
         }
-        try await refreshOnce(reference, season: season, force: force, calendar: calendar)
+    }
+
+    /// `calendarTurn` has already checked the wait. `attempt` is the deadline that this request may end.
+    func refresh(_ reference: MediaReference, season: SeasonNumber?, calendar: CalendarRun, attempt: Int64?) async throws {
+        try await refreshOnce(reference, season: season, force: true, calendar: calendar, attempt: attempt)
     }
 
     // Force bypasses the age check only. Identical fenced requests share one fetch and commit.
-    private func refreshOnce(_ reference: MediaReference, season: SeasonNumber?, force: Bool, calendar: CalendarRun?) async throws {
+    private func refreshOnce(_ reference: MediaReference, season: SeasonNumber?, force: Bool, calendar: CalendarRun? = nil,
+                             confirming: ProviderWait? = nil, attempt: Int64? = nil) async throws {
         try Task.checkCancellation()
         let fence = try await store.database.captureFence(checkLanguage: true, checkRevision: true)
         guard let language = fence.language, let revision = fence.revision else { throw PersistenceError.invalidRecord }
@@ -78,6 +95,12 @@ actor MetadataRefreshCoordinator {
         }
         let key = Key(reference: canonical, season: season, language: language, credentials: snapshot.revision,
                       generation: fence.generation, revision: revision)
+        var attempt = attempt
+        if calendar == nil, let wait = try await activeWait() {
+            guard takeAttempt(confirming, during: wait) else { throw wait.cause ?? .rateLimited }
+            attempt = wait.deadline
+        }
+        defer { if calendar == nil, attempt != nil { attemptRunning = false } }
         try Task.checkCancellation()
         let waiter = UUID()
         let active = OSAllocatedUnfairLock(initialState: true)
@@ -103,36 +126,33 @@ actor MetadataRefreshCoordinator {
                     let id = UUID()
                     let consumers = Consumers(initialState: [waiter: active])
                     let background = isBackground ? active : nil
-                    let adviceClock: (@Sendable () -> Date)? = if calendar != nil {
-                        { [store] in
-                            let now = store.clock()
-                            return Date(timeIntervalSince1970: Double(now.epochSeconds) + Double(now.nanoseconds) / 1e9)
-                        }
-                    } else { nil }
-                    let task = Task {
+                    let adviceClock: @Sendable () -> Date = { [store] in
+                        let now = store.clock()
+                        return Date(timeIntervalSince1970: Double(now.epochSeconds) + Double(now.nanoseconds) / 1e9)
+                    }
+                    let task = Task { [attempt] in
                         let outcome: Result<Void, Error>
                         do {
                             try await TMDBRetryAdvice.$clock.withValue(adviceClock) {
                                 try await fetch(key, reference: reference, token: token, fence: fence, calendar: calendar, consumers: consumers,
-                                                background: background, owner: isBackground ? owner : nil)
+                                                background: background, owner: isBackground ? owner : nil, attempt: attempt)
                             }
                             outcome = .success(())
                         } catch {
+                            if let advice = error as? TMDBRetryAdvice {
+                                await recordWait(advice)
+                            } else if error as? BingeeError == .unauthorizedToken {
+                                rejectedCredentials = key.credentials
+                                credentials.recordRejection(true, revision: key.credentials)
+                            }
                             outcome = .failure(error)
                         }
                         guard flights[key]?.id == id, let flight = flights.removeValue(forKey: key) else { return }
                         flight.draining?.resume(with: outcome)
-                        for (id, pending) in flight.waiters {
-                            if id != flight.calendarWaiter, case .failure(let error) = outcome, let advice = error as? TMDBRetryAdvice {
-                                pending.resume(throwing: advice.cause)
-                            } else {
-                                pending.resume(with: outcome)
-                            }
-                        }
+                        for pending in flight.waiters.values { pending.resume(with: outcome) }
                     }
                     flights[key] = Flight(id: id, task: task, consumers: consumers,
-                                          backgroundWaiter: isBackground ? waiter : nil,
-                                          calendarWaiter: calendar == nil ? nil : waiter, waiters: [waiter: continuation])
+                                          backgroundWaiter: isBackground ? waiter : nil, waiters: [waiter: continuation])
                 }
             }
         } onCancel: {
@@ -157,7 +177,7 @@ actor MetadataRefreshCoordinator {
 
     private func fetch(_ key: Key, reference: MediaReference, token: String, fence: WriteFence, calendar: CalendarRun?,
                        consumers: Consumers, background: OSAllocatedUnfairLock<Bool>?,
-                       owner: MediaLocalID?) async throws {
+                       owner: MediaLocalID?, attempt: Int64?) async throws {
         let validate: @Sendable () throws -> Void = { [credentials] in
             guard consumers.withLock({ $0.values.contains { $0.withLock { $0 } } }),
                   credentials.credentialRevision == key.credentials
@@ -192,6 +212,12 @@ actor MetadataRefreshCoordinator {
             seasons = series.seasons.map { $0.toSeasonResponse() }
             payload = .title(series.productionStatus, series.backdropURL, series.numberOfSeasons, series.numberOfEpisodes)
         }
+        // TMDB answered with data, whatever happens to it locally.
+        if rejectedCredentials == key.credentials {
+            rejectedCredentials = nil
+            credentials.recordRejection(false, revision: key.credentials)
+        }
+        if let attempt { await endWait(attempt) }
         try Task.checkCancellation()
         try validate()
         let stamp = MetadataStamp(fetched: store.clock(), language: key.language)

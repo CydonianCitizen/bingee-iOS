@@ -67,6 +67,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
     enum ConfirmationDialogKind: Identifiable {
         case removeFromLibrary
         case abandonSeries
+        case removeSeriesCompletion
         case markSeasonWatched(MediaDetailsSeason)
         case markSeasonUnwatched(MediaDetailsSeason)
         case markPreviousEpisodes(target: MediaDetailsEpisode, count: Int)
@@ -75,6 +76,7 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
             switch self {
             case .removeFromLibrary: "removeFromLibrary"
             case .abandonSeries: "abandonSeries"
+            case .removeSeriesCompletion: "removeSeriesCompletion"
             case .markSeasonWatched(let season): "markSeasonWatched.\(season.reference.identifier.canonical.string)"
             case .markSeasonUnwatched(let season): "markSeasonUnwatched.\(season.reference.identifier.canonical.string)"
             case .markPreviousEpisodes(let target, _): "markPrevious.\(target.reference.identifier.canonical.string)"
@@ -687,6 +689,8 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
             "Remove from My Collection?"
         case .abandonSeries:
             "Abandon series?"
+        case .removeSeriesCompletion:
+            "Remove completion?"
         case .markSeasonWatched(let season):
             season.isSpecial
                 ? "Mark Specials as watched?"
@@ -709,6 +713,8 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
             Text("Removing this title from your collection also clears its abandoned status. Your rating, favorite, and viewing progress are preserved.")
         case .abandonSeries:
             Text("This moves the series to Abandoned while keeping your watched episodes, rating, and favorite status.")
+        case .removeSeriesCompletion:
+            Text("Removes the completion of this series and its date. Your watched episodes are kept.")
         case .markSeasonWatched(let season):
             Text("Marks \(season.unwatchedTrackableCount) aired episodes in this season as watched. Upcoming episodes are skipped.")
         case .markSeasonUnwatched:
@@ -746,6 +752,16 @@ struct MediaDetailsView<EpisodeRoute: Hashable>: View {
                             expecting: snapshot.writeFence
                         )
                         return "Series moved to Abandoned"
+                    }
+                }
+            case .removeSeriesCompletion:
+                Button("Remove completion", role: .destructive) {
+                    performMutation {
+                        _ = try await store.removeSeriesCompletion(
+                            for: snapshot.primaryReference,
+                            expecting: snapshot.writeFence
+                        )
+                        return "Completion removed"
                     }
                 }
             case .markSeasonWatched(let season):

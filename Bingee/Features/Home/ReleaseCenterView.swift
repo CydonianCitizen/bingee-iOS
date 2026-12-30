@@ -36,6 +36,7 @@ struct ReleaseCenterView: View {
     @State private var retry = 0
     @State private var refreshing = false
     @State private var requested = false
+    @State private var confirmed: ProviderWait?
     @State private var result: CalendarResult?
 
     var body: some View {
@@ -51,6 +52,10 @@ struct ReleaseCenterView: View {
                     ProgressView("Refreshing calendar…")
                 } else if let result {
                     Text(result.message).accessibilityIdentifier("center." + result.outcome.rawValue)
+                    if let wait = result.wait {
+                        ProviderWaitNotice(wait: wait) { confirmed = wait; requested = true }
+                            .buttonStyle(.borderless)
+                    }
                 }
                 if snapshot.sections.isEmpty {
                     ContentUnavailableView(snapshot.followed ? "No releases within 30 days" : "No followed series",
@@ -105,12 +110,14 @@ struct ReleaseCenterView: View {
     }
 
     private func refresh() async {
+        let wait = confirmed
+        confirmed = nil
         guard let coordinator, let original = snapshot, !refreshing else { return }
         let revision = credentials.credentialRevision
         refreshing = true
         defer { refreshing = false }
         store.refreshProjections()
-        let outcome = await coordinator.refreshCalendar()
+        let outcome = await coordinator.refreshCalendar(confirming: wait)
         guard !Task.isCancelled, revision == credentials.credentialRevision,
               snapshot?.generation == original.generation, snapshot?.language == original.language,
               outcome.outcome != .cancelled, outcome.outcome != .obsolete else { return }

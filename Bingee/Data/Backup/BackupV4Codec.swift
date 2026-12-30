@@ -645,6 +645,8 @@ enum BackupV4Decoder {
             do { try BackupInputReader.validateUTF8(bytes) }
             catch is CancellationError { throw CancellationError() }
             catch { throw BackupV4Error.invalidUTF8 }
+            var header = Parser(bytes: bytes)
+            try header.checkFormatAndVersion()
             var parser = Parser(bytes: bytes)
             let doc = try parser.parseDocument()
             parser.skipWhitespace()
@@ -698,11 +700,67 @@ enum BackupV4Decoder {
             }
         }
 
-        mutating func parseDocument() throws -> BackupV4Document {
-            try expect(UInt8(ascii: "{"), "'{'")
+        /// Finds the format and version wherever they are among the root properties, so that a file from
+        /// another app or a later version is never judged by its titles. `parseDocument` checks all the rest.
+        mutating func checkFormatAndVersion() throws {
             var seen = Set<ExactText>()
             var formatId: String?
             var schemaVersion: Int64?
+            try expect(UInt8(ascii: "{"), "'{'")
+            skipWhitespace()
+            var next = peek() == UInt8(ascii: "}") ? advance() : UInt8(ascii: ",")
+            while next == UInt8(ascii: ","), formatId == nil || schemaVersion == nil {
+                let key = try parseKey(seen: &seen)
+                try expect(UInt8(ascii: ":"), "':'")
+                switch key {
+                case "formatId": formatId = try parseString(maxUTF16: BackupV4Limits.maxKeyLength)
+                case "schemaVersion": schemaVersion = try parseStrictInteger()
+                default: try skipToPropertyEnd()
+                }
+                skipWhitespace()
+                next = advance()
+            }
+            if let formatId, formatId != BackupV4Document.formatId { throw BackupV4Error.invalidFormatID(formatId) }
+            if let schemaVersion, schemaVersion != BackupV4Document.schemaVersion {
+                throw BackupV4Error.unsupportedVersion(schemaVersion)
+            }
+            guard formatId != nil, schemaVersion != nil else {
+                guard next == UInt8(ascii: "}") else {
+                    throw BackupV4Error.malformedJSON("expected ',' or '}' in root object")
+                }
+                throw BackupV4Error.invalidStructure(formatId == nil ? "missing formatId" : "missing schemaVersion")
+            }
+        }
+
+        /// Stops at the comma or bracket that ends a root property, matching only quotes and brackets.
+        mutating func skipToPropertyEnd() throws {
+            var depth = 0
+            while let byte = peek() {
+                switch byte {
+                case UInt8(ascii: "\""):
+                    index += 1
+                    while let next = advance(), next != UInt8(ascii: "\"") {
+                        if next == UInt8(ascii: "\\") { index += 1 }
+                    }
+                    continue
+                case UInt8(ascii: "{"), UInt8(ascii: "["):
+                    try Task.checkCancellation()
+                    depth += 1
+                case UInt8(ascii: "}"), UInt8(ascii: "]"):
+                    if depth == 0 { return }
+                    depth -= 1
+                case UInt8(ascii: ",") where depth == 0:
+                    return
+                default:
+                    break
+                }
+                index += 1
+            }
+        }
+
+        mutating func parseDocument() throws -> BackupV4Document {
+            try expect(UInt8(ascii: "{"), "'{'")
+            var seen = Set<ExactText>()
             var exportedAt: PortableInstant?
             var movies: [BackupV4Movie]?
             var series: [BackupV4Series]?
@@ -717,18 +775,6 @@ enum BackupV4Decoder {
                     try expect(UInt8(ascii: ":"), "':'")
                     skipWhitespace()
                     switch key {
-                    case "formatId":
-                        let value = try parseString(maxUTF16: BackupV4Limits.maxKeyLength)
-                        guard value == BackupV4Document.formatId else {
-                            throw BackupV4Error.invalidFormatID(value)
-                        }
-                        formatId = value
-                    case "schemaVersion":
-                        let v = try parseStrictInteger()
-                        guard v == BackupV4Document.schemaVersion else {
-                            throw BackupV4Error.unsupportedVersion(v)
-                        }
-                        schemaVersion = v
                     case "exportedAt":
                         exportedAt = try BackupV4DateCodec.parseUTCInstant(parseString(maxUTF16: 64))
                     case "movies":
@@ -738,6 +784,7 @@ enum BackupV4Decoder {
                     case "lists":
                         lists = try parseLists()
                     default:
+                        // Also the format and version, already checked before the titles.
                         var nodes = 0
                         try skipUnknownValue(depth: 0, nodes: &nodes)
                     }
@@ -749,8 +796,6 @@ enum BackupV4Decoder {
                 }
             }
 
-            guard formatId != nil else { throw BackupV4Error.invalidStructure("missing formatId") }
-            guard schemaVersion != nil else { throw BackupV4Error.invalidStructure("missing schemaVersion") }
             guard let exportedAt else { throw BackupV4Error.invalidStructure("missing exportedAt") }
             guard let movies else { throw BackupV4Error.invalidStructure("missing movies") }
             guard let series else { throw BackupV4Error.invalidStructure("missing series") }

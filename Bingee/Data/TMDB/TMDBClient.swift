@@ -193,6 +193,7 @@ struct DefaultCredentialRepository: CredentialRepository {
     private struct LockState {
         var ticket = UUID()
         var revision: UInt64 = 0
+        var rejected: UInt64?
         var observers: [UUID: AsyncStream<UInt64>.Continuation] = [:]
     }
 
@@ -212,6 +213,13 @@ struct DefaultCredentialRepository: CredentialRepository {
 
     var credentialRevision: UInt64 {
         state.withLock { $0.revision }
+    }
+
+    func recordRejection(_ rejected: Bool, revision: UInt64) {
+        state.withLock { current in
+            if rejected { current.rejected = revision }
+            else if current.rejected == revision { current.rejected = nil }
+        }
     }
 
     func hasStoredToken() -> Bool {
@@ -272,12 +280,11 @@ struct DefaultCredentialRepository: CredentialRepository {
         let notification: (UInt64, [AsyncStream<UInt64>.Continuation])? = try state.withLock { current in
             try Task.checkCancellation()
             guard current.ticket == ticket else { throw CancellationError() }
-            if candidate != nil {
-                try tokenStore.saveToken(token)
-                current.revision &+= 1
-                return (current.revision, Array(current.observers.values))
-            }
-            return nil
+            if candidate != nil { try tokenStore.saveToken(token) }
+            // A new revision interrupts running refreshes, so a check of accepted credentials keeps it.
+            guard candidate != nil || current.rejected == current.revision else { return nil }
+            current.revision &+= 1
+            return (current.revision, Array(current.observers.values))
         }
         if let (newRevision, continuations) = notification {
             for continuation in continuations {
@@ -303,6 +310,11 @@ struct TMDBRetryAdvice: Error, Sendable {
     @TaskLocal static var clock: (@Sendable () -> Date)?
     let cause: BingeeError
     let earliest: Date?
+
+    init(cause: BingeeError, earliest: Date?) {
+        self.cause = cause
+        self.earliest = earliest
+    }
 
     init(cause: BingeeError, header: String?, now: Date) {
         self.cause = cause

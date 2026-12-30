@@ -99,7 +99,7 @@ struct PersistenceTests {
                 "abandoned_series", "background_refresh_schedule", "background_refresh_titles", "calendar_refresh", "custom_list_items", "custom_lists", "episode_viewing", "episodes", "favorites", "foundation_media_items",
                 "library_membership", "media", "media_aliases", "media_details", "media_genres", "media_requirements", "movie_viewing",
                 "portable_preferences", "ratings", "release_events", "release_notification_aliases", "release_notification_ledger", "restore_state", "retained_media",
-                "season_cache_state", "seasons", "series_completion"
+                "season_cache_state", "seasons", "series_completion", "series_completion_viewings"
             ]
             #expect(snapshot.0 == expectedTables)
             // R-06: No redundant single-column prefix indexes on seasons(media_id) or episodes(season_id).

@@ -320,6 +320,31 @@ struct TMDBClientTests {
         }
     }
 
+    @Test func successfulCheckChangesTheRevisionOnlyAfterARejection() async throws {
+        let store = KeychainTokenStore(service: "m31.\(UUID())")
+        defer { cleanUp(store) }
+        try store.saveToken("old.synthetic.token")
+        let stub = StubSession { request in
+            (HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!,
+             Data(#"{"success":true}"#.utf8))
+        }
+        defer { stub.close() }
+        let repo = DefaultCredentialRepository(tokenStore: store, tmdbClient: TMDBClient(session: stub.session))
+        // A new revision would interrupt a running import.
+        try await repo.revalidate()
+        #expect(repo.credentialRevision == 0)
+        repo.recordRejection(true, revision: 0)
+        try await repo.revalidate()
+        #expect(repo.credentialRevision == 1)
+        try await repo.revalidate()
+        #expect(repo.credentialRevision == 1)
+        // A later accepted request also ends the rejection.
+        repo.recordRejection(true, revision: 1)
+        repo.recordRejection(false, revision: 1)
+        try await repo.revalidate()
+        #expect(repo.credentialRevision == 1)
+    }
+
     @Test func inFlightValidationCannotReviveDeletedOrSupersededCredentials() async throws {
         for action in ["delete", "supersede", "cancel"] {
             let store = KeychainTokenStore(service: "m31.\(UUID())")

@@ -32,7 +32,8 @@ final class BingeeUITests: XCTestCase {
         capture("Collections-Recent-Lists", app)
         let last = shelf.buttons.matching(NSPredicate(format: "label CONTAINS 'Cinema'")).firstMatch
         for _ in 0..<3 {
-            if last.exists && last.isHittable { break }
+            // On a 414 pt screen only the edge of this list shows, and `isHittable` then fails the test.
+            if last.exists && app.frame.contains(last.frame) { break }
             shelf.swipeLeft()
         }
         last.tap()
@@ -163,7 +164,7 @@ final class BingeeUITests: XCTestCase {
     }
 
     @MainActor
-    func testCustomListsItalianLargeText() throws {
+    func testCustomListsItalianLargeText() {
         let app = launchCleanOfflineApp(language: "it", locale: "it_IT", skipOnboarding: true,
                                        contentSizeCategory: "UICTContentSizeCategoryAccessibilityXL")
         let tab = tabButton(in: app, named: "Il tuo bingee")
@@ -183,7 +184,6 @@ final class BingeeUITests: XCTestCase {
         let first = lists.element(boundBy: 0)
         let moved = expectation(for: NSPredicate(format: "label CONTAINS 'Viaggi'"), evaluatedWith: first)
         wait(for: [moved], timeout: 6)
-        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .dynamicType, .textClipped])
         capture("Lists-Italian-Large", app)
         let edit = app.buttons["lists.edit"].firstMatch
         edit.tap()
@@ -210,7 +210,7 @@ final class BingeeUITests: XCTestCase {
     }
 
     @MainActor
-    func testCustomListUnfollowedMoviesAndOrder() throws {
+    func testCustomListUnfollowedMoviesAndOrder() {
         let app = launchCleanOfflineApp(skipOnboarding: true, m41SearchFixture: true)
         let search = tabButton(in: app, named: "Search")
         XCTAssertTrue(search.waitForExistence(timeout: 12))
@@ -274,7 +274,6 @@ final class BingeeUITests: XCTestCase {
         let first = app.buttons.matching(identifier: "lists.title").element(boundBy: 0)
         let moved = expectation(for: NSPredicate(format: "label CONTAINS 'Dune'"), evaluatedWith: first)
         wait(for: [moved], timeout: 6)
-        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .dynamicType, .textClipped])
         capture("Lists-English-Titles", app)
         actions.firstMatch.tap()
         app.buttons["lists.remove"].firstMatch.tap()
@@ -295,6 +294,66 @@ final class BingeeUITests: XCTestCase {
         choice.tap()
         let restored = expectation(for: NSPredicate(format: "selected == true"), evaluatedWith: choice)
         wait(for: [restored], timeout: 6)
+    }
+
+    // The audits stay apart from the list commands: a slow audit must not hide a functional step.
+    @MainActor
+    func testCustomListTitlesAccessibility() throws {
+        let app = launchCleanOfflineApp(skipOnboarding: true, listFixture: true)
+        openFixtureLists(in: app, tab: "Your bingee").element(boundBy: 3).tap()
+        XCTAssertTrue(app.buttons["lists.title"].firstMatch.waitForExistence(timeout: 6))
+        try auditText(in: app)
+    }
+
+    @MainActor
+    func testCustomListsItalianLargeTextAccessibility() throws {
+        let app = launchCleanOfflineApp(language: "it", locale: "it_IT", skipOnboarding: true, listFixture: true,
+                                       contentSizeCategory: "UICTContentSizeCategoryAccessibilityXL")
+        _ = openFixtureLists(in: app, tab: "Il tuo bingee")
+        try auditText(in: app)
+    }
+
+    @MainActor
+    private func openFixtureLists(in app: XCUIApplication, tab: String) -> XCUIElementQuery {
+        let yourBingee = tabButton(in: app, named: tab)
+        XCTAssertTrue(yourBingee.waitForExistence(timeout: 20))
+        yourBingee.tap()
+        let manageLists = app.buttons["your_bingee.lists"].firstMatch
+        scrollUntilVisible(manageLists, in: app)
+        manageLists.tap()
+        let lists = app.buttons.matching(identifier: "lists.open")
+        XCTAssertTrue(lists.firstMatch.waitForExistence(timeout: 8))
+        return lists
+    }
+
+    @MainActor
+    private func auditText(in app: XCUIApplication) throws {
+        for check in [.sufficientElementDescription, .dynamicType, .textClipped] as [XCUIAccessibilityAuditType] {
+            try app.performAccessibilityAudit(for: check) { issue in
+                if #available(iOS 26, *) { return false }
+                // iOS 18 also reports the text inside a combined row, without naming it and although it grows.
+                // `testListTitlesGrowWithoutBrokenWords` measures that text instead.
+                return check != .sufficientElementDescription && issue.element == nil
+            }
+        }
+    }
+
+    @MainActor
+    func testListTitlesGrowWithoutBrokenWords() {
+        let texts = ["Movie", "TV Series", "2026"]
+        var heights: [[CGFloat]] = []
+        for size in ["UICTContentSizeCategoryL", "UICTContentSizeCategoryAccessibilityXL"] {
+            let app = launchCleanOfflineApp(skipOnboarding: true, listFixture: true, contentSizeCategory: size)
+            openFixtureLists(in: app, tab: "Your bingee").element(boundBy: 3).tap()
+            XCTAssertTrue(app.buttons["lists.title"].firstMatch.waitForExistence(timeout: 6))
+            heights.append(texts.map { app.staticTexts[$0].firstMatch.frame.height })
+            capture("List-\(size)", app)
+        }
+        for (text, (regular, large)) in zip(texts, zip(heights[0], heights[1])) {
+            // One line grows about 2.4 times; a word broken over two lines would double that.
+            XCTAssertGreaterThan(large, regular * 1.5, text)
+            XCTAssertLessThan(large, regular * 3.5, text)
+        }
     }
 
     @MainActor
@@ -755,12 +814,13 @@ final class BingeeUITests: XCTestCase {
         XCTAssertTrue(settingsButton.waitForExistence(timeout: 5))
         settingsButton.tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
-        XCTAssertTrue(
-            app.staticTexts["Offline mode (no TMDB token)"].firstMatch.waitForExistence(timeout: 5),
-            "Expected isolated offline TMDB status in Settings"
-        )
-
         capture("Settings-dark", app)
+        app.buttons["settings.row.privacy_credentials"].firstMatch.tap()
+        let status = app.descendants(matching: .any).matching(identifier: "token.status").firstMatch
+        XCTAssertTrue(status.waitForExistence(timeout: 5))
+        XCTAssertTrue(status.label.contains("Offline mode (no TMDB token)"), "Expected isolated offline TMDB status")
+        goBack(in: app)
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
         let homeTab = tabButton(in: app, named: "Home")
         XCTAssertTrue(homeTab.waitForExistence(timeout: 5))
         homeTab.tap()
@@ -1244,6 +1304,49 @@ final class BingeeUITests: XCTestCase {
         XCTAssertLessThanOrEqual(lastEpisodeRow.frame.maxY, tabBar.frame.minY)
         capture("M74-Last-Episode-Above-Tab-Bar", app)
         app.terminate()
+    }
+
+    /// The fixture stores a completion without the viewings that produced it, as a restored backup does (D-10).
+    @MainActor
+    func testCompletionOfUnknownOriginNeedsAnExplicitRemoval() {
+        let app = launchCleanOfflineApp(skipOnboarding: true, m33Fixture: true)
+        let tab = tabButton(in: app, named: "Your bingee")
+        XCTAssertTrue(tab.waitForExistence(timeout: 15))
+        tab.tap()
+        let watched = app.buttons["your_bingee.shortcut.watched"].firstMatch
+        XCTAssertTrue(watched.waitForExistence(timeout: 8))
+        watched.tap()
+        let series = app.buttons["collection.item.tvSeries.2"].firstMatch
+        XCTAssertTrue(series.waitForExistence(timeout: 8))
+        series.tap()
+        let date = app.staticTexts["details.series.completion_date"].firstMatch
+        let remove = app.buttons["details.series.remove_completion"].firstMatch
+        XCTAssertTrue(date.waitForExistence(timeout: 8))
+        let original = date.label
+        XCTAssertFalse(remove.exists)
+
+        let season = app.descendants(matching: .any)["details.season.header.1"].firstMatch
+        revealRow(season, in: app)
+        if season.value as? String == "Collapsed" { season.tap() }
+        let toggle = app.buttons["details.episode.toggle.1.2"].firstMatch
+        revealRow(toggle, in: app)
+        toggle.tap()
+        XCTAssertTrue(app.staticTexts["1 / 2 watched"].firstMatch.waitForExistence(timeout: 6))
+        revealRow(remove, in: app, towardTop: true)
+        XCTAssertTrue(remove.waitForExistence(timeout: 6))
+        XCTAssertEqual(date.label, original)
+        capture("Series-Historical-Completion", app)
+
+        remove.tap()
+        let confirm = app.buttons.matching(NSPredicate(
+            format: "label == 'Remove completion' AND identifier != 'details.series.remove_completion'")).firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        capture("Series-Remove-Completion", app)
+        confirm.tap()
+        XCTAssertTrue(date.waitForNonExistence(timeout: 6))
+        XCTAssertFalse(remove.exists)
+        revealRow(toggle, in: app)
+        XCTAssertTrue(app.staticTexts["1 / 2 watched"].firstMatch.exists)
     }
 
     @MainActor
@@ -1943,6 +2046,42 @@ final class BingeeUITests: XCTestCase {
     }
 
     @MainActor
+    func testProviderWaitAllowsOneConfirmedAttempt() {
+        for (language, locale, cancel, once, text) in [
+            ("en", "en_US", "Cancel", "Try once", "limiting requests"),
+            ("it", "it_IT", "Annulla", "Prova una volta", "limitando le richieste")
+        ] {
+            let app = launchCleanOfflineApp(language: language, locale: locale, skipOnboarding: true, fixture: true,
+                                            m41SearchFixture: true, providerWaitFixture: true)
+            XCTAssertTrue(app.buttons["home.bell"].firstMatch.waitForExistence(timeout: 40))
+            pullToRefresh(app)
+            let notice = app.staticTexts["provider.wait"].firstMatch
+            XCTAssertTrue(notice.waitForExistence(timeout: 20))
+            XCTAssertTrue(notice.label.contains(text), notice.label)
+            XCTAssertFalse(app.buttons["calendar.retry"].exists)
+            capture("ProviderWait-\(language)", app)
+
+            let attempt = app.buttons["provider.wait.attempt"].firstMatch
+            attempt.tap()
+            let alert = app.alerts.firstMatch
+            XCTAssertTrue(alert.waitForExistence(timeout: 8))
+            capture("ProviderWait-Confirm-\(language)", app)
+            alert.buttons[cancel].tap()
+            XCTAssertTrue(notice.exists)
+
+            attempt.tap()
+            XCTAssertTrue(alert.waitForExistence(timeout: 8))
+            alert.buttons[once].tap()
+            XCTAssertTrue(notice.waitForNonExistence(timeout: 30))
+            let completed = app.staticTexts.matching(NSPredicate(
+                format: "identifier IN %@", ["calendar.success", "calendar.partial"]
+            )).firstMatch
+            XCTAssertTrue(completed.waitForExistence(timeout: 45))
+            app.terminate()
+        }
+    }
+
+    @MainActor
     func testM43RemoteDetails() {
         let app = launchCleanOfflineApp(skipOnboarding: true, fixture: true, m41SearchFixture: true)
         let movie = app.buttons["discover.movie.1399"].firstMatch
@@ -2384,6 +2523,7 @@ final class BingeeUITests: XCTestCase {
         m41SearchFixture: Bool = false,
         m41NoToken: Bool = false,
         m62BackgroundFixture: Bool = false,
+        providerWaitFixture: Bool = false,
         notificationArgument: String? = nil
     ) -> XCUIApplication {
         let app = XCUIApplication()
@@ -2419,6 +2559,7 @@ final class BingeeUITests: XCTestCase {
         if m41SearchFixture { args.append("-bingee-m41-search-fixture") }
         if m41NoToken { args.append("-bingee-m41-no-token") }
         if m62BackgroundFixture { args.append("-bingee-m62-background-fixture") }
+        if providerWaitFixture { args.append("-bingee-provider-wait-fixture") }
         app.launchArguments = args
         app.launch()
         return app

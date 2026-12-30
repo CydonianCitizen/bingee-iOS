@@ -704,6 +704,12 @@ struct AppDatabase: Sendable {
                 DELETE FROM season_cache_state;
                 """)
         }
+        migrator.registerMigration(PortableSchema.completionOriginMigration) { db in
+            try db.execute(sql: PortableSchema.completionOriginSQL)
+        }
+        migrator.registerMigration(PortableSchema.movieReleaseMigration) { db in
+            try db.execute(sql: PortableSchema.movieReleaseSQL)
+        }
         return migrator
     }
 }

@@ -2,7 +2,7 @@
 
 Nell’interfaccia il backup si chiama **Bingee v1**. La versione visibile è indipendente dalla versione tecnica dello schema JSON. Le copertine delle liste sono ricavate dai titoli in ordine manuale e non vengono esportate. Per ordinare le anteprime, il dispositivo conserva localmente la revisione dell’ultima modifica di ciascuna lista. Dopo il ripristino le anteprime seguono l’ordine delle liste nel file finché non vengono modificate.
 
-Impostazioni e primo avvio accettano **solo JSON Bingee v4**. Il file è un documento UTF-8 con `formatId` uguale a `bingee-backup`, `schemaVersion` intero uguale a 4, `exportedAt` in UTC e gli array `movies` e `series`. Il lettore rifiuta versioni diverse da 4 prima della sostituzione. Il limite complessivo è 128 MiB inclusi.
+Impostazioni e primo avvio accettano **solo JSON Bingee v4**. Il file è un documento UTF-8 con `formatId` uguale a `bingee-backup`, `schemaVersion` intero uguale a 4, `exportedAt` in UTC e gli array `movies` e `series`. Il lettore controlla formato e versione prima dei titoli, in qualunque punto del file si trovino, e rifiuta versioni diverse da 4 prima della sostituzione. Il limite complessivo è 128 MiB inclusi.
 
 ## Dati trasferiti
 
@@ -15,6 +15,8 @@ Il file conserva raccolta, progressi ed episodi visti, valutazioni, preferiti, a
 ## Ripristino
 
 L’app valida il documento e mostra in anteprima i conteggi locali e in ingresso. Dopo conferma, il ripristino sostituisce raccolta e liste in una sola transazione. Una lista locale assente dal file viene eliminata, anche se vuota. Se manca `lists`, il risultato equivale a `lists: []`. Annullare prima della conferma conserva i dati locali.
+
+Il file non indica quali visioni hanno prodotto il completamento di una serie. Un completamento ripristinato resta quindi anche se si tolgono episodi visti, finché la persona non sceglie **Rimuovi completamento** ([D-10](DECISIONS.md)).
 
 Preferenze e credenziali restano sul dispositivo. Tema, lingua, protezione spoiler, dimensione del testo, modalità di visualizzazione, impostazioni delle notifiche e token TMDB restano esclusi dal file. Eventuali campi sconosciuti come `preferences` vengono controllati entro i limiti del parser e ignorati al ripristino.
 
